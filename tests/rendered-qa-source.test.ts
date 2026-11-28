@@ -45,6 +45,11 @@ describe('rendered browser QA reliability contract', () => {
     expect(finalScreenshots).toContain("const {qaFinanceData}=await import('/src/qaFixture.ts')");
     expect(finalScreenshots).toContain('data import confirmation with synthetic preview counts');
     expect(finalScreenshots).toContain('data import confirmation close and preview cleanup');
+    expect(finalScreenshots).toContain('await settleCapture(surface,state,mode)');
+    expect(finalScreenshots).toContain('finite entrance motion settled before final capture');
+    expect(finalScreenshots).toContain('visible synthetic rows fully painted');
+    expect(finalScreenshots).toContain('await assertCaptureContrast(surface,state,mode)');
+    expect(finalScreenshots).toContain('pair.ratio<pair.required');
     expect(finalScreenshots).not.toContain("new File(['{}']");
     expect(finalScreenshots).toContain("sha256:createHash('sha256').update(bytes).digest('hex')");
   });

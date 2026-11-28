@@ -66,6 +66,17 @@ describe('dark-theme surface regressions',()=>{
     expect(lending).toContain('.lending-people-search');
     expect(lending).toContain('background:var(--control-bg)');
 
+    const table=read('src/styles/frontend-audit-remediation.css');
+    expect(table).toContain('.semantic-table th{font-size:10px;color:var(--text-secondary);background:var(--surface-inset);');
+    const hero=read('src/styles/credit-loans-workspace-base.css');
+    expect(hero).toContain('background:var(--surface-elevated-gradient);color:var(--ink)');
+    expect(hero).toContain('.credit-hero>div>span,.credit-hero>div>small{display:block;color:var(--text-secondary)');
+    expect(read('src/pages/LendingCompletion.css')).toContain('@media(max-width:1099px)');
+    const mobile=read('src/styles/mobile-finance-domain-layouts.css');
+    expect(mobile).toContain('.mobile-row-actions .text-button{min-height:38px;font-size:var(--ux-dense-label-size);border-radius:10px;background:var(--surface-2)}');
+    expect(mobile).toContain('.saving-route>svg{width:15px;height:15px;transform:none!important;color:var(--text-secondary)}');
+    expect(read('src/styles/mobile-finance-presentations.css')).toContain('.danger-text,.mobile-row-actions .danger-text{color:var(--error)!important}');
+    expect(read('src/styles/credit-loans-workspaces.css')).toContain('border-radius:3px;background:var(--chart-grid)}.installment-segments i.paid');
     const recurring=read('src/styles/recurring-approved-target.css');
     expect(recurring).toContain('background:color-mix(in srgb,var(--accent-soft) 68%,var(--surface))');
     expect(recurring).toContain('background:var(--surface-2)');

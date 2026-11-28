@@ -45,7 +45,7 @@
   .mobile-account-path{min-width:0;overflow-wrap:anywhere;max-width:100%}
   .mobile-row-actions{display:flex;justify-content:flex-end;gap:5px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(208,219,233,.72)}
   .mobile-row-actions .text-button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 10px}
-  .danger-text{color:#a52d43!important}
+  .danger-text,.mobile-row-actions .danger-text{color:var(--error)!important}
   .mobile-history-label{display:block;margin:8px 0 0 37px;color:var(--muted);font-size:var(--ux-dense-label-size)}
 
   .mobile-recurring-list{gap:9px}
