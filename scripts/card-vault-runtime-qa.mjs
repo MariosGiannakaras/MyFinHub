@@ -172,6 +172,7 @@ try{
   await setInput('Αριθμός κάρτας','4242 4242 4242 4242');
   await setInput('Λήξη κάρτας','12/31');
   await setInput('CVV κάρτας','123');
+  assert(await c.call("function(){const field=document.querySelector('.app-card-details-inline textarea[data-autofocus]');field?.focus();return !!field&&document.activeElement===field}"),'start uncertain save with real editor keyboard focus');
   await clickAria('Αποθήκευση στοιχείων κάρτας');
   await waitFor("function(){const panel=document.querySelector('.app-card-details-inline');return Boolean(panel?.querySelector('.form-error')?.textContent?.includes('ίσως ολοκληρώθηκε')&&panel.querySelector('button[aria-label=\"Αποθήκευση στοιχείων κάρτας\"]')?.disabled)}",'visible mobile unverified save warning');
   const unknown=await c.call("function(){const state=globalThis.__myfinhubQaCardVault;return {puts:state.calls.filter(c=>c.method==='PUT').length,pan:state.secret?.pan,warning:document.querySelector('.app-card-details-inline .form-error')?.textContent||'',overflow:Math.max(document.body.scrollWidth,document.documentElement.scrollWidth)-innerWidth}}");
@@ -185,8 +186,10 @@ try{
   await screenshot('card-vault-unverified-desktop');
 
   console.log('Card Vault runtime QA: stale owner auth-scope read cannot paint previously returned PAN/CVV');
+  await waitFor("function(){const panel=document.querySelector('.app-card-details-inline');return !!panel&&!panel.hasAttribute('aria-busy')&&panel.contains(document.activeElement)&&document.activeElement.matches('textarea:not(:disabled),input:not(:disabled),button:not(:disabled)')}",'retained unverified editor restores reachable keyboard focus');
   await pressEscape();
-  await waitFor("function(){return !document.querySelector('.app-card-details-inline')}",'close unverified vault editor before stale scope proof');
+  await waitFor("function(){return !document.querySelector('.app-card-details-inline')&&document.activeElement?.matches('[data-command-card-id=qa-debit-card] button[aria-label^=\\\"Επεξεργασία κάρτας\\\"]:not(:disabled)')}",'close unverified vault editor before stale scope proof and restore original pencil');
+  assert(await c.call("function(){return globalThis.__myfinhubQaCardVault.calls.filter(c=>c.method==='PUT').length===1}"),'Escape after uncertain receipt must not replay vault PUT');
   // Start an independent owner-session read from a fresh QA fixture. The
   // preceding malformed receipt case intentionally leaves uncertain editor
   // state; it must not determine whether this separate auth proof reaches POST.

@@ -261,6 +261,10 @@ describe('rendered browser QA reliability contract', () => {
     expect(cardVaultRuntime).toContain('hard reload re-reveals server secret');
     expect(cardVaultRuntime).toContain("deleteCardSecret('qa-debit-card')");
     expect(cardVaultRuntime).toContain("calls.some(call=>call.method==='DELETE')");
+    expect(cardVaultRuntime).toContain('start uncertain save with real editor keyboard focus');
+    expect(cardVaultRuntime).toContain('retained unverified editor restores reachable keyboard focus');
+    expect(cardVaultRuntime).toContain('close unverified vault editor before stale scope proof and restore original pencil');
+    expect(cardVaultRuntime).toContain('Escape after uncertain receipt must not replay vault PUT');
   });
 
   it('forces final isolated Chromium suites to finish teardown instead of hanging CI after assertions pass',()=>{
