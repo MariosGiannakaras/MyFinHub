@@ -42,6 +42,10 @@ describe('rendered browser QA reliability contract', () => {
     expect(finalScreenshots).toContain('Dashboard deferred charts');
     expect(finalScreenshots).toContain('Dashboard painted charts');
     expect(finalScreenshots).toContain('Dashboard mobile collapsed analytics and summary');
+    expect(finalScreenshots).toContain("const {qaFinanceData}=await import('/src/qaFixture.ts')");
+    expect(finalScreenshots).toContain('data import confirmation with synthetic preview counts');
+    expect(finalScreenshots).toContain('data import confirmation close and preview cleanup');
+    expect(finalScreenshots).not.toContain("new File(['{}']");
     expect(finalScreenshots).toContain("sha256:createHash('sha256').update(bytes).digest('hex')");
   });
   it('preflights primary Chromium through an isolated fixed headless CDP endpoint with diagnostics', () => {

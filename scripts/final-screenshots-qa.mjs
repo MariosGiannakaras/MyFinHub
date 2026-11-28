@@ -220,13 +220,25 @@ try{
       await waitFor("function(){return !document.querySelector('.settings-rules-only [data-rule-editor]')}",[],'rule editor close');
     }
     if(tab==='data'){
-      const opened=await c.call("function(){const input=document.querySelector('.settings-data-import-card input[type=file]');if(!(input instanceof HTMLInputElement))return false;const transfer=new DataTransfer();transfer.items.add(new File(['{}'],'myfinhub-visual-evidence.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true}");
-      if(!opened)throw new Error('Missing Settings data import input');
-      await waitFor("function(){const dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]');return Boolean(dialog&&(dialog.textContent||'').includes('Εισαγωγή δεδομένων από JSON'))}",[],'data import confirmation');
+      // The bounded preview rejects an empty object before confirmation.
+      // Use the same actual synthetic finance document as the QA workspace,
+      // not a fabricated production-shaped stub or a relaxed validator.
+      const opened=await c.call(`async function(){
+        const input=document.querySelector('.settings-data-import-card input[type=file]');
+        if(!(input instanceof HTMLInputElement))return null;
+        const {qaFinanceData}=await import('/src/qaFixture.ts');
+        const fixture=qaFinanceData();
+        const transfer=new DataTransfer();
+        transfer.items.add(new File([JSON.stringify(fixture)],'myfinhub-visual-evidence.json',{type:'application/json'}));
+        input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+        return {accounts:fixture.seed.accounts.length,transactions:fixture.seed.transactions.length,events:fixture.state.events?.length??0,schemaVersion:fixture.schemaVersion};
+      }`);
+      if(!opened||opened.accounts<1||opened.transactions<1)throw new Error('Missing nonempty synthetic Settings import fixture');
+      await waitFor("function(expected){const dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]'),preview=document.querySelector('.settings-import-preview');return !!dialog&&!!preview&&(dialog.textContent||'').includes('Εισαγωγή δεδομένων από JSON')&&(dialog.textContent||'').includes('Προεπισκόπηση JSON: '+expected.accounts+' λογαριασμοί, '+expected.transactions+' αρχικές συναλλαγές, '+expected.events+' συμβάντα, έκδοση '+expected.schemaVersion)&&(preview.textContent||'').includes('Προκαταρκτικός έλεγχος')}",[opened],'data import confirmation with synthetic preview counts');
       await captureNested('data-import-confirmation');
-      const cancel=await c.call("function(){const dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]');const button=[...(dialog?.querySelectorAll('button')||[])].find(node=>(node.textContent||'').trim()==='Ακύρωση');button?.click();return Boolean(button)}");
+      const cancel=await c.call("function(){const dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]');const button=[...(dialog?.querySelectorAll('button')||[])].find(node=>(node.textContent||'').trim()==='Ακύρωση'&&!node.disabled);button?.click();return Boolean(button)}");
       if(!cancel)throw new Error('Missing data import cancel action');
-      await waitFor("function(){return !document.querySelector('.app-confirm-dialog[role=alertdialog]')}",[],'data import confirmation close');
+      await waitFor("function(){const input=document.querySelector('.settings-data-import-card input[type=file]');return !document.querySelector('.app-confirm-dialog[role=alertdialog]')&&!document.querySelector('.settings-import-preview')&&input instanceof HTMLInputElement&&input.files?.length===0}",[],'data import confirmation close and preview cleanup');
     }
   };
 
