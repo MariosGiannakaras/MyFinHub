@@ -36,6 +36,12 @@ describe('rendered browser QA reliability contract', () => {
     expect(finalScreenshots).toContain('source:context.source,baseUrl,count:screenshots.length,screenshots');
     expect(finalScreenshots).toContain('fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery}');
     expect(finalScreenshots).toContain('privacyControls:evidence.privacyControls');
+    expect(finalScreenshots).toContain("if(initialPrivacy==='false')");
+    expect(finalScreenshots).toContain('.dashboard-approved .privacy-toggle[aria-pressed="false"]');
+    expect(finalScreenshots).toContain('Dashboard synthetic amounts explicitly revealed');
+    expect(finalScreenshots).toContain('Dashboard deferred charts');
+    expect(finalScreenshots).toContain('Dashboard painted charts');
+    expect(finalScreenshots).toContain('Dashboard mobile collapsed analytics and summary');
     expect(finalScreenshots).toContain("sha256:createHash('sha256').update(bytes).digest('hex')");
   });
   it('preflights primary Chromium through an isolated fixed headless CDP endpoint with diagnostics', () => {

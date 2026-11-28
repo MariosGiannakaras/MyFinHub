@@ -86,7 +86,7 @@ try{
   let activeTheme='light';
   const applyTheme=async preference=>{const resolved=await c.call(`async function(pref){localStorage.setItem('myfinhub.theme',pref);const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(pref);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return document.documentElement.dataset.theme}`,[preference]);if(resolved!==preference)throw new Error(`Theme ${preference} did not resolve before final capture (got ${resolved}).`);activeTheme=preference};
   const viewport=(width,height)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<=680});
-  const waitFor=async(fn,args=[],label='page')=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(100)}throw new Error(`Timed out waiting for ${label}`)};
+  const waitFor=async(fn,args=[],label='page')=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(100)}const state=await c.call("function(){return {route:location.pathname+location.search,theme:document.documentElement.dataset.theme,viewport:{width:innerWidth,height:innerHeight},privacy:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>node.getAttribute('aria-pressed')),charts:document.querySelectorAll('.recharts-surface').length}}");throw new Error(`Timed out waiting for ${label}: ${JSON.stringify(state)}`)};
   const navigatePage=async(page,heading)=>{
     const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');
     await c.send('Page.navigate',{url:url.href});
@@ -103,8 +103,30 @@ try{
       }
     }
     if(page==='dashboard'){
+      // Final evidence is loopback-only synthetic data. Respect the app's
+      // masked initial state; use its actual disclosure control explicitly
+      // so the chart acceptance cannot wait for deliberately hidden SVGs.
+      const initialPrivacy=await c.call(`function(){
+        const control=document.querySelector('.dashboard-approved .privacy-toggle[aria-pressed]');
+        if(!(control instanceof HTMLButtonElement)||control.disabled||!control.getClientRects().length)return null;
+        return control.getAttribute('aria-pressed');
+      }`);
+      if(initialPrivacy!=='false'&&initialPrivacy!=='true')throw new Error('Dashboard synthetic privacy control unavailable');
+      if(initialPrivacy==='false'){
+        const disclosed=await c.call(`function(){
+          const control=document.querySelector('.dashboard-approved .privacy-toggle[aria-pressed="false"]');
+          if(!(control instanceof HTMLButtonElement)||control.disabled)return false;
+          control.click();return true;
+        }`);
+        if(!disclosed)throw new Error('Dashboard synthetic privacy disclosure did not execute');
+      }
+      await waitFor("function(){const control=document.querySelector('.dashboard-approved .privacy-toggle[aria-pressed=true]'),cards=[...document.querySelectorAll('.dashboard-approved [data-balance-visibility]')];return !!control&&cards.length>0&&cards.every(card=>card.dataset.balanceVisibility==='visible')}",[],'Dashboard synthetic amounts explicitly revealed');
       await waitFor("function(){if(innerWidth<=680)return true;const selectors=['.summary-donut .recharts-surface','.approved-bar-wrap .recharts-surface','.approved-category-donut .recharts-surface'];return selectors.every(selector=>Boolean(document.querySelector(selector)))}",[],'Dashboard deferred charts');
       await waitFor("function(){if(innerWidth<=680)return true;const visibleShape=selector=>[...document.querySelectorAll(selector)].some(node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}});return visibleShape('.approved-bar-wrap .recharts-rectangle')&&visibleShape('.summary-donut .recharts-sector')&&visibleShape('.approved-category-donut .recharts-sector')}",[],'Dashboard painted charts');
+      // Mobile retains its intentional collapsed heavy analytics and
+      // lightweight summary. Do not turn the default capture into a
+      // different expansion state merely to satisfy desktop selectors.
+      await waitFor("function(){if(innerWidth>680)return true;return document.querySelector('.dashboard-mobile-disclosure')?.getAttribute('aria-expanded')==='false'&&!!document.querySelector('.summary-donut .dashboard-mobile-summary-donut')&&!document.querySelector('.approved-bar-wrap .recharts-surface')}",[],'Dashboard mobile collapsed analytics and summary');
     }
     if(page==='credit'&&await c.call("function(){return innerWidth<=680}")){
       const geometry=await c.call("function(){const card=document.querySelector('#myfinhub-card-stack .stack-card.top .payment-card'),network=card?.querySelector('.card-network.card-network-assets');if(!card||!network)return null;const outer=card.getBoundingClientRect(),inner=network.getBoundingClientRect();return {card:{left:outer.left,top:outer.top,right:outer.right,bottom:outer.bottom,width:outer.width,height:outer.height},network:{left:inner.left,top:inner.top,right:inner.right,bottom:inner.bottom,width:inner.width,height:inner.height},bottomInset:outer.bottom-inner.bottom,rightInset:outer.right-inner.right}}");
@@ -209,7 +231,7 @@ try{
   };
 
   const capture=async(surface,state,theme,mode,width,height)=>{
-    const evidence=await c.call("function(){const url=new URL(location.href);return {fixturePath:url.pathname,fixtureQuery:url.search,theme:document.documentElement.dataset.theme,privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>({label:node.getAttribute('aria-label')||'',pressed:node.getAttribute('aria-pressed')==='true'}))}}");
+    const evidence=await c.call("function(){const url=new URL(location.href);return {fixturePath:url.pathname,fixtureQuery:url.search,theme:document.documentElement.dataset.theme,privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>({label:node.getAttribute('aria-label')||node.textContent?.trim()||'',pressed:node.getAttribute('aria-pressed')==='true'}))}}");
     if(evidence.theme!==theme)throw new Error(`Final capture theme mismatch for ${surface}/${state}: ${evidence.theme}`);
     const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;
     const captureWidth=Math.max(1,Math.ceil(size.width));const captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
@@ -217,6 +239,7 @@ try{
     const dir=resolve(evidenceRoot,clean(surface));mkdirSync(dir,{recursive:true});
     const fileName=`${appVersion}__${timestamp}__${clean(state)}-${theme}__${mode}-${width}x${height}.png`;
     const path=resolve(dir,fileName);const bytes=Buffer.from(shot.data,'base64');writeFileSync(path,bytes);
+    console.log(`Captured ${surface}/${state} ${theme} ${mode} (${screenshots.length+1})`);
     screenshots.push({file:relative(repositoryRoot,path).replaceAll('\\','/'),surface,state,theme,viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery},privacyControls:evidence.privacyControls,sha256:createHash('sha256').update(bytes).digest('hex')});
   };
 
