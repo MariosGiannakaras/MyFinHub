@@ -76,6 +76,41 @@ const utilityScreens=['404'];
 const viewports=[{mode:'desktop',width:1440,height:1000},{mode:'tablet',width:834,height:1112},{mode:'mobile',width:375,height:812}];
 const themes=['light','dark'];
 const screenshots=[];
+// Verify the PNG itself, not only the DOM/computed animation state. A
+// full-document Chromium capture can otherwise contain blank table rows
+// even though the same exact-head settled viewport evidence is readable.
+async function assertRowsInPng(surface,encoded){
+  const selector=surface==='transactions'?'.transactions-approved-table tbody tr[data-transaction-id]':'.recurring-workspace-table tr[data-recurring-status=active]';
+  const labelSelector=surface==='transactions'?'.transactions-description-main':'.semantic-list-title b';
+  const rows=[...document.querySelectorAll(selector)].filter(row=>row.getClientRects().length);
+  const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(encoded),char=>char.charCodeAt(0))],{type:'image/png'}));
+  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+  const pixels=canvas.getContext('2d',{willReadFrequently:true});pixels.drawImage(bitmap,0,0);bitmap.close();
+  const colorCanvas=document.createElement('canvas');colorCanvas.width=colorCanvas.height=1;
+  const colorContext=colorCanvas.getContext('2d',{willReadFrequently:true});
+  const failures=[];
+  for(const [index,row] of rows.entries()){
+    const label=row.querySelector(labelSelector);
+    if(!label||!label.textContent?.trim()){failures.push(index+1);continue}
+    colorContext.clearRect(0,0,1,1);colorContext.fillStyle=getComputedStyle(label).color;colorContext.fillRect(0,0,1,1);
+    const fg=colorContext.getImageData(0,0,1,1).data;
+    const range=document.createRange();range.selectNodeContents(label);const bounds=label.getBoundingClientRect();let matched=0;
+    for(const rect of range.getClientRects()){
+      const left=Math.max(0,Math.floor(Math.max(rect.left,bounds.left)+scrollX));
+      const top=Math.max(0,Math.floor(Math.max(rect.top,bounds.top)+scrollY));
+      const right=Math.min(canvas.width,Math.ceil(Math.min(rect.right,bounds.right)+scrollX));
+      const bottom=Math.min(canvas.height,Math.ceil(Math.min(rect.bottom,bounds.bottom)+scrollY));
+      if(right<=left||bottom<=top)continue;
+      const data=pixels.getImageData(left,top,right-left,bottom-top).data;
+      for(let i=0;i<data.length;i+=4){
+        if(Math.hypot(data[i]-fg[0],data[i+1]-fg[1],data[i+2]-fg[2])<=48)matched++;
+      }
+    }
+    if(matched<3)failures.push(index+1);
+  }
+  return {count:rows.length,failures};
+}
+const requiresStaticTableCapture=(surface,state,mode)=>state==='page'&&mode!=='mobile'&&(surface==='transactions'||surface==='recurring');
 const clean=value=>String(value).replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'')||'capture';
 
 try{
@@ -305,7 +340,7 @@ try{
   const capture=async(surface,state,theme,mode,width,height)=>{
     await settleCapture(surface,state,mode);
     await assertCaptureContrast(surface,state,mode);
-    const evidence=await c.call("function(){const url=new URL(location.href);return {fixturePath:url.pathname,fixtureQuery:url.search,theme:document.documentElement.dataset.theme,privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>({label:node.getAttribute('aria-label')||node.textContent?.trim()||'',pressed:node.getAttribute('aria-pressed')==='true'}))}}");
+    const evidence=await c.call("function(){const url=new URL(location.href);return {fixturePath:url.pathname,fixtureQuery:url.search,theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>({label:node.getAttribute('aria-label')||node.textContent?.trim()||'',pressed:node.getAttribute('aria-pressed')==='true'}))}}");
     if(evidence.theme!==theme)throw new Error(`Final capture theme mismatch for ${surface}/${state}: ${evidence.theme}`);
     const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;
     const captureWidth=Math.max(1,Math.ceil(size.width));const captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
@@ -313,8 +348,14 @@ try{
     const dir=resolve(evidenceRoot,clean(surface));mkdirSync(dir,{recursive:true});
     const fileName=`${appVersion}__${timestamp}__${clean(state)}-${theme}__${mode}-${width}x${height}.png`;
     const path=resolve(dir,fileName);const bytes=Buffer.from(shot.data,'base64');writeFileSync(path,bytes);
+    let rowPixelProof=null;
+    if(requiresStaticTableCapture(surface,state,mode)){
+      if(evidence.motionPreference!=='reduce')throw new Error('Static table capture requires the actual OS reduced-motion override');
+      rowPixelProof=await c.call(assertRowsInPng.toString(),[surface,shot.data]);
+      if(!rowPixelProof||rowPixelProof.count<2||rowPixelProof.failures.length)throw new Error(`Final PNG has missing synthetic table row text: ${surface}/${theme}/${mode} ${JSON.stringify(rowPixelProof)}`);
+    }
     console.log(`Captured ${surface}/${state} ${theme} ${mode} (${screenshots.length+1})`);
-    screenshots.push({file:relative(repositoryRoot,path).replaceAll('\\','/'),surface,state,theme,viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery},privacyControls:evidence.privacyControls,sha256:createHash('sha256').update(bytes).digest('hex')});
+    screenshots.push({file:relative(repositoryRoot,path).replaceAll('\\','/'),surface,state,theme,viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery},privacyControls:evidence.privacyControls,motionPreference:evidence.motionPreference,rowPixelProof,sha256:createHash('sha256').update(bytes).digest('hex')});
   };
 
   for(const theme of themes){
@@ -322,8 +363,14 @@ try{
     for(const item of viewports){
       await viewport(item.width,item.height);
       for(const [page,heading] of Object.entries(pages)){
+        // Static full-document table evidence uses the real OS accessibility
+        // override from before navigation. Normal-motion rendered QA remains
+        // mandatory and independently proves first/mid/settled viewport frames.
+        const staticTable=requiresStaticTableCapture(page,'page',item.mode);
+        if(staticTable)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
         await navigatePage(page,heading);
         await capture(page,'page',theme,item.mode,item.width,item.height);
+        if(staticTable)await c.send('Emulation.setEmulatedMedia',{features:[]});
         if(page==='settings'){
           for(const tab of settingsTabs){
             const clicked=await c.call('function(tab){const node=document.querySelector(\'[aria-controls="settings-panel-'+tab+'"]\');if(!node)return false;node.click();return true}',[tab]);

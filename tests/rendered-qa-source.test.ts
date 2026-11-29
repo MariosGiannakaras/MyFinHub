@@ -48,6 +48,13 @@ describe('rendered browser QA reliability contract', () => {
     expect(finalScreenshots).toContain('await settleCapture(surface,state,mode)');
     expect(finalScreenshots).toContain('finite entrance motion settled before final capture');
     expect(finalScreenshots).toContain('visible synthetic rows fully painted');
+    expect(finalScreenshots).toContain("requiresStaticTableCapture(page,'page',item.mode)");
+    expect(finalScreenshots).toContain("name:'prefers-reduced-motion',value:'reduce'");
+    expect(finalScreenshots).toContain("if(staticTable)await c.send('Emulation.setEmulatedMedia',{features:[]})");
+    expect(finalScreenshots).toContain('await c.call(assertRowsInPng.toString(),[surface,shot.data])');
+    expect(finalScreenshots).toContain('rowPixelProof.count<2||rowPixelProof.failures.length');
+    expect(finalScreenshots).toContain('motionPreference:evidence.motionPreference,rowPixelProof');
+    expect(finalScreenshots).toContain('Final PNG has missing synthetic table row text');
     expect(finalScreenshots).toContain('await assertCaptureContrast(surface,state,mode)');
     expect(finalScreenshots).toContain('pair.ratio<pair.required');
     expect(finalScreenshots).not.toContain("new File(['{}']");
