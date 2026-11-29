@@ -1,5 +1,12 @@
 # MyFinHub status
 
+## Web and Windows v1.7.1 released — 2026-11-29
+
+- **Web:** [MyFinHub](https://mgfinhub.vercel.app) v1.7.1 deployed via Vercel from release commit ba794c6292074eb47898b77c43bae7d105f12ee7. [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46263651657) and [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46263707592) passed on that SHA.
+- **Supabase:** all 68 migration versions match the release tree and hosted aggregate integrity checks passed. The owner waived the new hosted backup and restore rehearsal for this test-data release. [Hosted verification](https://github.com/MariosGiannakaras/MyFinHub/pull/645#issuecomment-7256000112) · [Owner authorization](https://github.com/MariosGiannakaras/MyFinHub/pull/645#issuecomment-7255956973)
+- **Windows:** GitHub's immutable [v1.7.1 release](https://github.com/MariosGiannakaras/MyFinHub/releases/tag/myfinhub-v1.7.1) points to the Web release commit. [Installer](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.1/MyFinHub-Setup-1.7.1-x64.exe) and [SHA-256 manifest](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.1/MyFinHub-Setup-1.7.1-x64.exe.sha256) were downloaded and verified independently after the [Windows publisher](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46265332669) passed. Installer size 157,050,138 bytes. SHA-256 0d286b16ef01eaf27c2407cb1ccb0cc21f1b7d3bae97a23622fcf9d48c9ca619. Authenticode status is **NotSigned**. Windows may display Unknown publisher or SmartScreen.
+- **Roadmap:** source implementation 18/23 categories and 126/132 entries. Original acceptance 20/23 categories and 129/132 entries (97.7%). [#649](https://github.com/MariosGiannakaras/MyFinHub/issues/649) tracks three unresolved product decisions. [#616](https://github.com/MariosGiannakaras/MyFinHub/issues/616) tracks real-data onboarding and operational acceptance.
+
 ## Production Web + Windows release confirmed — 2026-10-28 (v1.7.0)
 
 - **Web production:** [MyFinHub](https://mgfinhub.vercel.app) v1.7.0 at `main@78325762d564d0aa04cc576d04e1f22b5c8d2871`; the Git tree matches validated `develop` tree `65bc4414bac291fdf24f7b225fd498dee018ef89`. Vercel production deployment `dpl_9wHq8RvDY4gWaAcBYE3KuShdFUHR` **READY** with exact Git SHA. [Post-merge main CI #40747087720](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/40747087720) and [Production Smoke #40747517708](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/40747517708) **SUCCESS**.

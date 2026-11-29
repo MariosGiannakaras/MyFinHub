@@ -1,3 +1,32 @@
+## Release complete — 2026-11-29
+
+- **G3 release acceptance:** PR #645 merged through branch protection. Release commit ba794c6292074eb47898b77c43bae7d105f12ee7 and accepted review head 80251eeeadb639327d7eccfca6067241ba80d528 share tree f49fb46e9e213cb789c88eff036c2c0e69543b84. [Release PR](https://github.com/MariosGiannakaras/MyFinHub/pull/645) · [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46263651657)
+- **G4 Web and Supabase:** Vercel deployed Web v1.7.1 at the release SHA and event-driven [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46263707592) passed. All 68 hosted migration versions match the release tree. The owner waived the new hosted backup and restore rehearsal for the current test dataset. [Hosted verification](https://github.com/MariosGiannakaras/MyFinHub/pull/645#issuecomment-7256000112) · [Owner authorization](https://github.com/MariosGiannakaras/MyFinHub/pull/645#issuecomment-7255956973)
+- **G5 Windows:** the [Windows Desktop Release workflow](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46265332669) validated and published [myfinhub-v1.7.1](https://github.com/MariosGiannakaras/MyFinHub/releases/tag/myfinhub-v1.7.1) on the release commit. GitHub locks the published tag and assets. The public [installer](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.1/MyFinHub-Setup-1.7.1-x64.exe) is 157,050,138 bytes, with PE version 1.7.1. Independently calculated SHA-256 0d286b16ef01eaf27c2407cb1ccb0cc21f1b7d3bae97a23622fcf9d48c9ca619 matches the downloaded [manifest](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.1/MyFinHub-Setup-1.7.1-x64.exe.sha256). Authenticode status is **NotSigned**. Windows may display Unknown publisher or SmartScreen.
+
+Historical candidate and migration-preflight checkpoints follow. See [#616](https://github.com/MariosGiannakaras/MyFinHub/issues/616) for future real-data onboarding and [#649](https://github.com/MariosGiannakaras/MyFinHub/issues/649) for the three unresolved product decisions.
+
+## Superseding checkpoint — 2026-11-29 — consolidated v1.7.1 candidate (DRAFT, not deployed)
+
+The original login-only patch scope is superseded by the owner-authorized consolidated Web/API/Windows remediation in #649. Retain the existing staged **1.7.1** package/lock versions (root, desktop and desktop linked root checked) and published immutable v1.7.0 installer/links. #671 merged into `develop@33604f2a21c4b8dbc7460d4c7f2e0396eb9768b0` after [exact-head acceptance](https://github.com/MariosGiannakaras/MyFinHub/pull/671#issuecomment-7254137499); review source tree includes all accepted remediation and #663 monotonic device-session hotfix (server registry byte-identical to current main; test coverage retained/expanded). Existing `release/641-v1-7-1-main-promotion` #645 will preserve its production ancestry and incorporate the exact integrated develop tree plus these five documentation updates; no old branch source/lockfile wholesale overwrite. Old `a83c966de7fe8ce77f9ebbb015f66cc111b0559b` review is superseded. Source/guard implementation counts unchanged; original roadmap acceptance 20/23 · 129/132. Three product decisions excluded. This release candidate is prepared in Draft only: develop postmerge [push CI #46250111554](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46250111554) on the exact integrated SHA has now been verified SUCCESS (eight required jobs, optional final visual job skipped). The first reconciled draft failed only the original-roadmap counter source guard (2709/2710 tests passed); corrected current checkpoint formatting in the two audit documents without changing checklist, test or runtime. Fresh exact-head review remains pending. No new full-image rerun solely for docs, but required exact-head release CI/CodeQL/Windows/Real Stack and relevant artifact inspection remain mandatory.
+
+### Production schema prerequisite (read-only verification, not applied)
+
+On 2026-11-29 the connected hosted migration ledger returned **58 versions**, latest `20261024160000_shared_owner_app_lock`. The ten ordered version-controlled #654 migrations below are all absent from that ledger; #671 adds no migrations. This is a concrete **release blocker**, not evidence of deployed schema parity. Do not assume old patch-only no-migration scope or auto-apply them. Reconfirm the exact target/ledger and immutable candidate migration list before any authorized maintenance operation.
+
+- `20261105204000_guard_stale_import_revision.sql`
+- `20261112220000_guard_mutable_receivable_chronology.sql`
+- `20261119081500_guard_changed_event_cent_precision.sql`
+- `20261120000500_guard_recurring_service_asset_path_provenance.sql`
+- `20261120001000_guard_provider_asset_path_provenance.sql`
+- `20261122080000_restrict_provider_catalog_to_owner_aal2.sql`
+- `20261122211000_guard_provider_binding_cross_provider.sql`
+- `20261122214000_guard_recurring_asset_direct_lifecycle.sql`
+- `20261122225000_guard_bound_provider_artwork_active.sql`
+- `20261125090000_add_artwork_upload_intents.sql`
+
+Follow [independent PostgreSQL+Storage recovery runbook](../ISOLATED_POSTGRES_STORAGE_RECOVERY.md): before production-changing migration or cutover require explicit owner authorization for ordered schema rollout and hosted checkpoint/restore disposition (previous v1.7.0-only waiver is not carried forward). Prefer verified distinct isolated hosted recovery, backup consistency, checksums, key handling and rollback/forward recovery plan; disposable Real Stack proves local behavior only. Review compatibility of existing production clients during migration-before-app transition and keep global shared PIN disabled. Do not execute direct production DDL/DML, reset, reimport, delete Storage bytes, alter auth/RLS outside reviewed migrations or modify Android. After authorized schema rollout, verify migration ledger and non-destructive health/authorization; then protected main promotion, exact Vercel READY + event-driven smoke, immutable Windows tag/publisher/SHA-256 and official links. No migration, backup, restore, deploy or publication performed in this checkpoint.
+
 # Issue #641 — v1.7.1 Windows authentication patch release
 
 ## Scope and authority
