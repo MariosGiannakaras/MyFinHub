@@ -42,13 +42,14 @@ export function CardDetailsDialog({
   // submit the same mutation blindly from this editor again.
   const [vaultReviewRequired,setVaultReviewRequired]=useState(false);
   const vaultReviewRef=useRef(false);
+  const restoreSaveFocusRef=useRef(false);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
 
   useEffect(()=>{
     if(!open||!card)return;
     let cancelled=false;
-    vaultReviewRef.current=false;setVaultReviewRequired(false);
+    vaultReviewRef.current=false;restoreSaveFocusRef.current=false;setVaultReviewRequired(false);
     setPan('');setExpiry('');setCvv('');setError('');setNotice('');setLoading(false);
     if(requireCvv){setNotice('Συμπλήρωσε τα ασφαλή στοιχεία της νέας κάρτας. Θα αποθηκευτούν μόνο στο κρυπτογραφημένο card vault.');return}
     if(!card.vaultRef){setNotice(card.last4?`Η κάρτα έχει μόνο τα παλιότερα τελευταία 4 ψηφία •••• ${card.last4}. Τα πλήρη στοιχεία δεν υπάρχουν ακόμη στο card vault· συμπλήρωσέ τα μία φορά για ασφαλή συγχρονισμό.`:'Δεν υπάρχουν ακόμη πλήρη στοιχεία στο card vault. Συμπλήρωσέ τα και αποθήκευσε.');return}
@@ -80,6 +81,21 @@ export function CardDetailsDialog({
     return()=>cancelAnimationFrame(frame);
   },[inline,open,loading,card?.id]);
 
+  // Disabling the focused field/Save button during an inline request can
+  // leave Chromium focus on body. After a rejected or uncertain receipt,
+  // restore keyboard access to the retained editor, never steal focus from
+  // another control and never enable an unverified write again.
+  useEffect(()=>{
+    if(!inline||!open||loading||saving||!restoreSaveFocusRef.current)return;
+    restoreSaveFocusRef.current=false;
+    if(!error)return;
+    const frame=requestAnimationFrame(()=>{
+      if(document.activeElement!==document.body)return;
+      inlineRef.current?.querySelector<HTMLTextAreaElement>('textarea[data-autofocus="true"]:not(:disabled)')?.focus();
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[inline,open,loading,saving,error]);
+
   if(!card)return null;
   const busy=loading||saving;
   // Esc abandons only local drafts; an in-flight server write cannot be cancelled.
@@ -93,6 +109,7 @@ export function CardDetailsDialog({
   const clearError=()=>{if(vaultReviewRef.current)return;if(error)setError('')};
   const submit=async()=>{
     if(busy||vaultReviewRef.current)return;
+    restoreSaveFocusRef.current=inline&&Boolean(inlineRef.current?.contains(document.activeElement));
     setSaving(true);setError('');
     let vaultSaved=false;
     let profileStaged=false;

@@ -67,6 +67,28 @@ try{
   await noOverflow('auth unavailable 375');await screenshot('mobile-auth-unavailable');
   await c.send('Network.setBlockedURLs',{urls:[]});
 
+  console.log('UI/UX QA: PIN verification invalidated by a newer lock');
+  await navigate({screen:'desktop-lock'},null);
+  await waitFor("function(){return Boolean(document.querySelector('.desktop-app-lock-screen[data-phase=locked] input'))}",'initial locked PIN probe');
+  const enterPin=()=>c.call("function(){const input=document.querySelector('input[aria-label=\"4ψήφιο PIN εφαρμογής\"]');if(!input||input.disabled)return false;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'2468');input.dispatchEvent(new Event('input',{bubbles:true}));return true}");
+  await c.eval('globalThis.__qaPinRace.hold()');
+  assert(await enterPin(),'PIN input accepts synthetic correct PIN');
+  await waitFor("function(){return globalThis.__qaPinRace.held()}",'held verification response');
+  await c.eval("window.dispatchEvent(new Event('myfinhub:app-lock-now'));globalThis.__qaPinRace.release()");
+  await waitFor("function(){return globalThis.__qaPinRace.lockCalls()===1&&document.querySelector('.desktop-app-lock-screen[data-phase=locked] input')?.disabled===false}",'stale successful verification revoked before retry');
+  assert(await c.eval("!document.querySelector('[data-desktop-lock-probe=protected]')"),'stale PIN receipt cannot mount protected workspace');
+  await screenshot('mobile-pin-stale-verification-locked');
+  assert(await enterPin(),'fresh PIN can be verified after stale receipt cleanup');
+  await waitFor("function(){return Boolean(document.querySelector('[data-desktop-lock-probe=protected]'))}",'fresh PIN unlocks protected probe');
+  await c.eval("window.dispatchEvent(new Event('myfinhub:app-lock-now'))");
+  await waitFor("function(){return Boolean(document.querySelector('.desktop-app-lock-screen[data-phase=locked] input'))&&!document.querySelector('[data-desktop-lock-probe=protected]')}",'explicit lock removes protected probe');
+  await c.eval(`(()=>{globalThis.__qaSawPinSuccess=false;const observer=new MutationObserver(()=>{if(document.querySelector('.desktop-app-lock-card.is-success')){observer.disconnect();globalThis.__qaSawPinSuccess=true;window.dispatchEvent(new Event('myfinhub:app-lock-now'))}});observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})})()`);
+  assert(await enterPin(),'PIN ready for delayed success test');
+  await waitFor("function(){return globalThis.__qaSawPinSuccess===true}",'success animation interrupted by lock');
+  await sleep(350);
+  assert(await c.eval("!document.querySelector('[data-desktop-lock-probe=protected]')&&Boolean(document.querySelector('.desktop-app-lock-screen[data-phase=locked]'))"),'success animation cannot override a newer lock');
+  await screenshot('mobile-pin-stale-animation-locked');
+
   console.log('UI/UX QA: persistence and error states');
   await viewport(1440,1000);await navigate({page:'dashboard',save:'error'},PAGE_HEADINGS.dashboard);assert(await c.eval("document.querySelector('.persistence-notice.error')?.textContent.includes('Η αποθήκευση δεν ολοκληρώθηκε')"),'friendly persistence error copy');await screenshot('desktop-persistence-error');
   await navigate({page:'dashboard',save:'conflict'},PAGE_HEADINGS.dashboard);assert(await c.eval("document.querySelector('.persistence-notice.conflict')?.textContent.includes('Υπάρχουν νεότερα δεδομένα')"),'friendly conflict copy');await screenshot('desktop-persistence-conflict');
@@ -97,8 +119,26 @@ try{
   await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',...tooltipTravel.bubble});
   await waitFor("function(){const b=document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]')?.closest('.app-tooltip');return Boolean(b?.querySelector('.app-tooltip-bubble:hover[data-positioned]')&&!b.matches(':focus-within'))}",'hover tooltip text remains reachable without focus');
   await screenshot('desktop-refresh-tooltip-hoverable');
+  // Window capture dismisses the tooltip synchronously. Hiding the hovered
+  // descendant can then trigger pointer exit and observer cleanup before
+  // CDP returns, legitimately removing the transient dismissal marker.
+  // Observe the real Escape at document capture, after window capture and
+  // before that cleanup; also require the settled tooltip to stay hidden.
+  assert(await c.call(`function(){
+    const anchor=document.querySelector('.top-actions button[aria-label="Ανανέωση δεδομένων"]')?.closest('.app-tooltip');
+    const bubble=anchor?.querySelector('.app-tooltip-bubble');
+    if(!anchor||!bubble||!bubble.matches(':hover[data-positioned]')||anchor.matches(':focus-within')||anchor.hasAttribute('data-tooltip-dismissed')||getComputedStyle(bubble).visibility!=='visible')return false;
+    delete globalThis.__qaTooltipEscapeWitness;
+    document.addEventListener('keydown',event=>{
+      globalThis.__qaTooltipEscapeWitness={trusted:event.isTrusted,key:event.key,dismissed:anchor.hasAttribute('data-tooltip-dismissed'),positioned:bubble.hasAttribute('data-positioned'),display:getComputedStyle(bubble).display,focused:anchor.matches(':focus-within')};
+    },{capture:true,once:true});
+    return true;
+  }`),'hover-only tooltip visible before real Escape');
   await pressEscape();
-  await waitFor("function(){const b=document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]')?.closest('.app-tooltip');return Boolean(b?.matches('[data-tooltip-dismissed]')&&getComputedStyle(b.querySelector('.app-tooltip-bubble')).display==='none')}",'hover tooltip Escape dismisses');
+  const escapeWitness=await c.eval('globalThis.__qaTooltipEscapeWitness');
+  assert(escapeWitness?.trusted&&escapeWitness.key==='Escape'&&escapeWitness.dismissed&&!escapeWitness.positioned&&escapeWitness.display==='none'&&!escapeWitness.focused,'hover tooltip Escape dismisses synchronously before observer cleanup');
+  await waitFor("function(){const b=document.querySelector('.top-actions button[aria-label=\\\"Ανανέωση δεδομένων\\\"]')?.closest('.app-tooltip'),t=b?.querySelector('.app-tooltip-bubble');return Boolean(b&&t&&!t.hasAttribute('data-positioned')&&getComputedStyle(t).display==='none'&&(b.hasAttribute('data-tooltip-dismissed')||!b.matches(':hover,:focus-within')))}",'hover tooltip Escape dismisses and stays hidden after cleanup');
+  await c.eval('delete globalThis.__qaTooltipEscapeWitness');
   // Hiding the hovered descendant can queue mouseleave after the Escape
   // event. Moving directly back to its ancestor is not a proven new entry.
   // Establish a real pointer exit and observer cleanup before re-entering.

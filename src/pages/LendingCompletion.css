@@ -1,4 +1,4 @@
-@media(max-width:680px){
+@media(max-width:1099px){
   .mobile-lending-history{display:grid;gap:8px;margin-top:8px}
   .mobile-lending-history-row{display:grid;gap:8px;min-width:0;padding:11px;border:1px solid var(--mobile-border,var(--line));border-radius:14px;background:var(--surface);box-shadow:var(--mobile-shadow-soft,var(--shadow-soft))}
   .mobile-lending-history-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
@@ -15,6 +15,6 @@
   .mobile-lending-history-balance b{font-size:13px;color:var(--ink-2);white-space:nowrap}
 }
 
-@media(max-width:680px){
+@media(max-width:1099px){
   .mobile-lending-history-more{width:100%;min-height:44px;margin-top:10px;justify-content:center}
 }
