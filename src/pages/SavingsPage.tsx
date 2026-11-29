@@ -18,6 +18,8 @@ import { calendarMonthRange, dateOnlyToUtcDate, monthOnlyToUtcDate } from '../li
 import { financeAccountChoices, isSavingsAccount, isSavingContributionSource } from '../lib/accountSelection';
 import { defaultSavingContributionPair, savingContributionDraftError } from '../lib/ledgerFoundations';
 import { money, shortDate } from '../lib/format';
+import { parseMoneyInputAmount } from '../lib/moneyInput';
+import { formatFinanceAxisEuro, zeroAnchoredFinanceAxis } from '../lib/financeChartAxis';
 import { SAVING_SOURCE_LABELS, operationalMonthlyFlow, savingsBreakdown, savingsHistoryPresentation } from '../lib/savings';
 import { reportingPeriodEndDate } from '../lib/reportingPeriod';
 import { savingsGoalBalance, savingsGoalProgress, validSavingsGoalDeadline } from '../lib/savingsGoals';
@@ -32,9 +34,13 @@ const ACTIONS:Array<{source:SavingSource;title:string;description:string;icon:ty
   {source:'cash_offset',title:'Σύνθετη αποταμίευση',description:'Η συμφωνημένη κίνηση μετρητών και ψηφιακής μεταφοράς ως μία ενέργεια, χωρίς διπλομέτρηση.',icon:BanknoteArrowDown},
 ];
 
-const euroCompact=new Intl.NumberFormat('el-GR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
-
 type SavingsQuickContext=Omit<Extract<QuickActionContext,{mode:'savings'}>,'token'>;
+
+const goalFieldLabels={balance:'Κοινό υπόλοιπο',target:'Στόχος',deadline:'Προθεσμία'};
+function goalField(surface:'desktop'|'mobile',field:keyof typeof goalFieldLabels,value:string){
+  const Tag=field==='deadline'?'span':'strong';
+  return <Tag data-goal-field={field}><span className={surface==='desktop'?'sr-only':'savings-goal-label'}>{goalFieldLabels[field]}: </span><span data-goal-value>{value}</span></Tag>;
+}
 
 export function SavingsPage({data,month,asOf,onCreate,onQuickAdd,onSavingsTargetChange,onUpsertGoal,onDeleteGoal}:{data:FinanceData;month:string;asOf:string;onCreate:(event:FinanceEvent)=>Promise<void>;onQuickAdd?:(context:SavingsQuickContext)=>void;onSavingsTargetChange:(rate:number)=>Promise<void>;onUpsertGoal:(goal:SavingsGoal)=>Promise<void>;onDeleteGoal:(id:string)=>Promise<void>}){
   const periodEndDate=reportingPeriodEndDate(month,asOf);
@@ -65,10 +71,13 @@ export function SavingsPage({data,month,asOf,onCreate,onQuickAdd,onSavingsTarget
   const targetTotal=target>0&&flow.income>0?flow.income*target:0;
   const actualSeries=trendDays.map(day=>breakdown.rows.reduce((sum,row)=>sum+(Number(row.date.slice(8,10))<=day?row.amount:0),0));
   const targetSeries=trendDays.map(day=>targetTotal*(day/daysInMonth));
-  const trendMax=Math.max(1,targetTotal,flow.saving,...actualSeries);
+  const trendAxis=zeroAnchoredFinanceAxis([targetTotal,flow.saving,...actualSeries,...targetSeries]);
+  const trendLabelGutter=Math.min(260,Math.max(60,...trendAxis.ticks.map(tick=>formatFinanceAxisEuro(tick).length*10+10)));
+  const trendY=(value:number)=>145-trendAxis.ratio(value)*112;
+  const trendZeroY=trendY(0);
   const trendPoint=(value:number,index:number)=>{
-    const x=28+(trendDays.length===1?0:(index/(trendDays.length-1))*414);
-    const y=145-(value/trendMax)*112;
+    const x=trendLabelGutter+(trendDays.length===1?0:(index/(trendDays.length-1))*(442-trendLabelGutter));
+    const y=trendY(value);
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   };
   const actualPoints=actualSeries.map(trendPoint).join(' ');
@@ -137,11 +146,11 @@ export function SavingsPage({data,month,asOf,onCreate,onQuickAdd,onSavingsTarget
   const saveGoal=async()=>{
     if(!goalEdit||goalSavingRef.current)return;
     const name=goalEdit.name.trim();
-    const targetAmount=Number(goalAmountText.replace(',','.'));
-    if(!name){setGoalError('Δώσε ένα όνομα στον στόχο.');return}
-    if(!Number.isFinite(targetAmount)||targetAmount<=0){setGoalError('Ο στόχος ποσού πρέπει να είναι μεγαλύτερος από μηδέν.');return}
     const priorGoal=goals.find(goal=>goal.id===goalEdit.id);
-    if(!validSavingsGoalDeadline(goalEdit.targetDate,asOf,priorGoal?.targetDate)){setGoalError('Η νέα προθεσμία δεν μπορεί να είναι πριν από σήμερα.');return}
+    const targetAmount=priorGoal&&goalAmountText===String(priorGoal.targetAmount)?priorGoal.targetAmount:parseMoneyInputAmount(goalAmountText);
+    if(!name){setGoalError('Δώσε ένα όνομα στον στόχο.');return}
+    if(targetAmount===null||!Number.isFinite(targetAmount)||targetAmount<=0){setGoalError('Συμπλήρωσε έγκυρο θετικό ποσό στόχου σε ευρώ και λεπτά.');return}
+    if(!validSavingsGoalDeadline(goalEdit.targetDate,asOf,priorGoal?.targetDate)){setGoalError('Διάλεξε έγκυρη προθεσμία που δεν είναι πριν από σήμερα.');return}
     goalSavingRef.current=true;setGoalBusy(true);setGoalError('');
     try{
       await onUpsertGoal({...goalEdit,name,targetAmount,targetDate:goalEdit.targetDate||null,updatedAt:new Date().toISOString()});
@@ -162,12 +171,12 @@ export function SavingsPage({data,month,asOf,onCreate,onQuickAdd,onSavingsTarget
   const renderGoals=(surface:'desktop'|'mobile')=><section className={`panel surface-raised savings-goals savings-goals-${surface}`} aria-labelledby={`savings-goals-title-${surface}`}>
     <div className="panel-head"><div><span id={`savings-goals-title-${surface}`}>Στόχοι αποταμίευσης</span><small>Όλοι οι προσωπικοί στόχοι συγκρίνονται με το ίδιο κοινό υπόλοιπο αποταμίευσης. Τα χρήματα δεν δεσμεύονται αποκλειστικά σε κάποιον στόχο.</small></div><Button type="button" variant="secondary" disabled={goalBusy} onClick={()=>startGoal()}><Plus size={15}/> Νέος στόχος</Button></div>
     {goals.length>1&&combinedGoalGap>.005?<p className="logic-note compact" role="note" data-shared-goal-gap>Οι {goals.length} προσωπικοί στόχοι αθροίζονται σε {money.format(combinedGoalTargets)}, ενώ το κοινό αποταμιευτικό υπόλοιπο είναι {money.format(savingsBalance)}. Η διαφορά {money.format(combinedGoalGap)} δεν έχει αποταμιευτεί ακόμη. Η ατομική πρόοδος κάθε στόχου δεν σημαίνει ότι τα ίδια χρήματα έχουν δεσμευτεί πολλές φορές.</p>:null}
-    <div className="savings-goals-head"><span>Στόχος</span><span>Πρόοδος</span><span>Κοινό υπόλοιπο</span><span>Στόχος</span><span>Προθεσμία</span></div>
-    <div className="savings-goal-row supported"><div><span className="savings-goal-icon"><PiggyBank/></span><span><b>Μηνιαίος ρυθμός αποταμίευσης</b><small>{target>0?`${Math.round(target*100)}% των πραγματικών εσόδων`:'Δεν έχει οριστεί ποσοστιαίος στόχος'}</small></span></div><div className="savings-goal-progress"><span><i style={{width:`${goalProgress}%`}}/></span><b>{Math.round(goalProgress)}%</b></div><strong>{money.format(flow.saving)}</strong><strong>{targetTotal>0?money.format(targetTotal):'—'}</strong><span>{goalDeadline}</span></div>
-    {goalRows.length?visibleGoalRows.map(({goal,progress:personalProgress})=><div className="savings-goal-row personal" key={goal.id}><div><span className="savings-goal-icon"><PiggyBank/></span><span><b>{goal.name}</b><small><Button type="button" variant="ghost" className="savings-goal-inline-action" disabled={goalBusy} onClick={()=>startGoal(goal)}>Επεξεργασία</Button><Button type="button" variant="ghost" className="savings-goal-inline-action danger" disabled={goalBusy} onClick={()=>{setDeleteGoalError('');setDeleteGoalTarget(goal)}}>Διαγραφή</Button>
+    <div className="savings-goals-head"><span>Στόχος</span><span>Πρόοδος</span><span>Κοινό υπόλοιπο</span><span>Ποσό στόχου</span><span>Προθεσμία</span></div>
+    <div className="savings-goal-row supported"><div className="savings-goal-identity"><span className="savings-goal-icon"><PiggyBank/></span><span><b>Μηνιαίος ρυθμός αποταμίευσης</b><small>{target>0?`${Math.round(target*100)}% των πραγματικών εσόδων`:'Δεν έχει οριστεί ποσοστιαίος στόχος'} · Αποταμίευση μήνα: {money.format(flow.saving)}</small></span></div><div className="savings-goal-progress"><span><i style={{width:`${goalProgress}%`}}/></span><b>{Math.round(goalProgress)}%</b></div>{goalField(surface,'balance',money.format(savingsBalance))}{goalField(surface,'target',targetTotal>0?money.format(targetTotal):'—')}{goalField(surface,'deadline',goalDeadline)}</div>
+    {goalRows.length?visibleGoalRows.map(({goal,progress:personalProgress})=><div className="savings-goal-row personal" key={goal.id}><div className="savings-goal-identity"><span className="savings-goal-icon"><PiggyBank/></span><span><b>{goal.name}</b><small><Button type="button" variant="ghost" className="savings-goal-inline-action" disabled={goalBusy} onClick={()=>startGoal(goal)}>Επεξεργασία</Button><Button type="button" variant="ghost" className="savings-goal-inline-action danger" disabled={goalBusy} onClick={()=>{setDeleteGoalError('');setDeleteGoalTarget(goal)}}>Διαγραφή</Button>
     <Button type="button" variant="ghost" className="savings-goal-inline-action" aria-expanded={projectionGoalId===goal.id} aria-controls={`savings-goal-projection-${surface}`} onClick={()=>setProjectionGoalId(id=>id===goal.id?null:goal.id)}>
       {projectionGoalId===goal.id?'Κλείσιμο προβολής':'Προβολή στόχου'}
-    </Button></small></span></div><div className="savings-goal-progress"><span><i style={{width:`${personalProgress}%`}}/></span><b>{Math.round(personalProgress)}%</b></div><strong>{money.format(savingsBalance)}</strong><strong>{money.format(goal.targetAmount)}</strong><span>{goal.targetDate?shortDate(goal.targetDate):'Χωρίς προθεσμία'}</span></div>):<div className="empty-state savings-goals-empty"><b>Δεν έχεις προσωπικό στόχο</b><span>Το κοινό υπόλοιπο αποταμίευσης είναι {money.format(savingsBalance)} και δεν ανήκει σε κάποιον στόχο. Πρόσθεσε στόχο ποσού μόνο αν θέλεις να παρακολουθείς την πρόοδό σου.</span></div>}{goalRows.length>visibleGoalRows.length?<Button type="button" variant="secondary" className="savings-goals-more" disabled={goalBusy} onClick={()=>setGoalLimit(limit=>limit+12)}>Προβολή περισσότερων · {goalRows.length-visibleGoalRows.length} ακόμη</Button>:null}
+    </Button></small></span></div><div className="savings-goal-progress"><span><i style={{width:`${personalProgress}%`}}/></span><b>{Math.round(personalProgress)}%</b></div>{goalField(surface,'balance',money.format(savingsBalance))}{goalField(surface,'target',money.format(goal.targetAmount))}{goalField(surface,'deadline',goal.targetDate?shortDate(goal.targetDate):'Χωρίς προθεσμία')}</div>):<div className="empty-state savings-goals-empty"><b>Δεν έχεις προσωπικό στόχο</b><span>Το κοινό υπόλοιπο αποταμίευσης είναι {money.format(savingsBalance)} και δεν ανήκει σε κάποιον στόχο. Πρόσθεσε στόχο ποσού μόνο αν θέλεις να παρακολουθείς την πρόοδό σου.</span></div>}{goalRows.length>visibleGoalRows.length?<Button type="button" variant="secondary" className="savings-goals-more" disabled={goalBusy} onClick={()=>setGoalLimit(limit=>limit+12)}>Προβολή περισσότερων · {goalRows.length-visibleGoalRows.length} ακόμη</Button>:null}
     {projectionGoal?<SavingsGoalProjectionPanel id={`savings-goal-projection-${surface}`} key={projectionGoal.id} data={data} goal={projectionGoal} asOf={periodEndDate} onClose={()=>setProjectionGoalId(null)}/>:null}
   </section>;
 
@@ -188,8 +197,8 @@ export function SavingsPage({data,month,asOf,onCreate,onQuickAdd,onSavingsTarget
   const close=()=>{if(entrySavingRef.current)return;setOpen(false);setError('')};
   const submit=async()=>{
     if(entrySavingRef.current)return;
-    const numeric=Number(amount.replace(',','.'));
-    if(!Number.isFinite(numeric)||numeric<=0){setError('Έλεγξε το ποσό αποταμίευσης — πρέπει να είναι μεγαλύτερο από μηδέν.');return}
+    const numeric=parseMoneyInputAmount(amount);
+    if(numeric===null||numeric<=0){setError('Έλεγξε το ποσό αποταμίευσης — πρέπει να είναι μεγαλύτερο από μηδέν, σε ευρώ και λεπτά.');return}
     if(!sourceAccounts.some(account=>account.id===from)){setError(sourceAccounts.length?'Ο λογαριασμός προέλευσης δεν είναι πλέον διαθέσιμος. Επίλεξε έναν από τους διαθέσιμους λογαριασμούς.':'Δεν υπάρχει διαθέσιμος λογαριασμός προέλευσης για αυτή την αποταμίευση.');return}
     if(!savingsAccounts.some(account=>account.id===to)){setError(savingsAccounts.length?'Ο λογαριασμός αποταμίευσης δεν είναι πλέον διαθέσιμος. Επίλεξε έναν από τους διαθέσιμους αποταμιευτικούς λογαριασμούς.':'Δεν υπάρχει διαθέσιμος λογαριασμός αποταμίευσης. Πρόσθεσε ή ενεργοποίησε έναν και δοκίμασε ξανά.');return}
     if(from===to){setError('Επίλεξε διαφορετικό λογαριασμό προέλευσης και αποταμίευσης.');return}
@@ -205,7 +214,7 @@ export function SavingsPage({data,month,asOf,onCreate,onQuickAdd,onSavingsTarget
     finally{entrySavingRef.current=false;setEntryBusy(false)}
   };
 
-  const actionGrid=<div className="savings-action-grid" data-content-entrance="grid">{ACTIONS.map(action=>{const Icon=action.icon;return <button type="button" className="panel surface-raised savings-action" key={action.source} aria-label={`Νέα αποταμίευση: ${action.title}`} onClick={()=>start(action.source)}><span className="savings-action-icon"><Icon aria-hidden="true"/></span><div><b>{action.title}</b><small>{action.description}</small></div><strong>Νέα κίνηση <ArrowRight aria-hidden="true"/></strong></button>})}</div>;
+  const actionGrid=<div className="savings-action-grid" data-content-entrance="grid">{ACTIONS.map(action=>{const Icon=action.icon;return <button type="button" className="panel surface-raised savings-action" data-saving-source={action.source} key={action.source} aria-label={`Νέα αποταμίευση: ${action.title}`} onClick={()=>start(action.source)}><span className="savings-action-icon"><Icon aria-hidden="true"/></span><div><b>{action.title}</b><small>{action.description}</small></div><strong>Νέα κίνηση <ArrowRight aria-hidden="true"/></strong></button>})}</div>;
 
   return <div className="page-stack savings-page">
     <PageHeader eyebrow="ΑΠΟΤΑΜΙΕΥΣΗ" title="Αποταμίευση" description={<p>Διάλεξε πρώτα τι θέλεις να κάνεις: Pay & Save, απλή μεταφορά ή σύνθετη αποταμίευση. Οι τρεις επιλογές μετρούν μία φορά στην πραγματική αποταμίευση.</p>}/>
@@ -232,8 +241,8 @@ export function SavingsPage({data,month,asOf,onCreate,onQuickAdd,onSavingsTarget
           <h2>Εξέλιξη αποταμίευσης</h2>
           <div className="savings-chart-legend"><span><i className="actual"/>Πραγματική αποταμίευση</span><span><i className="goal"/>Στόχος ({Math.round(target*100)}% εσόδων)</span></div>
           <svg className="savings-trend-chart" viewBox="0 0 470 172" role="img" aria-label="Σωρευτική πραγματική αποταμίευση και ρυθμός προς τον μηνιαίο στόχο">
-            {[0,.5,1].map(step=><g key={step}><line className="grid" x1="28" x2="442" y1={145-step*112} y2={145-step*112}/><text x="0" y={149-step*112}>{euroCompact.format(trendMax*step)}</text></g>)}
-            <polygon className="actual-area" points={`28,145 ${actualPoints} 442,145`}/>
+            {trendAxis.ticks.map(tick=><g key={tick}><line className="grid" x1={trendLabelGutter} x2="442" y1={trendY(tick)} y2={trendY(tick)}/><text x="0" y={trendY(tick)+4}>{formatFinanceAxisEuro(tick)}</text></g>)}
+            <polygon className="actual-area" points={`${trendLabelGutter},${trendZeroY} ${actualPoints} 442,${trendZeroY}`}/>
             <polyline className="goal-line" points={targetPoints}/>
             <polyline className="actual-line" points={actualPoints}/>
             {actualSeries.map((value,index)=><circle className="actual-dot" key={trendDays[index]} cx={Number(trendPoint(value,index).split(',')[0])} cy={Number(trendPoint(value,index).split(',')[1])} r={index===actualSeries.length-1?4:2.2}/>)}

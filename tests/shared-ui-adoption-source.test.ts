@@ -197,7 +197,9 @@ describe('shared finance UI adoption contracts',()=>{
     expect(modalFocus).toContain('element.tabIndex>=0');
     expect(modalFocus).toContain('const currentIndex=current?items.indexOf(current):-1');
     expect(modalFocus).toContain("document.querySelectorAll<HTMLElement>('[aria-modal=\"true\"]')");
-    expect(modalFocus).toContain('opener.current?.focus');
+    expect(modalFocus).toContain('if(opener.current?.isConnected)opener.current.focus');
+    expect(modalFocus).toContain('const hasDestination=focused instanceof HTMLElement');
+    expect(modalFocus).toContain('requestAnimationFrame(()=>{');
     expect(modalFocus).toContain(".form-error[role=\"alert\"]");
   });
 
@@ -206,6 +208,59 @@ describe('shared finance UI adoption contracts',()=>{
     expect(hardening).not.toContain('button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible');
     expect(hardening).toContain('.app-tooltip:hover .app-tooltip-bubble,.app-tooltip:focus-within .app-tooltip-bubble');
     expect(baseStyles).toContain('cursor:pointer');
+    const tooltip=read('src/lib/tooltipPlacement.ts');
+    expect(tooltip).toContain('const candidates=[side,opposite[side]');
+    expect(tooltip).toContain("window.addEventListener('scroll',place,true)");
+    expect(tooltip).toContain('observer.disconnect()');
+    expect(tooltip).toContain('bubble.dataset.placedSide=chosen');
+    expect(tooltip).toContain("bubble.style.removeProperty('max-width')");
+    expect(hardening).toContain('.app-tooltip[data-tooltip-dismissed] .app-tooltip-bubble{display:none}');
+    expect(hardening).toContain('.app-tooltip-bubble[data-positioned]::before');
+    for(const side of ['top','bottom','left','right'])expect(hardening).toContain('data-placed-side="'+side+'"');
+    const owner=read('src/components/Tooltip.tsx');
+    expect(tooltip).toContain("if(event.key!=='Escape')return;");
+    expect(tooltip).toContain("node.dataset.tooltipDismissed='true'");
+    expect(tooltip).toContain('if(node.dataset.tooltipDismissed||!bubble.getClientRects().length)return;');
+    expect(tooltip).toContain("const activate=()=>{delete node.dataset.tooltipDismissed;place()}");
+    for(const event of ['mouseenter','focusin']){
+      expect(tooltip).toContain("node.addEventListener('"+event+"',activate)");
+      expect(tooltip).toContain("node.removeEventListener('"+event+"',activate)");
+    }
+    expect(tooltip).toContain("window.addEventListener('keydown',dismiss,true)");
+    expect(tooltip).toContain("window.removeEventListener('keydown',dismiss,true)");
+    expect(tooltip).toContain("bubble.removeEventListener('click',stopClick)");
+    expect(tooltip).not.toContain('preventDefault');
+    expect(owner).not.toContain('tooltipDismissed');
+    expect(owner).not.toContain('setDismissed');
+    expect(owner).toContain("import('../lib/tooltipPlacement')");
+    expect(read('src/styles/reporting-period-controls.css')).not.toContain('.period-control span');
+    expect(read('src/styles/mobile-more-navigation.css')).toContain('max-height:calc(100dvh');
+    expect(read('scripts/keyboard-semantic-accessibility-qa.mjs')).toContain('last More destination scrolls into visible sheet');
+    const keyboard=read('scripts/keyboard-semantic-accessibility-qa.mjs');
+    expect(keyboard).toContain("['.period-control button','period']");
+    expect(keyboard).toContain("['.top-actions .app-tooltip button','topbar']");
+    expect(keyboard).toContain("name+' tooltip contained and clear of trigger '+width");
+    expect(keyboard).toContain("r.width>0&&r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&contained");
+    expect(keyboard).toContain("r.bottom<=a.top+1||r.top>=a.bottom-1||r.right<=a.left+1||r.left>=a.right-1");
+    expect(keyboard).toContain("Tooltip geometry failure");
+    expect(read('src/styles/mobile-app-shell.css')).toContain('.mobile-more-menu>header small{font-size:var(--ux-small-size)');
+    expect(read('src/styles/mobile-more-menu-layout.css')).toContain('@media(max-width:390px){.mobile-more-menu>nav{grid-template-columns:1fr}}');
+    expect(read('src/styles/mobile-more-menu-layout.css')).toContain('html[data-text-size="large"] .mobile-more-menu>nav{grid-template-columns:1fr}');
+    expect(keyboard).toContain('readable More complete destination rows');
+    expect(keyboard).toContain('readable More last destination visible');
+    expect(keyboard).toContain('readable More Escape restores opener');
+    expect(keyboard).toContain('tooltip Escape dismisses without moving keyboard focus');
+    expect(keyboard).toContain('tooltip reopens on new keyboard focus');
+    expect(rendered).toContain('hover tooltip remains open through anchor gap');
+    expect(rendered).toContain('hover tooltip text remains reachable without focus');
+    expect(rendered).toContain('hover-only tooltip visible before real Escape');
+    expect(rendered).toContain('escapeWitness?.trusted&&escapeWitness.key===\'Escape\'&&escapeWitness.dismissed&&!escapeWitness.positioned');
+    expect(rendered).toContain('hover tooltip Escape dismisses synchronously before observer cleanup');
+    expect(rendered).toContain('hover tooltip Escape dismisses and stays hidden after cleanup');
+    expect(rendered).toContain('tooltip genuine pointer exit and cleanup');
+    expect(rendered).toContain('refresh trigger is still hit-test reachable');
+    expect(rendered).toContain('Tooltip pointer reentry failure');
+    expect(rendered).toContain('tooltip reopens on new pointer entry');
   });
 
   it('retains rendered accessibility checks for names, touch targets, focus and tooltip semantics',()=>{

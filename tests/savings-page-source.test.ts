@@ -62,8 +62,8 @@ describe('Savings page action hierarchy',()=>{
     expect(dashboard).toContain('const savingsAccounts=accounts.filter(isSavingsAccount)');
     expect(genericQuick).toContain('savingContributionDraftError(data,');
     expect(genericQuick).toContain('const savingSources=accounts.filter(isSavingContributionSource)');
-    expect(genericQuick).toContain("accountOptions(from,kind==='saving_cash_offset'?savingSources:accounts)");
-    expect(genericQuick).toContain("accountOptions(to,kind==='saving_cash_offset'?savingTargets:accounts)");
+    expect(genericQuick).toContain("accountOptions(from,kind==='withdrawal'?withdrawal.sources:kind==='saving_cash_offset'?savingSources:accounts)");
+    expect(genericQuick).toContain("accountOptions(to,kind==='withdrawal'?withdrawal.targets:kind==='saving_cash_offset'?savingTargets:accounts)");
     expect(genericQuick).toContain("initial?.kind==='saving_cash_offset'");
     expect(loans).toContain('const savingsAccounts=accounts.filter(isSavingsAccount)');
     expect(loans).toContain('const selfLoanDestinations=accounts.filter(account=>!isSavingsAccount(account))');
@@ -83,6 +83,20 @@ describe('Savings page action hierarchy',()=>{
   it('adopts the shared money input primitive in the Savings editor',()=>{
     expect(source).toContain("import { MoneyInput } from '../components/MoneyInput'");
     expect(source).toContain('<MoneyInput data-autofocus="true"');
+  });
+
+  it('keeps Savings action tones and goal meanings independent of DOM sibling index',()=>{
+    expect(source).toContain('data-saving-source={action.source}');
+    expect(source).toContain('data-goal-field={field}');
+    expect(source).toContain("surface==='desktop'?'sr-only':'savings-goal-label'");
+    expect(source).toContain("goalField(surface,'balance',money.format(savingsBalance))");
+    expect(source).toContain("goalField(surface,'target',money.format(goal.targetAmount))");
+    expect(composition).not.toMatch(/nth-child|nth-of-type/);
+    expect(composition).toContain('[data-saving-source=manual_transfer]');
+    expect(composition).toContain('[data-saving-source=cash_offset]');
+    expect(composition).toContain('font-variant-numeric:tabular-nums');
+    expect(remediationQa).toContain('Savings action identity survives sibling reorder');
+    expect(remediationQa).toContain('Savings goal meanings remain actual text after sibling reorder');
   });
 
   it('keeps the intermediate/200%-equivalent Savings layout shrink-safe',()=>{
@@ -106,6 +120,30 @@ describe('Savings page action hierarchy',()=>{
     expect(source).toContain("const selectedPeriodHeading=selectedMonthIsCurrent?'Αυτός ο μήνας':selectedMonthLabel");
     expect(source).toContain('<h2>{selectedPeriodHeading}</h2>');
     expect(source).toContain("selectedMonthIsCurrent?'ΑΥΤΟΣ Ο ΜΗΝΑΣ':selectedMonthLabel.toLocaleUpperCase('el-GR')");
+  });
+
+  it('shares desktop width and reserves the real axis label gutter',()=>{
+    expect(composition).toContain('width:min(100%,1500px);margin-inline:auto');
+    expect(composition).toContain('grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr)');
+    expect(source).toContain('formatFinanceAxisEuro(tick).length');
+    expect(source).toContain('x1={trendLabelGutter}');
+    expect(remediationQa).toContain('aligned Savings width and distinct nonoverlapping axis labels');
+    expect(source).toContain('parseMoneyInputAmount(goalAmountText)');
+    expect(source).toContain('parseMoneyInputAmount(amount)');
+    expect(remediationQa).toContain('invalid goal creates no row');
+    expect(remediationQa).toContain('aligned mobile Savings width');
+    expect(remediationQa).toContain('invalid Savings goal editor visually settled');
+    expect(remediationQa).toContain('invalid Savings goal editor has an opaque dialog surface');
+    const editorCss=readFileSync(new URL('../src/styles/mobile-finance-domain-layouts.css',import.meta.url),'utf8');
+    expect(editorCss).toContain('background:var(--surface-elevated,var(--surface,#fff))!important');
+    expect(editorCss).toContain('background:var(--surface-elevated,var(--surface,#fff));padding-bottom:8px');
+    expect(editorCss).toContain('linear-gradient(180deg,transparent,var(--surface-elevated,var(--surface,#fff)) 28%)');
+    expect(remediationQa).toContain('Savings editor solid theme surface');
+    expect(remediationQa).toContain('paint.alpha===255&&paint.headerAlpha===255&&paint.matches');
+    expect(remediationQa).toContain('narrow Savings action text and arrow share one readable row');
+    const narrowCompletion=readFileSync(new URL('../src/pages/SavingsCompletion.css',import.meta.url),'utf8');
+    expect(narrowCompletion).not.toContain('.savings-action strong{width:30px');
+    expect(remediationQa).toContain('saved cent-exact Savings goal visible and settled');
   });
 
   it('uses the selected reporting-period end for balances and personal-goal progress',()=>{
@@ -137,6 +175,26 @@ describe('Savings page action hierarchy',()=>{
     expect(remediationQa).toContain("snapshot.goalProgress===august.goalProgress");
     expect(remediationQa).toContain('Savings QA values did not settle');
     expect(remediationQa).not.toContain('const restored=await state();');
+  });
+
+  it('keeps every personal goal tied to one shared, unreserved savings balance (#649 I06.03)',()=>{
+    expect(source).toContain('const savingsBalance=savingsGoalBalance(data,periodEndDate)');
+    expect(source).toContain('const goalRows=goals.map(goal=>({goal,progress:savingsGoalProgress(goal,savingsBalance)}))');
+    expect(source).toContain('const combinedGoalTargets=goals.reduce((sum,goal)=>sum+goal.targetAmount,0)');
+    expect(source).toContain('const combinedGoalGap=Math.max(0,combinedGoalTargets-savingsBalance)');
+    expect(source).toContain('Τα χρήματα δεν δεσμεύονται αποκλειστικά σε κάποιον στόχο.');
+    expect(source).toContain('data-shared-goal-gap');
+  });
+
+  it('covers successful goal CRUD and durable failure/pending states without changing savings money',()=>{
+    const receipts=readFileSync(new URL('../scripts/budget-rules-qa.mjs',import.meta.url),'utf8');
+    expect(remediationQa).toContain('goal edit replaces same row instead of creating duplicate');
+    expect(remediationQa).toContain('confirmed goal deletion restores original count');
+    expect(remediationQa).toContain('const waitFor=async(fn,label,args=[])');
+    expect(remediationQa).toContain('await c.call(fn,args)');
+    expect(remediationQa).toContain('goal deletion changes no actual savings money');
+    expect(receipts).toContain('rejected goal edit leaves draft and original row');
+    expect(receipts).toContain('pending personal goal freezes inputs and leaves original stored goal');
   });
 
   it('renders a real no-goal empty state and makes shared-pool semantics explicit',()=>{

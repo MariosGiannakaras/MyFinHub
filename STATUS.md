@@ -1,5 +1,9 @@
 # MyFinHub status
 
+## 2026-11-29 — consolidated release candidate, NOT deployed/published
+
+#671 integrated into develop after all exact-head review gates and 216-image acceptance. Original #649 roadmap acceptance 20/23 · 129/132; three explicit product decisions remain open. The existing v1.7.1 #645 draft is being reconciled from that integrated tree, including all accepted Web/API/Windows remediation, not just the historical login patch. Production main remains `db2c0a600d34961d547dd817790881c6e543f05a`; official Windows v1.7.0 assets/links unchanged. Develop postmerge push CI unverified from available connector; exact release-head gates pending. Read-only hosted migration inventory: 58 applied versions; ten ordered #654 migration versions absent. No migration applied. Hosted independent recovery and explicit ordered migration authorization remain blockers, in addition to exact release acceptance. See [release plan](docs/tasks/ISSUE_641_V1_7_1_PATCH_RELEASE.md) for required order and evidence; no Android or production data changes.
+
 ## Production Web + Windows release confirmed — 2026-10-28 (v1.7.0)
 
 - **Web production:** [MyFinHub](https://mgfinhub.vercel.app) v1.7.0 at `main@78325762d564d0aa04cc576d04e1f22b5c8d2871`; the Git tree matches validated `develop` tree `65bc4414bac291fdf24f7b225fd498dee018ef89`. Vercel production deployment `dpl_9wHq8RvDY4gWaAcBYE3KuShdFUHR` **READY** with exact Git SHA. [Post-merge main CI #40747087720](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/40747087720) and [Production Smoke #40747517708](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/40747517708) **SUCCESS**.

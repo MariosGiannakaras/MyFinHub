@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BankBrandMark } from './BankBrandMark';
 import { cashFlowForecast, LOW_BALANCE_THRESHOLD, type CashFlowForecast, type ForecastPoint } from '../lib/forecast';
 import { money, shortDate } from '../lib/format';
+import { forecastSourceSummary, completedScheduledDescription } from '../lib/forecastPresentation';
 import { scheduledLifecycle } from '../lib/scheduled';
 import { accountDisplayName } from '../lib/ui';
 import type { FinanceData, ScheduledKind, ScheduledTransaction } from '../types';
@@ -29,7 +30,7 @@ const kindLabel:Record<ScheduledKind,string>={expense:'Πληρωμή',income:'�
 function lifecycleLabel(item:ScheduledTransaction,asOf:string){
   const lifecycle=scheduledLifecycle(item,asOf);
   if(lifecycle==='upcoming')return 'Εκκρεμεί';
-  if(lifecycle==='due')return 'Εκκρεμεί τώρα';
+  if(lifecycle==='due')return item.dueDate<asOf?'Ληξιπρόθεσμη':'Οφείλεται σήμερα';
   if(lifecycle==='completed')return 'Ολοκληρώθηκε';
   if(lifecycle==='skipped')return 'Παραλείφθηκε';
   return 'Ακυρώθηκε';
@@ -61,7 +62,10 @@ function accountSummary(forecast:CashFlowForecast,accountId:string){
 function sparklinePoints(points:ForecastPoint[],accountId:string){
   const values=points.map(point=>Number(point.balances[accountId]??0));
   if(!values.length)return '';
-  const min=Math.min(...values);const max=Math.max(...values);const spread=max-min||1;const denominator=Math.max(values.length-1,1);
+  const min=Math.min(...values);const max=Math.max(...values);const denominator=Math.max(values.length-1,1);
+  // A constant series has no min/max range: center it rather than suggesting a zero balance.
+  if(max===min)return values.map((_,index)=>`${(index/denominator)*100},16`).join(' ');
+  const spread=max-min;
   return values.map((value,index)=>`${(index/denominator)*100},${27-((value-min)/spread)*22}`).join(' ');
 }
 
@@ -79,6 +83,20 @@ function accountForecastState(row:AccountForecastRow):AccountForecastState{
 
 const accountStatePriority:Record<AccountForecastState,number>={negative:0,low:1,declining:2,growing:3,stable:4};
 const accountStateLabel:Record<AccountForecastState,string>={negative:'Αρνητική πορεία',low:'Χαμηλό υπόλοιπο',declining:'Πτωτική πορεία',growing:'Ανοδική πορεία',stable:'Σταθερό'};
+
+function placeScheduledMenu(details:HTMLDetailsElement){
+  const popup=details.querySelector<HTMLElement>(':scope > div');
+  const scroller=details.closest<HTMLElement>('.planning-approved-table-wrap');
+  if(!popup||!scroller)return;
+  popup.style.top='';
+  popup.style.bottom='';
+  if(!details.open)return;
+  const bounds=scroller.getBoundingClientRect();
+  if(popup.getBoundingClientRect().bottom>bounds.bottom-1){
+    popup.style.top='auto';
+    popup.style.bottom='36px';
+  }
+}
 
 function KindIcon({kind}:{kind:ScheduledKind}){
   if(kind==='income')return <ArrowUp size={15}/>;
@@ -107,6 +125,11 @@ export function PlanningApprovedDesktop({data,asOf,pending,history,commandSchedu
   const allScheduled=useMemo(()=>[...pending,...history],[pending,history]);
   const filteredScheduled=allScheduled.filter(item=>view==='all'||(view==='pending'?item.status==='pending':item.status===view));
   const visibleScheduled=filteredScheduled.slice(0,scheduledLimit);
+  const showMoreScheduled=()=>{
+    const next=filteredScheduled[visibleScheduled.length];
+    setScheduledLimit(limit=>limit+24);
+    if(next)requestAnimationFrame(()=>document.querySelector<HTMLElement>(`[data-planning-row="${CSS.escape(next.id)}"]`)?.focus());
+  };
   const commandTargetPresent=Boolean(commandScheduledId&&allScheduled.some(item=>item.id===commandScheduledId));
   const commandTargetIndex=commandScheduledId?filteredScheduled.findIndex(item=>item.id===commandScheduledId):-1;
   // This surface replaces the hidden mobile scheduled-panel at >=1100px.
@@ -131,12 +154,15 @@ export function PlanningApprovedDesktop({data,asOf,pending,history,commandSchedu
   },[commandScheduledId,commandScheduledKey,view,scheduledLimit,commandTargetPresent,commandTargetIndex]);
   const accountRows=[...forecasts[90].accounts].sort((a,b)=>{const aState=accountForecastState(a),bState=accountForecastState(b);return accountStatePriority[aState]-accountStatePriority[bState]||Math.abs(b.projected-b.current)-Math.abs(a.projected-a.current)||a.accountId.localeCompare(b.accountId)});
   const portfolioTrend=forecasts[90].points.map(point=>({date:point.date,portfolio:point.portfolio}));
+  // Recharts' default 82px axis clips the minus sign on large negative balances.
+  // Reserve width based on the same formatted finance values used by axis ticks.
+  const portfolioAxisWidth=Math.max(82,Math.ceil(Math.max(0,...portfolioTrend.map(point=>money.format(point.portfolio).length))*7.5)+18);
 
   return <div className="planning-approved-desktop" data-planning-approved-desktop>
     <section className="panel surface-raised planning-approved-forecast" aria-label="Πρόβλεψη συνολικής ρευστότητας">
       <div className="planning-forecast-summary">
-        <div className="planning-forecast-intro"><span className="planning-forecast-icon"><BarChart3/></span><div><b>Πρόβλεψη συνολικής ρευστότητας</b><small>Με βάση τα τρέχοντα υπόλοιπα, τα πάγια, τις δόσεις και τις προγραμματισμένες κινήσεις.</small><span className="sr-only">Τρέχουσα συνολική ρευστότητα {money.format(forecasts[30].currentPortfolio)}</span></div></div>
-        {([30,60,90] as const).map(days=>{const forecast=forecasts[days];const change=forecastPercent(forecast);return <article className="planning-forecast-kpi" key={days}><span>Σε {days} ημέρες</span><b className={forecast.projectedPortfolio<0?'negative':''}>{money.format(forecast.projectedPortfolio)}</b><small className={change<0?'negative':'positive'}>{change>=0?<ArrowUp size={12}/>:<ArrowDown size={12}/>} {percentLabel(change)}</small></article>})}
+        <div className="planning-forecast-intro"><span className="planning-forecast-icon"><BarChart3/></span><div><b>Πρόβλεψη συνολικής ρευστότητας</b><small>Με βάση τα τρέχοντα υπόλοιπα, τα πάγια, τις δόσεις και τις προγραμματισμένες κινήσεις.</small><small className="planning-current-portfolio">Τρέχουσα συνολική ρευστότητα: <b>{money.format(forecasts[30].currentPortfolio)}</b></small></div></div>
+        {([30,60,90] as const).map(days=>{const forecast=forecasts[days];const change=forecastPercent(forecast);return <article className="planning-forecast-kpi" key={days}><span>Σε {days} ημέρες</span><b className={forecast.projectedPortfolio<0?'negative':''}>{money.format(forecast.projectedPortfolio)}</b><small className={change<0?'negative':'positive'}>{change>=0?<ArrowUp size={12}/>:<ArrowDown size={12}/>} {percentLabel(Math.abs(change)).replace(/^\+/,"")}</small></article>})}
         <button type="button" className="planning-detail-toggle" aria-expanded={detailsOpen} aria-controls="planning-approved-details" onClick={()=>setDetailsVisible(!detailsOpen)}>Αναλυτική πρόβλεψη <ArrowRight size={15}/></button>
       </div>
       <div className="planning-portfolio-trend" role="img" aria-label="Συνολική προβλεπόμενη ρευστότητα για τις επόμενες 90 ημέρες">
@@ -144,20 +170,20 @@ export function PlanningApprovedDesktop({data,asOf,pending,history,commandSchedu
           <AreaChart data={portfolioTrend} accessibilityLayer={false} margin={{top:8,right:10,bottom:2,left:4}}>
             <CartesianGrid vertical={false} stroke="var(--chart-grid)"/>
             <XAxis dataKey="date" tickFormatter={value=>shortDate(String(value))} minTickGap={28} tick={{fontSize:11,fill:'var(--text-secondary)'}} axisLine={false} tickLine={false}/>
-            <YAxis width={82} tickFormatter={value=>money.format(Number(value))} tick={{fontSize:11,fill:'var(--text-secondary)'}} axisLine={false} tickLine={false}/>
-            <ChartTooltip formatter={value=>money.format(Number(value))} labelFormatter={label=>shortDate(String(label))}/>
-            <Area type="stepAfter" dataKey="portfolio" name="Συνολική ρευστότητα" stroke="var(--accent)" fill="var(--accent-soft)" strokeWidth={2.2} isAnimationActive={false}/>
+            <YAxis width={portfolioAxisWidth} tickFormatter={value=>money.format(Number(value))} tick={{fontSize:11,fill:'var(--text-secondary)'}} axisLine={false} tickLine={false}/>
+            <ChartTooltip formatter={value=>money.format(Number(value))} labelFormatter={label=>`Ημερομηνία προβολής ${shortDate(String(label))}`}/>
+            <Area type="stepAfter" dataKey="portfolio" name="Προβλεπόμενη ρευστότητα" stroke="var(--accent)" fill="var(--accent-soft)" strokeWidth={2.2} isAnimationActive={false}/>
           </AreaChart>
         </ResponsiveContainer>
       </div>
     </section>
 
-    <section id="planning-approved-details" className="planning-approved-details planning-approved-details-nearby" hidden={!detailsOpen} aria-label="Αναλυτικές παραδοχές πρόβλεψης"><div><h3>Αναλυτική πρόβλεψη 90 ημερών</h3><p>Χαμηλότερη συνολική ρευστότητα: <b className={forecasts[90].minimumPortfolio<0?'negative':''}>{money.format(forecasts[90].minimumPortfolio)}</b> στις {shortDate(forecasts[90].minimumPortfolioDate)}. Γνωστές κινήσεις: {forecasts[90].movements.length}.</p></div><div><h3>Λογαριασμοί που χρειάζονται προσοχή</h3>{forecasts[90].accounts.some(row=>row.firstLowDate||row.firstNegativeDate)?<ul>{forecasts[90].accounts.filter(row=>row.firstLowDate||row.firstNegativeDate).map(row=><li key={row.accountId}>{accountDisplayName(data,row.accountId)} · {row.firstNegativeDate?`αρνητικό από ${shortDate(row.firstNegativeDate)}`:`κάτω από ${money.format(LOW_BALANCE_THRESHOLD)} από ${shortDate(row.firstLowDate!)}`}</li>)}</ul>:<p>Κανένας λογαριασμός δεν περνά το χαμηλό όριο στον ορίζοντα.</p>}</div>{forecasts[90].omitted.length?<div><h3>Παραλείψεις λόγω ανεπαρκών στοιχείων</h3><ul>{forecasts[90].omitted.map((item,index)=><li key={`${item}-${index}`}>{item}</li>)}</ul></div>:null}<div><h3>Παραδοχές</h3><p>Δεν προβλέπονται άγνωστες αγορές, μεταβολές εισοδήματος ή συμπεριφορά. Οι εσωτερικές μεταφορές αλλάζουν επιμέρους λογαριασμούς αλλά έχουν καθαρή επίδραση 0€ στη συνολική ρευστότητα.</p></div></section>
+    <section id="planning-approved-details" className="planning-approved-details planning-approved-details-nearby" hidden={!detailsOpen} aria-label="Αναλυτικές παραδοχές πρόβλεψης"><div><h3>Αναλυτική πρόβλεψη 90 ημερών</h3><p>Χαμηλότερη συνολική ρευστότητα: <b className={forecasts[90].minimumPortfolio<0?'negative':''}>{money.format(forecasts[90].minimumPortfolio)}</b> στις {shortDate(forecasts[90].minimumPortfolioDate)}. Γνωστές κινήσεις: {forecasts[90].movements.length}.</p><p data-forecast-source-summary>{forecastSourceSummary(forecasts[90].sourceCounts)}</p></div><div><h3>Λογαριασμοί που χρειάζονται προσοχή</h3>{forecasts[90].accounts.some(row=>row.firstLowDate||row.firstNegativeDate)?<ul>{forecasts[90].accounts.filter(row=>row.firstLowDate||row.firstNegativeDate).map(row=><li key={row.accountId}>{accountDisplayName(data,row.accountId)} · {row.firstNegativeDate?`αρνητικό από ${shortDate(row.firstNegativeDate)}`:`κάτω από ${money.format(LOW_BALANCE_THRESHOLD)} από ${shortDate(row.firstLowDate!)}`}</li>)}</ul>:<p>Κανένας λογαριασμός δεν περνά το χαμηλό όριο στον ορίζοντα.</p>}</div>{forecasts[90].omitted.length?<div><h3>Παραλείψεις λόγω ανεπαρκών στοιχείων</h3><ul>{forecasts[90].omitted.map((item,index)=><li key={`${item}-${index}`}>{item}</li>)}</ul></div>:null}<div><h3>Παραδοχές</h3><p>Οι προγραμματισμένες κινήσεις και οι εκτιμήσεις παγίων δεν είναι καταχωρισμένες πληρωμές. Ήδη καταχωρισμένες κινήσεις με μελλοντική ημερομηνία επηρεάζουν την προβολή κατά την ημερομηνία τους. Οι ληξιπρόθεσμες προγραμματισμένες κινήσεις υπολογίζονται σήμερα. Τα παλαιά απλήρωτα πάγια παραμένουν στον Έλεγχο και δεν προστίθενται ξανά στην πρόβλεψη. Δεν προβλέπονται άγνωστες αγορές, μεταβολές εισοδήματος ή συμπεριφορά. Οι εσωτερικές μεταφορές αλλάζουν επιμέρους λογαριασμούς αλλά έχουν καθαρή επίδραση 0€ στη συνολική ρευστότητα.</p></div></section>
 
     <section className="panel surface-raised planning-approved-scheduled" aria-labelledby="planning-approved-scheduled-title">
       <header className="planning-approved-panel-head"><div className="planning-approved-title"><span className="planning-section-icon"><CalendarClock/></span><div><span id="planning-approved-scheduled-title">Προγραμματισμένες κινήσεις</span><small>Οι γνωστές μελλοντικές κινήσεις που έχεις καταχωρίσει.</small></div><em>{pending.length} εκκρεμείς</em></div><div className="planning-lifecycle-tabs" role="group" aria-label="Φίλτρο κατάστασης προγραμματισμένων κινήσεων">{(Object.keys(viewLabels) as ScheduledView[]).map(key=><button type="button" key={key} aria-pressed={view===key} className={view===key?'active':''} onClick={()=>{setView(key);setScheduledLimit(24)}}>{viewLabels[key]}{key!=='all'?` (${counts[key]})`:''}</button>)}</div></header>
-      {visibleScheduled.length?<div className="planning-approved-table-wrap"><table className="planning-approved-table"><caption className="sr-only">Προγραμματισμένες κινήσεις</caption><thead><tr><th scope="col">Ημερομηνία</th><th scope="col">Τύπος</th><th scope="col">Περιγραφή</th><th scope="col">Λογαριασμός / Λογαριασμοί</th><th scope="col" className="amount">Ποσό</th><th scope="col">Κατάσταση</th><th scope="col" className="actions">Ενέργειες</th></tr></thead><tbody>{visibleScheduled.map(item=>{const lifecycle=scheduledLifecycle(item,asOf);const fromName=accountDisplayName(data,item.fromAccountId);const toName=accountDisplayName(data,item.toAccountId);const accountName=accountDisplayName(data,item.accountId);return <tr key={item.id} data-planning-row={item.id} data-status={item.status} tabIndex={-1}><td><b>{shortDate(item.dueDate)}</b><small>{relativeDue(asOf,item.dueDate)}</small></td><td><span className={`planning-kind-chip ${item.kind}`}><KindIcon kind={item.kind}/>{kindLabel[item.kind]}</span></td><td><b>{item.note}</b><small>{item.category||'Χωρίς κατηγορία'}{item.subcategory?` · ${item.subcategory}`:''}</small></td><td>{item.kind==='transfer'?<div className="planning-account-route"><span><BankBrandMark id={item.fromAccountId} name={fromName}/><b>{fromName}</b></span><ArrowRight size={14}/><span><BankBrandMark id={item.toAccountId} name={toName}/><b>{toName}</b></span></div>:<div className="planning-account-route single"><span><BankBrandMark id={item.accountId} name={accountName}/><b>{accountName}</b></span></div>}</td><td className={`amount ${item.kind==='expense'?'negative':item.kind==='income'?'positive':''}`}><b>{item.kind==='expense'?'−':item.kind==='income'?'+':''}{money.format(item.amount)}</b></td><td><span className={`planning-status-pill ${lifecycle}`}>{lifecycle==='upcoming'||lifecycle==='due'?<i/>:null}{lifecycleLabel(item,asOf)}</span></td><td className="actions">{item.status==='pending'?<details className="planning-row-menu"><summary>Ενέργειες <ChevronDown size={14}/></summary><div><button type="button" onClick={()=>onComplete(item)}><Check size={14}/> Ολοκλήρωση</button><button type="button" onClick={()=>onEdit(item)}><Pencil size={14}/> Επεξεργασία</button><button type="button" onClick={()=>onLifecycle(item,'skipped')}><CircleSlash2 size={14}/> Παράλειψη</button><button type="button" className="danger" onClick={()=>onLifecycle(item,'cancelled')}><X size={14}/> Ακύρωση</button></div></details>:<span className="planning-closed-row">Κλειστή</span>}</td></tr>})}</tbody></table></div>:<div className="empty-state">Δεν υπάρχουν κινήσεις για το επιλεγμένο φίλτρο.</div>}
-      {filteredScheduled.length>visibleScheduled.length?<button type="button" className="planning-approved-scheduled-more" onClick={()=>setScheduledLimit(limit=>limit+24)}>Προβολή περισσότερων · {filteredScheduled.length-visibleScheduled.length} ακόμη</button>:null}
+      {visibleScheduled.length?<div className="planning-approved-table-wrap" role="region" aria-labelledby="planning-approved-scheduled-title" tabIndex={0}><table className="planning-approved-table"><caption className="sr-only">Προγραμματισμένες κινήσεις</caption><thead><tr><th scope="col" data-column="date">Ημερομηνία</th><th scope="col" data-column="kind">Τύπος</th><th scope="col" data-column="description">Περιγραφή</th><th scope="col" data-column="account">Λογαριασμός / Λογαριασμοί</th><th scope="col" data-column="amount" className="amount">Ποσό</th><th scope="col" data-column="status">Κατάσταση</th><th scope="col" data-column="actions" className="actions">Ενέργειες</th></tr></thead><tbody>{visibleScheduled.map(item=>{const lifecycle=scheduledLifecycle(item,asOf);const fromName=accountDisplayName(data,item.fromAccountId);const toName=accountDisplayName(data,item.toAccountId);const accountName=accountDisplayName(data,item.accountId);return <tr key={item.id} data-planning-row={item.id} data-status={item.status} tabIndex={-1}><td><b>{shortDate(item.dueDate)}</b><small>{relativeDue(asOf,item.dueDate)}</small>{item.status==='completed'?<small>{completedScheduledDescription(data,item,asOf)}</small>:null}</td><td><span className={`planning-kind-chip ${item.kind}`}><KindIcon kind={item.kind}/>{kindLabel[item.kind]}</span></td><td><b>{item.note}</b><small>{item.category||'Χωρίς κατηγορία'}{item.subcategory?` · ${item.subcategory}`:''}</small></td><td>{item.kind==='transfer'?<div className="planning-account-route"><span><BankBrandMark id={item.fromAccountId} name={fromName}/><b>{fromName}</b></span><ArrowRight size={14}/><span><BankBrandMark id={item.toAccountId} name={toName}/><b>{toName}</b></span></div>:<div className="planning-account-route single"><span><BankBrandMark id={item.accountId} name={accountName}/><b>{accountName}</b></span></div>}</td><td className={`amount ${item.kind==='expense'?'negative':item.kind==='income'?'positive':''}`}><b>{item.kind==='expense'?'−':item.kind==='income'?'+':''}{money.format(item.amount)}</b></td><td><span className={`planning-status-pill ${lifecycle}`}>{lifecycle==='upcoming'||lifecycle==='due'?<i/>:null}{lifecycleLabel(item,asOf)}</span></td><td className="actions">{item.status==='pending'?<details className="planning-row-menu" onToggle={event=>placeScheduledMenu(event.currentTarget)}><summary>Ενέργειες <ChevronDown size={14}/></summary><div><button type="button" onClick={()=>onComplete(item)}><Check size={14}/> Ολοκλήρωση</button><button type="button" onClick={()=>onEdit(item)}><Pencil size={14}/> Επεξεργασία</button><button type="button" onClick={()=>onLifecycle(item,'skipped')}><CircleSlash2 size={14}/> Παράλειψη</button><button type="button" className="danger" onClick={()=>onLifecycle(item,'cancelled')}><X size={14}/> Ακύρωση</button></div></details>:<span className="planning-closed-row">Κλειστή</span>}</td></tr>})}</tbody></table></div>:<div className="empty-state">Δεν υπάρχουν κινήσεις για το επιλεγμένο φίλτρο.</div>}
+      {filteredScheduled.length>visibleScheduled.length?<button type="button" className="planning-approved-scheduled-more" onClick={showMoreScheduled}>Προβολή περισσότερων · {filteredScheduled.length-visibleScheduled.length} ακόμη</button>:null}
     </section>
 
     <section className="panel surface-raised planning-approved-accounts" aria-labelledby="planning-approved-accounts-title">

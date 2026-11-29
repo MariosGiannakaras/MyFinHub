@@ -4,7 +4,11 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
-#### v1.7.1 candidate — Windows login patch, NOT deployed or published (2026-10-28)
+#### v1.7.1 consolidated candidate — NOT deployed or published (2026-11-29)
+- **Whole-app remediation (#649, #654, #671):** accepted responsive UI/keyboard and dark-theme corrections, canonical reporting and forecast source provenance, lifecycle/receipt and history safeguards, account/provider/recurring artwork upload reservation and recovery, Windows startup/backup/installer regression coverage and immutable 216-image evidence. Three unresolved owner policy decisions remain excluded. See the [roadmap acceptance](docs/audits/WHOLE_APP_REMEDIATION_649_PLAN.md) and [release plan](docs/tasks/ISSUE_641_V1_7_1_PATCH_RELEASE.md). No Android source changes.
+- **Production schema:** this consolidated candidate includes ten ordered forward migrations; hosted ledger read-only check found all ten absent. Exact release-head validation, production schema rollout authorization and independent hosted recovery disposition remain pending. No production migration or new installer has been published. The previous v1.7.0 official links remain valid.
+
+#### Original login-patch content retained (2026-10-28)
 - **Authentication UI (#641, PR #642):** preserve the actual sanitized Greek login failure message instead of coercing it to boolean and rendering an empty alert. Regressions assert real readable alert text/geometry across Login, TOTP/MFA sibling states, dark/light responsive screenshots.
 - **Packaged Windows auth transport (#641):** fix strict same-origin validation for the *explicit packaged* direct `http://127.0.0.1:<port>` backend under `NODE_ENV=production` without weakening production browser HTTPS, CSRF, owner authorization, TOTP/AAL2, RLS or session provenance. Synthetic real Express POST login/MFA/logout and adversarial origins are covered by tests; no owner credentials used.
 - **Patch metadata:** root and Windows desktop package + linked npm lockfile root versions staged to `1.7.1` with unchanged dependencies. No finance, database schema, Android source or Card Vault secret edits.

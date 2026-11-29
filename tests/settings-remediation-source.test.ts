@@ -50,12 +50,30 @@ describe('Settings post-v1.4 remediation contracts',()=>{
     expect(rendered).toContain('tab frame and visible content keep identical width');
   });
 
+  it('separates platform identity from actual update status and Profile access',()=>{
+    const update=readFileSync(new URL('../src/components/DesktopUpdatePanel.tsx',import.meta.url),'utf8');
+    expect(update).toContain('{desktop?<div><span>Κατάσταση ενημερώσεων</span>');
+    expect(update).not.toContain("return 'Windows Desktop';");
+    expect(update).not.toContain("return 'Web';");
+    expect(rendered).toContain('General keeps one platform identity and application version');
+    expect(rendered).toContain('Profile does not duplicate application metadata');
+  });
+
   it('keeps support diagnostics out of the product-default baseline',()=>{
     expect(settings).not.toContain('runtimeEnv?.DEV');
     expect(settings).toContain("VITE_MYFINHUB_SUPPORT_DIAGNOSTICS==='1'");
     expect(settings).toContain("get('support-diagnostics')==='1'");
     expect(rendered).toContain('product-default Settings baseline excludes support diagnostics');
     expect(rendered).toContain("support-diagnostics','1'");
+  });
+
+  it('distinguishes legitimate subcategory disclosure from the icon picker in Categories (#649 I20.01 sibling QA)',()=>{
+    const taxonomy=readFileSync(new URL('../src/components/CategoryIconsWorkspace.tsx',import.meta.url),'utf8');
+    expect(taxonomy).toContain('className="taxonomy-icon-disclosure taxonomy-subcategory-disclosure"');
+    expect(taxonomy).toContain('{showIcons?<details className="taxonomy-icon-disclosure">');
+    expect(rendered).toContain('.taxonomy-icon-disclosure:not(.taxonomy-subcategory-disclosure)');
+    expect(rendered).toContain('subcategoryCount:disclosure.length');
+    expect(rendered).toContain('!sections.pickerVisible&&sections.subcategoryCount>0');
   });
 
   it('directly covers every Settings tab in Light/Dark and bounded wide desktop evidence',()=>{

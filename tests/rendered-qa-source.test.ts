@@ -29,6 +29,37 @@ const sessionRuntimeQa = readFileSync('scripts/session-runtime-qa.mjs', 'utf8');
 const qaHtml = readFileSync('qa.html', 'utf8');
 
 describe('rendered browser QA reliability contract', () => {
+  it('binds routine and final evidence to the actual checkout, PR head/base and image bytes',()=>{
+    const store=readFileSync('scripts/visual-evidence-store.mjs','utf8');
+    expect(store).toContain('source.pullRequestHead=pr.head.sha;source.pullRequestBase=pr.base.sha');
+    expect(store).toContain("checksums[output]=createHash('sha256').update(readFileSync(target)).digest('hex')");
+    expect(finalScreenshots).toContain('source:context.source,baseUrl,count:screenshots.length,screenshots');
+    expect(finalScreenshots).toContain('fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery}');
+    expect(finalScreenshots).toContain('privacyControls:evidence.privacyControls');
+    expect(finalScreenshots).toContain("if(initialPrivacy==='false')");
+    expect(finalScreenshots).toContain('.dashboard-approved .privacy-toggle[aria-pressed="false"]');
+    expect(finalScreenshots).toContain('Dashboard synthetic amounts explicitly revealed');
+    expect(finalScreenshots).toContain('Dashboard deferred charts');
+    expect(finalScreenshots).toContain('Dashboard painted charts');
+    expect(finalScreenshots).toContain('Dashboard mobile collapsed analytics and summary');
+    expect(finalScreenshots).toContain("const {qaFinanceData}=await import('/src/qaFixture.ts')");
+    expect(finalScreenshots).toContain('data import confirmation with synthetic preview counts');
+    expect(finalScreenshots).toContain('data import confirmation close and preview cleanup');
+    expect(finalScreenshots).toContain('await settleCapture(surface,state,mode)');
+    expect(finalScreenshots).toContain('finite entrance motion settled before final capture');
+    expect(finalScreenshots).toContain('visible synthetic rows fully painted');
+    expect(finalScreenshots).toContain("requiresStaticTableCapture(page,'page',item.mode)");
+    expect(finalScreenshots).toContain("name:'prefers-reduced-motion',value:'reduce'");
+    expect(finalScreenshots).toContain("if(staticTable)await c.send('Emulation.setEmulatedMedia',{features:[]})");
+    expect(finalScreenshots).toContain('await c.call(assertRowsInPng.toString(),[surface,shot.data])');
+    expect(finalScreenshots).toContain('rowPixelProof.count<2||rowPixelProof.failures.length');
+    expect(finalScreenshots).toContain('motionPreference:evidence.motionPreference,rowPixelProof');
+    expect(finalScreenshots).toContain('Final PNG has missing synthetic table row text');
+    expect(finalScreenshots).toContain('await assertCaptureContrast(surface,state,mode)');
+    expect(finalScreenshots).toContain('pair.ratio<pair.required');
+    expect(finalScreenshots).not.toContain("new File(['{}']");
+    expect(finalScreenshots).toContain("sha256:createHash('sha256').update(bytes).digest('hex')");
+  });
   it('preflights primary Chromium through an isolated fixed headless CDP endpoint with diagnostics', () => {
     expect(coordinator).toContain("'--headless=new'");
     expect(coordinator).toContain('const port=9300+attempt');
@@ -47,7 +78,7 @@ describe('rendered browser QA reliability contract', () => {
     expect(coordinator).toContain('isBrowserBootstrapFailure(result.output)');
     expect(coordinator).toContain('retrying once with primary Chromium');
     expect(coordinator).toContain('FALLBACK ACTIVATED');
-    expect(coordinator).toContain('127\\.0\\.0\\.1:9\\d{3}');
+    expect(coordinator).toContain('127\\.0\\.0\\.1:\\d+');
     expect(coordinator).toMatch(/process\.env\.MYFINHUB_QA_REQUIRE_PRIMARY\s*===\s*'1'/);
   });
 
@@ -129,7 +160,16 @@ describe('rendered browser QA reliability contract', () => {
     expect(coordinator).toContain('await acquirePort(port)');
     expect(coordinator).toContain('releasePort(port)');
     expect(coordinator).toContain('Promise.all(Array.from({length:Math.min(parallelism,parallelScripts.length)}');
-    expect(coordinator).toContain('for(const item of isolatedScripts)await runRenderedItem(item)');
+    expect(coordinator).toContain('for(const item of isolatedScripts)await runAndCollect(item)');
+    expect(coordinator).toContain('await runAndCollect(parallelScripts[index])');
+    expect(coordinator).toContain('failures.push({path:item.path,detail})');
+    expect(coordinator).toContain('if(failures.length)throw new Error');
+    expect(coordinator).toContain("source.match(/\\bport\\s*=\\s*(\\d+)/)");
+    const tooltipCss=readFileSync('src/styles/ui-hardening-foundations.css','utf8');
+    const dialogQa=readFileSync('scripts/completion-dialog-geometry-qa.mjs','utf8');
+    expect(tooltipCss).toContain('.app-tooltip-bubble:not([data-positioned]){left:auto!important;right:0;top:0!important}');
+    expect(dialogQa).toContain('horizontalDetails');
+    expect(dialogQa).toContain('More opens without horizontal scroll');
   });
 
   it('waits for the lazy-resource error boundary to receive focus before checking redacted copy',()=>{
@@ -201,7 +241,7 @@ describe('rendered browser QA reliability contract', () => {
     expect(frontendQa).toContain('confirm-persistence-recovery-mobile');
     expect(qaWorkspace).toContain('title="Φόρτωση τελευταίας αποθηκευμένης έκδοσης;"');
     expect(qaWorkspace).toContain('onRecover={()=>setRecoverOpen(true)}');
-    expect(confirmDialogCss).toContain('.quick-modal.app-confirm-dialog{background:var(--surface)!important');
+    expect(confirmDialogCss).toContain('.quick-modal.app-confirm-dialog{width:min(520px,100%);background:var(--surface)!important');
     expect(moneyEditDialogCss).toContain('.quick-modal.app-money-edit-dialog{background:var(--surface)!important');
     expect(receiptInboxCss).toContain('.receipt-inbox-backdrop + .modal-backdrop{z-index:140}');
     expect(receiptQa).toContain('receipt delete confirmation renders above Receipt Inbox');
@@ -243,6 +283,10 @@ describe('rendered browser QA reliability contract', () => {
     expect(cardVaultRuntime).toContain('hard reload re-reveals server secret');
     expect(cardVaultRuntime).toContain("deleteCardSecret('qa-debit-card')");
     expect(cardVaultRuntime).toContain("calls.some(call=>call.method==='DELETE')");
+    expect(cardVaultRuntime).toContain('start uncertain save with real editor keyboard focus');
+    expect(cardVaultRuntime).toContain('retained unverified editor restores reachable keyboard focus');
+    expect(cardVaultRuntime).toContain('close unverified vault editor before stale scope proof and restore original pencil');
+    expect(cardVaultRuntime).toContain('Escape after uncertain receipt must not replay vault PUT');
   });
 
   it('forces final isolated Chromium suites to finish teardown instead of hanging CI after assertions pass',()=>{

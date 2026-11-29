@@ -143,5 +143,66 @@ try{
   await viewport(375,812);await navigate('');await archiveCard(true);
   await c.send('Emulation.setEmulatedMedia',{features:[]});
 
+
+  console.log('Sensitive card clipboard single-flight: denied permission then one confirmed copy for two same-turn clicks');
+  await viewport(1440,1000);await navigate('');
+  const copyFixture=await c.call("function(){const original=globalThis.fetch,descriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard'),legacy=document.execCommand;const probe=globalThis.__qaCardSensitiveCopy={requests:0,copies:0,mode:'deny',release:null};globalThis.fetch=(input,init)=>{const raw=typeof input==='string'?input:input instanceof URL?input.href:input.url,uri=new URL(raw,location.href);if(uri.pathname==='/api/card-secrets'&&String(init?.method||'GET').toUpperCase()==='POST'){probe.requests++;return Promise.resolve(new Response(JSON.stringify({pan:'4444333322221111',expiry:'11/30',cvv:'123'}),{status:200,headers:{'content-type':'application/json'}}))}return original(input,init)};Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>{probe.copies++;if(probe.mode==='deny')return Promise.reject(new Error('synthetic permission denial'));return new Promise(resolve=>{probe.release=resolve})}}});document.execCommand=()=>false;globalThis.__qaCardSensitiveCopyRestore=()=>{globalThis.fetch=original;if(descriptor)Object.defineProperty(navigator,'clipboard',descriptor);else delete navigator.clipboard;document.execCommand=legacy;delete globalThis.__qaCardSensitiveCopy;delete globalThis.__qaCardSensitiveCopyRestore};return true}");
+  assert(copyFixture,'synthetic Card Vault GET and clipboard denial are isolated to QA');
+  assert(await c.call("function(){const button=document.querySelector('.prototype-payment-card button.copy-mini[aria-label=\"Αντιγραφή αριθμού\"]');button?.click();return Boolean(button)}"),'synthetic card number copy selected');
+  await waitFor("function(){return document.querySelector('.r-card-status[role=alert]')?.textContent?.includes('Δεν ήταν δυνατή η αντιγραφή.')}",'denied clipboard leaves explicit error, never false success');
+  assert(await c.call("function(){return globalThis.__qaCardSensitiveCopy?.copies===1&&globalThis.__qaCardSensitiveCopy?.requests===1}"),'first attempt reads synthetic vault once and denies clipboard once');
+  await shot('cards-sensitive-copy-denied-desktop');
+  assert(await c.call("function(){globalThis.__qaCardSensitiveCopy.mode='pending';return true}"),'arm held native clipboard for direct card');
+  assert(await c.call("function(){const button=document.querySelector('.prototype-payment-card button.copy-mini[aria-label=\"Αντιγραφή αριθμού\"]');button?.click();button?.click();return Boolean(button)}"),'two same-turn copy clicks dispatched before React repaint');
+  await waitFor("function(){return globalThis.__qaCardSensitiveCopy?.copies===2&&document.querySelectorAll('.prototype-payment-card button.copy-mini:disabled').length===3}",'exactly one additional pending clipboard call and all sensitive controls locked');
+  assert(await c.call("function(){return !document.querySelector('.r-card-status[role=alert]')&&!document.querySelector('.r-card-status[data-feedback-tone=success]')}"),'stale denial cleared before next copy acknowledgement');
+  assert(await c.call("function(){globalThis.__qaCardSensitiveCopy.release?.();return true}"),'acknowledge exactly one pending card clipboard result');
+  await waitFor("function(){return document.querySelector('.r-card-status[role=status]')?.textContent?.includes('αντιγράφηκε')&&[...document.querySelectorAll('.prototype-payment-card button.copy-mini')].every(button=>!button.disabled)}",'card copy status confirmed after clipboard resolution');
+  assert(await c.call("function(){return globalThis.__qaCardSensitiveCopy?.copies===2&&globalThis.__qaCardSensitiveCopy?.requests===1}"),'two user actions, not three; no extra vault request on retry');
+  await viewport(375,812);
+  const mobileCopy=await c.call("function(){const n=document.querySelector('.r-card-status'),r=n?.getBoundingClientRect();return Boolean(r&&r.left>=-1&&r.right<=innerWidth+1&&r.height>0&&document.documentElement.scrollWidth<=innerWidth+1)}");
+  assert(mobileCopy,'375px confirmed copy status remains visible without overflow');
+  await shot('cards-sensitive-copy-singleflight-mobile');
+  assert(await c.call("function(){globalThis.__qaCardSensitiveCopyRestore?.();return true}"),'release isolated payment-card clipboard fixture');
+
+
+  console.log('Sensitive debit/prepaid pending vault read canceled after route unmount');
+  await viewport(1440,1000);await navigate('');
+  assert(await c.call("function(){const original=globalThis.fetch,descriptor=Object.getOwnPropertyDescriptor(navigator,'clipboard');const staleVault=globalThis.__qaCardStaleVault={requests:0,writes:0,release:null};globalThis.fetch=(input,init)=>{const raw=typeof input==='string'?input:input instanceof URL?input.href:input.url,uri=new URL(raw,location.href);if(uri.pathname==='/api/card-secrets'&&String(init?.method||'GET').toUpperCase()==='POST'){staleVault.requests++;return new Promise(resolve=>{staleVault.release=()=>resolve(new Response(JSON.stringify({pan:'4444333322221111',expiry:'11/30',cvv:'123'}),{status:200,headers:{'content-type':'application/json'}}))})}return original(input,init)};Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>{staleVault.writes++;return Promise.resolve()}}});globalThis.__qaCardStaleVaultRestore=()=>{globalThis.fetch=original;if(descriptor)Object.defineProperty(navigator,'clipboard',descriptor);else delete navigator.clipboard;delete globalThis.__qaCardStaleVault;delete globalThis.__qaCardStaleVaultRestore};return true}"),'isolated deferred synthetic Card Vault read and clipboard spy');
+  assert(await c.call("function(){const button=document.querySelector('.prototype-payment-card button.copy-mini[aria-label=\"Αντιγραφή αριθμού\"]');button?.click();return Boolean(button)}"),'start synthetic card PAN copy with pending vault read');
+  await waitFor("function(){return globalThis.__qaCardStaleVault?.requests===1&&typeof globalThis.__qaCardStaleVault?.release==='function'}",'held vault request starts before route change');
+  assert(await c.call("function(){const button=document.querySelector('.sidebar button.brand-home-button');button?.click();return Boolean(button)}"),'navigate away while the vault response remains pending');
+  await waitFor("function(){return document.querySelector('.app-shell')?.dataset.page==='dashboard'&&!document.querySelector('.prototype-payment-card')}",'old card unmounts before vault resolves');
+  assert(await c.call("function(){const button=[...document.querySelectorAll('.sidebar nav button')].find(node=>node.textContent?.includes('Κάρτες'));button?.click();return Boolean(button)}"),'return to Cards with a new mounted instance before old vault resolves');
+  await waitFor("function(){return document.querySelector('.app-shell')?.dataset.page==='cards'&&Boolean(document.querySelector('.prototype-payment-card'))}",'Cards route remounts');
+  assert(await c.call("function(){globalThis.__qaCardStaleVault?.release?.();return true}"),'complete old vault result after unmount');
+  await sleep(200);
+  assert(await c.call("function(){const staleVault=globalThis.__qaCardStaleVault,card=document.querySelector('.prototype-payment-card');return staleVault.writes===0&&Boolean(card?.querySelector('.card-number.masked'))&&!document.querySelector('.r-card-status')}"),'staleVault.writes===0; stale PAN never copied, revealed or announced after returning to Cards');
+  await shot('cards-sensitive-copy-unmounted-cancelled-desktop');
+  assert(await c.call("function(){globalThis.__qaCardStaleVaultRestore?.();return true}"),'restore isolated pending vault and clipboard spies');
+
+  console.log('Archive confirmation focus, Escape and reversible card identity');
+  await viewport(375,812);await navigate('');
+  const cardIdentity=await c.call("function(){const card=document.querySelector('.prototype-payment-card');const b=card.querySelector('button[aria-label=\\\"Αρχειοθέτηση κάρτας\\\"]');b.focus();b.click();return card.dataset.commandCardId}");
+  await waitFor("function(){const card=document.querySelector('.prototype-payment-card');return document.activeElement?.classList.contains('r-card-archive-keyboard')&&card.querySelector('.card-header').inert&&card.querySelector('.card-body').inert}",'archive confirmation owns keyboard focus');
+  await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});
+  await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape'});
+  await waitFor("function(){return !document.querySelector('.r-card-archive-confirm')&&document.activeElement?.getAttribute('aria-label')==='Αρχειοθέτηση κάρτας'}",'cancelled archive restores opener');
+  await archiveCard(false,'focus-restore');
+  await waitFor("function(){return document.activeElement?.matches('.cards-archive>summary')}",'completed archive focuses reachable archive summary');
+  await c.call("function(){const details=document.querySelector('.cards-archive');details.open=true;const restore=details.querySelector('.card-archive-actions button');restore.focus();restore.click();return true}");
+  await waitFor("function(id){return document.activeElement?.dataset.commandCardId===id&&!document.querySelector('.cards-archive .card-archive-row')}",'restore focuses same active card',[cardIdentity]);
+  await shot('cards-archive-restored-focus-375');
+
+  console.log('Rejected archive receipt preserves the original debit card');
+  await navigate('');
+  await c.call("function(){history.replaceState(null,'',location.pathname+'?page=cards&card-profile-save-failure=1');return true}");
+  assert(await c.call("function(){const button=document.querySelector('.prototype-payment-card button[aria-label=\\\"Αρχειοθέτηση κάρτας\\\"]');button?.click();return Boolean(button)}"),'arm rejected archive');
+  await waitFor("function(){return Boolean(document.querySelector('.r-card-archive-keyboard'))}",'rejected archive slider');
+  await c.call("function(){document.querySelector('.r-card-archive-keyboard').click();return true}");
+  await waitFor("function(){return Boolean(document.querySelector('.prototype-payment-card'))&&!document.querySelector('.r-card-archive-shred')&&document.querySelector('.r-card-status')?.textContent.includes('δεν επιβεβαιώθηκε')}",'rejected archive remains visible and announces failure');
+  assert(await c.call("function(){return !document.querySelector('.cards-archive .card-archive-row')&&!document.querySelector('.r-card-status')?.textContent.includes('αρχειοθετήθηκε') }"),'rejected archive has no archived row or success state');
+  await shot('cards-archive-rejected-receipt');
+
   c.close();console.log(`Cards remediation QA passed. Evidence: ${evidenceDir}`);
 }finally{child.kill('SIGTERM')}
