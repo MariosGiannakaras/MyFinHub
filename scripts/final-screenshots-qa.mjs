@@ -1,7 +1,8 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { visualEvidenceContext } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext } from './visual-evidence-store.mjs';
 
 if(process.argv.includes('--validate-only')){
   console.log('Final screenshot harness module validation passed.');
@@ -11,10 +12,10 @@ if(process.argv.includes('--validate-only')){
 const context=visualEvidenceContext();
 const {repositoryRoot,appVersion,timeZone,timestamp,generatedAt,sourceSha,shortSha,sourceBranch,evidenceRoot}=context;
 if(process.env.MYFINHUB_FINAL_SCREENSHOTS!=='1')throw new Error('Final screenshot capture requires MYFINHUB_FINAL_SCREENSHOTS=1.');
+const baseUrl=assertSyntheticVisualQaUrl(process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html');
+// Validate the synthetic source before deleting local artifacts or launching Chromium.
 rmSync(evidenceRoot,{recursive:true,force:true});
 mkdirSync(evidenceRoot,{recursive:true});
-
-const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const browser=process.env.MYFINHUB_QA_PRIMARY_BROWSER||execFileSync('bash',['-lc','command -v chromium || command -v chromium-browser || command -v google-chrome'],{encoding:'utf8'}).trim();
 if(!browser)throw new Error('Chrome/Chromium is required for final screenshots.');
 const basePort=9238;
@@ -75,6 +76,41 @@ const utilityScreens=['404'];
 const viewports=[{mode:'desktop',width:1440,height:1000},{mode:'tablet',width:834,height:1112},{mode:'mobile',width:375,height:812}];
 const themes=['light','dark'];
 const screenshots=[];
+// Verify the PNG itself, not only the DOM/computed animation state. A
+// full-document Chromium capture can otherwise contain blank table rows
+// even though the same exact-head settled viewport evidence is readable.
+async function assertRowsInPng(surface,encoded){
+  const selector=surface==='transactions'?'.transactions-approved-table tbody tr[data-transaction-id]':'.recurring-workspace-table tr[data-recurring-status=active]';
+  const labelSelector=surface==='transactions'?'.transactions-description-main':'.semantic-list-title b';
+  const rows=[...document.querySelectorAll(selector)].filter(row=>row.getClientRects().length);
+  const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(encoded),char=>char.charCodeAt(0))],{type:'image/png'}));
+  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+  const pixels=canvas.getContext('2d',{willReadFrequently:true});pixels.drawImage(bitmap,0,0);bitmap.close();
+  const colorCanvas=document.createElement('canvas');colorCanvas.width=colorCanvas.height=1;
+  const colorContext=colorCanvas.getContext('2d',{willReadFrequently:true});
+  const failures=[];
+  for(const [index,row] of rows.entries()){
+    const label=row.querySelector(labelSelector);
+    if(!label||!label.textContent?.trim()){failures.push(index+1);continue}
+    colorContext.clearRect(0,0,1,1);colorContext.fillStyle=getComputedStyle(label).color;colorContext.fillRect(0,0,1,1);
+    const fg=colorContext.getImageData(0,0,1,1).data;
+    const range=document.createRange();range.selectNodeContents(label);const bounds=label.getBoundingClientRect();let matched=0;
+    for(const rect of range.getClientRects()){
+      const left=Math.max(0,Math.floor(Math.max(rect.left,bounds.left)+scrollX));
+      const top=Math.max(0,Math.floor(Math.max(rect.top,bounds.top)+scrollY));
+      const right=Math.min(canvas.width,Math.ceil(Math.min(rect.right,bounds.right)+scrollX));
+      const bottom=Math.min(canvas.height,Math.ceil(Math.min(rect.bottom,bounds.bottom)+scrollY));
+      if(right<=left||bottom<=top)continue;
+      const data=pixels.getImageData(left,top,right-left,bottom-top).data;
+      for(let i=0;i<data.length;i+=4){
+        if(Math.hypot(data[i]-fg[0],data[i+1]-fg[1],data[i+2]-fg[2])<=48)matched++;
+      }
+    }
+    if(matched<3)failures.push(index+1);
+  }
+  return {count:rows.length,failures};
+}
+const requiresStaticTableCapture=(surface,state,mode)=>state==='page'&&mode!=='mobile'&&(surface==='transactions'||surface==='recurring');
 const clean=value=>String(value).replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'')||'capture';
 
 try{
@@ -85,7 +121,7 @@ try{
   let activeTheme='light';
   const applyTheme=async preference=>{const resolved=await c.call(`async function(pref){localStorage.setItem('myfinhub.theme',pref);const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(pref);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return document.documentElement.dataset.theme}`,[preference]);if(resolved!==preference)throw new Error(`Theme ${preference} did not resolve before final capture (got ${resolved}).`);activeTheme=preference};
   const viewport=(width,height)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<=680});
-  const waitFor=async(fn,args=[],label='page')=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(100)}throw new Error(`Timed out waiting for ${label}`)};
+  const waitFor=async(fn,args=[],label='page')=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(100)}const state=await c.call("function(){return {route:location.pathname+location.search,theme:document.documentElement.dataset.theme,viewport:{width:innerWidth,height:innerHeight},privacy:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>node.getAttribute('aria-pressed')),charts:document.querySelectorAll('.recharts-surface').length}}");throw new Error(`Timed out waiting for ${label}: ${JSON.stringify(state)}`)};
   const navigatePage=async(page,heading)=>{
     const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');
     await c.send('Page.navigate',{url:url.href});
@@ -102,8 +138,30 @@ try{
       }
     }
     if(page==='dashboard'){
+      // Final evidence is loopback-only synthetic data. Respect the app's
+      // masked initial state; use its actual disclosure control explicitly
+      // so the chart acceptance cannot wait for deliberately hidden SVGs.
+      const initialPrivacy=await c.call(`function(){
+        const control=document.querySelector('.dashboard-approved .privacy-toggle[aria-pressed]');
+        if(!(control instanceof HTMLButtonElement)||control.disabled||!control.getClientRects().length)return null;
+        return control.getAttribute('aria-pressed');
+      }`);
+      if(initialPrivacy!=='false'&&initialPrivacy!=='true')throw new Error('Dashboard synthetic privacy control unavailable');
+      if(initialPrivacy==='false'){
+        const disclosed=await c.call(`function(){
+          const control=document.querySelector('.dashboard-approved .privacy-toggle[aria-pressed="false"]');
+          if(!(control instanceof HTMLButtonElement)||control.disabled)return false;
+          control.click();return true;
+        }`);
+        if(!disclosed)throw new Error('Dashboard synthetic privacy disclosure did not execute');
+      }
+      await waitFor("function(){const control=document.querySelector('.dashboard-approved .privacy-toggle[aria-pressed=true]'),cards=[...document.querySelectorAll('.dashboard-approved [data-balance-visibility]')];return !!control&&cards.length>0&&cards.every(card=>card.dataset.balanceVisibility==='visible')}",[],'Dashboard synthetic amounts explicitly revealed');
       await waitFor("function(){if(innerWidth<=680)return true;const selectors=['.summary-donut .recharts-surface','.approved-bar-wrap .recharts-surface','.approved-category-donut .recharts-surface'];return selectors.every(selector=>Boolean(document.querySelector(selector)))}",[],'Dashboard deferred charts');
       await waitFor("function(){if(innerWidth<=680)return true;const visibleShape=selector=>[...document.querySelectorAll(selector)].some(node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}});return visibleShape('.approved-bar-wrap .recharts-rectangle')&&visibleShape('.summary-donut .recharts-sector')&&visibleShape('.approved-category-donut .recharts-sector')}",[],'Dashboard painted charts');
+      // Mobile retains its intentional collapsed heavy analytics and
+      // lightweight summary. Do not turn the default capture into a
+      // different expansion state merely to satisfy desktop selectors.
+      await waitFor("function(){if(innerWidth>680)return true;return document.querySelector('.dashboard-mobile-disclosure')?.getAttribute('aria-expanded')==='false'&&!!document.querySelector('.summary-donut .dashboard-mobile-summary-donut')&&!document.querySelector('.approved-bar-wrap .recharts-surface')}",[],'Dashboard mobile collapsed analytics and summary');
     }
     if(page==='credit'&&await c.call("function(){return innerWidth<=680}")){
       const geometry=await c.call("function(){const card=document.querySelector('#myfinhub-card-stack .stack-card.top .payment-card'),network=card?.querySelector('.card-network.card-network-assets');if(!card||!network)return null;const outer=card.getBoundingClientRect(),inner=network.getBoundingClientRect();return {card:{left:outer.left,top:outer.top,right:outer.right,bottom:outer.bottom,width:outer.width,height:outer.height},network:{left:inner.left,top:inner.top,right:inner.right,bottom:inner.bottom,width:inner.width,height:inner.height},bottomInset:outer.bottom-inner.bottom,rightInset:outer.right-inner.right}}");
@@ -120,6 +178,18 @@ try{
     await applyTheme(activeTheme);
     await waitFor("function(){const card=document.querySelector('.login-card');return !card||[...card.getAnimations({subtree:true})].filter(animation=>/^rh-login-(card|content)-in$/.test(animation.animationName||'')).every(animation=>animation.playState!=='running')}",[],'auth entrance motion settled before final capture');
     await c.call("function(){return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}");
+    const errorMessages={
+      'login-error':'Τα στοιχεία σύνδεσης δεν είναι σωστά.',
+      'auth-unavailable':'Η υπηρεσία σύνδεσης δεν είναι διαθέσιμη προσωρινά. Δοκίμασε ξανά σε λίγο.',
+      'session-expired':'Η συνεδρία έληξε. Συνδέσου ξανά για να συνεχίσεις.',
+      'session-revoked':'Η πρόσβαση αυτής της συσκευής έχει ανακληθεί. Συνδέσου ξανά.',
+      'mfa-error':'Ο κωδικός επαλήθευσης δεν είναι σωστός.',
+      'mfa-enroll-error':'Δεν ήταν δυνατή η έναρξη ρύθμισης Authenticator. Δοκίμασε ξανά.',
+    };
+    if(Object.hasOwn(errorMessages,screen)){
+      const alert=await c.call("function(){const node=document.querySelector('.login-error[role=alert]'),span=node?.querySelector('span');if(!span)return null;const box=span.getBoundingClientRect(),computed=getComputedStyle(span);return {text:span.textContent?.trim(),width:box.width,height:box.height,visibility:computed.visibility,display:computed.display,opacity:computed.opacity}}");
+      if(alert?.text!==errorMessages[screen]||alert.width<30||alert.height<10||alert.visibility!=='visible'||alert.display==='none'||Number(alert.opacity)<=0)throw new Error(`Unreadable ${screen} auth alert before screenshot capture: ${JSON.stringify(alert)}`);
+    }
   };
   const navigateUtility=async(screen)=>{
     const url=new URL(baseUrl);url.searchParams.set('screen',screen);url.searchParams.set('visual','1');
@@ -185,24 +255,107 @@ try{
       await waitFor("function(){return !document.querySelector('.settings-rules-only [data-rule-editor]')}",[],'rule editor close');
     }
     if(tab==='data'){
-      const opened=await c.call("function(){const input=document.querySelector('.settings-data-import-card input[type=file]');if(!(input instanceof HTMLInputElement))return false;const transfer=new DataTransfer();transfer.items.add(new File(['{}'],'myfinhub-visual-evidence.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true}");
-      if(!opened)throw new Error('Missing Settings data import input');
-      await waitFor("function(){const dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]');return Boolean(dialog&&(dialog.textContent||'').includes('Εισαγωγή δεδομένων από JSON'))}",[],'data import confirmation');
+      // The bounded preview rejects an empty object before confirmation.
+      // Use the same actual synthetic finance document as the QA workspace,
+      // not a fabricated production-shaped stub or a relaxed validator.
+      const opened=await c.call(`async function(){
+        const input=document.querySelector('.settings-data-import-card input[type=file]');
+        if(!(input instanceof HTMLInputElement))return null;
+        const {qaFinanceData}=await import('/src/qaFixture.ts');
+        const fixture=qaFinanceData();
+        const transfer=new DataTransfer();
+        transfer.items.add(new File([JSON.stringify(fixture)],'myfinhub-visual-evidence.json',{type:'application/json'}));
+        input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+        return {accounts:fixture.seed.accounts.length,transactions:fixture.seed.transactions.length,events:fixture.state.events?.length??0,schemaVersion:fixture.schemaVersion};
+      }`);
+      if(!opened||opened.accounts<1||opened.transactions<1)throw new Error('Missing nonempty synthetic Settings import fixture');
+      await waitFor("function(expected){const dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]'),preview=document.querySelector('.settings-import-preview');return !!dialog&&!!preview&&(dialog.textContent||'').includes('Εισαγωγή δεδομένων από JSON')&&(dialog.textContent||'').includes('Προεπισκόπηση JSON: '+expected.accounts+' λογαριασμοί, '+expected.transactions+' αρχικές συναλλαγές, '+expected.events+' συμβάντα, έκδοση '+expected.schemaVersion)&&(preview.textContent||'').includes('Προκαταρκτικός έλεγχος')}",[opened],'data import confirmation with synthetic preview counts');
       await captureNested('data-import-confirmation');
-      const cancel=await c.call("function(){const dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]');const button=[...(dialog?.querySelectorAll('button')||[])].find(node=>(node.textContent||'').trim()==='Ακύρωση');button?.click();return Boolean(button)}");
+      const cancel=await c.call("function(){const dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]');const button=[...(dialog?.querySelectorAll('button')||[])].find(node=>(node.textContent||'').trim()==='Ακύρωση'&&!node.disabled);button?.click();return Boolean(button)}");
       if(!cancel)throw new Error('Missing data import cancel action');
-      await waitFor("function(){return !document.querySelector('.app-confirm-dialog[role=alertdialog]')}",[],'data import confirmation close');
+      await waitFor("function(){const input=document.querySelector('.settings-data-import-card input[type=file]');return !document.querySelector('.app-confirm-dialog[role=alertdialog]')&&!document.querySelector('.settings-import-preview')&&input instanceof HTMLInputElement&&input.files?.length===0}",[],'data import confirmation close and preview cleanup');
     }
   };
 
+  const settleCapture=async(surface,state,mode)=>{
+    // Whole-document evidence must not freeze staggered row entrances or
+    // scroll-dependent sticky chrome midway through a tab transition.
+    if(state==='page'||state.startsWith('tab-')){
+      await c.call("function(){window.scrollTo({top:0,left:0,behavior:'instant'});return true}");
+    }
+    await c.call("async function(){await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return true}");
+    await waitFor(`function(){
+      return document.getAnimations().every(animation=>{
+        const timing=animation.effect?.getComputedTiming();
+        return !timing||!Number.isFinite(timing.endTime)||(!animation.pending&&animation.playState!=='running');
+      });
+    }`,[],surface+'/'+state+' finite entrance motion settled before final capture');
+    if(state==='page'&&(surface==='transactions'||surface==='recurring')){
+      await waitFor(`function(surface,mode){
+        const selector=surface==='transactions'?(mode==='mobile'?'.mobile-transaction-row':'.transactions-approved-table tbody tr[data-transaction-id]'):(mode==='mobile'?'.mobile-recurring-row[data-recurring-status=active]':'.recurring-workspace-table tr[data-recurring-status=active]');
+        const rows=[...document.querySelectorAll(selector)].filter(row=>row.getClientRects().length);
+        // The known nonempty synthetic fixture cannot pass with blank rows.
+        return rows.length>=2&&rows.every(row=>{
+          if(!row.textContent?.trim())return false;
+          for(let element=row;element;element=element.parentElement){
+            const style=getComputedStyle(element);
+            if(style.display==='none'||style.visibility!=='visible'||Number(style.opacity)<.99)return false;
+          }
+          return true;
+        });
+      }`,[surface,mode],surface+' visible synthetic rows fully painted');
+    }
+    await c.call("function(){return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}");
+  };
+  const assertCaptureContrast=async(surface,state,mode)=>{
+    if(state!=='page')return;
+    // Use actual resolved theme colors, not source-only token assertions.
+    // These formerly light-literal surfaces have opaque semantic backgrounds.
+    const pairs=await c.call(`function(surface,mode){
+      const selectors=surface==='lending'&&mode!=='desktop'?['.receivable-hero>div>span','.receivable-hero>div>small']:
+        (surface==='credit'||surface==='recurring')&&mode==='tablet'?['.semantic-table thead th']:
+        surface==='transactions'&&mode==='mobile'?['.mobile-row-actions .transaction-mobile-action']:
+        surface==='savings'&&mode==='mobile'?['.savings-mobile-legacy .saving-route>svg']:[];
+      const rgb=value=>{const match=value.match(/^rgba?\\(([^)]+)\\)$/);if(!match)return null;const values=match[1].split(',').map(Number);return values.length>=3&&values.every(Number.isFinite)?values:null};
+      const luminance=values=>values.slice(0,3).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+      const visible=node=>{const rect=node.getBoundingClientRect();return rect.width>2&&rect.height>2&&getComputedStyle(node).visibility==='visible'};
+      return selectors.flatMap(selector=>{
+        const nodes=[...document.querySelectorAll(selector)].filter(visible);
+        if(!nodes.length)return [{selector,ratio:null,required:4.5}];
+        return nodes.map(node=>{
+          const fg=rgb(getComputedStyle(node).color);let bg=null;
+          for(let el=node;el;el=el.parentElement){
+            const style=getComputedStyle(el),color=rgb(style.backgroundColor);
+            if(color&&(color[3]??1)===1){bg=color;break}
+            if(style.backgroundImage!=='none'||(color&&(color[3]??1)>0))break;
+          }
+          const values=fg&&bg?[luminance(fg),luminance(bg)]:null;
+          return {selector,ratio:values?(Math.max(...values)+.05)/(Math.min(...values)+.05):null,required:node instanceof SVGElement?3:4.5};
+        });
+      });
+    }`,[surface,mode]);
+    const failures=pairs.filter(pair=>pair.ratio===null||pair.ratio<pair.required);
+    if(failures.length)throw new Error(`Final capture contrast regression ${surface}/${mode}: ${JSON.stringify(failures.slice(0,8))}`);
+  };
   const capture=async(surface,state,theme,mode,width,height)=>{
+    await settleCapture(surface,state,mode);
+    await assertCaptureContrast(surface,state,mode);
+    const evidence=await c.call("function(){const url=new URL(location.href);return {fixturePath:url.pathname,fixtureQuery:url.search,theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>({label:node.getAttribute('aria-label')||node.textContent?.trim()||'',pressed:node.getAttribute('aria-pressed')==='true'}))}}");
+    if(evidence.theme!==theme)throw new Error(`Final capture theme mismatch for ${surface}/${state}: ${evidence.theme}`);
     const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;
     const captureWidth=Math.max(1,Math.ceil(size.width));const captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
     const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:captureWidth,height:captureHeight,scale:1}});
     const dir=resolve(evidenceRoot,clean(surface));mkdirSync(dir,{recursive:true});
     const fileName=`${appVersion}__${timestamp}__${clean(state)}-${theme}__${mode}-${width}x${height}.png`;
-    const path=resolve(dir,fileName);writeFileSync(path,Buffer.from(shot.data,'base64'));
-    screenshots.push({file:relative(repositoryRoot,path).replaceAll('\\','/'),surface,state,theme,viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight}});
+    const path=resolve(dir,fileName);const bytes=Buffer.from(shot.data,'base64');writeFileSync(path,bytes);
+    let rowPixelProof=null;
+    if(requiresStaticTableCapture(surface,state,mode)){
+      if(evidence.motionPreference!=='reduce')throw new Error('Static table capture requires the actual OS reduced-motion override');
+      rowPixelProof=await c.call(assertRowsInPng.toString(),[surface,shot.data]);
+      if(!rowPixelProof||rowPixelProof.count<2||rowPixelProof.failures.length)throw new Error(`Final PNG has missing synthetic table row text: ${surface}/${theme}/${mode} ${JSON.stringify(rowPixelProof)}`);
+    }
+    console.log(`Captured ${surface}/${state} ${theme} ${mode} (${screenshots.length+1})`);
+    screenshots.push({file:relative(repositoryRoot,path).replaceAll('\\','/'),surface,state,theme,viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery},privacyControls:evidence.privacyControls,motionPreference:evidence.motionPreference,rowPixelProof,sha256:createHash('sha256').update(bytes).digest('hex')});
   };
 
   for(const theme of themes){
@@ -210,8 +363,14 @@ try{
     for(const item of viewports){
       await viewport(item.width,item.height);
       for(const [page,heading] of Object.entries(pages)){
+        // Static full-document table evidence uses the real OS accessibility
+        // override from before navigation. Normal-motion rendered QA remains
+        // mandatory and independently proves first/mid/settled viewport frames.
+        const staticTable=requiresStaticTableCapture(page,'page',item.mode);
+        if(staticTable)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
         await navigatePage(page,heading);
         await capture(page,'page',theme,item.mode,item.width,item.height);
+        if(staticTable)await c.send('Emulation.setEmulatedMedia',{features:[]});
         if(page==='settings'){
           for(const tab of settingsTabs){
             const clicked=await c.call('function(tab){const node=document.querySelector(\'[aria-controls="settings-panel-'+tab+'"]\');if(!node)return false;node.click();return true}',[tab]);
@@ -231,7 +390,7 @@ try{
   const settingsNestedStateCount=8;
   const expectedScreenshots=themes.length*viewports.length*(Object.keys(pages).length+settingsTabs.length+authScreens.length+utilityScreens.length+settingsNestedStateCount);
   if(screenshots.length!==expectedScreenshots)throw new Error(`Expected ${expectedScreenshots} final screenshots, captured ${screenshots.length}.`);
-  const manifest={schemaVersion:1,kind:'final-release-screenshots',appVersion,captureId:`${timestamp}__${shortSha}`,generatedAt,timeZone,source:{sha:sourceSha,shortSha,branch:sourceBranch},baseUrl,count:screenshots.length,screenshots};
+  const manifest={schemaVersion:2,kind:'final-release-screenshots',appVersion,captureId:`${timestamp}__${shortSha}`,generatedAt,timeZone,source:context.source,baseUrl,count:screenshots.length,screenshots};
   writeFileSync(resolve(evidenceRoot,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);
   console.log(`Final screenshot QA passed: ${screenshots.length} screenshots across light/dark application pages, Settings tabs and nested editors, auth success/failure states and the 404 surface.`);
 }finally{

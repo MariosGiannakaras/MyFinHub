@@ -67,6 +67,28 @@ try{
   await noOverflow('auth unavailable 375');await screenshot('mobile-auth-unavailable');
   await c.send('Network.setBlockedURLs',{urls:[]});
 
+  console.log('UI/UX QA: PIN verification invalidated by a newer lock');
+  await navigate({screen:'desktop-lock'},null);
+  await waitFor("function(){return Boolean(document.querySelector('.desktop-app-lock-screen[data-phase=locked] input'))}",'initial locked PIN probe');
+  const enterPin=()=>c.call("function(){const input=document.querySelector('input[aria-label=\"4ψήφιο PIN εφαρμογής\"]');if(!input||input.disabled)return false;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'2468');input.dispatchEvent(new Event('input',{bubbles:true}));return true}");
+  await c.eval('globalThis.__qaPinRace.hold()');
+  assert(await enterPin(),'PIN input accepts synthetic correct PIN');
+  await waitFor("function(){return globalThis.__qaPinRace.held()}",'held verification response');
+  await c.eval("window.dispatchEvent(new Event('myfinhub:app-lock-now'));globalThis.__qaPinRace.release()");
+  await waitFor("function(){return globalThis.__qaPinRace.lockCalls()===1&&document.querySelector('.desktop-app-lock-screen[data-phase=locked] input')?.disabled===false}",'stale successful verification revoked before retry');
+  assert(await c.eval("!document.querySelector('[data-desktop-lock-probe=protected]')"),'stale PIN receipt cannot mount protected workspace');
+  await screenshot('mobile-pin-stale-verification-locked');
+  assert(await enterPin(),'fresh PIN can be verified after stale receipt cleanup');
+  await waitFor("function(){return Boolean(document.querySelector('[data-desktop-lock-probe=protected]'))}",'fresh PIN unlocks protected probe');
+  await c.eval("window.dispatchEvent(new Event('myfinhub:app-lock-now'))");
+  await waitFor("function(){return Boolean(document.querySelector('.desktop-app-lock-screen[data-phase=locked] input'))&&!document.querySelector('[data-desktop-lock-probe=protected]')}",'explicit lock removes protected probe');
+  await c.eval(`(()=>{globalThis.__qaSawPinSuccess=false;const observer=new MutationObserver(()=>{if(document.querySelector('.desktop-app-lock-card.is-success')){observer.disconnect();globalThis.__qaSawPinSuccess=true;window.dispatchEvent(new Event('myfinhub:app-lock-now'))}});observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})})()`);
+  assert(await enterPin(),'PIN ready for delayed success test');
+  await waitFor("function(){return globalThis.__qaSawPinSuccess===true}",'success animation interrupted by lock');
+  await sleep(350);
+  assert(await c.eval("!document.querySelector('[data-desktop-lock-probe=protected]')&&Boolean(document.querySelector('.desktop-app-lock-screen[data-phase=locked]'))"),'success animation cannot override a newer lock');
+  await screenshot('mobile-pin-stale-animation-locked');
+
   console.log('UI/UX QA: persistence and error states');
   await viewport(1440,1000);await navigate({page:'dashboard',save:'error'},PAGE_HEADINGS.dashboard);assert(await c.eval("document.querySelector('.persistence-notice.error')?.textContent.includes('Η αποθήκευση δεν ολοκληρώθηκε')"),'friendly persistence error copy');await screenshot('desktop-persistence-error');
   await navigate({page:'dashboard',save:'conflict'},PAGE_HEADINGS.dashboard);assert(await c.eval("document.querySelector('.persistence-notice.conflict')?.textContent.includes('Υπάρχουν νεότερα δεδομένα')"),'friendly conflict copy');await screenshot('desktop-persistence-conflict');
@@ -86,7 +108,56 @@ try{
   await navigate({page:'dashboard'},PAGE_HEADINGS.dashboard);await clickText('[data-qa-crash]','QA render failure');await waitFor("function(){return Boolean(document.querySelector('.workspace-error'))}",'page error boundary');assert(await c.eval("!document.querySelector('.workspace-error')?.textContent.includes('synthetic-render-failure')"),'error boundary hides raw exception');await screenshot('desktop-page-error-recovery');
 
   console.log('UI/UX QA: tooltip semantics, hover, touch behavior');
-  await navigate({page:'dashboard'},PAGE_HEADINGS.dashboard);const tooltipSemantics=await c.eval("(()=>{const button=document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]');if(!button)return null;button.focus();const id=button.getAttribute('aria-describedby');const bubble=id?document.getElementById(id):null;const r=button.getBoundingClientRect();return {focused:document.activeElement===button,described:Boolean(bubble&&bubble.getAttribute('role')==='tooltip'&&bubble.textContent.trim()),x:r.left+r.width/2,y:r.top+r.height/2}})()");assert(tooltipSemantics?.focused&&Number.isFinite(tooltipSemantics.x)&&Number.isFinite(tooltipSemantics.y),'keyboard tooltip semantics and focus');await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:tooltipSemantics.x,y:tooltipSemantics.y});await sleep(160);const tooltipVisual=await c.eval("(()=>{const button=document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]');const bubble=button?.closest('.app-tooltip')?.querySelector('.app-tooltip-bubble');if(!bubble)return false;const s=getComputedStyle(bubble),r=bubble.getBoundingClientRect();return s.visibility==='visible'&&Number(s.opacity)>.9&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()");assert(tooltipVisual,'hover tooltip is visible and viewport-contained');await screenshot('desktop-refresh-hover-tooltip');await c.send('Input.dispatchMouseEvent',{type:'mousePressed',x:tooltipSemantics.x,y:tooltipSemantics.y,button:'left',clickCount:1});await sleep(60);assert(await c.eval("document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]')?.matches(':active')"),'refresh action exposes real pressed state');await screenshot('desktop-refresh-pressed');await c.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:tooltipSemantics.x,y:tooltipSemantics.y,button:'left',clickCount:1});await viewport(375,812);await navigate({page:'dashboard'},PAGE_HEADINGS.dashboard);assert(await c.eval("getComputedStyle(document.querySelector('.app-tooltip-bubble')).display==='none'"),'touch layout suppresses sticky tooltip bubbles while retaining accessible names');
+  await navigate({page:'dashboard'},PAGE_HEADINGS.dashboard);const tooltipSemantics=await c.eval("(()=>{const button=document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]');if(!button)return null;button.focus();const id=button.getAttribute('aria-describedby');const bubble=id?document.getElementById(id):null;const r=button.getBoundingClientRect();return {focused:document.activeElement===button,described:Boolean(bubble&&bubble.getAttribute('role')==='tooltip'&&bubble.textContent.trim()),x:r.left+r.width/2,y:r.top+r.height/2}})()");assert(tooltipSemantics?.focused&&Number.isFinite(tooltipSemantics.x)&&Number.isFinite(tooltipSemantics.y),'keyboard tooltip semantics and focus');await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:tooltipSemantics.x,y:tooltipSemantics.y});await waitFor("function(){const bubble=document.querySelector('.top-actions .app-tooltip-bubble[data-positioned]');return Boolean(bubble&&getComputedStyle(bubble).visibility==='visible'&&Number(getComputedStyle(bubble).opacity)>.9)}",'measured tooltip placement');const tooltipVisual=await c.eval("(()=>{const button=document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]');const bubble=button?.closest('.app-tooltip')?.querySelector('.app-tooltip-bubble');if(!bubble)return false;const s=getComputedStyle(bubble),r=bubble.getBoundingClientRect();return s.visibility==='visible'&&Number(s.opacity)>.9&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()");assert(tooltipVisual,'hover tooltip is visible and viewport-contained');await screenshot('desktop-refresh-hover-tooltip');
+  // Genuine pointer travel through the measured gap into hoverable content,
+  // without relying on keyboard focus to hold the bubble open.
+  await c.eval("document.activeElement?.blur()");
+  const tooltipTravel=await c.eval(`(()=>{const a=document.querySelector('.top-actions button[aria-label="Ανανέωση δεδομένων"]'),b=a?.closest('.app-tooltip')?.querySelector('.app-tooltip-bubble');if(!a||!b)return null;const r=a.getBoundingClientRect(),t=b.getBoundingClientRect(),s=b.dataset.placedSide;const x=(Math.max(r.left,t.left)+Math.min(r.right,t.right))/2,y=(Math.max(r.top,t.top)+Math.min(r.bottom,t.bottom))/2;return {side:s,bridge:s==='bottom'?{x,y:(r.bottom+t.top)/2}:s==='top'?{x,y:(r.top+t.bottom)/2}:s==='right'?{x:(r.right+t.left)/2,y}:{x:(r.left+t.right)/2,y},bubble:{x:(t.left+t.right)/2,y:(t.top+t.bottom)/2}}})()`);
+  assert(tooltipTravel?.side,'refresh tooltip exposes actual placement side');
+  await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',...tooltipTravel.bridge});
+  await waitFor("function(){const b=document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]')?.closest('.app-tooltip');return Boolean(b?.matches(':hover')&&!b.matches(':focus-within')&&b.querySelector('[data-positioned]'))}",'hover tooltip remains open through anchor gap');
+  await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',...tooltipTravel.bubble});
+  await waitFor("function(){const b=document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]')?.closest('.app-tooltip');return Boolean(b?.querySelector('.app-tooltip-bubble:hover[data-positioned]')&&!b.matches(':focus-within'))}",'hover tooltip text remains reachable without focus');
+  await screenshot('desktop-refresh-tooltip-hoverable');
+  // Window capture dismisses the tooltip synchronously. Hiding the hovered
+  // descendant can then trigger pointer exit and observer cleanup before
+  // CDP returns, legitimately removing the transient dismissal marker.
+  // Observe the real Escape at document capture, after window capture and
+  // before that cleanup; also require the settled tooltip to stay hidden.
+  assert(await c.call(`function(){
+    const anchor=document.querySelector('.top-actions button[aria-label="Ανανέωση δεδομένων"]')?.closest('.app-tooltip');
+    const bubble=anchor?.querySelector('.app-tooltip-bubble');
+    if(!anchor||!bubble||!bubble.matches(':hover[data-positioned]')||anchor.matches(':focus-within')||anchor.hasAttribute('data-tooltip-dismissed')||getComputedStyle(bubble).visibility!=='visible')return false;
+    delete globalThis.__qaTooltipEscapeWitness;
+    document.addEventListener('keydown',event=>{
+      globalThis.__qaTooltipEscapeWitness={trusted:event.isTrusted,key:event.key,dismissed:anchor.hasAttribute('data-tooltip-dismissed'),positioned:bubble.hasAttribute('data-positioned'),display:getComputedStyle(bubble).display,focused:anchor.matches(':focus-within')};
+    },{capture:true,once:true});
+    return true;
+  }`),'hover-only tooltip visible before real Escape');
+  await pressEscape();
+  const escapeWitness=await c.eval('globalThis.__qaTooltipEscapeWitness');
+  assert(escapeWitness?.trusted&&escapeWitness.key==='Escape'&&escapeWitness.dismissed&&!escapeWitness.positioned&&escapeWitness.display==='none'&&!escapeWitness.focused,'hover tooltip Escape dismisses synchronously before observer cleanup');
+  await waitFor("function(){const b=document.querySelector('.top-actions button[aria-label=\\\"Ανανέωση δεδομένων\\\"]')?.closest('.app-tooltip'),t=b?.querySelector('.app-tooltip-bubble');return Boolean(b&&t&&!t.hasAttribute('data-positioned')&&getComputedStyle(t).display==='none'&&(b.hasAttribute('data-tooltip-dismissed')||!b.matches(':hover,:focus-within')))}",'hover tooltip Escape dismisses and stays hidden after cleanup');
+  await c.eval('delete globalThis.__qaTooltipEscapeWitness');
+  // Hiding the hovered descendant can queue mouseleave after the Escape
+  // event. Moving directly back to its ancestor is not a proven new entry.
+  // Establish a real pointer exit and observer cleanup before re-entering.
+  const neutral=await c.eval(`(()=>{for(const el of document.querySelectorAll('#main-workspace h1,#main-workspace h2,.workspace')){const r=el.getBoundingClientRect(),x=Math.round((r.left+r.right)/2),y=Math.round((r.top+r.bottom)/2),hit=document.elementFromPoint(x,y);if(hit&&!hit.closest('.app-tooltip')&&x>0&&y>0&&x<innerWidth&&y<innerHeight)return {x,y}}return null})()`);
+  assert(neutral,'tooltip has a neutral pointer destination outside its anchor');
+  await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',...neutral});
+  const tooltipState="function(){const a=document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]'),b=a?.closest('.app-tooltip'),t=b?.querySelector('.app-tooltip-bubble');return {hover:Boolean(b?.matches(':hover')),focus:Boolean(b?.matches(':focus-within')),dismissed:Boolean(b?.matches('[data-tooltip-dismissed]')),positioned:Boolean(t?.matches('[data-positioned]')),display:t?getComputedStyle(t).display:null,opacity:t?getComputedStyle(t).opacity:null}}";
+  await waitFor('function(){const s=('+tooltipState+')();return !s.hover&&!s.focus&&!s.dismissed&&!s.positioned&&s.display==="none"}','tooltip genuine pointer exit and cleanup');
+  const reentry=await c.eval(`(()=>{const a=document.querySelector('.top-actions button[aria-label="Ανανέωση δεδομένων"]'),r=a?.getBoundingClientRect();if(!r)return null;const x=r.left+r.width/2,y=r.top+r.height/2;return document.elementFromPoint(x,y)?.closest('button')===a?{x,y}:null})()`);
+  assert(reentry,'refresh trigger is still hit-test reachable');
+  await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',...reentry});
+  try{
+    await waitFor('function(){const s=('+tooltipState+')();return s.hover&&!s.focus&&!s.dismissed&&s.positioned&&s.display!=="none"&&Number(s.opacity)>.9}','tooltip reopens on new pointer entry');
+  }catch(error){
+    console.error('Tooltip pointer reentry failure',JSON.stringify(await c.call(tooltipState)));
+    await screenshot('desktop-refresh-tooltip-reentry-failure');throw error;
+  }
+  await screenshot('desktop-refresh-tooltip-reentered');
+  await c.send('Input.dispatchMouseEvent',{type:'mousePressed',x:tooltipSemantics.x,y:tooltipSemantics.y,button:'left',clickCount:1});await sleep(60);assert(await c.eval("document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]')?.matches(':active')"),'refresh action exposes real pressed state');await screenshot('desktop-refresh-pressed');await c.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:tooltipSemantics.x,y:tooltipSemantics.y,button:'left',clickCount:1});await viewport(375,812);await navigate({page:'dashboard'},PAGE_HEADINGS.dashboard);assert(await c.eval("getComputedStyle(document.querySelector('.app-tooltip-bubble')).display==='none'"),'touch layout suppresses sticky tooltip bubbles while retaining accessible names');
 
   console.log('UI/UX QA: sorting semantics and stable direction controls');
   await viewport(1440,1000);await navigate({page:'transactions'},PAGE_HEADINGS.transactions);const transactionDates=()=>c.eval("(()=>{const parse=value=>{const [day,month,year]=String(value||'').trim().split('/').map(Number);return year*10000+month*100+day};return [...document.querySelectorAll('.transaction-semantic-table tbody tr td:first-child')].map(node=>parse(node.textContent))})()");await clickText('.sort-direction-control button','ASC');await sleep(80);const ascTransactionTitles=await c.eval("[...document.querySelectorAll('.transaction-semantic-table tbody tr .transaction-title-line b')].map(node=>(node.textContent||'').trim())");const ascTransactionDates=await transactionDates();assert(ascTransactionTitles.length>=2&&ascTransactionTitles[0]==='Supermarket'&&ascTransactionDates.every((value,index)=>index===0||value>=ascTransactionDates[index-1]),'ASC transaction ordering');assert((await c.eval("document.querySelector('.transaction-semantic-table thead th')?.getAttribute('aria-sort')"))==='ascending','ASC transaction aria-sort');await clickText('.sort-direction-control button','DESC');await sleep(80);const descTransactionDates=await transactionDates();assert(descTransactionDates.length>=2&&descTransactionDates.every((value,index)=>index===0||value<=descTransactionDates[index-1]),'DESC transaction ordering');assert((await c.eval("document.querySelector('.transaction-semantic-table thead th')?.getAttribute('aria-sort')"))==='descending','DESC transaction aria-sort');
@@ -101,7 +172,16 @@ try{
   for(const [page,buttonText,dialogSelector] of [['savings','Μεταφορά στην άκρη','.contextual-quick-modal'],['cards','Προσθήκη τράπεζας','.picker[role=dialog]'],['credit','Νέα αγορά','.credit-dialog'],['loans','Νέο','.loan-editor-dialog'],['lending','Νέο άτομο','.lending-dialog'],['recurring','Νέο πάγιο','.editor-dialog']]){await navigate({page},PAGE_HEADINGS[page]);await clickText('button',buttonText);await waitFor(`function(){return Boolean(document.querySelector('${dialogSelector}'))}`,`${page} dialog`);await screenshot(`desktop-dialog-${page}-opening`);await sleep(240);assert(await c.eval("document.body.style.position==='fixed'"),`${page} dialog scroll lock`);await noUnnamedControls(`${page} dialog`);if((await c.eval('innerWidth'))>680)await noUndisclosedIconActions(`${page} dialog`);assert(await c.call("function(selector){const dialog=document.querySelector(selector);if(!dialog)return false;const style=getComputedStyle(dialog),r=dialog.getBoundingClientRect();return Number(style.opacity)>=.99&&r.width>0&&r.height>0}",[dialogSelector]),`${page} dialog settles fully visible`);await screenshot(`desktop-dialog-${page}-settled`);await pressEscape();await waitFor(`function(){return !document.querySelector('${dialogSelector}')}`,`${page} dialog Escape close`)}
 
   console.log('UI/UX QA: validation and user-facing feedback');
-  await navigate({page:'savings'},PAGE_HEADINGS.savings);await clickText('button','Μεταφορά στην άκρη');await clickText('.contextual-quick-modal .editor-actions button','Καταχώριση');assert(await c.eval("document.querySelector('.contextual-quick-modal .form-error')?.textContent.includes('Συμπλήρωσε ποσό μεγαλύτερο από μηδέν')"),'saving validation addresses the user');await screenshot('desktop-validation-savings');
+  await navigate({page:'savings'},PAGE_HEADINGS.savings);
+  await clickText('button','Μεταφορά στην άκρη');
+  await waitFor("function(){return Boolean(document.querySelector('.contextual-quick-modal .editor-actions'))}",'contextual savings form ready');
+  await clickText('.contextual-quick-modal .editor-actions button','Καταχώριση');
+  // The contextual savings editor uses the shared positive-money contract.
+  // Its old "μεγαλύτερο από μηδέν" copy was superseded by explicit
+  // two-decimal guidance. Verify the actual accessible failure and invalid
+  // amount field, not a retired literal or an unpainted React state.
+  await waitFor("function(){const dialog=document.querySelector('.contextual-quick-modal'),notice=dialog?.querySelector('.form-error[role=alert]'),amount=dialog?.querySelector('input[aria-invalid=true]');return Boolean(notice&&amount&&(notice.textContent||'').includes('Συμπλήρωσε θετικό ποσό')&&(notice.textContent||'').includes('δύο δεκαδικά ψηφία')&&dialog?.getClientRects().length)}",'saving validation addresses the user and flags the amount');
+  await screenshot('desktop-validation-savings');
   await navigate({page:'lending'},PAGE_HEADINGS.lending);await clickText('button','Νέο άτομο');await clickText('.editor-actions button','Καταχώριση');assert(await c.eval("document.querySelector('.form-error')?.textContent.includes('Γράψε το όνομα')"),'lending validation is actionable');await screenshot('desktop-validation-lending');
   await navigate({page:'cards'},PAGE_HEADINGS.cards);await clickText('button','Προσθήκη τράπεζας');await clickText('.modal-actions button','Προσθήκη τράπεζας');assert(await c.eval("document.querySelector('.form-error')?.textContent.includes('Γράψε το όνομα της τράπεζας')"),'bank validation is actionable');await screenshot('desktop-validation-bank');
 

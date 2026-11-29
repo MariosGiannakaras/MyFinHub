@@ -65,6 +65,9 @@ describe('owner #567 screenshot-driven corrections',()=>{
     expect(editor).toContain('rows={panIsLong?2:1}');
     expect(editor).toContain('<AppTextarea data-autofocus');
     expect(file('../scripts/frontend-qa.mjs')).toContain('card-inline-edit-16-digits-');
+    expect(file('../src/components/InteractivePaymentCard.css')).toContain('.prototype-payment-card .card-number{font-size:.86rem;letter-spacing:.04em}');
+    expect(file('../scripts/frontend-qa.mjs')).toContain('masked PAN retains all four identifying digits at ');
+    expect(file('../scripts/frontend-qa.mjs')).toContain('remasking retains the full identifying quartet at ');
     expect(file('../scripts/frontend-qa.mjs')).toContain('editing preserves original credit-compatible card ratio, PAN/CVV font sizes');
     expect(file('../scripts/card-vault-runtime-qa.mjs')).toContain('HTMLTextAreaElement.prototype');
     expect(editor).toContain('card-inline-value card-inline-expiry');
@@ -83,7 +86,7 @@ describe('owner #567 screenshot-driven corrections',()=>{
     expect(inlineCss).toContain('overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;');
     // The app's general 16px mobile form-input override must not inflate the
     // physical card's 16-digit PAN and force unseen wrapped textarea rows.
-    expect(file('../src/styles/mobile-finance-presentations.css')).toContain('input,select,textarea{font-size:16px!important}');
+    expect(file('../src/styles/mobile-finance-presentations.css')).toContain('input,select,textarea{font-size:max(16px,var(--ux-body-size))!important}');
     expect(inlineCss).toContain('.app-card-details-inline .card-inline-pan{font-size:inherit!important}');
     expect(inlineCss).toContain('.app-card-details-inline .card-inline-edit-host>.card-inline-pan{width:calc(100% + 24px);max-width:none}');
     expect(inlineCss).toContain('.app-card-details-inline .card-number.card-inline-edit-host{');
@@ -105,6 +108,11 @@ describe('owner #567 screenshot-driven corrections',()=>{
     expect(inlineFace).toContain('onClick={()=>void submit()}');
     expect(inlineFace).toContain("event.key==='Escape'");
     expect(inlineFace).toContain('onKeyDownCapture=');
+    expect(editor).toContain('restoreSaveFocusRef.current=inline&&Boolean(inlineRef.current?.contains(document.activeElement))');
+    expect(editor).toContain('if(!inline||!open||loading||saving||!restoreSaveFocusRef.current)return');
+    expect(editor).toContain('if(document.activeElement!==document.body)return');
+    expect(editor).toContain('textarea[data-autofocus="true"]:not(:disabled)');
+    expect(inlineFace).toContain('disabled={busy||vaultReviewRequired}');
     expect(inlineFace).toContain('className="sr-only" role="alert"');
     expect(inlineFace).toContain('aria-label="Όνομα / σχέδιο"');
     expect(inlineFace).not.toContain('<footer');
@@ -140,7 +148,14 @@ describe('owner #567 screenshot-driven corrections',()=>{
     expect(cardCss).toContain('background:transparent;box-shadow:none;opacity:.96');
     expect(cardCss).toContain('stroke-width:2.4;');
     expect(interactive).toContain('A missing server vault entry is not a successful reveal');
-    expect(interactive).toContain('role="alert" aria-live="assertive"');
+    // Shared OperationFeedback derives alert/status from the actual result
+    // rather than announcing successful copy or archive as an urgent failure.
+    expect(interactive).toContain('<OperationFeedback className="r-card-status" tone={messageTone}>');
+    expect(interactive).toContain("setMessageTone('error');setMessage('Δεν ήταν δυνατή η αντιγραφή.')");
+    expect(interactive).toContain("setMessageTone('success');setMessage(`${label} αντιγράφηκε.`)");
+    const shared=file('../src/components/OperationFeedback.tsx');
+    expect(shared).toContain("role={failure?'alert':'status'}");
+    expect(shared).toContain("aria-live={failure?'assertive':'polite'}");
     expect(interactive).toContain("legacyLongPan?'revealed card-number-long':'revealed'");
     expect(cardCss).toContain('.prototype-payment-card .card-number.revealed.card-number-long{');
     expect(cardCss).toContain('.prototype-payment-card:has(.card-number.revealed) .card-inner{');
@@ -187,7 +202,7 @@ describe('owner #567 screenshot-driven corrections',()=>{
     const accounts=file('../src/styles/dashboard-approved-target.css');
     const pickerCss=file('../src/components/CategoryIconAssignmentWorkspace.css');
     expect(settings).toContain('grid-template-columns:minmax(0,1fr)');
-    expect(period).toContain('.period-control>span{min-width:0');
+    expect(period).toContain('.period-label{min-width:0');
     expect(accounts).toContain('.approved-account-chart{left:min(48%,170px)');
     expect(pickerCss).toContain('.category-icon-assignment-workspace,.category-icon-library');
   });
