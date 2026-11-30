@@ -4,6 +4,12 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
+## [1.7.2] — Web and Windows patch
+
+- **Visual and accessibility fixes (#649, #674):** correct Dark loading, date filters, card editor chrome and provider marks. Keep Greek labels, rule selections and Command Palette shortcuts readable in compact layouts. Separate backup timestamps from their localized revision metadata.
+- **Savings goals (#674):** identify and focus the invalid field, keep the new-goal title stable until save completes, and bring the projection into view when opened.
+- **Schema:** the candidate uses the same 68 Supabase migrations as v1.7.1.
+
 ## [1.7.1] — 2026-11-29 (Web production and Windows desktop)
 
 - **Whole-app remediation (#649, #654, #671):** accepted responsive UI/keyboard and dark-theme corrections, canonical reporting and forecast source provenance, lifecycle/receipt and history safeguards, account/provider/recurring artwork upload reservation and recovery, Windows startup/backup/installer regression coverage and immutable 216-image evidence. Three unresolved owner policy decisions remain excluded. See the [roadmap acceptance](docs/audits/WHOLE_APP_REMEDIATION_649_PLAN.md) and [release plan](docs/tasks/ISSUE_641_V1_7_1_PATCH_RELEASE.md). No Android source changes.

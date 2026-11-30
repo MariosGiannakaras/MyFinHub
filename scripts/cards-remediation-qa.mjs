@@ -4,7 +4,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const evidenceDir=process.env.MYFINHUB_UX_EVIDENCE_DIR||'/tmp/myfinhub-ui-ux-qa';
 mkdirSync(evidenceDir,{recursive:true});
-const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
+const configured=process.env.MYFINHUB_QA_USE_FALLBACK==='1'?process.env.MYFINHUB_QA_FALLBACK_BROWSER:process.env.MYFINHUB_QA_PRIMARY_BROWSER;
+const chrome=configured||execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
 if(!chrome)throw new Error('Chrome/Chromium is required for Cards remediation QA.');
 const port=9250;
 const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1','--user-data-dir=/tmp/myfinhub-cards-remediation-qa-chrome','--no-sandbox','--disable-gpu','about:blank'],{stdio:'ignore'});
@@ -98,6 +99,34 @@ try{
   assert(current.bankMetaColor&&current.toolbarIcons.length===3&&current.toolbarIcons.every(icon=>icon.bg==='rgba(0, 0, 0, 0)'&&icon.shadow==='none'&&icon.opacity>=.9&&icon.stroke>=2.3)&&current.overflow<=1,'dark bank metadata and plain high-contrast card utilities remain visible and contained');
   assert(current.bankAddColor==='rgb(47, 111, 237)',`desktop dark bank-add glyph must remain blue on pale background: ${current.bankAddColor}`);
   await shot('cards-remediation-rich-dark-1440');
+  for(const [width,height,theme] of [[1442,931,'dark'],[375,812,'dark'],[1442,931,'light']]){
+    await viewport(width,height);
+    await c.call(`async function(theme){
+      const {applyThemePreference}=await import('/src/lib/theme.ts');
+      applyThemePreference(theme);
+      [...document.querySelectorAll('.page-heading button')].find(button=>button.textContent.includes('Προσθήκη κάρτας')).click();
+    }`,[theme]);
+    await waitFor("function(){return Boolean(document.querySelector('.card-create-modal[role=dialog]'))}",'Add card editor');
+    const editor=await c.call(`async function(){
+      await Promise.all(document.querySelector('.card-create-modal').getAnimations().map(animation=>animation.finished));
+      const dialog=document.querySelector('.card-create-modal');
+      const labels=[...dialog.querySelectorAll('.modal-field label,.design-field>label')];
+      const choices=[...dialog.querySelectorAll('.design-option')];
+      const style=getComputedStyle(dialog);
+      const rgb=hex=>hex.trim().slice(1).match(/../g)?.map(pair=>parseInt(pair,16)).join(', ');
+      const ink='rgb('+rgb(style.getPropertyValue('--ink-2'))+')';
+      const header=getComputedStyle(dialog.querySelector('.picker-head')).backgroundColor;
+      const footer=getComputedStyle(dialog.querySelector('.modal-actions')).backgroundImage;
+      const expected=rgb(style.getPropertyValue('--surface-elevated-gradient'));
+      const shadow=getComputedStyle(dialog.querySelector('.card-preview-neutral')).boxShadow;
+      return {labelCount:labels.length,legible:labels.every(label=>getComputedStyle(label).color===ink),choices:choices.length,quiet:choices.filter(choice=>choice.getAttribute('aria-checked')!=='true').every(choice=>getComputedStyle(choice).boxShadow==='none'),halo:/-12px -12px/.test(shadow),mobileSurface:header==='rgb('+expected+')'&&footer.includes('rgb('+expected+')')};
+    }`);
+    assert(editor.labelCount>=5&&editor.legible&&editor.choices>=2&&editor.quiet&&!editor.halo&&(width>680||editor.mobileSurface),`WIN-05 editor paints semantic labels and quiet art choices at ${width}/${theme}: ${JSON.stringify(editor)}`);
+    await shot(`cards-create-${width}-${theme}`);
+    await c.call("function(){document.querySelector('.card-create-modal button[aria-label=Κλείσιμο]').click()}");
+    await waitFor("function(){return !document.querySelector('.card-create-modal')}",'Add card editor closed');
+  }
+  await c.call("async function(){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference('dark')}");
   await viewport(375,812);await navigate('');current=await state();
   assert(current.bankAddColor==='rgb(47, 111, 237)',`375px dark bank-add glyph must remain blue on pale background: ${current.bankAddColor}`);
   await shot('cards-remediation-mobile-dark-bank-add-375');
