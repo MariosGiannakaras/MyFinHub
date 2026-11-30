@@ -65,3 +65,17 @@ describe('remaining installed Windows presentation contracts',()=>{
     expect(read('scripts/settings-rules-modal-qa.mjs')).toContain('WIN-09 full selected values');
   });
 });
+
+describe('owner-approved audit runtime contracts',()=>{
+  it('holds an optimistic Savings row until the QA receipt resolves and exercises Undo/Redo',()=>{
+    expect(read('src/qa.tsx')).toContain("params.get('savings-goal-optimistic-pending')==='1'");
+    expect(read('scripts/savings-remediation-qa.mjs')).toContain('WIN-11 optimistic row and held receipt');
+    expect(read('scripts/savings-remediation-qa.mjs')).toContain('goal Undo preserves shared real savings balance');
+    expect(read('scripts/savings-remediation-qa.mjs')).toContain('goal Redo preserves shared real savings balance');
+  });
+  it('locks scoped deliberate Lending disclosure without altering the privacy preference',()=>{
+    expect(read('scripts/lending-remediation-qa.mjs')).toContain('WIN-04 masked before deliberate action');
+    expect(read('scripts/lending-remediation-qa.mjs')).toContain('WIN-04 only dialog reveals identity and amount');
+    expect(read('scripts/lending-remediation-qa.mjs')).toContain('WIN-04 underlying page still masked');
+  });
+});

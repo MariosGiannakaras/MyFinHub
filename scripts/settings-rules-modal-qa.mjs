@@ -56,8 +56,14 @@ try{
     assert(await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);return document.documentElement.dataset.theme}",[theme])===theme,'Rules theme '+theme);
     for(const width of [1442,1343]){
       await viewport(width,931);await openCreate();
+      // Exercise the longest execution scope rather than testing only defaults.
+      assert(await c.call("function(){const input=document.querySelector('[data-rule-editor] input[aria-label=\"Πεδίο εφαρμογής κανόνα\"]');if(!input)return false;input.click();return true}"),'WIN-09 execution scope selector opens');
+      await waitFor("function(){return Boolean(document.querySelector('.owned-select-popover[aria-label=\"Πεδίο εφαρμογής κανόνα\"]'))}",'WIN-09 execution scope options');
+      assert(await c.call("function(){const option=[...document.querySelectorAll('.owned-select-popover[aria-label=\"Πεδίο εφαρμογής κανόνα\"] [role=option]')].find(node=>node.textContent.includes('Σε κάθε νέα υποστηριζόμενη κίνηση'));if(!option)return false;option.click();return true}"),'WIN-09 select full execution scope');
+      await waitFor("function(){const input=document.querySelector('[data-rule-editor] input[aria-label=\"Πεδίο εφαρμογής κανόνα\"]');return input?.value==='Σε κάθε νέα υποστηριζόμενη κίνηση'&&!document.querySelector('.owned-select-popover')}",'WIN-09 selected scope committed to editor draft');
       const labels=await c.call("function(){return [...document.querySelectorAll('[data-rule-editor] .owned-select-shell[data-wrap-selected=true]')].map(shell=>{const input=shell.querySelector('input'),label=shell.querySelector('.owned-select-wrapped-label'),rect=label.getBoundingClientRect();const range=document.createRange();range.selectNodeContents(label);return {name:input.getAttribute('aria-label'),value:input.value,paint:label.textContent,contained:[...range.getClientRects()].every(r=>r.left>=rect.left-1&&r.right<=rect.right-28&&r.top>=rect.top-1&&r.bottom<=rect.bottom+1),visible:rect.width>0&&rect.height>0}})}");
       assert(labels.length>=4&&labels.every(item=>item.value===item.paint&&item.contained&&item.visible),'WIN-09 full selected values '+theme+'/'+width+': '+JSON.stringify(labels));
+      await c.call("function(){document.querySelector('[data-rule-editor] input[aria-label=\"Πεδίο εφαρμογής κανόνα\"]')?.scrollIntoView({block:'center',behavior:'instant'});return true}");
       await screenshot('win-09-rules-'+theme+'-'+width);await closeEditor();
     }
   }

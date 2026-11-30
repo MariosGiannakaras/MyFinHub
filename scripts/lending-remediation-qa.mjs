@@ -55,6 +55,24 @@ try{
   assert(JSON.stringify(beforeFuture)===JSON.stringify(afterFuture),'future-dated repayments or lending must not change the current receivables or visible history');
   await shot('lending-future-dated-events-ignored');
 
+  // Owner-approved WIN-04: opening the plan deliberately reveals its subject
+  // and outstanding amount, without toggling the underlying privacy state.
+  for(const theme of ['light','dark']){
+    await setTheme(theme);
+    for(const width of [1442,1343]){
+      await viewport(width,931);await navigate('lending-rich');
+      const masked=await c.call("function(){const h=document.querySelector('.lending-selected-identity h2');const m=document.querySelector('.lending-metric-grid article .animated-amount');return {person:h?.textContent||'',masked:h?.classList.contains('private-text')&&m?.getAttribute('aria-label')==='Κρυφό ποσό'}}");
+      assert(masked.person&&masked.masked,'WIN-04 masked before deliberate action '+theme+'/'+width);
+      assert(await c.call("function(){const button=[...document.querySelectorAll('.lending-quick-panel button')].find(node=>node.textContent.includes('Πρόγραμμα επιστροφής'));if(!button||button.disabled)return false;button.click();return true}"),'WIN-04 explicit plan action');
+      await waitFor("function(){const modal=document.querySelector('.lending-settlement-modal');return modal&&Number(getComputedStyle(modal).opacity)>=.995&&Boolean(modal.querySelector('[data-lending-plan-preview] b'))}",'WIN-04 opened plan');
+      assert(await c.call("function(person){const modal=document.querySelector('.lending-settlement-modal');const title=modal.querySelector('#lending-plan-title');const preview=modal.querySelector('[data-lending-plan-preview] b');const amount=modal.querySelector('input[data-autofocus=true]');return title.textContent.includes(person)&&!title.classList.contains('private-text')&&preview.textContent.includes('απαίτηση')&&preview.textContent.includes('€')&&Number(amount.value.replace(',','.'))>0&&document.querySelector('.lending-selected-identity h2').classList.contains('private-text')&&document.querySelector('.lending-metric-grid article .animated-amount').getAttribute('aria-label')==='Κρυφό ποσό'}",[masked.person]),'WIN-04 only dialog reveals identity and amount');
+      await shot('win-04-deliberate-reveal-'+theme+'-'+width);
+      assert(await c.call("function(){const cancel=[...document.querySelectorAll('.lending-settlement-modal footer button')].find(button=>button.textContent.trim()==='Ακύρωση');cancel?.click();return Boolean(cancel)}"),'WIN-04 close without save');
+      await waitFor("function(){return !document.querySelector('.lending-settlement-modal')&&document.querySelector('.lending-selected-identity h2').classList.contains('private-text')&&document.querySelector('.lending-metric-grid article .animated-amount').getAttribute('aria-label')==='Κρυφό ποσό'}",'WIN-04 underlying page still masked');
+      await shot('win-04-mask-restored-'+theme+'-'+width);
+    }
+  }
+  await setTheme('light');
   console.log('Lending remediation QA: confirmed settlement plan is nonposting and reversible');
   await viewport(1440,1000);await navigate('lending-rich');
   const actualBefore=await c.call("function(){return document.querySelector('.lending-metric-grid article b')?.textContent||''}");

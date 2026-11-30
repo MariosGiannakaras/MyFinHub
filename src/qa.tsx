@@ -738,8 +738,12 @@ function QaWorkspace(){
   const upsertSavingsGoal=async(goal:SavingsGoal)=>{
     const params=new URLSearchParams(location.search);
     if(params.get('savings-goal-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση προσωπικού στόχου απέτυχε.');
-    if(params.get('savings-goal-save-pending')==='1')await new Promise<void>(resolve=>{(globalThis as typeof globalThis & {__myfinhubQaCompleteGoalReceipt?:()=>void}).__myfinhubQaCompleteGoalReceipt=resolve});
-    update(current=>{const rows=current.state.savingsGoals??[];const exists=rows.some(item=>item.id===goal.id);return {...current,state:{...current.state,savingsGoals:exists?rows.map(item=>item.id===goal.id?goal:item):[...rows,goal]}}});
+    const optimistic=params.get('savings-goal-optimistic-pending')==='1';
+    const applyGoal=()=>update(current=>{const rows=current.state.savingsGoals??[];const exists=rows.some(item=>item.id===goal.id);return {...current,state:{...current.state,savingsGoals:exists?rows.map(item=>item.id===goal.id?goal:item):[...rows,goal]}}});
+    // QA-only: reproduce a visible optimistic row while the durable receipt is held.
+    if(optimistic)applyGoal();
+    if(optimistic||params.get('savings-goal-save-pending')==='1')await new Promise<void>(resolve=>{(globalThis as typeof globalThis & {__myfinhubQaCompleteGoalReceipt?:()=>void}).__myfinhubQaCompleteGoalReceipt=resolve});
+    if(!optimistic)applyGoal();
   };
   const deleteSavingsGoal=async(id:string)=>{
     if(new URLSearchParams(location.search).get('savings-goal-save-failure')==='1')throw new Error('Η δοκιμαστική διαγραφή προσωπικού στόχου απέτυχε.');

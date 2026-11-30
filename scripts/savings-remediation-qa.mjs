@@ -163,7 +163,7 @@ try{
   for(const invalid of ['1e3','0x10','1.234','0']){
     await setGoalField('Στόχος ποσού',invalid);
     assert(await saveGoal(),'goal save control');
-    await waitFor("function(){return (document.querySelector('#savings-goal-editor-error')?.textContent||'').includes('έγκυρο θετικό ποσό')}",'reject malformed goal '+invalid);
+    await waitFor("function(){const amount=document.querySelector('[data-goal-field-input=amount]');const name=document.querySelector('[data-goal-field-input=name]');return (document.querySelector('#savings-goal-editor-error')?.textContent||'').includes('έγκυρο θετικό ποσό')&&amount?.getAttribute('aria-invalid')==='true'&&amount.getAttribute('aria-describedby')==='savings-goal-editor-error'&&document.activeElement===amount&&name?.getAttribute('aria-invalid')!=='true'}",'reject malformed goal and focus amount '+invalid);
     assert(await c.call("function(){return Boolean(document.querySelector('#savings-goal-editor-title'))}"),'invalid goal stays open');
     assert((await c.call("function(){return document.querySelectorAll('.savings-mobile-legacy .savings-goal-row.personal').length}"))===goalCount,'invalid goal creates no row');
   }
@@ -184,11 +184,24 @@ try{
     assert(paint?.theme===theme&&paint.token&&paint.alpha===255&&paint.headerAlpha===255&&paint.matches&&paint.footerImage!=='none'&&paint.opacity>=.995,'Savings editor solid theme surface '+theme+': '+JSON.stringify(paint));
     await screenshot('savings-goal-invalid-cent-mobile-'+theme);
   }
+  // WIN-11: hold the receipt after the optimistic row is visible. The editor
+  // must retain its original creation identity, not derive it from live rows.
+  await c.call("function(){const url=new URL(location.href);url.searchParams.set('savings-goal-optimistic-pending','1');history.replaceState(history.state,'',url.href);return true}");
   await setGoalField('Στόχος ποσού','12,34');assert(await saveGoal(),'corrected goal save control');
+  await waitFor("function(){const modal=document.querySelector('.savings-dialog[aria-busy=true]');return typeof globalThis.__myfinhubQaCompleteGoalReceipt==='function'&&Boolean(modal)&&[...document.querySelectorAll('.savings-mobile-legacy .savings-goal-row.personal')].some(row=>row.textContent.includes('Synthetic cent precision goal'))}",'WIN-11 optimistic row and held receipt');
+  assert(await c.call("function(){const modal=document.querySelector('.savings-dialog[aria-busy=true]');return modal?.querySelector('#savings-goal-editor-title')?.textContent==='Νέος στόχος αποταμίευσης'&&[...modal.querySelectorAll('input,button')].every(control=>control.disabled)}"),'WIN-11 create title stable and editor disabled while receipt pending');
+  await screenshot('win-11-goal-create-pending');
+  await c.call("function(){const complete=globalThis.__myfinhubQaCompleteGoalReceipt;delete globalThis.__myfinhubQaCompleteGoalReceipt;const url=new URL(location.href);url.searchParams.delete('savings-goal-optimistic-pending');history.replaceState(history.state,'',url.href);complete();return true}");
   await waitFor("function(){const rows=[...document.querySelectorAll('.savings-mobile-legacy .savings-goal-row.personal')];return !document.querySelector('#savings-goal-editor-title')&&rows.some(n=>(n.textContent||'').includes('Synthetic cent precision goal')&&(n.textContent||'').includes('12,34'))}",'corrected cent-exact goal saved');
   assert(JSON.stringify(await state())===JSON.stringify(beforeGoal),'goal metadata does not move actual savings money');
   await waitFor("function(){const row=[...document.querySelectorAll('.savings-mobile-legacy .savings-goal-row.personal')].find(n=>(n.textContent||'').includes('Synthetic cent precision goal'));if(!row)return false;row.scrollIntoView({block:'center',behavior:'instant'});for(let node=row;node;node=node.parentElement){if(Number(getComputedStyle(node).opacity)<.995||node.getAnimations().some(animation=>animation.playState==='running'&&Number.isFinite(animation.effect?.getComputedTiming().endTime)))return false}const rect=row.getBoundingClientRect();return rect.top>=0&&rect.bottom<=innerHeight+1}",'saved cent-exact Savings goal visible and settled');
   await screenshot('savings-goal-cent-exact-mobile');
+  assert(await c.call("function(){const button=document.querySelector('button[aria-label=\"Αναίρεση τελευταίας αλλαγής\"]');if(!button||button.disabled)return false;button.click();return true}"),'WIN-11 Undo available after durable goal save');
+  await waitFor("function(n){const rows=[...document.querySelectorAll('.savings-mobile-legacy .savings-goal-row.personal')];return rows.length===n&&!rows.some(row=>row.textContent.includes('Synthetic cent precision goal'))}",'WIN-11 Undo removes only created goal',[goalCount]);
+  assert(JSON.stringify(await state())===JSON.stringify(beforeGoal),'goal Undo preserves shared real savings balance');
+  assert(await c.call("function(){const button=document.querySelector('button[aria-label=\"Επαναφορά τελευταίας αναιρεμένης αλλαγής\"]');if(!button||button.disabled)return false;button.click();return true}"),'WIN-11 Redo available');
+  await waitFor("function(n){const rows=[...document.querySelectorAll('.savings-mobile-legacy .savings-goal-row.personal')];return rows.length===n+1&&rows.some(row=>row.textContent.includes('Synthetic cent precision goal')&&row.textContent.includes('12,34'))}",'WIN-11 Redo restores exact goal',[goalCount]);
+  assert(JSON.stringify(await state())===JSON.stringify(beforeGoal),'goal Redo preserves shared real savings balance');
   assert(await c.call("function(){const row=[...document.querySelectorAll('.savings-mobile-legacy .savings-goal-row.personal')].find(n=>n.textContent.includes('Synthetic cent precision goal'));const b=[...row.querySelectorAll('button')].find(n=>n.textContent.includes('Επεξεργασία'));b.click();return Boolean(b)}"),'edit the same created personal goal');
   await waitFor("function(){return document.querySelector('#savings-goal-editor-title')?.textContent.includes('Επεξεργασία')}",'created goal edit opens');
   await setGoalField('Όνομα στόχου','Synthetic edited personal goal');
