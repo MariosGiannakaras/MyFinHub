@@ -134,9 +134,11 @@
 @media (min-width:1100px) and (max-width:1199px){
   .planning-approved-scheduled>.planning-approved-panel-head{align-items:flex-start;flex-direction:column;gap:8px}
   .planning-approved-table thead th[data-column=date]{width:12%}
-  .planning-approved-table thead th[data-column=actions]{width:11%}
+  .planning-approved-table thead th[data-column=kind],.planning-approved-table thead th[data-column=actions]{width:14%}
+  .planning-approved-table thead th[data-column=description],.planning-approved-table thead th[data-column=account]{width:17%}
   .planning-approved-table td:has(>.planning-kind-chip),.planning-approved-table td.actions{padding-inline:5px}
-  .planning-kind-chip,.planning-row-menu>summary{gap:3px;padding-inline:5px;white-space:nowrap}
+  .planning-row-menu{max-width:100%}
+  .planning-kind-chip,.planning-row-menu>summary{box-sizing:border-box;flex-wrap:wrap;justify-content:center;gap:3px;padding-inline:5px;white-space:nowrap}
   .planning-forecast-summary{grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:12px 10px}
   .planning-forecast-intro{grid-column:1/-1;grid-template-columns:44px minmax(0,1fr);gap:10px;padding-right:8px}
   .planning-forecast-icon{width:44px;height:44px}

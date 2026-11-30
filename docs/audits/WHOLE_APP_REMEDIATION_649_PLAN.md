@@ -14,6 +14,8 @@ The original Windows audit evidence remains local and was available for direct c
 
 Previous draft head `0bbd67b` passed CI #46372630005 and standalone CodeQL #46372629952, with draft-only skips. The coherent review head requires full GitHub CI, CodeQL and direct inspection of rendered evidence before any protected integration. The published v1.7.1 installer has no new build from this batch. No production, database, auth or Android changes.
 
+Ready run #46374971531 at d21755e failed only Planning rendered QA at 1100px. CodeQL, WebKit, performance and all three Windows gates passed on that run. The correction allocates more column width to movement kind and actions, allows their icon and intact label to occupy separate lines when needed, and checks both controls for actual overflow after fonts settle at default and large text sizes. Local Chromium Planning QA and 25 focused source tests passed. Production build and hard bundle budgets passed. The new review head still requires exact-head CI.
+
 ## Release closeout — 2026-11-29
 
 **Implementations 20/23 completed · Sub-implementations 129/132 completed** on the original acceptance checklist (97.7%). Source implementation remains 18/23 categories and 126/132 entries. This release closes G4 (Web and hosted schema) and G5 (Windows publication). I01.05 privacy scope, I05.02 same-day per-event running balances, and I11.02 unpaid past-cycle forecasting remain open in [#649](https://github.com/MariosGiannakaras/MyFinHub/issues/649).
