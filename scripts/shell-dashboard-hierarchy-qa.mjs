@@ -4,7 +4,8 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const evidenceDir=process.env.MYFINHUB_UX_EVIDENCE_DIR||'/tmp/myfinhub-ui-ux-qa';
 mkdirSync(evidenceDir,{recursive:true});
-const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
+const configured=process.env.MYFINHUB_QA_USE_FALLBACK==='1'?process.env.MYFINHUB_QA_FALLBACK_BROWSER:process.env.MYFINHUB_QA_PRIMARY_BROWSER;
+const chrome=configured||execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
 if(!chrome)throw new Error('Chrome/Chromium is required for shell/Dashboard hierarchy QA.');
 const port=9248;const profile='/tmp/myfinhub-shell-dashboard-hierarchy-chrome';rmSync(profile,{recursive:true,force:true});
 const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1',`--user-data-dir=${profile}`,'--no-sandbox','--disable-gpu','--disable-dev-shm-usage','about:blank'],{stdio:'ignore'});
@@ -56,7 +57,7 @@ try{
     await waitFor(`function(){const shell=document.querySelector('.app-shell'),title=document.querySelector('#main-workspace h1'),label=document.querySelector('.period-control .period-label');return shell?.dataset.page===${JSON.stringify(page)}&&(title?.textContent||'').includes(${JSON.stringify(heading)})&&(${JSON.stringify(period)}===null?!label:(label?.textContent||'').includes(${JSON.stringify(period)}))}`,'selected reporting period persists across '+page);
     const active=await c.eval("(()=>[...document.querySelectorAll('.sidebar nav button[aria-current=page]')].map(b=>b.textContent.trim()))()");
     assert(active.length===1&&active[0]===label,'sidebar current route matches '+page);
-    await waitFor("function(){const heading=document.querySelector('#main-workspace h1');return Boolean(heading&&heading.tabIndex===-1&&document.activeElement===heading)}",'settled actual route heading receives navigation focus '+page);
+    await waitFor("function(){const workspace=document.querySelector('#main-workspace'),heading=workspace?.querySelector('h1');return Boolean(heading&&!heading.hasAttribute('tabindex')&&document.activeElement===workspace&&workspace.getAttribute('aria-labelledby')===heading.id)}",'settled actual route workspace receives navigation focus '+page);
   };
   await selectReportingRoute('Συναλλαγές','transactions','Συναλλαγές','Ιούλιος 2026');
   await selectReportingRoute('Αποταμίευση','savings','Αποταμίευση','Ιούλιος 2026');

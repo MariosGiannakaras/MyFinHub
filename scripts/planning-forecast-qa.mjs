@@ -51,12 +51,15 @@ try{
 
   console.log('Planning QA: desktop forecast hierarchy and 30/60/90 controls');
   await navigate();assert((await c.call("function(){return document.querySelectorAll('.planning-summary-grid>article').length}"))===4,'four planning summary cards');assert((await c.call("function(){return document.querySelectorAll('.horizon-control button').length}"))===3,'30/60/90 controls');assert(await c.call("function(){return document.body.textContent.includes('ντετερμινιστική προβολή')&&document.body.textContent.includes('Οι εσωτερικές μεταφορές')}") ,'deterministic assumptions are explicit');for(const horizon of ['60 ημέρες','90 ημέρες','30 ημέρες']){await clickText('.horizon-control button',horizon);await sleep(80);assert(await c.call("function(text){return [...document.querySelectorAll('.horizon-control button')].some(button=>button.textContent.includes(text)&&button.getAttribute('aria-pressed')==='true')}",[horizon]),`${horizon} selection is reflected`)}
-  for(const [width,theme,textSize='normal'] of [[1442,'light'],[1343,'dark'],[1100,'dark'],[1100,'dark','large']]){
+  for(const [width,theme,textSize='normal'] of [[1442,'light'],[1343,'dark'],[1202,'light','compact'],[1200,'dark','large'],[1100,'dark'],[1100,'dark','large']]){
     await navigate('planning-overdue',width,931,textSize);
     const result=await c.call(`async function(theme){
       const {applyThemePreference}=await import('/src/lib/theme.ts');
       applyThemePreference(theme);
       await document.fonts.ready;
+      const scrollport=document.querySelector('.planning-approved-table-wrap');
+      scrollport.style.overflowY='scroll';
+      scrollport.style.scrollbarGutter='stable';
       const row=document.querySelector('[data-planning-row="qa-scheduled-transfer"]');
       const pill=row?.querySelector('.planning-status-pill');
       const label=pill?.querySelector('span');
@@ -64,12 +67,21 @@ try{
       const dot=pill?.querySelector('i')?.getBoundingClientRect();
       const marks=[...row?.querySelectorAll('.bank-brand-mark')||[]];
       const halos=marks.map(mark=>getComputedStyle(mark).boxShadow);
-      const kind=row?.querySelector('.planning-kind-chip');
-      const actions=row?.querySelector('td.actions');
-      const menu=actions?.querySelector('summary');
-      const contained=(control,cell)=>Boolean(control&&cell&&control.scrollWidth<=control.clientWidth+1&&control.getBoundingClientRect().right<=cell.getBoundingClientRect().right-1);
-      const kindFit=contained(kind,kind?.closest('td'));
-      const menuFit=contained(menu,actions);
+      const right=scrollport.getBoundingClientRect().left+scrollport.clientWidth;
+      const contained=control=>{
+        const cell=control.closest('td');
+        const bounds=control.getBoundingClientRect();
+        const text=[...control.childNodes].find(node=>node.nodeType===Node.TEXT_NODE&&node.textContent.trim());
+        if(!text)return false;
+        const range=document.createRange();
+        range.selectNodeContents(text);
+        const lines=[...range.getClientRects()];
+        return control.scrollWidth<=control.clientWidth+1&&bounds.right<=Math.min(right,cell.getBoundingClientRect().right)-1&&lines.length===1&&lines[0].right<=bounds.right;
+      };
+      const kinds=[...scrollport.querySelectorAll('.planning-kind-chip')];
+      const actions=[...scrollport.querySelectorAll('.planning-row-menu>summary')];
+      const kindFit=kinds.some(kind=>kind.textContent.trim()==='Πληρωμή')&&kinds.every(contained);
+      const menuFit=actions.length>0&&actions.every(contained);
       return {label:label?.textContent,kindFit,menuFit,fits:!!(pillRect&&labelRect&&dot&&dot.width>=6&&labelRect.right<=pillRect.right-4&&pillRect.right<=pill.parentElement.getBoundingClientRect().right),halos};
     }`,[theme]);
     assert(result.label==='Ληξιπρόθεσμη'&&result.fits,`WIN-07 full overdue label at ${width}/${theme}: ${JSON.stringify(result)}`);
