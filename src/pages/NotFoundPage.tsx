@@ -3,13 +3,13 @@ import { ArrowLeft, House, Route, ShieldCheck } from 'lucide-react';
 import { Button } from '../components/Button';
 
 export function NotFoundPage({ onHome, onBack }: { onHome: () => void; onBack?: () => void }) {
-  const titleRef = useRef<HTMLHeadingElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    titleRef.current?.focus({ preventScroll: true });
+    mainRef.current?.focus({ preventScroll: true });
   }, []);
 
-  return <main className="not-found-screen">
+  return <main ref={mainRef} className="not-found-screen" aria-labelledby="not-found-title" tabIndex={-1}>
     <section className="not-found-card surface-raised" aria-labelledby="not-found-title">
       <div className="not-found-visual" aria-hidden="true">
         <div className="not-found-grid" />
@@ -23,7 +23,7 @@ export function NotFoundPage({ onHome, onBack }: { onHome: () => void; onBack?: 
 
       <div className="not-found-copy">
         <span className="eyebrow">404 · PRIVATE ROUTE</span>
-        <h1 id="not-found-title" ref={titleRef} tabIndex={-1}>Χάσαμε τη διαδρομή, όχι τα δεδομένα σου.</h1>
+        <h1 id="not-found-title">Χάσαμε τη διαδρομή, όχι τα δεδομένα σου.</h1>
         <p>Η διεύθυνση δεν αντιστοιχεί σε ενότητα του MyFinHub. Η εφαρμογή δεν εμφανίζει οικονομικά στοιχεία σε αυτή την οθόνη και μπορείς να επιστρέψεις με ασφάλεια.</p>
         <div className="not-found-safety">
           <ShieldCheck size={18} aria-hidden="true" />

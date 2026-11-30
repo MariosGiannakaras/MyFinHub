@@ -912,7 +912,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await selectAccountCommand('Imported QA Cash','qa-cash');
     await shot('app-command-account-same-route-focus');
     await c.call("function(){location.hash='#/qa-nonexistent-route'}");
-    await waitFor("function(){const heading=document.querySelector('#not-found-title');return heading instanceof HTMLElement&&document.activeElement===heading&&!document.querySelector('.app-shell')&&!document.querySelector('#main-workspace')}",'actual lazy not-found privacy and heading focus');
+    await waitFor("function(){const heading=document.querySelector('#not-found-title');return heading instanceof HTMLElement&&!heading.hasAttribute('tabindex')&&document.activeElement?.matches('.not-found-screen[aria-labelledby=not-found-title]')&&!document.querySelector('.app-shell')&&!document.querySelector('#main-workspace')}",'actual lazy not-found privacy and main focus');
     await shot('app-not-found-desktop');
     await c.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
     await waitFor("function(){const root=document.querySelector('.not-found-screen');return innerWidth===390&&root instanceof HTMLElement&&root.getClientRects().length>0&&document.documentElement.scrollWidth<=innerWidth+1}",'actual mobile not-found containment');

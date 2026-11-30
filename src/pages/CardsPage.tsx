@@ -128,7 +128,7 @@ export function CardsPage({
       if(document.activeElement!==document.body||!document.querySelector('.app-shell[data-page="cards"]'))return;
       const bank=document.querySelector(`[data-bank="${CSS.escape(card.bankId)}"]`);
       const target=restored?bank?.querySelector<HTMLElement>(`[data-command-card-id="${CSS.escape(card.id)}"]`):bank?.querySelector<HTMLElement>('.cards-archive>summary');
-      (target??bank?.querySelector<HTMLElement>('.bank-add-btn')??document.querySelector<HTMLElement>('.cards-prototype-page h1'))?.focus();
+      (target??bank?.querySelector<HTMLElement>('.bank-add-btn')??document.getElementById('main-workspace'))?.focus();
     });
     return()=>cancelAnimationFrame(frame);
   },[cardFocus,activeCards,restoring,deleteBusy,deleteTarget]);

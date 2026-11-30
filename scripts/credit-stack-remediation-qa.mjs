@@ -264,7 +264,7 @@ try{
   await c.call("function(selector){const url=new URL(location.href);url.searchParams.delete('card-profile-save-failure');history.replaceState(null,'',url.href);document.querySelector(selector).focus();document.activeElement.click()}",[restoreSelector]);
   await waitFor("function(id,count){return document.querySelector('.stack-card.top')?.dataset.cardId===id&&![...document.querySelectorAll('.card-archive-manager [data-archived-card-id]')].some(row=>row.dataset.archivedCardId===id)&&document.querySelectorAll('.card-archive-manager .card-archive-row').length===count&&document.activeElement?.matches('.card-archive-manager .close-picker')}",'restored credit returns to same identity, retains unrelated archive rows and close focus',[restoredId,previousArchiveCount]);
   await c.call("function(){document.activeElement.click()}");
-  await waitFor("function(count){return !document.querySelector('.card-archive-manager')&&document.activeElement?.matches(count?'[data-card-archive-opener]':'.credit-card-redesign-page h1')}",'archive manager close focuses surviving opener or heading',[previousArchiveCount]);
+  await waitFor("function(count){return !document.querySelector('.card-archive-manager')&&document.activeElement?.matches(count?'[data-card-archive-opener]':'#main-workspace')}",'archive manager close focuses surviving opener or workspace',[previousArchiveCount]);
   await shot('credit-stack-restored-focus-mobile');
 
   c.close();console.log(`Credit stack remediation QA passed. Evidence: ${evidenceDir}`);
