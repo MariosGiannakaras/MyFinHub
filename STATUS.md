@@ -1,5 +1,12 @@
 # MyFinHub status
 
+## Web and Windows v1.7.2 released — 2026-11-30
+
+- **Web:** [MyFinHub](https://mgfinhub.vercel.app) v1.7.2 deployed from release commit `e7834c3688e28b7a1000c4129b3865118a0d4e7e`. [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46392998634) and [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46393114822) passed. [Vercel deployment](https://vercel.com/mariosgiannakaras-projects/mgfinhub/HfzitcBL4898bKFdvQbBbXCUrH38)
+- **Supabase:** all 68 hosted migration versions match the release tree. This patch required no schema changes.
+- **Windows:** [official installer](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.2/MyFinHub-Setup-1.7.2-x64.exe) from the immutable [v1.7.2 release](https://github.com/MariosGiannakaras/MyFinHub/releases/tag/myfinhub-v1.7.2). The 157,050,533-byte download reports product version 1.7.2 and independently matches the [published SHA-256 manifest](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.2/MyFinHub-Setup-1.7.2-x64.exe.sha256) at `f25b6497ea21a61788a01255fe28fb99469d100f4483e0fca77d549b19f6517a`. Authenticode status is **NotSigned**. Windows may display Unknown publisher or SmartScreen. [Windows publisher](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46396284568)
+- **Audit:** 3/3 implementations and 11/11 sub-implementations delivered through [#674](https://github.com/MariosGiannakaras/MyFinHub/pull/674). The original roadmap decisions and operational acceptance are tracked in [#649](https://github.com/MariosGiannakaras/MyFinHub/issues/649) and [#616](https://github.com/MariosGiannakaras/MyFinHub/issues/616).
+
 ## Web and Windows v1.7.1 released — 2026-11-29
 
 - **Web:** [MyFinHub](https://mgfinhub.vercel.app) v1.7.1 deployed via Vercel from release commit ba794c6292074eb47898b77c43bae7d105f12ee7. [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46263651657) and [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46263707592) passed on that SHA.
