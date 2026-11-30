@@ -4,11 +4,13 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
-## [1.7.2] — Web and Windows patch
+## [1.7.2] — 2026-11-30 (Web production and Windows desktop)
 
 - **Visual and accessibility fixes (#649, #674):** correct Dark loading, date filters, card editor chrome and provider marks. Keep Greek labels, rule selections and Command Palette shortcuts readable in compact layouts. Separate backup timestamps from their localized revision metadata.
 - **Savings goals (#674):** identify and focus the invalid field, keep the new-goal title stable until save completes, and bring the projection into view when opened.
 - **Schema:** the candidate uses the same 68 Supabase migrations as v1.7.1.
+
+- **Release:** [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46392998634) and [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46393114822) passed on `e7834c3688e28b7a1000c4129b3865118a0d4e7e`. The [Windows installer](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.2/MyFinHub-Setup-1.7.2-x64.exe) matches the independently checked [published SHA-256](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.2/MyFinHub-Setup-1.7.2-x64.exe.sha256). Authenticode status is **NotSigned**. Windows may display Unknown publisher or SmartScreen.
 
 ## [1.7.1] — 2026-11-29 (Web production and Windows desktop)
 
