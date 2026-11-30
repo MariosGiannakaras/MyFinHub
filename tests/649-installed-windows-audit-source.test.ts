@@ -34,3 +34,31 @@ describe('installed Windows audit regression contracts',()=>{
     expect(source).not.toContain('Revision {item.revision}');
   });
 });
+
+describe('remaining installed Windows presentation contracts',()=>{
+  it('WIN-02 uses one date-range control surface',()=>{
+    const css=read('src/styles/transactions-approved.css');
+    expect(css).toContain('border:1px solid var(--control-border);background:var(--control-bg);');
+    expect(css).toContain('.transactions-approved-date .owned-input{min-width:0;width:100%;border:0;background:transparent!important');
+  });
+  it('WIN-05 inherits semantic label and default control styling',()=>{
+    expect(read('src/styles/cards-v15-presentation.css')).toContain('.modal-field label{font-size:var(--ux-dense-label-size);font-weight:800;color:var(--ink-2)}');
+    expect(read('src/components/CardCreateDialog.css')).toContain('font-weight:800;color:var(--ink-2)');
+  });
+  it('WIN-06 constrains the dialog grid and shortcut slot',()=>{
+    const css=read('src/styles/command-palette-contextual-entry.css');
+    expect(css).toContain('grid-template-columns:minmax(0,1fr);grid-template-rows:');
+    expect(css).toContain('.command-palette>.command-searchbox{box-sizing:border-box;width:auto;min-width:0;');
+    expect(css).toContain('.command-searchbox .app-input-shell-trailing{margin-right:0}');
+  });
+  it('WIN-07 retains accessible full Greek status text',()=>{
+    expect(read('src/components/PlanningApprovedDesktop.tsx')).toContain('<span className="sr-only">{lifecycleLabel(item,asOf)}</span>');
+    expect(read('src/pages/AttentionPage.tsx')).toContain('<span className="sr-only">{kindLabel(item.kind)}</span>');
+  });
+  it('WIN-08 removes the legacy bilateral mark shadow',()=>{
+    expect(read('src/styles/finance-icons-account-marks.css')).not.toContain('-4px -4px 10px rgba(255,255,255,.9)');
+  });
+  it('WIN-09 gives each rule control a full section width',()=>{
+    expect(read('src/components/TransactionRulesWorkspace.css')).toContain('.rules-builder-fields{display:grid;grid-template-columns:minmax(0,1fr);');
+  });
+});

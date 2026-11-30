@@ -79,7 +79,7 @@ function ApprovedGroup({title,subtitle,tone,items,data,visible,asOf,onAction,onS
     </header>
     {items.length?<div className={`attention-approved-table-head ${hasAmounts?'has-amount':'no-amount'}`} aria-hidden="true"><span>Τύπος</span><span>Περιγραφή</span><span>{contextHeading}</span>{hasAmounts?<span>Ποσό</span>:null}<span>Ημερομηνία</span><span>Ενέργειες</span></div>:null}
     {items.length?<div id={rowsId} className="attention-approved-rows" role="list">{visibleItems.map(item=><article role="listitem" className={`attention-row attention-approved-row ${item.severity} ${hasAmounts?'has-amount':'no-amount'}`} data-attention-id={item.id} key={item.id}>
-      <div className="attention-approved-kind"><span aria-hidden="true"><KindIcon kind={item.kind}/></span><small>{kindLabel(item.kind)}</small></div>
+      <div className="attention-approved-kind"><span aria-hidden="true"><KindIcon kind={item.kind}/></span><small>{item.kind==='scheduled'?<><span aria-hidden="true" title={kindLabel(item.kind)}>Προγρ.</span><span className="sr-only">{kindLabel(item.kind)}</span></>:kindLabel(item.kind)}</small></div>
       <div className="attention-approved-copy"><b className={!visible&&(item.kind==='lending'||item.kind==='credit')?'private-text':''}>{item.title}</b><p>{item.reason}</p></div>
       <div className={`attention-approved-context ${!visible&&item.kind==='lending'?'private-text':''}`}>{itemContext(data,item)}</div>
       {hasAmounts?<div className="attention-approved-amount">{item.amount!==undefined?<b><AnimatedAmount value={item.amount} hidden={!visible}/></b>:<small>—</small>}</div>:null}

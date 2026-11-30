@@ -5,9 +5,9 @@
 .card-preview-shell{min-width:0}
 .card-create-modal .modal-form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .card-create-modal .design-field{display:grid;gap:7px;margin-top:12px}
-.card-create-modal .design-field>label{font-size:8.5px;font-weight:800;color:#24436f}
+.card-create-modal .design-field>label{font-size:var(--ux-dense-label-size);font-weight:800;color:var(--ink-2)}
 .card-create-modal .design-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;max-height:208px;overflow:auto;padding:2px;overscroll-behavior:contain}
-.card-create-modal .design-option{min-width:0;border:1px solid #d4dfef;background:linear-gradient(145deg,#f9fbff,#eef3f9);border-radius:13px;padding:7px;display:grid;gap:5px;text-align:left;cursor:pointer;color:#173467;box-shadow:2px 2px 7px rgba(42,65,105,.04),-2px -2px 7px rgba(255,255,255,.85)}
+.card-create-modal .design-option{min-width:0;border:1px solid var(--control-border);background:var(--surface-2);border-radius:13px;padding:7px;display:grid;gap:5px;text-align:left;cursor:pointer;color:var(--ink);box-shadow:none}
 .card-create-modal .design-option[aria-checked="true"]{border-color:var(--blue);box-shadow:0 0 0 2px rgba(47,111,237,.1),3px 3px 9px rgba(42,65,105,.07)}
 .card-create-modal .design-swatch{height:35px;border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 8px rgba(42,65,105,.1)}
 .card-create-modal .design-option b,.card-create-modal .design-option small{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
