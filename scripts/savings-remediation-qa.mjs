@@ -55,6 +55,7 @@ try{
   const openedProjection=await c.call("function(){const button=[...document.querySelectorAll('.savings-desktop-target .savings-goal-row.personal button')].find(node=>(node.textContent||'').includes('Προβολή στόχου'));button?.click();return Boolean(button)}");
   assert(openedProjection,'actual personal savings goal offers optional projection');
   await waitFor("function(){return Boolean(document.querySelector('.savings-desktop-target [data-savings-goal-projection]'))}",'desktop goal advisory panel');
+  await waitFor("function(){const title=document.getElementById('savings-goal-projection-desktop-title');if(!title)return false;const r=title.getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight}",'WIN-10 expanded goal heading reaches viewport without manual framing');
   const advisory=await c.call("function(){const el=document.querySelector('.savings-desktop-target [data-savings-goal-projection]');return el?.textContent||''}");
   assert(advisory.includes('Κοινό πραγματικό υπόλοιπο')&&advisory.includes('Καμία μεταφορά')&&advisory.includes('γνωστές κινήσεις'),'goal projection distinguishes shared real balance, hypothetical funding and bounded assumptions');
   // The projection row starts below the desktop fold. Capture the actual
@@ -156,6 +157,8 @@ try{
   await waitFor("function(){return Boolean(document.querySelector('#savings-goal-editor-title'))}",'mobile goal editor');
   const setGoalField=async(label,value)=>assert(await c.call("function(label,value){const row=[...document.querySelectorAll('.savings-dialog label')].find(n=>(n.textContent||'').includes(label));const input=row?.querySelector('input');if(!(input instanceof HTMLInputElement))return false;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));return true}",[label,value]),'goal input '+label);
   const saveGoal=()=>c.call("function(){const button=[...document.querySelectorAll('.savings-dialog button')].find(n=>(n.textContent||'').includes('Αποθήκευση στόχου'));button?.click();return Boolean(button)}");
+  assert(await c.call("function(){const dialog=document.querySelector('.savings-dialog[aria-labelledby=savings-goal-editor-title]');const save=[...dialog?.querySelectorAll('button')||[]].find(b=>b.textContent.includes('Αποθήκευση στόχου'));save?.click();return Boolean(save)}"),'blank goal save control');
+  await waitFor("function(){const dialog=document.querySelector('.savings-dialog[aria-labelledby=savings-goal-editor-title]');const name=dialog?.querySelector('[data-goal-field-input=name]');const amount=dialog?.querySelector('[data-goal-field-input=amount]');return name?.getAttribute('aria-invalid')==='true'&&name.getAttribute('aria-describedby')==='savings-goal-editor-error'&&document.activeElement===name&&amount?.getAttribute('aria-invalid')!=='true'&&document.querySelector('#savings-goal-editor-error')?.textContent.includes('όνομα')}",'WIN-03 blank name invalid and focused');
   await setGoalField('Όνομα στόχου','Synthetic cent precision goal');
   for(const invalid of ['1e3','0x10','1.234','0']){
     await setGoalField('Στόχος ποσού',invalid);

@@ -1,5 +1,18 @@
 ## Release closeout — 2026-11-29
 
+## 2026-11-30 — Installed Windows v1.7.1 audit remediation milestone
+
+**Implementations 0/3 completed · Sub-implementations 0/11 completed** (source candidates staged for five findings; source review/required validation pending). New bounded milestone, not a change to original 23/132 denominator. Historical source 18/23 ·126/132; acceptance 20/23 ·129/132. Base effb057722d55a9671360dabffaeef9d03f4195e. One integration owner branch `fix/649-installed-windows-audit`.
+
+- [ ] Package 1 — WIN-01 source candidate: replace hard-coded light skeleton paint with semantic theme tokens. WIN-02, WIN-05, WIN-08 pending.
+- [ ] Package 2 — WIN-03, WIN-10, WIN-11 source candidates: field-specific validation/focus/association; explicit expansion scroll handoff; stable editor intent through optimistic/durable save. Existing Savings rendered QA extended for blank name and unassisted expansion. Need actual pending/settled save evidence, unchanged shared balance and Undo/Redo.
+- [ ] Package 3 — WIN-12 source candidate: localize revision and separate date/metadata. WIN-06, WIN-07, WIN-09 pending.
+- WIN-04 remains I01.05 owner decision; masked Lending schedule shows person label and outstanding amount. No change until owner selects explicit reveal vs opening the editor as deliberate reveal.
+- Credit 0 used/2 next payment and Transactions 12 total vs 10 visible +2 credit purchase: read-only questions, not proven financial defects. Preserve I05.02 and I11.02. Audit-created goal cleanup separate owner approval.
+
+Report 29–30 Nov 2026 reviewed. Original manifest and screenshots remain on owner PC, not accessible from current connector environment. Evidence references WIN-01 014/017/020/023/029/032, WIN-03 009–010, WIN-10 012–013, WIN-11 009/011–012, WIN-12 057–058. Do not claim direct screenshot inspection. Local Git clone failed DNS; full build/render unavailable. Exact source replacements reviewed and regression locks written, no tests executed. Continue remaining six source findings, reconcile read-only observations, run defect preflight and focused source/rendered tests on actual Light/Dark 1442×931 and 1343×931 or higher zoom including initial/settled and shared siblings. Verify all mandatory exact-head gates before protected merge. No production/Android/auth/data changes, no new release or raw evidence committed.
+
+
 **Implementations 20/23 completed · Sub-implementations 129/132 completed** on the original acceptance checklist (97.7%). Source implementation remains 18/23 categories and 126/132 entries. This release closes G4 (Web and hosted schema) and G5 (Windows publication). I01.05 privacy scope, I05.02 same-day per-event running balances, and I11.02 unpaid past-cycle forecasting remain open in [#649](https://github.com/MariosGiannakaras/MyFinHub/issues/649).
 
 [Release verification](../tasks/ISSUE_641_V1_7_1_PATCH_RELEASE.md) records the exact Web and Windows release identity, hosted migration evidence, publication, and artifact integrity. The checkpoints below record earlier stages.
