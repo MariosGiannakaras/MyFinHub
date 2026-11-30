@@ -60,5 +60,8 @@ describe('remaining installed Windows presentation contracts',()=>{
   });
   it('WIN-09 gives each rule control a full section width',()=>{
     expect(read('src/components/TransactionRulesWorkspace.css')).toContain('.rules-builder-fields{display:grid;grid-template-columns:minmax(0,1fr);');
+    expect(read('src/components/AppSelectInput.tsx')).toContain('className="owned-select-wrapped-label app-control" aria-hidden="true"');
+    expect(read('src/components/TransactionRulesWorkspace.tsx')).toContain('<AppSelectInput wrapSelectedLabel');
+    expect(read('scripts/settings-rules-modal-qa.mjs')).toContain('WIN-09 full selected values');
   });
 });
