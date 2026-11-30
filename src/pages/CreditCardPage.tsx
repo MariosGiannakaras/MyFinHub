@@ -137,7 +137,7 @@ export function CreditCardPage({
     setArchiveError('');setArchiveOpen(false);
     requestAnimationFrame(()=>{
       if(document.activeElement!==document.body||!document.querySelector('.app-shell[data-page="credit"]'))return;
-      (document.querySelector<HTMLElement>('[data-card-archive-opener]')??document.querySelector<HTMLElement>('.credit-card-redesign-page h1'))?.focus();
+      (document.querySelector<HTMLElement>('[data-card-archive-opener]')??document.getElementById('main-workspace'))?.focus();
     });
   };
   const archiveRef=useModalFocus<HTMLElement>(archiveOpen,'[data-autofocus="true"]',closeArchive);

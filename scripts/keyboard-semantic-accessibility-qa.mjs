@@ -460,7 +460,7 @@ try{
    await c.call("function(){const b=document.querySelector('.mobile-nav button[aria-haspopup=dialog]');b.focus();b.click();return true}");
    await waitFor("function(){return document.querySelector('.mobile-more-menu')?.contains(document.activeElement)}",'More focus before selecting '+page);
    assert(await c.call("function(label){const button=[...document.querySelectorAll('.mobile-more-menu nav button')].find(b=>b.textContent.trim()===label);button?.focus();button?.click();return Boolean(button)}",[label]),'More destination '+page);
-   await waitFor("function(page,title){return document.querySelector('.app-shell')?.dataset.page===page&&!document.querySelector('.mobile-more-menu')&&document.activeElement?.matches('#main-workspace h1')&&document.activeElement.getClientRects().length>0&&!document.activeElement.closest('[inert]')&&document.activeElement.textContent.includes(title)}",'actual More route heading receives focus '+page,[page,pages[page]]);
+   await waitFor("function(page,title){return document.querySelector('.app-shell')?.dataset.page===page&&!document.querySelector('.mobile-more-menu')&&document.activeElement?.matches('#main-workspace')&&document.activeElement.getClientRects().length>0&&!document.activeElement.closest('[inert]')&&Boolean(document.getElementById(document.activeElement.getAttribute('aria-labelledby'))?.textContent.includes(title))&&!document.activeElement.querySelector('h1')?.hasAttribute('tabindex')}",'actual More route workspace receives focus '+page,[page,pages[page]]);
    await c.call("function(){const b=document.querySelector('.mobile-nav button[aria-haspopup=dialog]');b.focus();b.click();return true}");
    await waitFor("function(label){return document.querySelector('.mobile-more-menu nav button[aria-current=page]')?.textContent.trim()===label}",'More current destination '+page,[label]);
    await pressEscape();await waitFor("function(){return !document.querySelector('.mobile-more-menu')}",'More closes after route verification');
@@ -474,7 +474,7 @@ try{
  assert(await c.call("function(){const error=document.querySelector('.workspace-error');return !error.textContent.includes('__myfinhub_missing_lazy_resource__')&&error.textContent.includes('Επαναφόρτωση εφαρμογής')&&error.querySelectorAll('button').length===3}"),'lazy failure exposes safe recovery actions, not raw resource error');
  await shot('keyboard-lazy-resource-error');
  await c.call("function(){const b=[...document.querySelectorAll('.workspace-error button')].find(b=>b.textContent.trim()==='Dashboard');b.focus();b.click();return true}");
- await waitFor("function(){return !document.querySelector('.workspace-error')&&document.querySelector('.app-shell')?.dataset.page==='dashboard'&&document.activeElement===document.querySelector('#main-workspace h1')}",'lazy failure Dashboard recovery settles heading focus');
+ await waitFor("function(){return !document.querySelector('.workspace-error')&&document.querySelector('.app-shell')?.dataset.page==='dashboard'&&document.activeElement===document.querySelector('#main-workspace')}",'lazy failure Dashboard recovery settles workspace focus');
  await shot('keyboard-lazy-resource-recovered');
  console.log('Keyboard/semantic accessibility QA: 404 focus, keyboard, reduced-motion and 200%-equivalent viewport');
  await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -482,7 +482,7 @@ try{
  const notFoundUrl=new URL(baseUrl);notFoundUrl.searchParams.set('screen','404');
  await c.send('Page.navigate',{url:notFoundUrl.href});
  await waitFor("function(){return Boolean(document.querySelector('#not-found-title'))}",'404 title');
- await waitFor("function(){return document.activeElement?.id==='not-found-title'}",'404 title focus');
+ await waitFor("function(){return document.activeElement?.matches('.not-found-screen')&&!document.querySelector('#not-found-title').hasAttribute('tabindex')}",'404 main focus');
  const notFoundState=await c.call(`function(){
    const main=document.querySelector('.not-found-screen'),card=document.querySelector('.not-found-card'),missing=document.querySelector('.not-found-route-node.is-missing');
    const buttons=[...document.querySelectorAll('.not-found-actions button')];
