@@ -33,7 +33,7 @@
 .category-icon-list .semantic-list-title .finance-icon{width:25px;height:25px;flex-basis:25px}
 
 /* Bank identity marks are local text treatments so account surfaces never depend on third-party logo hosts. */
-.bank-brand-mark{width:58px;height:38px;flex:0 0 58px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;position:relative;background:linear-gradient(145deg,#fff,#edf2f8);box-shadow:4px 4px 10px rgba(36,59,92,.10),-4px -4px 10px rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.65);overflow:hidden;color:#45617f}
+.bank-brand-mark{width:58px;height:38px;flex:0 0 58px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;position:relative;background:linear-gradient(145deg,#fff,#edf2f8);box-shadow:none;overflow:hidden;color:#45617f}
 .bank-brand-mark svg{width:18px;height:18px}
 .bank-logo-text{display:block;max-width:100%;padding:0 6px;overflow:hidden;text-overflow:clip;white-space:nowrap;font-size:8px;font-weight:900;line-height:1;letter-spacing:.035em}
 .bank-brand-mark.wordmark{width:102px;min-width:102px;height:40px;flex-basis:102px}

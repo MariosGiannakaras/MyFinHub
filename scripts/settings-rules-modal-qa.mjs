@@ -51,6 +51,23 @@ try{
   assert(await c.call("function(label){const button=document.querySelector(`.owned-select-popover[aria-label=\"${label}\"] button[aria-label=\"Κλείσιμο επιλογών\"]`);if(!button)return false;button.click();return true}",[categoryLabel]),'Category dropdown closes');
   await waitFor("function(label){return !document.querySelector(`.owned-select-popover[aria-label=\"${label}\"]`)}",'category dropdown close',[categoryLabel]);
   await c.call("function(){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return true}");await waitFor("function(){return !document.querySelector('[data-rule-editor]')}",'Escape closes Rules editor');await waitFor("function(){return document.activeElement?.classList.contains('rules-new-button')}",'focus return');
+  // WIN-09: assert actual selected-value paint, not just input.value or tooltip.
+  for(const theme of ['light','dark']){
+    assert(await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);return document.documentElement.dataset.theme}",[theme])===theme,'Rules theme '+theme);
+    for(const width of [1442,1343]){
+      await viewport(width,931);await openCreate();
+      // Exercise the longest execution scope rather than testing only defaults.
+      assert(await c.call("function(){const input=document.querySelector('[data-rule-editor] input[aria-label=\"Πεδίο εφαρμογής κανόνα\"]');if(!input)return false;input.click();return true}"),'WIN-09 execution scope selector opens');
+      await waitFor("function(){return Boolean(document.querySelector('.owned-select-popover[aria-label=\"Πεδίο εφαρμογής κανόνα\"]'))}",'WIN-09 execution scope options');
+      assert(await c.call("function(){const option=[...document.querySelectorAll('.owned-select-popover[aria-label=\"Πεδίο εφαρμογής κανόνα\"] [role=option]')].find(node=>node.textContent.includes('Σε κάθε νέα υποστηριζόμενη κίνηση'));if(!option)return false;option.click();return true}"),'WIN-09 select full execution scope');
+      await waitFor("function(){const input=document.querySelector('[data-rule-editor] input[aria-label=\"Πεδίο εφαρμογής κανόνα\"]');return input?.value==='Σε κάθε νέα υποστηριζόμενη κίνηση'&&!document.querySelector('.owned-select-popover')}",'WIN-09 selected scope committed to editor draft');
+      const labels=await c.call("function(){return [...document.querySelectorAll('[data-rule-editor] .owned-select-shell[data-wrap-selected=true]')].map(shell=>{const input=shell.querySelector('input'),label=shell.querySelector('.owned-select-wrapped-label'),rect=label.getBoundingClientRect();const range=document.createRange();range.selectNodeContents(label);return {name:input.getAttribute('aria-label'),value:input.value,paint:label.textContent,contained:[...range.getClientRects()].every(r=>r.left>=rect.left-1&&r.right<=rect.right-28&&r.top>=rect.top-1&&r.bottom<=rect.bottom+1),visible:rect.width>0&&rect.height>0}})}");
+      assert(labels.length>=4&&labels.every(item=>item.value===item.paint&&item.contained&&item.visible),'WIN-09 full selected values '+theme+'/'+width+': '+JSON.stringify(labels));
+      await c.call("function(){document.querySelector('[data-rule-editor] input[aria-label=\"Πεδίο εφαρμογής κανόνα\"]')?.scrollIntoView({block:'center',behavior:'instant'});return true}");
+      await screenshot('win-09-rules-'+theme+'-'+width);await closeEditor();
+    }
+  }
+  await c.call("async function(){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference('light');return true}");
   await viewport(375,812);await openCreate();
   const mobile=await c.call("function(){const root=document.querySelector('[data-rule-editor]');const rect=root?.getBoundingClientRect();const offenders=[...(root?.querySelectorAll('button,[role=combobox]')||[])].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height&&(r.width<40||r.height<40)});return {native:root?.querySelectorAll('select').length||0,width:rect?.width||0,height:rect?.height||0,left:rect?.left||0,offenders:offenders.length}} ");
   assert(mobile.native===0,'Mobile stays app-owned');assert(mobile.width<=375&&mobile.left>=-1&&mobile.height<=812*.9,'Mobile sheet containment');assert(mobile.offenders===0,'Mobile touch targets');await screenshot('settings-rules-editor-mobile');await closeEditor();

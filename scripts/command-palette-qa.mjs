@@ -23,6 +23,19 @@ try{
    for(let i=0;i<index;i++)await press('ArrowDown');
    await waitFor("function(title){const id=document.querySelector('[data-command-input=true]')?.getAttribute('aria-activedescendant');return Boolean(id&&(document.getElementById(id)?.querySelector('.command-result-copy b')?.textContent||'').trim()===title)}",`exact active result ${title}`,[title]);
  };
+ // WIN-06: a sparse result set must not expand the search grid or clip the shortcut.
+ for(const theme of ['light','dark']){
+   for(const width of [1442,1343]){
+     await navigate('reports',width,931);
+     assert(await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);return document.documentElement.dataset.theme}",[theme])===theme,'Command Palette theme '+theme);
+     await ctrlK();await setSearch('WIN06-no-matching-command-9f3c');
+     await waitFor("function(){return !document.querySelector('#command-results [role=option]')}",'WIN-06 no matching results');
+     const paint=await c.call("function(){const p=document.querySelector('.command-palette'),s=p.querySelector('.command-searchbox'),i=s.querySelector('input'),k=s.querySelector('kbd'),a=p.getBoundingClientRect(),b=s.getBoundingClientRect(),ir=i.getBoundingClientRect(),kr=k.getBoundingClientRect();return {contained:b.left>=a.left+4&&b.right<=a.right-4&&ir.left>=b.left&&ir.right<=kr.left&&kr.right<=b.right-4&&kr.width>0,focused:document.activeElement===i,ring:getComputedStyle(s).boxShadow}}");
+     assert(paint.contained&&paint.focused&&paint.ring!=='none','WIN-06 search/focus/shortcut '+theme+'/'+width+': '+JSON.stringify(paint));
+     await screenshot('win-06-command-'+theme+'-'+width);await escape();
+   }
+ }
+ await c.call("async function(){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference('light');return true}");
  console.log('Command Palette QA: global shortcut, ARIA and privacy');await navigate('reports');await ctrlK();assert(await c.call("function(){const input=document.querySelector('[data-command-input=\"true\"]');return document.activeElement===input&&input?.getAttribute('role')==='combobox'&&document.querySelector('#command-results')?.getAttribute('role')==='listbox'}"),'combobox/listbox semantics and autofocus');await setSearch('QA Visa');const cardText=await paletteText();assert(cardText.includes('QA Visa'),'active card searchable');assert(!cardText.includes('4242')&&!cardText.includes('QA OWNER'),'sensitive card metadata hidden');await screenshot('command-palette-desktop');
  const before=await c.call("function(){return document.querySelector('[data-command-input=\"true\"]')?.getAttribute('aria-activedescendant')||''}");await press('ArrowDown');const after=await c.call("function(){return document.querySelector('[data-command-input=\"true\"]')?.getAttribute('aria-activedescendant')||''}");assert(before!==after,'ArrowDown updates active descendant');await setSearch('QA Visa');await activateOption('Πληρωμή QA Visa');await press('Enter');await waitFor("function(){return Boolean(document.querySelector('.contextual-quick-modal'))}",'exact card payment modal');assert((await c.call("function(){return document.querySelector('.contextual-quick-modal')?.textContent||''}")).includes('QA Visa'),'exact card identity in payment modal');await escape();
 

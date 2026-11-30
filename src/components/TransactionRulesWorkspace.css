@@ -59,7 +59,7 @@
 .rules-builder-section{min-width:0;margin:0;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface-inset)}
 .rules-builder-section legend{display:flex;align-items:center;gap:7px;padding:0 5px;font-size:var(--ux-small-size);font-weight:800;color:var(--ink-2)}
 .rules-builder-section legend span{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:rgba(47,111,237,.09);color:var(--blue);font-size:var(--ux-tiny-size)}
-.rules-builder-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.rules-builder-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:4px}
 .rules-builder-fields label{display:grid;gap:5px;min-width:0}
 .rules-builder-fields label em{color:var(--muted);font-size:var(--ux-tiny-size);font-weight:600}
 .rules-builder-fields .owned-input-shell{width:100%;min-width:0}
