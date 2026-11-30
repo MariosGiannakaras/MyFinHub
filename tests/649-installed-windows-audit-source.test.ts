@@ -52,8 +52,9 @@ describe('remaining installed Windows presentation contracts',()=>{
     expect(css).toContain('.command-searchbox .app-input-shell-trailing{margin-right:0}');
   });
   it('WIN-07 retains accessible full Greek status text',()=>{
-    expect(read('src/components/PlanningApprovedDesktop.tsx')).toContain('<span className="sr-only">{lifecycleLabel(item,asOf)}</span>');
-    expect(read('src/pages/AttentionPage.tsx')).toContain('<span className="sr-only">{kindLabel(item.kind)}</span>');
+    expect(read('src/components/PlanningApprovedDesktop.tsx')).toContain('<span>{lifecycleLabel(item,asOf)}</span>');
+    expect(read('src/styles/planning-approved-target.css')).toContain('.planning-status-pill>span{overflow-wrap:normal}');
+    expect(read('src/pages/AttentionPage.tsx')).toContain("'scheduled'?'Σε πρόγραμμα':");
   });
   it('WIN-08 removes the legacy bilateral mark shadow',()=>{
     expect(read('src/styles/finance-icons-account-marks.css')).not.toContain('-4px -4px 10px rgba(255,255,255,.9)');

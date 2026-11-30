@@ -5,7 +5,8 @@ import { transactionPaintState, settleTransactionCapture, releaseTransactionCapt
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const evidenceDir=process.env.MYFINHUB_UX_EVIDENCE_DIR||'/tmp/myfinhub-transactions-scanability-qa';
 mkdirSync(evidenceDir,{recursive:true});
-const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
+const configured=process.env.MYFINHUB_QA_USE_FALLBACK==='1'?process.env.MYFINHUB_QA_FALLBACK_BROWSER:process.env.MYFINHUB_QA_PRIMARY_BROWSER;
+const chrome=configured||execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
 if(!chrome)throw new Error('Chrome/Chromium is required for Transactions scanability QA.');
 const port=9248;
 const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1','--user-data-dir=/tmp/myfinhub-transactions-scanability-qa-chrome','--no-sandbox','--disable-gpu','about:blank'],{stdio:'ignore'});
@@ -62,6 +63,27 @@ try{
   await viewport(834,1112);await sleep(180);const tabletTable=await c.call("function(){const ledger=document.querySelector('.transactions-ledger-panel'),detail=document.querySelector('.transactions-detail-panel'),table=document.querySelector('.transactions-approved-table'),wrap=document.querySelector('.transactions-approved-table-wrap');const headers=[...document.querySelectorAll('.transactions-approved-table thead th')].filter(node=>node.getClientRects().length>0);const lr=ledger?.getBoundingClientRect(),dr=detail?.getBoundingClientRect(),tr=table?.getBoundingClientRect(),wr=wrap?.getBoundingClientRect();return {stacked:Boolean(lr&&dr&&dr.top>=lr.bottom-1),tableContained:Boolean(tr&&wr&&tr.left>=wr.left-1&&tr.right<=wr.right+1),headerFits:headers.every(node=>node.scrollWidth<=node.clientWidth+1),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");assert(tabletTable.stacked&&tabletTable.headerFits&&!tabletTable.overflow,'tablet transaction table stacks details, scrolls inside its own region when needed, and keeps headers readable');await shot('transactions-tablet-desktop');
   await viewport(1280,900);await sleep(180);
   await shot('transactions-baseline-desktop');
+  for(const [width,theme] of [[1442,'light'],[1343,'dark']]){
+    await viewport(width,931);
+    const actual=await c.call(`async function(theme){
+      const {applyThemePreference}=await import('/src/lib/theme.ts');
+      applyThemePreference(theme);
+      const range=document.querySelector('.transactions-approved-date');
+      const shells=[...range.querySelectorAll('.owned-date-shell')];
+      const transparent='rgba(0, 0, 0, 0)';
+      const surface=getComputedStyle(range).backgroundColor;
+      const expected=theme==='dark'?'rgb(17, 28, 46)':'rgb(255, 255, 255)';
+      return {surface,expected,children:shells.length===2&&shells.every(shell=>[shell,shell.querySelector('input')].every(el=>getComputedStyle(el).backgroundColor===transparent))};
+    }`,[theme]);
+    assert(actual.surface===actual.expected&&actual.children,`WIN-02 one semantic date paint layer at ${width}/${theme}: ${JSON.stringify(actual)}`);
+    await shot(`transactions-date-range-${width}-${theme}`);
+    await c.call("function(){document.querySelector('.transactions-approved-date input').click()}");
+    await waitFor("function(){return Boolean(document.querySelector('.owned-date-popover [role=grid]'))}",'Transactions filter calendar');
+    await shot(`transactions-date-picker-${width}-${theme}`);
+    await clickAria('Κλείσιμο ημερολογίου');
+  }
+  await c.call("async function(){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference('light')}");
+  await viewport(1280,900);
 
   console.log('Transactions QA: remediation hierarchy, selection and comments');
   const hierarchy=await c.call("function(){const shell=document.querySelector('.transactions-approved-shell'),selector=document.querySelector('.transactions-approved-table input[type=radio]'),countDelta=document.querySelector('.transactions-summary-card.count .transactions-summary-copy>span'),header=document.querySelector('.transactions-approved-table th:nth-child(2)'),filter=document.querySelector('.transactions-approved-filters .owned-select-shell');const ss=selector?getComputedStyle(selector):null,hs=header?getComputedStyle(header):null,fs=filter?getComputedStyle(filter):null;return {shellWidth:shell?.getBoundingClientRect().width||0,selectorType:selector?.getAttribute('type')||'',selectorRadius:ss?.borderRadius||'',countClass:countDelta?.className||'',headerSize:parseFloat(hs?.fontSize||'0'),filterSize:parseFloat(fs?.fontSize||'0'),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");

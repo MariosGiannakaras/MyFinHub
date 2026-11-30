@@ -40,16 +40,30 @@ try{
     await c.send('Page.addScriptToEvaluateOnNewDocument',{source:`globalThis.__MYFINHUB_CLS=0;new PerformanceObserver(list=>{for(const entry of list.getEntries()){if(!entry.hadRecentInput)globalThis.__MYFINHUB_CLS+=entry.value}}).observe({type:'layout-shift',buffered:true});`});
     for(const viewport of viewports){
       await c.send('Emulation.setDeviceMetricsOverride',{width:viewport.width,height:viewport.height,deviceScaleFactor:1,mobile:viewport.mobile});
+      await c.send('Page.navigate',{url:`${baseUrl}?page=savings&save=loading`});
+      for(let i=0;i<100;i++){
+        if(await c.eval("Boolean(document.querySelector('.qa-loading-route .skeleton-shape-card'))"))break;
+        if(i===99)throw new Error(`${viewport.name}: initial Savings skeleton did not appear`);
+        await sleep(60);
+      }
+      const initialPaint=await c.eval(`(async()=>{
+        const {applyThemePreference}=await import('/src/lib/theme.ts');
+        applyThemePreference('dark');
+        return getComputedStyle(document.querySelector('.qa-loading-route .skeleton-shape-card')).backgroundColor;
+      })()`);
+      assert(initialPaint==='rgb(24, 36, 58)',`WIN-01 ${viewport.name}: Dark initial skeleton surface ${initialPaint}`);
+      const initialShot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+      writeFileSync(`${evidenceDir}/savings-loading-${viewport.name}-dark.png`,Buffer.from(initialShot.data,'base64'));
       for(const page of pages){
         const qaUrl=`${baseUrl}?page=${page}`;
         await c.send('Page.navigate',{url:qaUrl});
         for(let i=0;i<100;i++){if(await c.eval("Boolean(document.querySelector('#main-workspace h1'))"))break;if(i===99)throw new Error(`${page} did not become ready`);await sleep(60)}
         await sleep(80);
-        await c.eval('globalThis.__MYFINHUB_CLS=0');
+        await c.eval(`(async()=>{const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference('dark');globalThis.__MYFINHUB_CLS=0})()`);
         // The 350ms refresh skeleton can unmount between separate CDP reads
         // under CI load. Arm the observer before clicking, and capture the
         // route identifier plus overflow in the same actual skeleton frame.
-        const armed=await c.eval("(()=>{const key='__MYFINHUB_MOTION_SKELETON_QA__';globalThis[key]?.observer?.disconnect?.();const record={snapshot:null};const sample=()=>{if(record.snapshot)return;const skeleton=document.querySelector('.qa-loading-route .page-skeleton');if(!skeleton)return;record.snapshot={page:skeleton.dataset.skeletonPage||'',overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}};const observer=new MutationObserver(sample);observer.observe(document.documentElement,{childList:true,subtree:true});globalThis[key]={record,observer};sample();return true})()");
+        const armed=await c.eval("(()=>{const key='__MYFINHUB_MOTION_SKELETON_QA__';globalThis[key]?.observer?.disconnect?.();const record={snapshot:null};const sample=()=>{if(record.snapshot)return;const skeleton=document.querySelector('.qa-loading-route .page-skeleton');if(!skeleton)return;const panel=skeleton.querySelector('.skeleton-shape-card,.skeleton-shape-panel');const fill=skeleton.querySelector('.skeleton');record.snapshot={page:skeleton.dataset.skeletonPage||'',overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth,surface:panel?getComputedStyle(panel).backgroundColor:null,placeholder:fill?getComputedStyle(fill).backgroundImage:null}};const observer=new MutationObserver(sample);observer.observe(document.documentElement,{childList:true,subtree:true});globalThis[key]={record,observer};sample();return true})()");
         assert(armed,`${viewport.name}/${page}: skeleton observer is armed`);
         const started=await c.eval(`(()=>{const button=document.querySelector('.top-actions button[aria-label="Ανανέωση δεδομένων"]');if(!button)return false;button.click();return true})()`);
         assert(started,`${viewport.name}/${page}: refresh control is available`);
@@ -57,6 +71,7 @@ try{
         for(let i=0;i<60;i++){transition=await c.eval("globalThis.__MYFINHUB_MOTION_SKELETON_QA__?.record?.snapshot||null");if(transition)break;await sleep(15)}
         assert(transition,`${viewport.name}/${page}: refresh renders the route skeleton`);
         assert(transition.page===page,`${viewport.name}/${page}: skeleton route was ${transition.page}`);
+        assert(transition.surface==='rgb(24, 36, 58)'&&transition.placeholder?.includes('linear-gradient'),`WIN-01 ${viewport.name}/${page}: refresh skeleton must paint semantic Dark surfaces: ${JSON.stringify(transition)}`);
         assert(transition.overflow<=1,`${viewport.name}/${page}: skeleton horizontal overflow ${transition.overflow}px`);
         for(let i=0;i<80;i++){if(!(await c.eval("Boolean(document.querySelector('.qa-loading-route'))")))break;if(i===79)throw new Error(`${viewport.name}/${page}: loading skeleton did not resolve`);await sleep(20)}
         await c.eval("globalThis.__MYFINHUB_MOTION_SKELETON_QA__?.observer?.disconnect?.();delete globalThis.__MYFINHUB_MOTION_SKELETON_QA__");

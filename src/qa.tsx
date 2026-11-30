@@ -273,6 +273,9 @@ function initialPage(raw:string|null):PageId{if(raw==='review')return 'attention
 function initialTextSize(raw:string|null):TextSizePreference{return raw==='compact'||raw==='large'?raw:'normal'}
 function buildQaData(params:URLSearchParams){
   const next=qaFinanceData();
+  if(params.get('state')==='planning-overdue'){
+    next.state.scheduled=next.state.scheduled?.map(item=>item.id==='qa-scheduled-transfer'?{...item,dueDate:'2026-08-16'}:item);
+  }
   if(params.get('state')==='approved-icon-taxonomy'){
     next.state.settings.expenseCategoryTree=OWNER_EXPENSE_TREE.map(item=>({...item,subcategories:[...item.subcategories]}));
     next.state.settings.incomeCategoryTree=OWNER_INCOME_TREE.map(item=>({...item,subcategories:[...item.subcategories]}));

@@ -1,6 +1,9 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const evidenceDir=process.env.MYFINHUB_UX_EVIDENCE_DIR||'/tmp/myfinhub-ui-ux-qa';
@@ -21,8 +24,7 @@ const port=await new Promise((resolve,reject)=>{
     });
   });
 });
-const profile=`/tmp/myfinhub-planning-forecast-qa-chrome-${port}`;
-rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+const profile=await mkdtemp(join(tmpdir(),'myfinhub-planning-forecast-qa-chrome-'));
 const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1',`--user-data-dir=${profile}`,'--no-sandbox','--disable-gpu','--disable-dev-shm-usage','about:blank'],{stdio:['ignore','ignore','pipe']});
 let chromiumDiagnostics='';
 child.stderr?.on('data',chunk=>{chromiumDiagnostics=(chromiumDiagnostics+chunk.toString()).slice(-4096)});
@@ -49,6 +51,30 @@ try{
 
   console.log('Planning QA: desktop forecast hierarchy and 30/60/90 controls');
   await navigate();assert((await c.call("function(){return document.querySelectorAll('.planning-summary-grid>article').length}"))===4,'four planning summary cards');assert((await c.call("function(){return document.querySelectorAll('.horizon-control button').length}"))===3,'30/60/90 controls');assert(await c.call("function(){return document.body.textContent.includes('ντετερμινιστική προβολή')&&document.body.textContent.includes('Οι εσωτερικές μεταφορές')}") ,'deterministic assumptions are explicit');for(const horizon of ['60 ημέρες','90 ημέρες','30 ημέρες']){await clickText('.horizon-control button',horizon);await sleep(80);assert(await c.call("function(text){return [...document.querySelectorAll('.horizon-control button')].some(button=>button.textContent.includes(text)&&button.getAttribute('aria-pressed')==='true')}",[horizon]),`${horizon} selection is reflected`)}
+  for(const [width,theme] of [[1442,'light'],[1343,'dark'],[1100,'dark']]){
+    await navigate('planning-overdue',width,931);
+    const result=await c.call(`async function(theme){
+      const {applyThemePreference}=await import('/src/lib/theme.ts');
+      applyThemePreference(theme);
+      const row=document.querySelector('[data-planning-row="qa-scheduled-transfer"]');
+      const pill=row?.querySelector('.planning-status-pill');
+      const label=pill?.querySelector('span');
+      const pillRect=pill?.getBoundingClientRect(),labelRect=label?.getBoundingClientRect();
+      const dot=pill?.querySelector('i')?.getBoundingClientRect();
+      const marks=[...row?.querySelectorAll('.bank-brand-mark')||[]];
+      const halos=marks.map(mark=>getComputedStyle(mark).boxShadow);
+      const kind=row?.querySelector('.planning-kind-chip');
+      const actions=row?.querySelector('td.actions');
+      const menu=actions?.querySelector('summary');
+      const siblingFit=Boolean(kind&&actions&&menu&&kind.scrollWidth<=kind.clientWidth+1&&menu.getBoundingClientRect().right<=actions.getBoundingClientRect().right-1);
+      return {label:label?.textContent,siblingFit,fits:!!(pillRect&&labelRect&&dot&&dot.width>=6&&labelRect.right<=pillRect.right-4&&pillRect.right<=pill.parentElement.getBoundingClientRect().right),halos};
+    }`,[theme]);
+    assert(result.label==='Ληξιπρόθεσμη'&&result.fits,`WIN-07 full overdue label at ${width}/${theme}: ${JSON.stringify(result)}`);
+    assert(result.siblingFit,`WIN-07 Planning movement type and action remain contained at ${width}`);
+    assert(result.halos.length===2&&result.halos.every(shadow=>shadow==='none'),`WIN-08 provider marks without halos: ${JSON.stringify(result.halos)}`);
+    await screenshot(`planning-overdue-marks-${width}-${theme}`);
+  }
+  await navigate();
   let approved=await approvedDesktopState();assert(approved.trend&&approved.paintedArea&&approved.kpis===3,'approved Planning paints one aggregate portfolio trend alongside the 30/60/90 KPIs');assert(approved.cards>0&&approved.semanticStates&&approved.materialBeforeStable,'forecast account cards use semantic risk/movement states and prioritize material trajectories before stable accounts');assert(approved.falseChevrons===0,'forecast account cards do not expose a false navigation chevron');assert(approved.gridColumns===4&&approved.gridWidth<=1321,'1440px Planning keeps the approved bounded four-column account rhythm');
   await clickText('.planning-detail-toggle','Αναλυτική πρόβλεψη');await waitFor("function(){const details=document.querySelector('#planning-approved-details'),button=document.querySelector('.planning-detail-toggle');if(!details||details.hidden)return false;const rect=details.getBoundingClientRect();return button?.getAttribute('aria-expanded')==='true'&&rect.top<innerHeight&&rect.bottom>0}",'nearby Planning forecast details');await screenshot('planning-forecast-details-nearby');await clickText('.planning-detail-toggle','Αναλυτική πρόβλεψη');await waitFor("function(){return Boolean(document.querySelector('#planning-approved-details')?.hidden)}",'Planning forecast details close');
   await noOverflow('planning desktop');await noUnnamed('planning desktop');await screenshot('planning-forecast-desktop');
@@ -221,5 +247,6 @@ try{
   assert((await currentLiquidity())===realBeforeScenario,'clearing hypothetical changes leaves real money intact');
   await viewport(1440,1000);
 
-  assert(runtimeErrors.length===0,`runtime exceptions: ${runtimeErrors.join(' | ')}`);assert(failedRequests.length===0,`network loading failures: ${failedRequests.join(' | ')}`);c.close();console.log('Planning and forecast rendered QA passed.');
-}finally{child.kill('SIGTERM');await sleep(250);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100})}
+  assert(runtimeErrors.length===0,`runtime exceptions: ${runtimeErrors.join(' | ')}`);assert(failedRequests.length===0,`network loading failures: ${failedRequests.join(' | ')}`);if(process.platform==='win32')await Promise.race([c.send('Browser.close'),sleep(750)]);
+  c.close();console.log('Planning and forecast rendered QA passed.');
+}finally{child.kill('SIGTERM');await sleep(250);await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100})}

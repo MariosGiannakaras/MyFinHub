@@ -101,6 +101,15 @@ try{
       const expectedRows=mode==='empty'||mode==='retry'?0:mode==='invalid-only'?1:2;
       const expectedInvalid=mode==='empty'||mode==='retry'?0:1;
       assert(result.rows===expectedRows,viewport.name+'/'+mode+': wrong backup count');
+      if(expectedRows)assert(await c.call(`function(expected){
+        const rows=[...document.querySelectorAll('.desktop-backup-entry-copy')];
+        return rows.length===expected&&rows.every(row=>{
+          const date=row.querySelector(':scope > span')?.getBoundingClientRect();
+          const metadata=row.querySelector(':scope > small');
+          const bounds=metadata?.getBoundingClientRect();
+          return date&&bounds&&metadata.textContent.startsWith('Αναθεώρηση ')&&bounds.top>=date.bottom+3&&metadata.scrollWidth<=metadata.clientWidth+1;
+        });
+      }`,[expectedRows]),viewport.name+'/'+mode+': WIN-12 localized revision is separated from the date and fits');
       assert(result.invalid===expectedInvalid,viewport.name+'/'+mode+': damaged file not marked');
       assert(result.disabledRestore===expectedInvalid,viewport.name+'/'+mode+': damaged restore not blocked');
       assert(result.hasFailure===(mode==='failure'),viewport.name+'/'+mode+': failure state inaccurate');

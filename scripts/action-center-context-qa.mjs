@@ -162,6 +162,26 @@ try{
   console.log('Action Center QA: exact scheduled completion is atomic');
   await navigate('attention');
   assert(await c.call("function(){return Boolean(document.querySelector('[data-attention-id=\"scheduled:qa-scheduled-transfer\"]'))}"),'scheduled attention item exists before completion');
+  for(const [width,theme] of [[1442,'light'],[1100,'dark']]){
+    await viewport(width,931);
+    const kind=await c.call(`async function(theme){
+      const {applyThemePreference}=await import('/src/lib/theme.ts');
+      applyThemePreference(theme);
+      const box=document.querySelector('[data-attention-id="scheduled:qa-scheduled-transfer"] .attention-approved-kind');
+      const label=box?.querySelector('small');
+      if(!label?.getClientRects().length)return null;
+      const word=document.createRange();
+      word.setStart(label.firstChild,3);
+      word.setEnd(label.firstChild,label.textContent.length);
+      const rects=word.getClientRects();
+      const wordFits=rects.length===1&&rects[0].right<=box.getBoundingClientRect().right+1;
+      box.scrollIntoView({block:'center',behavior:'instant'});
+      return {text:label.textContent,wordFits};
+    }`,[theme]);
+    assert(kind?.text==='Σε πρόγραμμα'&&kind.wordFits,`WIN-07 Attention type wraps between words at ${width}/${theme}: ${JSON.stringify(kind)}`);
+    await screenshot(`attention-scheduled-label-${width}-${theme}`);
+  }
+  await c.call("async function(){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference('light')}");
   await clickAttention('scheduled:qa-scheduled-transfer');await waitModal('Ολοκλήρωση προγραμματισμένης');
   assert(await c.call("function(){return (document.querySelector('.contextual-quick-modal')?.textContent||'').includes('Μεταφορά στον στόχο')}") ,'scheduled context identifies exact item');
   console.log('Contextual Quick Entry blocks same-tick duplicate scheduled payment');

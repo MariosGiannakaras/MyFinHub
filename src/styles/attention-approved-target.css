@@ -116,6 +116,7 @@
 @media (min-width:900px) and (max-width:1120px){
   .attention-approved-table-head.has-amount,.attention-approved-row.has-amount{grid-template-columns:10% minmax(0,1.2fr) minmax(100px,.62fr) minmax(72px,.4fr) minmax(88px,.5fr) minmax(150px,.72fr)}
   .attention-approved-table-head.no-amount,.attention-approved-row.no-amount{grid-template-columns:10% minmax(0,1.35fr) minmax(110px,.68fr) minmax(88px,.5fr) minmax(150px,.72fr)}
+  .attention-approved-kind{flex-wrap:wrap;row-gap:4px}
   .attention-approved-actions>.save-button{padding-inline:7px}
   .attention-approved-actions>.save-button svg{display:none} /* redundant arrow; keep full Greek labels readable at compact desktop widths */
   .attention-approved-shortcut-grid{gap:8px}
