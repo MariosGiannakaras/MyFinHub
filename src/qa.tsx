@@ -273,6 +273,9 @@ function initialPage(raw:string|null):PageId{if(raw==='review')return 'attention
 function initialTextSize(raw:string|null):TextSizePreference{return raw==='compact'||raw==='large'?raw:'normal'}
 function buildQaData(params:URLSearchParams){
   const next=qaFinanceData();
+  if(params.get('state')==='planning-overdue'){
+    next.state.scheduled=next.state.scheduled?.map(item=>item.id==='qa-scheduled-transfer'?{...item,dueDate:'2026-08-16'}:item);
+  }
   if(params.get('state')==='approved-icon-taxonomy'){
     next.state.settings.expenseCategoryTree=OWNER_EXPENSE_TREE.map(item=>({...item,subcategories:[...item.subcategories]}));
     next.state.settings.incomeCategoryTree=OWNER_INCOME_TREE.map(item=>({...item,subcategories:[...item.subcategories]}));
@@ -738,8 +741,12 @@ function QaWorkspace(){
   const upsertSavingsGoal=async(goal:SavingsGoal)=>{
     const params=new URLSearchParams(location.search);
     if(params.get('savings-goal-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση προσωπικού στόχου απέτυχε.');
-    if(params.get('savings-goal-save-pending')==='1')await new Promise<void>(resolve=>{(globalThis as typeof globalThis & {__myfinhubQaCompleteGoalReceipt?:()=>void}).__myfinhubQaCompleteGoalReceipt=resolve});
-    update(current=>{const rows=current.state.savingsGoals??[];const exists=rows.some(item=>item.id===goal.id);return {...current,state:{...current.state,savingsGoals:exists?rows.map(item=>item.id===goal.id?goal:item):[...rows,goal]}}});
+    const optimistic=params.get('savings-goal-optimistic-pending')==='1';
+    const applyGoal=()=>update(current=>{const rows=current.state.savingsGoals??[];const exists=rows.some(item=>item.id===goal.id);return {...current,state:{...current.state,savingsGoals:exists?rows.map(item=>item.id===goal.id?goal:item):[...rows,goal]}}});
+    // QA-only: reproduce a visible optimistic row while the durable receipt is held.
+    if(optimistic)applyGoal();
+    if(optimistic||params.get('savings-goal-save-pending')==='1')await new Promise<void>(resolve=>{(globalThis as typeof globalThis & {__myfinhubQaCompleteGoalReceipt?:()=>void}).__myfinhubQaCompleteGoalReceipt=resolve});
+    if(!optimistic)applyGoal();
   };
   const deleteSavingsGoal=async(id:string)=>{
     if(new URLSearchParams(location.search).get('savings-goal-save-failure')==='1')throw new Error('Η δοκιμαστική διαγραφή προσωπικού στόχου απέτυχε.');

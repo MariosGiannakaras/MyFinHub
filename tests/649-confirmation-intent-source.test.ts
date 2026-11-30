@@ -22,8 +22,8 @@ describe('#649 I20.02 distinct scheduled cancellation intent',()=>{
     expect(browser).toContain('MYFINHUB_QA_PRIMARY_BROWSER');
     expect(browser).toContain('createServer');
     expect(browser).toContain("listener.listen(0,'127.0.0.1'");
-    expect(browser).toContain('myfinhub-planning-forecast-qa-chrome-${port}');
-    expect(browser).toContain('rmSync(profile');
+    expect(browser).toContain("mkdtemp(join(tmpdir(),'myfinhub-planning-forecast-qa-chrome-'))");
+    expect(browser).toContain('await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100})');
     expect(browser).toContain('--disable-dev-shm-usage');
     expect(browser).toContain('Chromium exited before CDP ready');
     expect(browser).toContain('child.stderr');

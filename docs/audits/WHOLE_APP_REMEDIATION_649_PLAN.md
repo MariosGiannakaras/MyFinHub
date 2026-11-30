@@ -1,3 +1,21 @@
+## 2026-11-30 — Installed Windows v1.7.1 audit remediation milestone
+
+**Implementations 3/3 completed · Sub-implementations 11/11 completed.** The original #649 roadmap has its own counters below. Single integration branch `fix/649-installed-windows-audit`, PR #674 into `develop`.
+
+- [x] Package 1 — WIN-01 skeleton surfaces, inset placeholders and shimmer use theme tokens. WIN-02 the Transactions date group owns its background and nested controls stay transparent. WIN-05 card editor fields, labels, art choices and sticky mobile chrome use shared tokens while retaining card artwork. WIN-08 shared provider marks drop the legacy halo.
+- [x] Package 2 — WIN-03 field-specific validation and focus. WIN-10 goal disclosure scrolls into view while conserving keyboard focus on its trigger. WIN-11 create intent stays stable through optimistic rendering and receipt completion. Synthetic regression checks cover cents, pending and failed writes, Undo/Redo, and unchanged shared balance.
+- [x] Package 3 — WIN-06 sparse Command Palette results retain the full search border and shortcut. WIN-07 Planning retains the full overdue label and balances the compact columns. Attention uses «Σε πρόγραμμα» with natural word wrapping. WIN-09 rule selections retain the complete value through the shared combobox wrapping option. WIN-12 local backup date and Greek revision metadata render on distinct lines.
+- WIN-04 owner decision B is recorded in #266. Synthetic UI checks prove intentional schedule-dialog disclosure and that the underlying Lending page stays masked before and after closure. Broader I01.05 remains open.
+- Read-only reconciliation found that Transactions headline spending includes credit purchases while the ledger skips their separate rows. Credit statement remaining and total debt use different event provenance. The installed observation needs actual event linkage before a finance change. Preserve I05.02 and I11.02. The audit-created goal is separate from this code batch.
+
+### Validation and integration
+
+The original Windows audit evidence remains local and was available for direct comparison with synthetic Chromium renders. The focused checks cover the reported desktop widths in Light and Dark, compact Planning and Attention layouts, representative tablet and mobile states, and app interaction and persistence behavior with synthetic data. Windows backup QA uses a simulated desktop bridge. All ten focused Chromium suites passed. Clean local npm run check passed 2,722 tests across 352 files, the build, the artifact privacy guard and hard bundle budgets. Combined CSS remains above its existing soft warning threshold.
+
+Previous draft head `0bbd67b` passed CI #46372630005 and standalone CodeQL #46372629952, with draft-only skips. The coherent review head requires full GitHub CI, CodeQL and direct inspection of rendered evidence before any protected integration. The published v1.7.1 installer has no new build from this batch. No production, database, auth or Android changes.
+
+Ready run #46374971531 at d21755e failed only Planning rendered QA at 1100px. CodeQL, WebKit, performance and all three Windows gates passed on that run. The correction allocates more column width to movement kind and actions, allows their icon and intact label to occupy separate lines when needed, and checks both controls for actual overflow after fonts settle at default and large text sizes. Local Chromium Planning QA and 25 focused source tests passed. Production build and hard bundle budgets passed. The new review head still requires exact-head CI.
+
 ## Release closeout — 2026-11-29
 
 **Implementations 20/23 completed · Sub-implementations 129/132 completed** on the original acceptance checklist (97.7%). Source implementation remains 18/23 categories and 126/132 entries. This release closes G4 (Web and hosted schema) and G5 (Windows publication). I01.05 privacy scope, I05.02 same-day per-event running balances, and I11.02 unpaid past-cycle forecasting remain open in [#649](https://github.com/MariosGiannakaras/MyFinHub/issues/649).

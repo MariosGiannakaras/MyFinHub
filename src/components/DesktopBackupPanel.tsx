@@ -146,9 +146,9 @@ export function DesktopBackupPanel({
           <div className="settings-app-list">
           {status.backups.map(item => (
             <div className="desktop-backup-entry" key={item.name}>
-              <div>
+              <div className="desktop-backup-entry-copy">
                 <span>{item.valid ? <CheckCircle2 size={16} aria-hidden="true"/> : <TriangleAlert size={16} aria-hidden="true"/>} {dateLabel(item.createdAt)}</span>
-                <small>Revision {item.revision} · {Math.ceil(item.bytes / 1024)} KB · {item.valid ? 'Επαληθευμένο (SHA-256)' : 'Μη έγκυρο αρχείο — απαγορεύεται η επαναφορά'}</small>
+                <small>Αναθεώρηση {item.revision} · {Math.ceil(item.bytes / 1024)} KB · {item.valid ? 'Επαληθευμένο (SHA-256)' : 'Μη έγκυρο αρχείο — απαγορεύεται η επαναφορά'}</small>
               </div>
               <Button type="button" variant="secondary" disabled={busy || !item.valid} aria-label={`Επαναφορά αντιγράφου ${dateLabel(item.createdAt)}`} onClick={() => void action(
                 'restore', () => bridge.getRestoreCandidate(item.name),

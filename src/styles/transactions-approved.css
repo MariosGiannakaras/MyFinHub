@@ -25,9 +25,9 @@
 .transactions-approved-filters .searchbox input::placeholder{color:#8190a9}
 .transactions-approved-filters .owned-select-shell{height:42px;width:100%;min-width:0;border-radius:9px!important;border:1px solid var(--control-border)!important;background:var(--control-bg)!important;box-shadow:none!important;font-size:var(--ux-dense-data-size);color:var(--ink-2);box-sizing:border-box}
 .transactions-approved-filters .owned-select-shell .owned-input{font-size:var(--ux-dense-data-size);min-width:0}
-.transactions-approved-date{height:42px;min-width:0;border:1px solid #d6e0ee;background:#fbfdff;border-radius:9px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:2px;padding:0 6px;color:#30476e;box-sizing:border-box}
+.transactions-approved-date{height:42px;min-width:0;border:1px solid var(--control-border);background:var(--control-bg);border-radius:9px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:2px;padding:0 6px;color:#30476e;box-sizing:border-box}
 .transactions-approved-date>.owned-date-shell{min-width:0;width:100%;border:0!important;background:transparent!important;box-shadow:none!important;padding:0}
-.transactions-approved-date .owned-input{min-width:0;width:100%;border:0;background:transparent;color:#30476e;outline:0;padding:0 2px;font-size:var(--ux-dense-label-size)!important}
+.transactions-approved-date .owned-input{min-width:0;width:100%;border:0;background:transparent!important;color:var(--ink);outline:0;padding:0 2px;font-size:var(--ux-dense-label-size)!important}
 .transactions-approved-date .owned-date-shell svg{width:13px;height:13px}
 .transactions-approved-date>span{color:var(--muted)}
 .transactions-approved-filter-button{width:42px;height:42px;border-radius:9px;border:1px solid #d6e0ee;background:#fbfdff;color:#234f94;display:grid;place-items:center;cursor:pointer}

@@ -55,7 +55,7 @@
   .planning-approved-table-wrap{max-height:330px;overflow:auto;border-radius:0 0 16px 16px}
   .planning-approved-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;}
   .planning-approved-table thead th{position:sticky;top:0;z-index:2;height:34px;padding:7px 10px;border-bottom:1px solid var(--border-subtle);background:var(--surface-inset);color:var(--muted);font-weight:780;text-align:left;overflow-wrap:anywhere}
-  .planning-approved-table thead th[data-column=date]{width:13%}.planning-approved-table thead th[data-column=kind]{width:12%}.planning-approved-table thead th[data-column=description]{width:22%}.planning-approved-table thead th[data-column=account]{width:22%}.planning-approved-table thead th[data-column=amount]{width:10%}.planning-approved-table thead th[data-column=status]{width:11%}.planning-approved-table thead th[data-column=actions]{width:10%}
+  .planning-approved-table thead th[data-column=date]{width:13%}.planning-approved-table thead th[data-column=kind]{width:12%}.planning-approved-table thead th[data-column=description]{width:19%}.planning-approved-table thead th[data-column=account]{width:20%}.planning-approved-table thead th[data-column=amount]{width:10%}.planning-approved-table thead th[data-column=status]{width:16%}.planning-approved-table thead th[data-column=actions]{width:10%}
   .planning-approved-table tbody td{height:56px;padding:8px 10px;border-bottom:1px solid var(--border-subtle);background:var(--surface-2);vertical-align:middle;color:var(--ink-2)}
   .planning-approved-table tbody tr:last-child td{border-bottom:0}
   .planning-approved-table td>b{display:block;color:var(--ink);line-height:1.25;overflow-wrap:anywhere}
@@ -72,7 +72,9 @@
   .planning-status-pill{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:4px 7px;border-radius:999px;background:var(--neutral-bg);color:var(--finance-neutral);font-weight:780;max-width:100%;overflow-wrap:anywhere}
   .planning-status-pill.upcoming,.planning-status-pill.due{background:var(--warning-bg);color:var(--warning)}
   .planning-status-pill.completed{background:var(--success-bg);color:var(--success)}.planning-status-pill.skipped{background:var(--warning-bg);color:var(--warning)}.planning-status-pill.cancelled{background:var(--neutral-bg);color:var(--finance-neutral)}
-  .planning-status-pill i{width:6px;height:6px;border-radius:50%;background:#f2a11f;box-shadow:0 0 0 3px rgba(242,161,31,.08)}
+  .planning-approved-table td:has(>.planning-status-pill){padding-inline:6px}
+  .planning-status-pill>span{overflow-wrap:normal}
+  .planning-status-pill i{flex:none;width:6px;height:6px;border-radius:50%;background:#f2a11f;box-shadow:0 0 0 3px rgba(242,161,31,.08)}
   .planning-approved-table td.actions{overflow:visible}
   .planning-row-menu{position:relative;display:inline-block}
   .planning-row-menu>summary{max-width:100%;min-width:0;min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 8px;border:1px solid var(--control-border);border-radius:9px;background:var(--control-bg);color:var(--accent);font-weight:780;list-style:none;cursor:pointer}
@@ -130,6 +132,13 @@
 }
 
 @media (min-width:1100px) and (max-width:1199px){
+  .planning-approved-scheduled>.planning-approved-panel-head{align-items:flex-start;flex-direction:column;gap:8px}
+  .planning-approved-table thead th[data-column=date]{width:12%}
+  .planning-approved-table thead th[data-column=kind],.planning-approved-table thead th[data-column=actions]{width:14%}
+  .planning-approved-table thead th[data-column=description],.planning-approved-table thead th[data-column=account]{width:17%}
+  .planning-approved-table td:has(>.planning-kind-chip),.planning-approved-table td.actions{padding-inline:5px}
+  .planning-row-menu{max-width:100%}
+  .planning-kind-chip,.planning-row-menu>summary{box-sizing:border-box;flex-wrap:wrap;justify-content:center;gap:3px;padding-inline:5px;white-space:nowrap}
   .planning-forecast-summary{grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:12px 10px}
   .planning-forecast-intro{grid-column:1/-1;grid-template-columns:44px minmax(0,1fr);gap:10px;padding-right:8px}
   .planning-forecast-icon{width:44px;height:44px}
