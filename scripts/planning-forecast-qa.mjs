@@ -205,6 +205,54 @@ try{
   const popupVisibility=await c.call("function(){const scroller=document.querySelector('.planning-approved-table-wrap'),last=document.querySelector('.planning-approved-table tbody tr:last-child'),popup=last?.querySelector('.planning-row-menu[open]>div');if(!scroller||!popup)return null;const outer=scroller.getBoundingClientRect(),rect=popup.getBoundingClientRect(),midX=(rect.left+rect.right)/2,midY=(rect.top+rect.bottom)/2,hit=document.elementFromPoint(midX,midY);return {top:rect.top,bottom:rect.bottom,scrollerTop:outer.top,scrollerBottom:outer.bottom,popupHeight:rect.height,within:rect.top>=outer.top-1&&rect.bottom<=outer.bottom+1,withinViewport:rect.top>=0&&rect.bottom<=innerHeight+1,hitInside:Boolean(hit&&popup.contains(hit))}}");
   await screenshot('planning-scheduled-last-row-menu-1100');
   assert(popupVisibility&&popupVisibility.within&&popupVisibility.withinViewport&&popupVisibility.hitInside,'Planning last-row action menu must remain visible and clickable within nested scroll viewport: '+JSON.stringify(popupVisibility));
+  await navigate('extreme',1202,931,'compact');
+  const firstAction=await c.call(`async function(){
+    const {applyThemePreference}=await import('/src/lib/theme.ts');
+    applyThemePreference('dark');
+    await document.fonts.ready;
+    const scroller=document.querySelector('.planning-approved-table-wrap');
+    const summary=scroller?.querySelector('tbody summary');
+    if(!summary)return null;
+    const trigger=summary.getBoundingClientRect();
+    const action=document.querySelector('.planning-detail-toggle').getBoundingClientRect();
+    const numbers=[...document.querySelectorAll('.planning-forecast-kpi>b')];
+    const amount=scroller.querySelector('tbody td.amount>b');
+    const fitsOnOneLine=element=>{
+      const owner=element.getBoundingClientRect();
+      const range=document.createRange();
+      range.selectNodeContents(element);
+      const rects=[...range.getClientRects()];
+      return rects.length>0&&rects.every(rect=>Math.abs(rect.top-rects[0].top)<1&&rect.left>=owner.left-1&&rect.right<=owner.right+1);
+    };
+    const forecastFits=numbers.length===3&&numbers.every(number=>fitsOnOneLine(number)&&number.getBoundingClientRect().top>=action.bottom);
+    return {x:(trigger.left+trigger.right)/2,y:(trigger.top+trigger.bottom)/2,height:Math.ceil(trigger.bottom)+100,tableBottom:scroller.getBoundingClientRect().bottom,pageTop:scrollY,forecastFits,amountFits:fitsOnOneLine(amount)};
+  }`);
+  assert(firstAction&&firstAction.height<firstAction.tableBottom&&firstAction.pageTop===0,'Planning outer viewport must cut across the first row menu area before scrolling: '+JSON.stringify(firstAction));
+  assert(firstAction.forecastFits&&firstAction.amountFits,'1202px Planning must keep large forecast and scheduled amounts on one line: '+JSON.stringify(firstAction));
+  await viewport(1202,firstAction.height);
+  await c.send('Input.dispatchMouseEvent',{type:'mousePressed',x:firstAction.x,y:firstAction.y,button:'left',clickCount:1});
+  await c.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:firstAction.x,y:firstAction.y,button:'left',clickCount:1});
+  await waitFor("function(){return Boolean(document.querySelector('.planning-row-menu[open]>div'))}",'first Planning row actions open');
+  await sleep(100);
+  const firstPopup=await c.call(`function(){
+    const popup=document.querySelector('.planning-row-menu[open]>div');
+    const bounds=popup.getBoundingClientRect();
+    const scroller=popup.closest('.planning-approved-table-wrap');
+    return {top:bounds.top,bottom:bounds.bottom,viewport:innerHeight,tableTop:scroller.getBoundingClientRect().top,tableBottom:scroller.getBoundingClientRect().bottom,scrollable:popup.scrollHeight>popup.clientHeight,background:getComputedStyle(popup).backgroundColor,x:(bounds.left+bounds.right)/2,y:(bounds.top+bounds.bottom)/2,pageTop:scrollY,tableScroll:scroller.scrollTop};
+  }`);
+  await screenshot('planning-scheduled-first-row-viewport');
+  assert(firstPopup.top>=Math.max(0,firstPopup.tableTop)-1&&firstPopup.bottom<=Math.min(firstPopup.viewport,firstPopup.tableBottom)+1&&firstPopup.scrollable,'Planning first-row action menu must fit the outer viewport and scroll internally: '+JSON.stringify(firstPopup));
+  assert(firstPopup.background!=='rgba(0, 0, 0, 0)','Planning first-row menu has a visible background over adjacent rows');
+  await c.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:firstPopup.x,y:firstPopup.y,deltaX:0,deltaY:180});
+  await waitFor(`function(){
+    const popup=document.querySelector('.planning-row-menu[open]>div');
+    const last=popup?.lastElementChild;
+    const rect=last?.getBoundingClientRect();
+    return popup?.scrollTop>0&&rect&&last.contains(document.elementFromPoint((rect.left+rect.right)/2,(rect.top+rect.bottom)/2));
+  }`,'last action is clickable after scrolling inside first-row popup');
+  const unchangedScroll=await c.call("function(before){return scrollY===before.pageTop&&document.querySelector('.planning-approved-table-wrap').scrollTop===before.tableScroll}",[firstPopup]);
+  assert(unchangedScroll,'scrolling the constrained Planning menu keeps page and table in place');
+  await screenshot('planning-scheduled-first-row-viewport-scrolled');
   await navigate('extreme',320,700);await noOverflow('planning extreme 320');await touchTargets('planning extreme 320');
   const mobileBefore=await c.call("function(){return document.querySelectorAll('.scheduled-row').length}");
   assert(await c.call("function(){const b=document.querySelector('.planning-scheduled-more');b?.focus();b?.click();return Boolean(b)}"),'narrow pending expansion reachable');
@@ -217,13 +265,17 @@ try{
   console.log('Planning QA: empty, typography and mobile responsive states');
   await navigate('empty',1440,1000);assert(await c.call("function(){return document.body.textContent.includes('Δεν υπάρχουν αρκετές γνωστές μελλοντικές ροές')&&document.body.textContent.includes('Δεν υπάρχουν pending προγραμματισμένες κινήσεις')}") ,'empty/insufficient forecast state is explicit');await noOverflow('planning empty desktop');
   await navigate('',1440,1000,'compact');const compact=await c.call("function(){return parseFloat(getComputedStyle(document.querySelector('.page-heading h1')).fontSize)}");await navigate('',1440,1000,'large');const large=await c.call("function(){return parseFloat(getComputedStyle(document.querySelector('.page-heading h1')).fontSize)}");assert(large>compact,`Planning typography preference changes computed heading size (${compact} -> ${large})`);
-  for(const width of [1100,1440,2560]){
+  for(const width of [1100,1360,1440,2560]){
     await navigate('extreme',width,1000,'large');
     const readable=await c.call(`function(){
       const title=document.querySelector('.planning-page .page-heading h1'),description=title?.parentElement?.querySelector('p'),table=document.querySelector('.planning-approved-table');
       const floor=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ux-dense-label-size'));
       const nodes=[...table?.querySelectorAll('thead th,tbody td>b,tbody td>small,.planning-kind-chip,.planning-status-pill,.planning-row-menu>summary')||[]];
-      return Boolean(title&&description&&nodes.length&&getComputedStyle(title).color!=='rgba(0, 0, 0, 0)'&&getComputedStyle(title,'::before').content==='none'&&description.scrollHeight<=description.clientHeight+1&&nodes.every(node=>parseFloat(getComputedStyle(node).fontSize)>=floor-.1));
+      const forecast=document.querySelector('.planning-forecast-summary');
+      const summary=forecast?.getBoundingClientRect();
+      const numbers=[...forecast?.querySelectorAll('.planning-forecast-kpi>b')||[]];
+      const forecastFits=summary&&forecast.scrollWidth<=forecast.clientWidth+1&&numbers.length===3&&numbers.every(number=>number.scrollWidth<=number.clientWidth+1&&number.getBoundingClientRect().right<=summary.right);
+      return Boolean(title&&description&&nodes.length&&getComputedStyle(title).color!=='rgba(0, 0, 0, 0)'&&getComputedStyle(title,'::before').content==='none'&&description.scrollHeight<=description.clientHeight+1&&nodes.every(node=>parseFloat(getComputedStyle(node).fontSize)>=floor-.1)&&forecastFits);
     }`);
     assert(readable,'Planning actual Greek heading, description and dense table follow large text roles at '+width);
     await noOverflow('planning large text '+width);

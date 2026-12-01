@@ -90,12 +90,26 @@ function placeScheduledMenu(details:HTMLDetailsElement){
   if(!popup||!scroller)return;
   popup.style.top='';
   popup.style.bottom='';
+  popup.style.maxHeight='';
   if(!details.open)return;
+
   const bounds=scroller.getBoundingClientRect();
-  if(popup.getBoundingClientRect().bottom>bounds.bottom-1){
+  const trigger=details.getBoundingClientRect();
+  const top=Math.max(0,bounds.top);
+  const bottom=Math.min(document.documentElement.clientHeight,bounds.bottom);
+  const gap=4;
+  const above=trigger.top-top-gap;
+  const below=bottom-trigger.bottom-gap;
+  const height=popup.getBoundingClientRect().height;
+  const opensAbove=height>below&&above>below;
+  if(opensAbove){
     popup.style.top='auto';
-    popup.style.bottom='36px';
+    popup.style.bottom=`calc(100% + ${gap}px)`;
+  }else{
+    popup.style.top=`calc(100% + ${gap}px)`;
   }
+  const available=opensAbove?above:below;
+  if(height>available)popup.style.maxHeight=`${Math.max(0,Math.floor(available))}px`;
 }
 
 function KindIcon({kind}:{kind:ScheduledKind}){
