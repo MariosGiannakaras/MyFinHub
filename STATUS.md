@@ -1,5 +1,12 @@
 # MyFinHub status
 
+## Web and Windows v1.7.3 released — 2026-12-01
+
+- **Web:** [MyFinHub](https://mgfinhub.vercel.app) v1.7.3 deployed from `4d0709fcc4067f0f9ea0640900e9d0c38a802da6`. [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46603281900) and [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46603376376) passed on the release commit.
+- **Supabase:** the release retains the 68 previously verified migration versions. The release tree adds no schema changes.
+- **Windows:** the [official installer](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.3/MyFinHub-Setup-1.7.3-x64.exe) from the [v1.7.3 release](https://github.com/MariosGiannakaras/MyFinHub/releases/tag/myfinhub-v1.7.3) reports product version 1.7.3. The 157,050,694-byte download independently matched the [published SHA-256 manifest](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.3/MyFinHub-Setup-1.7.3-x64.exe.sha256) at `25bdab9618d16f71e612afb99b3157cd6554dd8068f67300d91686c84568f4e2`. Authenticode status is **NotSigned**. [Windows publisher](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46608915117)
+- **Remediation:** [#679](https://github.com/MariosGiannakaras/MyFinHub/pull/679) delivered 2/2 implementations and 2/2 sub-implementations for Planning at 120% zoom and keyboard focus. [#649](https://github.com/MariosGiannakaras/MyFinHub/issues/649) tracks owner decisions and [#616](https://github.com/MariosGiannakaras/MyFinHub/issues/616) tracks real-data onboarding and operational acceptance.
+
 ## Web and Windows v1.7.2 released — 2026-11-30
 
 - **Web:** [MyFinHub](https://mgfinhub.vercel.app) v1.7.2 deployed from release commit `e7834c3688e28b7a1000c4129b3865118a0d4e7e`. [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46392998634) and [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46393114822) passed. [Vercel deployment](https://vercel.com/mariosgiannakaras-projects/mgfinhub/HfzitcBL4898bKFdvQbBbXCUrH38)
