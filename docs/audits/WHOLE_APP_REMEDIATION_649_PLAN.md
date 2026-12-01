@@ -1,3 +1,12 @@
+## 2026-11-30 — Installed v1.7.2 follow-up
+
+**Implementations 2/2 completed · Sub-implementations 2/2 completed.**
+
+- [x] Scheduled movement label and action containment (MFH172-01 / WIN-07). The installed 1442×931 window at 120% zoom revealed a gap beyond the old 1199px compact breakpoint. Apply intact label wrapping and action containment across the desktop table. The browser assertion reproduced the previous failure at 1202 CSS px and now covers all fixture kinds and action borders with a visible scrollbar. Local rendered Planning QA passed.
+- [x] Owner focus decision. Page titles remain semantic and cannot receive focus. Normal route navigation focuses the current named workspace, and 404 recovery focuses its named main region. Card-management fallback returns to the workspace when the opener is absent. Local shell, keyboard accessibility and 404 rendered tests passed.
+
+The 59 focused source tests, production build and hard bundle budgets passed. The updated code is a review candidate. The published and installed v1.7.2 retain the prior runtime. Review exact-head Chromium, Real Stack and protected gates before integrating. The cleanup rule has its own review in #678 and independent roadmap or real-data decisions remain under #649/#616.
+
 ## 2026-11-30 — Installed Windows v1.7.1 audit remediation milestone
 
 **Implementations 3/3 completed · Sub-implementations 11/11 completed.** The original #649 roadmap has its own counters below. Single integration branch `fix/649-installed-windows-audit`, PR #674 into `develop`.

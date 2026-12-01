@@ -4,6 +4,12 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
+## [1.7.3] — Web and Windows patch
+
+- **Planning (#679):** keep Greek movement types intact and row actions fully visible beside scrollbars, including at the width observed in the Windows app at 120% zoom.
+- **Keyboard navigation (#679):** focus the named content region on route changes and 404 recovery. Page titles remain semantic headings outside the focus order.
+- **Schema:** this patch changes no Supabase migrations.
+
 ## [1.7.2] — 2026-11-30 (Web production and Windows desktop)
 
 - **Visual and accessibility fixes (#649, #674):** correct Dark loading, date filters, card editor chrome and provider marks. Keep Greek labels, rule selections and Command Palette shortcuts readable in compact layouts. Separate backup timestamps from their localized revision metadata.

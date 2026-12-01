@@ -104,7 +104,7 @@ describe('keyboard and semantic accessibility verification contract',()=>{
     expect(qa).toContain("notFoundUrl.searchParams.set('screen','404')");
     expect(qa).toContain("prefers-reduced-motion");
     expect(qa).toContain("await viewport(720,500,false)");
-    expect(qa).toContain("404 title focus");
+    expect(qa).toContain("404 main focus");
     expect(qa).toContain("404 first Tab reaches Dashboard recovery");
     expect(qa).toContain("404 second Tab reaches Back recovery");
   });

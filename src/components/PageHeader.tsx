@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 type PageHeaderProps={
   eyebrow?:ReactNode;
@@ -22,23 +22,29 @@ export function PageHeader({
   id,
 }:PageHeaderProps){
   const headingRef=useRef<HTMLHeadingElement>(null);
-  // Focus the actual mounted route heading, not a departing or lazy placeholder.
+  const headingId=useId();
   useEffect(()=>{
     const heading=headingRef.current;
+    const workspace=heading?.closest<HTMLElement>('#main-workspace');
+    if(!workspace)return;
+    workspace.setAttribute('aria-labelledby',headingId);
     const frame=requestAnimationFrame(()=>{
-      if(!heading?.isConnected||!heading.closest('#main-workspace')||heading.closest('[inert]'))return;
+      if(!heading?.isConnected||heading.closest('[inert]'))return;
       const active=document.activeElement;
       if(active===document.body||active?.closest('.sidebar nav,.mobile-nav,.brand-home-button'))
-        heading.focus({ preventScroll: true });
+        workspace.focus({ preventScroll: true });
     });
-    return ()=>cancelAnimationFrame(frame);
-  },[]);
+    return ()=>{
+      cancelAnimationFrame(frame);
+      if(workspace.getAttribute('aria-labelledby')===headingId)workspace.removeAttribute('aria-labelledby');
+    };
+  },[headingId]);
   const classes=['page-heading',className].filter(Boolean).join(' ');
   return <section id={id} className={classes}>
     {leading}
     <div>
       {eyebrow?<span className="eyebrow">{eyebrow}</span>:null}
-      <h1 ref={headingRef} tabIndex={-1}>{title}</h1>
+      <h1 id={headingId} ref={headingRef}>{title}</h1>
       {description}
     </div>
     {actions?<div className="heading-actions">{actions}</div>:trailing}
