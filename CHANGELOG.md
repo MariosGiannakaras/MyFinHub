@@ -4,11 +4,12 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
-## [1.7.3] — Web and Windows patch
+## [1.7.3] — 2026-12-01 (Web production and Windows desktop)
 
 - **Planning (#679):** keep Greek movement types intact and row actions fully visible beside scrollbars, including at the width observed in the Windows app at 120% zoom.
 - **Keyboard navigation (#679):** focus the named content region on route changes and 404 recovery. Page titles remain semantic headings outside the focus order.
 - **Schema:** this patch changes no Supabase migrations.
+- **Release:** [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46603281900) and [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46603376376) passed at `4d0709fcc4067f0f9ea0640900e9d0c38a802da6`. The [Windows installer](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.3/MyFinHub-Setup-1.7.3-x64.exe) independently matched the [published SHA-256 checksum](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.3/MyFinHub-Setup-1.7.3-x64.exe.sha256). Authenticode status is **NotSigned**.
 
 ## [1.7.2] — 2026-11-30 (Web production and Windows desktop)
 
