@@ -5,6 +5,7 @@ import { validateCompleteFinanceData } from '../server/financeDataValidation.js'
 import { createEvent } from '../src/lib/domain.js';
 import { runRealStackBrowserProof } from './real-stack-browser-e2e.js';
 import { realStackFinanceData } from './real-stack-fixture.js';
+import { runAndroidBiometricRpcProof } from './real-stack-android-biometric-rpc.js';
 import { runDirectReceivableRpcProof } from './real-stack-receivable-rpc.js';
 import { financeBackupVaultPrivacyRisk } from './real-stack-vault-privacy.js';
 
@@ -326,6 +327,11 @@ async function main(){
     const restoredSession=await restored.request('/api/auth/session');
     expect(restoredSession,200,undefined,'session-restore');
     assert(restoredSession.body?.authenticated===true,'Cookie session restoration failed.');
+
+    const biometricAccess=primary.snapshot().get('rheomiq_access');
+    assert(typeof biometricAccess==='string'&&biometricAccess.length>40,'Missing actual AAL2 biometric RPC test token.');
+    await runAndroidBiometricRpcProof({apiUrl:local.apiUrl,publishable:local.publishable,
+      accessToken:biometricAccess,aal1Token:preAal2Access,userId});
 
     const fixture=realStackFinanceData();
     validateCompleteFinanceData(fixture);
