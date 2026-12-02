@@ -1,6 +1,9 @@
 // Browser-side diagnostic; serialize with .toString() for the existing CDP QA clients.
 // All inputs are synthetic QA DOM. Never inspect real owner finance or card data.
 export async function inspectIconPresentation(selector,kind='icon'){
+  const root=document.documentElement,rootStyle=getComputedStyle(root);
+  const canvasColor=rootStyle.getPropertyValue('--canvas').trim();
+  if(!['light','dark'].includes(root.dataset.theme)||!canvasColor||!CSS.supports('color',canvasColor))throw new Error('Presentation QA requires the initialized semantic theme');
   await document.fonts.ready;
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const canvas=document.createElement('canvas');
@@ -9,7 +12,7 @@ export async function inspectIconPresentation(selector,kind='icon'){
   if(!ctx)throw new Error('Cannot resolve computed color');
   const paint=colors=>{
     ctx.clearRect(0,0,1,1);
-    for(const color of colors){ctx.fillStyle=color;ctx.fillRect(0,0,1,1)}
+    for(const color of colors){if(!CSS.supports('color',color))throw new Error('Invalid computed presentation color: '+color);ctx.fillStyle=color;ctx.fillRect(0,0,1,1)}
     return [...ctx.getImageData(0,0,1,1).data];
   };
   const background=node=>{
@@ -19,7 +22,7 @@ export async function inspectIconPresentation(selector,kind='icon'){
       colors.unshift(color);
       if(paint([color])[3]===255)break;
     }
-    colors.unshift(getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim());
+    colors.unshift(canvasColor);
     return paint(colors);
   };
   const luminance=rgb=>rgb.slice(0,3).map(v=>{const x=v/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((total,v,i)=>total+v*[.2126,.7152,.0722][i],0);
@@ -50,6 +53,8 @@ export async function inspectIconPresentation(selector,kind='icon'){
 
 // Capture-only readiness; product motion and themes remain unchanged.
 export async function inspectSettledPresentation(expectedTheme=null,requirePlanningChart=false){
+  const root=document.documentElement,canvasColor=getComputedStyle(root).getPropertyValue('--canvas').trim();
+  if(!['light','dark'].includes(root.dataset.theme)||!canvasColor||!CSS.supports('color',canvasColor))throw new Error('Screenshot QA requires the initialized semantic theme');
   await document.fonts.ready;
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const visible=node=>{if(!(node instanceof Element))return false;const r=node.getBoundingClientRect(),s=getComputedStyle(node);return r.width>0&&r.height>0&&r.bottom>=0&&r.top<=innerHeight&&r.right>=0&&r.left<=innerWidth&&s.visibility!=='hidden'&&s.display!=='none'};

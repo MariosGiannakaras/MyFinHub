@@ -126,4 +126,21 @@ describe('desktop-first finance icon presentation contract',()=>{
     expect(read('scripts/theme-system-qa.mjs')).toContain('large-text filter selections retain complete visible labels');
   });
 
+  it('initializes canonical theme tokens for every QA route and excludes composite search from both legacy cascade owners',()=>{
+    const qa=read('src/qa.tsx');
+    const legacy=read('src/styles/transaction-filter-table.css');
+    const theme=read('src/lib/theme.ts');
+    expect(qa.indexOf('initializeTheme();')).toBeGreaterThan(-1);
+    expect(qa.indexOf('initializeTheme();')).toBeLessThan(qa.indexOf('createRoot('));
+    expect(legacy).toContain('.searchbox{flex:1}');
+    expect(legacy).toContain('.searchbox:not(.app-input-shell){');
+    expect(legacy).toContain('.searchbox:not(.app-input-shell) input{');
+    expect(theme).toContain('.searchbox:not(.app-input-shell)');
+    expect(legacy).not.toContain('.searchbox{flex:1;display:flex');
+    const proof=read('scripts/icon-presentation-check.mjs');
+    expect(proof).toContain('Presentation QA requires the initialized semantic theme');
+    expect(proof).toContain('Screenshot QA requires the initialized semantic theme');
+    expect(proof).toContain("CSS.supports('color',color)");
+  });
+
 });

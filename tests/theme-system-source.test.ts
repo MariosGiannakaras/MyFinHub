@@ -17,6 +17,10 @@ describe('theme architecture source contract',()=>{
   it('initializes theme before React mounts',()=>{
     expect(main.indexOf('initializeTheme();')).toBeGreaterThan(-1);
     expect(main.indexOf('initializeTheme();')).toBeLessThan(main.indexOf('createRoot('));
+    const qa=readFileSync('src/qa.tsx','utf8');
+    expect(qa).toContain("import { initializeTheme } from './lib/theme';");
+    expect(qa.indexOf('initializeTheme();')).toBeGreaterThan(-1);
+    expect(qa.indexOf('initializeTheme();')).toBeLessThan(qa.indexOf('createRoot('));
   });
 
   it('keeps theme preference outside FinanceData settings',()=>{

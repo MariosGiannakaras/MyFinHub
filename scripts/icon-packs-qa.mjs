@@ -205,6 +205,8 @@ try{
   assert(dark==='dark','dark theme must be active in 320px icon picker QA');
   await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   await assertTaxonomyPresentation('approved taxonomy desktop Dark');
+  await c.call("function(){document.scrollingElement?.scrollTo(0,0);document.querySelector('.workspace')?.scrollTo(0,0);return true}");
+  await new Promise(resolve=>setTimeout(resolve,100));
   await screenshot('approved-taxonomy-icons-desktop-dark');
   await c.send('Emulation.setDeviceMetricsOverride',{width:320,height:700,deviceScaleFactor:1,mobile:true});
   await openRow('Ταξίδι');

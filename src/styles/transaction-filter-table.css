@@ -1,6 +1,7 @@
 .filterbar{display:flex;gap:9px;align-items:center;margin-bottom:12px}
-.searchbox{flex:1;display:flex;align-items:center;gap:8px;border-radius:12px;padding:0 11px;background:#edf3fa;box-shadow:var(--shadow-inset)}
-.searchbox input{flex:1;height:38px;border:0;background:transparent;outline:none}
+.searchbox{flex:1}
+.searchbox:not(.app-input-shell){display:flex;align-items:center;gap:8px;border-radius:12px;padding:0 11px;background:#edf3fa;box-shadow:var(--shadow-inset)}
+.searchbox:not(.app-input-shell) input{flex:1;height:38px;border:0;background:transparent;outline:none}
 .filterbar select,.form-grid select,.form-grid input,.settings-form input,.settings-form select,.split-line input,.split-line select{height:39px;border:1px solid #d7e1ef;border-radius:11px;background:#f8fbff;color:var(--ink);padding:0 10px;outline:none}
 .filterbar>select{height:39px;border:1px solid var(--line);border-radius:11px;background:#f8fbff;padding:0 10px}
 .filterbar>span{font-size:9px;color:var(--muted)}
