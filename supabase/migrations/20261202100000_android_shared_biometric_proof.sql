@@ -69,7 +69,13 @@ begin
 
   -- Same serialization boundary as PIN verification/change/disable/recovery.
   select * into v_lock from public.myfinhub_app_lock where user_id=v_uid for update;
-  if not found then return jsonb_build_object('ok',false,'available',false,'enrolled',false); end if;
+  if not found then
+    -- Preserve the canonical PIN rejection when setup changed concurrently.
+    if p_action='begin-enroll' then
+      return jsonb_build_object('ok',false,'error','APP_LOCK_NOT_CONFIGURED','enabled',false,'idleMinutes',5,'retryAfterMs',0);
+    end if;
+    return jsonb_build_object('ok',false,'available',false,'enrolled',false);
+  end if;
   v_generation := extensions.digest(v_lock.pin_hash,'sha256');
   select * into v_key from private.myfinhub_android_biometric_keys
     where user_id=v_uid and session_id=v_sid and pin_generation=v_generation;
@@ -77,8 +83,9 @@ begin
     return jsonb_build_object('ok',true,'available',true,'enrolled',v_key.material is not null);
   end if;
 
-  -- No biometric proof can bypass the existing global PIN lockout.
-  if v_lock.blocked_until>clock_timestamp() then
+  -- PIN enrollment uses exactly the canonical verify RPC, including its typed
+  -- cooldown response. The other biometric actions independently fail closed.
+  if p_action<>'begin-enroll' and v_lock.blocked_until>clock_timestamp() then
     return jsonb_build_object('ok',false,'error','APP_LOCK_RATE_LIMITED');
   end if;
   if p_action='begin-enroll' then

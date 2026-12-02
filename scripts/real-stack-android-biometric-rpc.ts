@@ -34,6 +34,10 @@ export async function runAndroidBiometricRpcProof(options:{
     const disabled=await bio('status');
     assert(disabled.status===200&&disabled.body?.available===false,'Unprovisioned biometric capability must fail closed');
     admin("insert into private.myfinhub_android_biometric_verifier(singleton,secret) values(true,decode('"+key.toString('hex')+"','hex'));");
+    const noPin=await bio('begin-enroll',{p_pin:'1234'});
+    assert(noPin.body?.ok===false&&noPin.body?.error==='APP_LOCK_NOT_CONFIGURED'&&noPin.body?.enabled===false&&
+      noPin.body?.idleMinutes===5&&noPin.body?.retryAfterMs===0&&noPin.body?.nonce===undefined&&
+      noPin.body?.unlockToken===undefined,'Enrollment after concurrent PIN disable lost canonical setup status');
     const configured=await pin('configure',{p_new_pin:'1234'});
     assert(configured.status===200&&configured.body?.ok===true,'Synthetic shared PIN configure failed');
     activePin='1234';
@@ -54,6 +58,23 @@ export async function runAndroidBiometricRpcProof(options:{
     assert((await bio('complete',{p_nonce:enrollment.body.nonce,p_material:material,p_mac:mac(enroll.body)})).body?.ok===false,'Enrollment challenge replay succeeded');
     assert((await ticket('revoke',enrollment.body.unlockToken)).body===true,'PIN ticket revoke failed');
     assert((await rpc('rheomiq_is_owner_aal2',{})).body===false,'Locked direct RLS predicate allowed access');
+    // The global PIN failure budget must also apply to enrollment. A canonical
+    // typed denial is required so Android can display the exact retry deadline.
+    for(let i=0;i<5;i++){
+      const attempt=await pin('verify',{p_pin:'9999'});
+      assert(attempt.body?.error==='APP_LOCK_WRONG_PIN','Synthetic lockout setup failed');
+    }
+    const blocked=await bio('begin-enroll',{p_pin:activePin});
+    assert(blocked.body?.ok===false&&blocked.body?.error==='APP_LOCK_RATE_LIMITED'&&blocked.body?.enabled===true&&
+      blocked.body?.idleMinutes===5&&typeof blocked.body?.retryAfterMs==='number'&&blocked.body.retryAfterMs>0&&
+      blocked.body?.nonce===undefined&&blocked.body?.unlockToken===undefined,'Enrollment lost the canonical lockout response');
+    const blockedUnlock=await bio('begin-unlock');
+    assert(blockedUnlock.body?.ok===false&&blockedUnlock.body?.error==='APP_LOCK_RATE_LIMITED'&&
+      blockedUnlock.body?.nonce===undefined&&(await rpc('rheomiq_is_owner_aal2',{})).body===false,
+      'Biometric unlock bypassed the global PIN lockout');
+    // Advance only the disposable local fixture's cooldown, without sleeping or
+    // altering the production 30-second limit.
+    admin("update public.myfinhub_app_lock set blocked_until=clock_timestamp()-interval '1 second' where blocked_until>clock_timestamp();");
     const start=await bio('begin-unlock');
     const unlock=await bio('read',{p_nonce:start.body.nonce});
     assert(unlock.body?.mode==='unlock'&&unlock.body?.material===material,'Unlock challenge material mismatch');
@@ -75,7 +96,7 @@ export async function runAndroidBiometricRpcProof(options:{
     const remove=await pin('disable',{p_pin:activePin});
     assert(remove.body?.ok===true,'Synthetic PIN disable did not restore existing test harness');
     activePin=null;
-    console.log('[real-stack] PASS Android biometric RPC: no secret, AAL1, PIN proof, forged MAC, replay, RLS lease and PIN-generation revocation');
+    console.log('[real-stack] PASS Android biometric RPC: no secret, AAL1, PIN proof, forged MAC, replay, shared cooldown, RLS lease and PIN-generation revocation');
   }finally{
     if(activePin)await pin('disable',{p_pin:activePin}).catch(()=>{});
     admin('delete from private.myfinhub_android_biometric_verifier;');
