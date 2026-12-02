@@ -32,6 +32,10 @@ try{
   const assertLedgerPresentation=async theme=>{
     const proof=await c.call(inspectIconPresentation.toString(),['.transactions-summary-copy strong,.transactions-summary-copy span','text']);
     assert(proof.count>=8&&proof.failures.length===0,'semantic ledger amount and trend contrast '+theme+': '+JSON.stringify(proof));
+    const detailIcon=await c.call(inspectIconPresentation.toString(),['.transactions-detail-hero>.finance-icon']);
+    assert(detailIcon.count===1&&detailIcon.failures.length===0,'single contained transaction detail icon '+theme+': '+JSON.stringify(detailIcon));
+    const labels=await c.call(inspectIconPresentation.toString(),['.transactions-category-cell>span:not(.finance-icon),.transactions-description-main,.transactions-account-name,.transactions-detail-hero>div>b,.transactions-approved-table td.amount,.transactions-approved-table td.balance','label']);
+    assert(labels.count>0&&labels.failures.length===0,'ledger identity and numeric labels remain contained '+theme+': '+JSON.stringify(labels));
     const search=await c.call(`function(){
       const shell=document.querySelector('.transactions-approved-filters .app-input-shell.searchbox'),input=shell?.querySelector('.app-control');
       if(!input)return null;
@@ -44,12 +48,19 @@ try{
     }`);
     assert(search&&Math.abs(search.height-42)<=1&&search.border===search.expectedBorder&&search.before==='none'&&search.focused!=='none'&&search.inner==='none'&&['rgba(0, 0, 0, 0)','transparent'].includes(search.background),'shared desktop search shell retains one focus owner '+theme+': '+JSON.stringify(search));
   };
+  const assertAttentionPresentation=async theme=>{
+    const icons=await c.call(inspectIconPresentation.toString(),['.attention-approved-summary-card>span,.attention-approved-group-icon']);
+    const text=await c.call(inspectIconPresentation.toString(),['.attention-approved-summary-card b,.attention-approved-summary-card em,.attention-approved-group-title h2','text']);
+    assert(icons.count>=4&&icons.failures.length===0&&text.count>=8&&text.failures.length===0,'Attention severity glyph and label contrast '+theme+': '+JSON.stringify({icons,text}));
+    const surface=await computedContrast('.attention-approved-summary-card');
+    if(theme==='dark')assert(surface&&surface.backgroundLuminance<.12,'Attention summary stays on a dark semantic surface');
+  };
   console.log('Theme system QA: full Light/Dark desktop + mobile route matrix');
   for(const theme of ['light','dark']){
     for(const item of [{mode:'desktop',width:1440,height:900,mobile:false},{mode:'mobile',width:375,height:812,mobile:true}]){
       await viewport(item.width,item.height,item.mobile);
       for(const [page,heading] of Object.entries(pages)){
-        await applyTheme(theme);await navigate(page,heading);const applied=await applyTheme(theme);assert(applied.theme===theme&&applied.pref===theme&&applied.stored===theme,`${theme} preference is explicit and persisted`);await assertThemePage(theme,page);if(item.mode==='desktop'&&page==='transactions')await assertLedgerPresentation(theme);await shot(`${theme}-${page}-${item.mode}`,theme,page);
+        await applyTheme(theme);await navigate(page,heading);const applied=await applyTheme(theme);assert(applied.theme===theme&&applied.pref===theme&&applied.stored===theme,`${theme} preference is explicit and persisted`);await assertThemePage(theme,page);if(item.mode==='desktop'&&page==='transactions')await assertLedgerPresentation(theme);if(item.mode==='desktop'&&page==='attention')await assertAttentionPresentation(theme);await shot(`${theme}-${page}-${item.mode}`,theme,page);
       }
     }
   }
@@ -77,7 +88,14 @@ try{
     }`);
     assert(geometry.overflow<=1&&geometry.heading>=24,'large-text ledger fits viewport '+width+': '+JSON.stringify(geometry));
     if(width<=680)assert(geometry.labels.length===6&&geometry.labels.every(label=>label.size>=10&&label.within),'mobile navigation labels remain readable and contained '+width+': '+JSON.stringify(geometry));
-    await shot('large-text-transactions-'+width);
+    if(width>=1440){
+      const labels=await c.call(inspectIconPresentation.toString(),['.transactions-category-cell>span:not(.finance-icon),.transactions-description-main,.transactions-account-name,.transactions-approved-table td.amount,.transactions-approved-table td.balance','label']);
+      assert(labels.count>0&&labels.failures.length===0,'large-text desktop ledger retains complete identity and amount labels '+width+': '+JSON.stringify(labels));
+      const filters=await c.call(`function(){const host=document.querySelector('.transactions-approved-filters'),inputs=[...host.querySelectorAll('.owned-select-shell .owned-input')];const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');return {columns:getComputedStyle(host).gridTemplateColumns.split(/\\s+/).length,labels:inputs.map(input=>{const s=getComputedStyle(input);ctx.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;return {width:input.clientWidth,available:input.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),text:ctx.measureText(input.value).width}})}}`);
+      assert(filters.labels.length>=3&&filters.labels.every(label=>label.text<=label.available+1),'large-text filter selections retain complete visible labels '+width+': '+JSON.stringify(filters));
+      if(width===1440)assert(filters.columns===3,'large-text desktop filters reflow before truncating selected labels');
+    }
+    await shot('large-text-transactions-'+width,width===390||width===2560?'dark':'light','transactions');
   }
 
   console.log('Theme system QA: Settings switching, selection and focus contract');

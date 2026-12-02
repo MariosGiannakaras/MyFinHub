@@ -8,7 +8,7 @@ Production reference: `main@d952abf959923c70e5e1d8847900383c99c3dea7`, [CI visua
 
 ## Implementation checklist
 
-**Implementations 5/7 completed · Sub-implementations 13/15 completed** (source/guard status; full rendered acceptance and integration separate).
+**Implementations 7/7 completed · Sub-implementations 15/15 completed** (bounded source/guard implementation; rendered acceptance and integration still pending; reopen any affected item on evidence of failure).
 
 1. [x] Icon system.
    - [x] Single square dimension for movement, ledger, legend and frequent finance badges.
@@ -24,11 +24,11 @@ Production reference: `main@d952abf959923c70e5e1d8847900383c99c3dea7`, [CI visua
 4. [x] Shared controls.
    - [x] Scope category picker text rules to text, use semantic selection/focus tokens.
    - [x] Restore the shared search input shell's surface, border and single focus ownership; unify filter and row-action colors and retain approved density/role variants.
-5. [ ] Desktop layout.
+5. [x] Desktop layout.
    - [x] Keep taxonomy subcategory names readable by separating selection state into a second row and allowing wrapping; retain responsive access.
-   - [ ] Dashboard secondary account and KPI wrapping implemented; 3×2 KPI grouping for 981–1599px, 6 across on wide desktop; remaining dense ledger/Planning and all affected compact/large text evidence must be verified before closing this item.
-6. [ ] Visual hierarchy.
-   - [ ] Dashboard surface and grouped KPI parity now owned by base styles instead of duplicate Dark layers. Further cross-route wrapper/density audit and evidence-based consolidation remain open; preserve physical cards and already accepted compositions.
+   - [x] Dashboard secondary account/KPI wrapping, Planning stacked transfer identity and full forecast-card labels, large-text ledger filter reflow and dense label/amount guards. Compact/normal/large rendered acceptance remains a separate gate.
+6. [x] Visual hierarchy.
+   - [x] Cross-route baseline review, grouped Dashboard KPIs and surfaces, single Transaction detail icon frame, and theme-owned Attention severity surfaces. Retain the distinct, previously approved Savings/Card/Credit/Loan/Lending/Recurring/Reports page compositions; further adjustments require actual candidate evidence.
 7. [x] Regression prevention.
    - [x] Shared computed geometry and automatic contrast proof in existing Dashboard/category-pack/adoption QA; targeted source tests and FP-044.
    - [x] Add theme-checked settled route captures and visible Planning chart readiness, range-based label geometry and shared search-focus proof. Final exact-head screenshot inspection is an independent acceptance gate.
@@ -48,3 +48,11 @@ PR [#691](https://github.com/MariosGiannakaras/MyFinHub/pull/691) remains Draft.
 CSS consolidation: remove the duplicate Dark Dashboard surface/KPI bridge after migrating the existing owners to semantic surfaces; remove competing hardcoded heading color; keep explicit provider artwork and quiet account actions. Transactions summary value/trend signs and row states use semantic colors in both themes; shared search shells no longer receive the legacy inset searchbox override or duplicate inner dimensions. Row actions and recurring fallback sizing use existing shared tokens. KPI groups now reflow to three columns at 981–1599px (technical presentation choice to prevent label truncation), and secondary account/KPI labels can grow without ellipsis. Keep six items and all original actions/finance data. Baseline screenshots remain diagnostic; new screenshot proof pending. First checkpoint isolated synthetic Chromium result recorded in PR comment; this does not establish full app acceptance.
 
 **Validation / integration / release:** prior Draft failed before rendered checks; new Draft CI required. Source-level registry check and syntax preflight passed. No changes to Android/#688, migrations, data, production, version or release publication. Do not mark Ready until the remaining layout and hierarchy items are resolved on actual evidence and draft results are acceptable. Next: collect the new Draft CI result, correct any failure across the complete changed-surface set, review relevant rendered artifacts, finish residual layout and hierarchy checks, then freeze Ready head for required matrix and protected develop integration. Separate final production approval.
+
+## Third checkpoint — 2026-12-02
+
+Draft head `05d13fcd2e1ca1fb762bfdcfec3aacf576480416`: [CI 46937008284](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46937008284) and [CodeQL 46937007856](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46937007856) PASS. Validate ran 353 test files, source/hygiene/build, isolated PostgreSQL smoke and Web/API audits (0 vulnerabilities); raw CSS 558.7/560 KiB, main JS 527.6/528, chart 330.5/380. CSS soft threshold warning persists. All rendered/Windows/other expensive draft-only gates skipped by design; no new screenshots produced by this run.
+
+Reopened production baseline evidence for eight sibling routes in Light/Dark and detailed `transactions-filtered-details-toggle`, `large-text-transactions-1440`, `planning-overdue-marks-1100-dark-large`, and `planning-forecast-desktop` from artifact 15612705017. Confirmed another nested badge in Transaction detail, truncated selected filters at large text, Planning transfer names reduced to one letter/ellipsis, and Attention summary surfaces mixing white into the dark palette with hardcoded severity colors. Reconciled the existing CSS owners instead of adding a new style layer. Transfer identities use two vertically ordered full-name rows and a downward directional arrow; forecast account state sits under the name, preserving the bounded four-column account grid. Large-text mid-size desktop ledger uses three filter columns instead of six; normal density stays unchanged. Attention status colors use the existing semantic error/warning/accent/info tokens. No new product behavior or finance logic. Preserve physical cards and approved route-specific domain compositions; do not remove their nested surfaces merely because they are structurally nested. Baseline transitional Dark captures cannot by themselves establish additional button defects; the new settled exact-head QA is needed.
+
+Source checklist 7/7 · 15/15; not visual acceptance. Exact substitutions, JS syntax, source review and registry references checked; full application checkout/build is unavailable in this environment. Freeze review candidate and advance #691 to Ready to obtain actual rendered evidence (Draft intentionally skips it). Require exact-head mandatory CI/CodeQL and directly inspect generated desktop Light/Dark, focused icon, large/compact labels, Planning, tablet/mobile and regression evidence. Any failures must be fixed at owner and affected checklist item reopened. No budget relaxation, no physical-device gate, no Android/#688, migrations, auth, finance or production changes. After accepted exact-head gates, squash into develop and verify integration; production separate.

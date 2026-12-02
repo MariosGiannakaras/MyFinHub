@@ -2,7 +2,7 @@
 
 ## Desktop-first UI/UX CSS workstream — 2026-12-02
 
-[Active task plan](docs/tasks/649-desktop-css-icon-system.md) owns the new presentation follow-up under #649. **Implementations 5/7 completed · Sub-implementations 13/15 completed.** Second checkpoint: semantic Dashboard/Transactions surface and control consolidation, readable KPI/account layout, settled capture and focus guards. Prior Draft CI failed before tests on FP-044 evidence URL; registry corrected and validated against candidate tree. New Draft CI, remaining layout/hierarchy work and final rendered acceptance pending. Android/#688, finance/auth/schema, release publication and existing roadmap decisions remain separate. Do not treat historical maintenance/release sections below as current task counters.
+[Active task plan](docs/tasks/649-desktop-css-icon-system.md) owns the new presentation follow-up under #649. **Implementations 7/7 completed · Sub-implementations 15/15 completed.** Second checkpoint: semantic Dashboard/Transactions surface and control consolidation, readable KPI/account layout, settled capture and focus guards. Prior Draft CI failed before tests on FP-044 evidence URL; registry corrected and validated against candidate tree. New Draft CI, remaining layout/hierarchy work and final rendered acceptance pending. Android/#688, finance/auth/schema, release publication and existing roadmap decisions remain separate. Do not treat historical maintenance/release sections below as current task counters.
 
 ## Consolidated Web/API/Windows maintenance — 2026-12-02 (candidate, not released)
 

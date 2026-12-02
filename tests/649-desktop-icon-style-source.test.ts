@@ -97,4 +97,33 @@ describe('desktop-first finance icon presentation contract',()=>{
     const registry=JSON.parse(read('quality/defect-patterns.json'));
     expect(registry.patterns.find((p:{id:string})=>p.id==='FP-044').evidence).toContain('https://github.com/MariosGiannakaras/MyFinHub/pull/691');
   });
+
+  it('keeps transaction detail and Attention severity presentation single-owned in both themes',()=>{
+    const page=read('src/pages/TransactionsPage.tsx');
+    const tx=read('src/styles/transactions-approved.css');
+    const dark=read('src/styles/dark-theme-surfaces.css');
+    const attention=read('src/styles/attention-approved-target.css');
+    expect(page).toContain('<FinanceIcon className="transactions-detail-icon"');
+    expect(page).not.toContain('<span className="transactions-detail-icon"><FinanceIcon');
+    expect(tx).toContain('.transactions-detail-icon{--icon-size:54px');
+    expect(dark).not.toContain('html[data-theme="dark"] .transactions-detail-icon{');
+    expect(attention).not.toMatch(/background:color-mix\(in srgb,var\(--surface\) \d+%,white\)/);
+    for(const [role,token] of [['danger','error'],['warning','warning'],['pending','accent'],['notice','info']]){
+      expect(attention).toContain('.attention-approved-summary-card.'+role+'{color:var(--'+token+')}');
+    }
+    expect(read('scripts/theme-system-qa.mjs')).toContain('Attention severity glyph and label contrast');
+  });
+
+  it('preserves readable dense identity, amounts, and filter selections without hiding finance rows',()=>{
+    const planning=read('src/styles/planning-approved-target.css');
+    expect(planning).toContain('.planning-account-route>span>b{min-width:0;line-height:1.3;overflow-wrap:anywhere}');
+    expect(planning).toContain('.planning-account-route:not(.single){display:grid;grid-template-columns:14px minmax(0,1fr)');
+    expect(planning).toContain('.planning-account-card>header b{min-width:0;color:var(--ink);overflow-wrap:anywhere}');
+    expect(planning).toContain('.planning-account-state{grid-column:2;justify-self:start;max-width:100%;overflow-wrap:anywhere');
+    expect(planning).toContain('grid-template-columns:repeat(4,minmax(0,1fr))');
+    expect(read('src/styles/transactions-approved.css')).toContain('html[data-text-size=large] .transactions-approved-filters{grid-template-columns:repeat(3,minmax(0,1fr))}');
+    expect(read('scripts/planning-forecast-qa.mjs')).toContain('Planning account names and horizon labels remain fully readable');
+    expect(read('scripts/theme-system-qa.mjs')).toContain('large-text filter selections retain complete visible labels');
+  });
+
 });

@@ -1,4 +1,4 @@
-import { inspectSettledPresentation } from './icon-presentation-check.mjs';
+import { inspectIconPresentation, inspectSettledPresentation } from './icon-presentation-check.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -88,6 +88,9 @@ try{
     assert(result.label==='Ληξιπρόθεσμη'&&result.fits,`WIN-07 full overdue label at ${width}/${theme}: ${JSON.stringify(result)}`);
     assert(result.kindFit&&result.menuFit,`WIN-07 Planning movement type and action remain contained at ${width}/${textSize}: ${JSON.stringify(result)}`);
     assert(result.halos.length===2&&result.halos.every(shadow=>shadow==='none'),`WIN-08 provider marks without halos: ${JSON.stringify(result.halos)}`);
+    const labels=await c.call(inspectIconPresentation.toString(),['.planning-account-route>span>b,.planning-account-card>header>b,.planning-account-horizons small','label']);
+    assert(labels.count>=4&&labels.failures.length===0,`Planning account names and horizon labels remain fully readable at ${width}/${theme}/${textSize}: ${JSON.stringify(labels)}`);
+    await noOverflow('Planning account identity '+width);
     await screenshot(`planning-overdue-marks-${width}-${theme}-${textSize}`);
   }
   await navigate();

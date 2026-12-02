@@ -104,12 +104,8 @@ html[data-theme="dark"] .transactions-detail-hero small,
 html[data-theme="dark"] .transactions-detail-row span{color:var(--text-secondary)!important}
 html[data-theme="dark"] .transactions-detail-hero,
 html[data-theme="dark"] .transactions-detail-row{border-color:var(--chart-grid)!important}
-html[data-theme="dark"] .transactions-detail-icon{background:var(--success-bg)!important;color:var(--success)!important}
 html[data-theme="dark"] .transactions-detail-row b,
 html[data-theme="dark"] .transactions-detail-row .detail-account{color:var(--ink-2)!important}
-html[data-theme="dark"] .transactions-detail-actions button{background:var(--control-bg)!important}
-html[data-theme="dark"] .transactions-detail-actions .edit{border-color:var(--accent)!important;color:var(--accent)!important}
-html[data-theme="dark"] .transactions-detail-actions .delete{border-color:var(--error)!important;color:var(--error)!important;background:var(--error-bg)!important}
 
 html[data-theme="dark"] .mobile-transaction-filters{
   background:var(--surface-elevated)!important;
