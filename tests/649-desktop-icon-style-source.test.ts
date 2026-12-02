@@ -81,4 +81,20 @@ describe('desktop-first finance icon presentation contract',()=>{
     expect(read('src/styles/recurring-approved-target.css')).toContain('.semantic-list-title>.finance-icon{--icon-size:34px');
     expect(read('src/styles/row-action-controls.css')).toContain('.row-actions .danger{color:var(--error);background:var(--error-bg)}');
   });
+
+  it('requires settled theme-correct captures, readable labels and shared search focus',()=>{
+    const helper=read('scripts/icon-presentation-check.mjs');
+    expect(helper).toContain('export async function inspectSettledPresentation');
+    expect(helper).toContain('Number.isFinite(anim.effect?.getComputedTiming()?.endTime)');
+    expect(helper).toContain('chartReady');
+    expect(helper).toContain('range.getClientRects()');
+    const theme=read('scripts/theme-system-qa.mjs');
+    expect(theme).toContain('captured theme matches ');
+    expect(theme).toContain('shared desktop search shell retains one focus owner');
+    expect(theme).toContain('semantic ledger amount and trend contrast');
+    expect(read('scripts/planning-forecast-qa.mjs')).toContain('settled Planning capture');
+    expect(read('scripts/shell-dashboard-hierarchy-qa.mjs')).toContain('account and KPI labels remain readable without clipping');
+    const registry=JSON.parse(read('quality/defect-patterns.json'));
+    expect(registry.patterns.find((p:{id:string})=>p.id==='FP-044').evidence).toContain('https://github.com/MariosGiannakaras/MyFinHub/pull/691');
+  });
 });

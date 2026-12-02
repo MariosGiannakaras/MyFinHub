@@ -896,7 +896,7 @@
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/649",
-        "https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46893034567/artifacts/15612705017"
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/691"
       ],
       "guards": [
         "tests/649-desktop-icon-style-source.test.ts"

@@ -1,3 +1,4 @@
+import { inspectIconPresentation, inspectSettledPresentation } from './icon-presentation-check.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -21,26 +22,41 @@ try{
   const c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');await c.send('Runtime.enable');
   const viewport=(width,height,mobile=false)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
   const waitFor=async(fn,label,args=[])=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(80)}throw new Error(`Timed out waiting for ${label}`)};
-  const shot=async name=>{const result=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/${name}.png`,Buffer.from(result.data,'base64'))};
+  const shot=async(name,expectedTheme=null,page=null)=>{if(expectedTheme){let settled;for(let attempt=0;attempt<120;attempt++){settled=await c.call(inspectSettledPresentation.toString(),[expectedTheme,page==='planning']);if(settled.ready)break;await sleep(50)}assert(settled?.ready,'settled screenshot '+name+': '+JSON.stringify(settled))}const result=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});if(expectedTheme)assert(await c.call('function(theme){return document.documentElement.dataset.theme===theme}',[expectedTheme]),'captured theme matches '+name);writeFileSync(`${evidenceDir}/${name}.png`,Buffer.from(result.data,'base64'))};
   const navigate=async(page,heading,state='normal')=>{const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');if(state!=='normal')url.searchParams.set('state',state);await c.send('Page.navigate',{url:url.href});await waitFor("function(text){return document.readyState==='complete'&&(document.querySelector('#main-workspace h1')?.textContent||'').includes(text)}",`${page} ready`,[heading]);await sleep(100)};
   const applyTheme=async preference=>c.call(`async function(pref){localStorage.setItem('myfinhub.theme',pref);const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(pref);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return {theme:document.documentElement.dataset.theme,pref:document.documentElement.dataset.themePreference,stored:localStorage.getItem('myfinhub.theme')}}`,[preference]);
   const pageState=async()=>c.call(`function(){const root=getComputedStyle(document.documentElement);const raised=document.querySelector('.surface-raised');const raisedStyle=raised?getComputedStyle(raised):null;return {theme:document.documentElement.dataset.theme,pref:document.documentElement.dataset.themePreference,canvas:root.getPropertyValue('--canvas').trim(),ink:root.getPropertyValue('--ink').trim(),muted:root.getPropertyValue('--muted').trim(),raisedBackground:raisedStyle?.backgroundImage||raisedStyle?.backgroundColor||'',overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth,qaControlVisible:(()=>{const node=document.querySelector('[data-qa-crash]');if(!node)return false;const style=getComputedStyle(node),rect=node.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0})()}}`);
   const assertThemePage=async(expected,page)=>{const state=await pageState();assert(state.theme===expected,`${page} resolves ${expected} theme`);assert(state.canvas&&state.ink&&state.muted,`${page} exposes semantic root tokens`);assert(state.overflow<=1,`${page} ${expected} has no horizontal document overflow`);assert(!state.qaControlVisible,`${page} hides QA-only crash control in visual mode`);if(expected==='dark')assert(!/^#?(fff|ffffff)$/i.test(state.canvas),`${page} dark canvas is not white`)};
   const computedContrast=selector=>c.call(`function(selector){const node=document.querySelector(selector);if(!node)return null;const style=getComputedStyle(node);const rgb=value=>{const values=(value.match(/[\\d.]+/g)||[]).slice(0,3).map(Number);return values.length===3?values:null};const channel=value=>{const normalized=value/255;return normalized<=.04045?normalized/12.92:((normalized+.055)/1.055)**2.4};const luminance=value=>{const values=rgb(value);return values&&values.length===3 ? .2126*channel(values[0])+.7152*channel(values[1])+.0722*channel(values[2]) : null};const ratio=(a,b)=>{const first=luminance(a),second=luminance(b);if(first==null||second==null)return null;const bright=Math.max(first,second),dark=Math.min(first,second);return (bright+.05)/(dark+.05)};return {color:style.color,background:style.backgroundColor,border:style.borderTopColor,textContrast:ratio(style.color,style.backgroundColor),borderContrast:ratio(style.borderTopColor,style.backgroundColor),backgroundLuminance:luminance(style.backgroundColor)}}`,[selector]);
 
+  const assertLedgerPresentation=async theme=>{
+    const proof=await c.call(inspectIconPresentation.toString(),['.transactions-summary-copy strong,.transactions-summary-copy span','text']);
+    assert(proof.count>=8&&proof.failures.length===0,'semantic ledger amount and trend contrast '+theme+': '+JSON.stringify(proof));
+    const search=await c.call(`function(){
+      const shell=document.querySelector('.transactions-approved-filters .app-input-shell.searchbox'),input=shell?.querySelector('.app-control');
+      if(!input)return null;
+      const style=getComputedStyle(shell),before=style.boxShadow,border=style.borderTopColor,height=shell.getBoundingClientRect().height;
+      const probe=document.createElement('span');probe.style.color='var(--control-border)';shell.append(probe);
+      const expectedBorder=getComputedStyle(probe).color;probe.remove();
+      input.focus();const focused=getComputedStyle(shell).boxShadow,inner=getComputedStyle(input).boxShadow;
+      const background=getComputedStyle(input).backgroundColor;input.blur();
+      return {height,border,expectedBorder,before,focused,inner,background};
+    }`);
+    assert(search&&Math.abs(search.height-42)<=1&&search.border===search.expectedBorder&&search.before==='none'&&search.focused!=='none'&&search.inner==='none'&&['rgba(0, 0, 0, 0)','transparent'].includes(search.background),'shared desktop search shell retains one focus owner '+theme+': '+JSON.stringify(search));
+  };
   console.log('Theme system QA: full Light/Dark desktop + mobile route matrix');
   for(const theme of ['light','dark']){
     for(const item of [{mode:'desktop',width:1440,height:900,mobile:false},{mode:'mobile',width:375,height:812,mobile:true}]){
       await viewport(item.width,item.height,item.mobile);
       for(const [page,heading] of Object.entries(pages)){
-        await navigate(page,heading);const applied=await applyTheme(theme);assert(applied.theme===theme&&applied.pref===theme&&applied.stored===theme,`${theme} preference is explicit and persisted`);await assertThemePage(theme,page);await shot(`${theme}-${page}-${item.mode}`);
+        await applyTheme(theme);await navigate(page,heading);const applied=await applyTheme(theme);assert(applied.theme===theme&&applied.pref===theme&&applied.stored===theme,`${theme} preference is explicit and persisted`);await assertThemePage(theme,page);if(item.mode==='desktop'&&page==='transactions')await assertLedgerPresentation(theme);await shot(`${theme}-${page}-${item.mode}`,theme,page);
       }
     }
   }
 
   console.log('Theme system QA: representative tablet parity');
   await viewport(820,900,false);
-  for(const theme of ['light','dark'])for(const [page,heading] of Object.entries(pages)){if(!tabletPages.has(page))continue;await navigate(page,heading);await applyTheme(theme);await assertThemePage(theme,page);await shot(`${theme}-${page}-tablet`)}
+  for(const theme of ['light','dark'])for(const [page,heading] of Object.entries(pages)){if(!tabletPages.has(page))continue;await applyTheme(theme);await navigate(page,heading);await applyTheme(theme);await assertThemePage(theme,page);await shot(`${theme}-${page}-tablet`,theme,page)}
 
   console.log('Theme system QA: large-text responsive geometry');
   for(const width of [320,375,390,768,1440,2560]){

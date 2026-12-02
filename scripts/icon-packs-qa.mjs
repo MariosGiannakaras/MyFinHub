@@ -190,6 +190,8 @@ try{
     assert(labels.count>=20&&labels.failures.length===0,label+' full taxonomy labels and selection states: '+JSON.stringify(labels));
     await noOverflow(label);
   };
+  const light=await c.call("async function(){localStorage.setItem('myfinhub.theme','light');const theme=await import('/src/lib/theme.ts');theme.applyThemePreference('light');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return document.documentElement.dataset.theme}");
+  assert(light==='light','approved taxonomy desktop capture uses Light');
   await assertTaxonomyPresentation('approved taxonomy desktop Light');
   await screenshot('approved-taxonomy-icons-desktop');
   await c.send('Emulation.setDeviceMetricsOverride',{width:375,height:812,deviceScaleFactor:1,mobile:true});

@@ -19,6 +19,7 @@ export async function inspectIconPresentation(selector,kind='icon'){
       colors.unshift(color);
       if(paint([color])[3]===255)break;
     }
+    colors.unshift(getComputedStyle(document.documentElement).getPropertyValue('--canvas').trim());
     return paint(colors);
   };
   const luminance=rgb=>rgb.slice(0,3).map(v=>{const x=v/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((total,v,i)=>total+v*[.2126,.7152,.0722][i],0);
@@ -29,7 +30,10 @@ export async function inspectIconPresentation(selector,kind='icon'){
   const failures=[];let customColors=0;
   for(const [index,node] of nodes.entries()){
     if(kind==='label'){
-      if(node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1)failures.push({index,reason:'clipped-label'});
+      const range=document.createRange();range.selectNodeContents(node);
+      const box=node.getBoundingClientRect();
+      const outside=[...range.getClientRects()].some(r=>r.left<box.left-1||r.right>box.right+1||r.top<box.top-1||r.bottom>box.bottom+1);
+      if(outside||node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1)failures.push({index,reason:'clipped-label'});
       continue;
     }
     const glyph=kind==='icon'?(node.matches('svg')?node:node.querySelector('svg')):node;
@@ -42,4 +46,20 @@ export async function inspectIconPresentation(selector,kind='icon'){
     if(ratio<(kind==='icon'?3:4.5))failures.push({index,reason:'contrast',ratio});
   }
   return {count:nodes.length,failures,customColors,theme:document.documentElement.dataset.theme};
+}
+
+// Capture-only readiness; product motion and themes remain unchanged.
+export async function inspectSettledPresentation(expectedTheme=null,requirePlanningChart=false){
+  await document.fonts.ready;
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const visible=node=>{if(!(node instanceof Element))return false;const r=node.getBoundingClientRect(),s=getComputedStyle(node);return r.width>0&&r.height>0&&r.bottom>=0&&r.top<=innerHeight&&r.right>=0&&r.left<=innerWidth&&s.visibility!=='hidden'&&s.display!=='none'};
+  const pending=document.getAnimations().filter(anim=>{
+    const target=anim.effect?.target;
+    return anim.playState==='running'&&Number.isFinite(anim.effect?.getComputedTiming()?.endTime)&&visible(target);
+  }).length;
+  const images=[...document.images].filter(img=>visible(img)&&!img.complete).length;
+  const host=document.querySelector('.planning-portfolio-trend');
+  const chartReady=!requirePlanningChart||!visible(host)||[...host.querySelectorAll('.recharts-area path')].some(path=>{try{const box=path.getBBox(),style=getComputedStyle(path);return box.width>2&&box.height>2&&(style.stroke!=='none'||style.fill!=='none')}catch{return false}});
+  const theme=document.documentElement.dataset.theme;
+  return {ready:pending===0&&images===0&&chartReady&&(!expectedTheme||theme===expectedTheme),theme,pending,images,chartReady};
 }
