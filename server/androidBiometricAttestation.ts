@@ -69,8 +69,8 @@ function authList(node:Der):Map<number,Der>{
 }
 function setInts(node:Der|undefined){return children(kind(node,17,true)).map(n=>uint(n));}
 
-export type BiometricTrust={roots:X509Certificate[];signerDigest:string;bridgeKey:Buffer};
-export type BiometricMaterial={spki:string;serials:string[];validUntil:number;root:string;signer:string};
+type BiometricTrust={roots:X509Certificate[];signerDigest:string;bridgeKey:Buffer};
+type BiometricMaterial={spki:string;serials:string[];validUntil:number;root:string;signer:string};
 export function decodeCanonical(value:unknown,min:number,max:number):Buffer{
   if(typeof value!=='string'||value.length>Math.ceil(max*4/3)||!/^[A-Za-z0-9_-]+$/.test(value))fail();
   const b=Buffer.from(value,'base64url');

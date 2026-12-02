@@ -57,7 +57,7 @@ async function rpc(accessToken:string,action:string,fields:Record<string,unknown
     throw unavailable();
   }
   const value=await response.json().catch(()=>null);
-  if(!value||typeof value!=='object'||Array.isArray(value)||typeof value.ok!=='boolean')throw unavailable();
+  if(!value||typeof value!=='object'||Array.isArray(value)||!('ok' in value)||typeof value.ok!=='boolean')throw unavailable();
   return value as Record<string,unknown>;
 }
 function parseChallenge(row:Record<string,unknown>,owner:string,nonce:string):Challenge{
