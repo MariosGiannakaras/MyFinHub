@@ -4,6 +4,13 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
+## [1.7.4] — release candidate (not published)
+
+- **Planning (#687):** constrain row action menus to the visible table and viewport, allow internal scrolling, and preserve long amounts at compact desktop widths.
+- **Dependency maintenance (#655, #680–#683):** consolidate compatible Web/API/Windows and CodeQL updates, retaining the current chart stack until the unchanged chart bundle budget can be met. Resolve newly reported desktop tar/minimatch build-chain advisories through scoped patched versions, retire the obsolete advisory exception, and fail closed on incomplete audit results. Retain the existing audit threshold, bundle budgets and installer gates.
+- **Schema:** all 68 migration files unchanged; no hosted database action required by this release delta.
+- **Release:** validated integration at `7872e8dc1b529157b7bdba86f27443b624b7e365`; [develop CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46876493169) passed. Exact release-candidate checks, explicit production approval, main CI, deployment smoke and verified Windows publication remain pending. The existing public v1.7.3 links are unchanged.
+
 ## [1.7.3] — 2026-12-01 (Web production and Windows desktop)
 
 - **Planning (#679):** keep Greek movement types intact and row actions fully visible beside scrollbars, including at the width observed in the Windows app at 120% zoom.

@@ -1,4 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
@@ -173,15 +177,45 @@ describe('release-readiness source contracts',()=>{
   });
 
 
-  it('keeps the desktop dependency audit exception narrow and self-expiring',()=>{
+  it('keeps the desktop dependency audit strict without a stale advisory exemption',()=>{
     expect(desktopPkg.scripts.audit).toBe('node audit-policy.mjs');
-    expect(desktopAuditPolicy).toContain("const allowedAdvisory='GHSA-ch52-4w7c-c8xp'");
+    expect(desktopAuditPolicy).not.toContain('allowedAdvisory');
+    expect(desktopAuditPolicy).not.toContain('allowedPackages');
     expect(desktopAuditPolicy).toContain("const blockedSeverities=new Set(['high','critical'])");
     expect(desktopAuditPolicy).toContain('process.env.npm_execpath');
     expect(desktopAuditPolicy).toContain("process.platform==='win32'?(process.env.ComSpec||'cmd.exe'):'npm'");
-    expect(desktopAuditPolicy).toContain("if(blocking.length)");
-    expect(desktopAuditPolicy).toContain("process.exit(1)");
+    expect(desktopAuditPolicy).toContain('result.status!==0');
+    expect(desktopAuditPolicy).toContain('process.exit(1)');
     expect(desktopAuditPolicy).not.toContain('--force');
   });
 
+  it('fails closed on high/critical, malformed or failed desktop npm audit results',()=>{
+    const directory=mkdtempSync(join(tmpdir(),'mfh-audit-policy-'));
+    const fakeCli=join(directory,'fake-npm.cjs');
+    const policy=fileURLToPath(new URL('../desktop/audit-policy.mjs',import.meta.url));
+    try{
+      writeFileSync(fakeCli,'const input=JSON.parse(process.env.MFH_AUDIT_PROBE);process.stdout.write(input.stdout);process.exitCode=input.code;');
+      const report=(vulnerabilities:Record<string,unknown>={},high=0,critical=0)=>JSON.stringify({vulnerabilities,metadata:{vulnerabilities:{high,critical}}});
+      const cases:[string,string,number,number][]=[
+        ['clean',report(),0,0],
+        ['moderate only',report({example:{severity:'moderate'}}),0,0],
+        ['previously exempted high',report({'http-cache-semantics':{severity:'high',via:[{url:'https://github.com/advisories/GHSA-ch52-4w7c-c8xp',severity:'high'}]}},1),0,1],
+        ['critical count',report({},0,1),0,1],
+        ['npm failure',report(),1,1],
+        ['error JSON',JSON.stringify({error:{code:'EAUDIT'}}),0,1],
+        ['empty report','',0,1],
+        ['invalid JSON','{',0,1],
+        ['invalid severity',report({bad:{}}),0,1],
+      ];
+      for(const [name,stdout,code,expected] of cases){
+        const result=spawnSync(process.execPath,[policy],{
+          encoding:'utf8',
+          env:{...process.env,npm_execpath:fakeCli,MFH_AUDIT_PROBE:JSON.stringify({stdout,code})},
+        });
+        expect(result.status,name).toBe(expected);
+      }
+    }finally{
+      rmSync(directory,{recursive:true,force:true});
+    }
+  });
 });

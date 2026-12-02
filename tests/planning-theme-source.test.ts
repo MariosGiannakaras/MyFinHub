@@ -10,7 +10,7 @@ describe('Planning desktop theme surfaces',()=>{
     expect(css).toContain('background:var(--surface-2)');
     expect(css).toContain('background:var(--control-bg)');
     expect(css).toContain('background:var(--info-bg)');
-    expect(css).toContain('background:var(--surface-elevated)');
+    expect(css).toMatch(/\.planning-row-menu>div\{[^}]*background:var\(--surface-elevated,var\(--surface\)\)/);
     expect(css).not.toMatch(/rgba\(251,253,255|rgba\(244,248,253|rgba\(255,255,255,\.35\)|rgba\(252,254,255|#fbfdff|#eef4fb/);
   });
 
