@@ -1,0 +1,88 @@
+name: Temporary Web Windows dependency lock preflight
+on:
+  pull_request:
+    branches: [develop]
+    types: [opened]
+    paths:
+      - 'desktop/package.json'
+permissions:
+  contents: read
+jobs:
+  generate-lock-candidate:
+    if: github.head_ref == 'chore/655-web-windows-maintenance'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Generate supported desktop build-chain candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd desktop
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact electron-builder@26
+          npm audit --json > /tmp/mfh-desktop-audit.json || true
+          node -e 'const a=require("/tmp/mfh-desktop-audit.json");if(!a.metadata||!a.vulnerabilities)process.exit(1);console.log("Initial audit",JSON.stringify(a.metadata.vulnerabilities));for(const [n,v] of Object.entries(a.vulnerabilities))console.log(n,v.severity,v.range)'
+          if node -e 'const a=require("/tmp/mfh-desktop-audit.json");process.exit(a.vulnerabilities.tar||a.vulnerabilities.minimatch?0:1)'; then
+            npm view tar@8 version --json > /tmp/mfh-tar-versions.json
+            npm view minimatch@11 version --json > /tmp/mfh-minimatch-versions.json
+            node <<'NODE'
+          const fs=require('node:fs');
+          const a=require('/tmp/mfh-desktop-audit.json');
+          const p=JSON.parse(fs.readFileSync('package.json','utf8'));
+          const latest=(f,min)=>{
+            const values=[require(f)].flat().filter(v=>/^\d+\.\d+\.\d+$/.test(v));
+            values.sort((a,b)=>a.split('.').map(Number).reduce((n,x,i)=>n||x-Number(b.split('.')[i]),0));
+            const v=values.at(-1);
+            if(!v||v.split('.').map(Number).reduce((n,x,i)=>n||x-min[i],0)<0)throw Error('No verified patched stable version');
+            return v;
+          };
+          p.overrides={...p.overrides};
+          if(a.vulnerabilities.tar)p.overrides['tar@<8.0.2']=latest('/tmp/mfh-tar-versions.json',[8,0,2]);
+          if(a.vulnerabilities.minimatch)p.overrides['minimatch@>=7.0.0 <=11.0.7']=latest('/tmp/mfh-minimatch-versions.json',[11,0,8]);
+          fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          NODE
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+          npm audit --json > /tmp/mfh-desktop-final-audit.json || true
+          node -e 'const a=require("/tmp/mfh-desktop-final-audit.json");if(!a.metadata||!a.vulnerabilities)process.exit(1);console.log("Final audit",JSON.stringify(a.metadata.vulnerabilities));for(const [n,v] of Object.entries(a.vulnerabilities))console.log(n,v.severity,v.range);if(a.metadata.vulnerabilities.high||a.metadata.vulnerabilities.critical||a.vulnerabilities.tar||a.vulnerabilities.minimatch)process.exit(1)'
+          npm ci --ignore-scripts --no-audit --no-fund
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {createRequire}=require('node:module');
+          const path=require('node:path');
+          const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          const root=JSON.parse(fs.readFileSync('../package.json','utf8'));
+          const assert=require('node:assert/strict');
+          assert.deepEqual(lock.packages['..'].dependencies,root.dependencies);
+          assert.deepEqual(lock.packages['..'].devDependencies,root.devDependencies);
+          for(const [key,entry] of Object.entries(lock.packages)){
+            if(!key.startsWith('node_modules/')||key==='node_modules/rheomiq')continue;
+            for(const name of ['tar','minimatch']){
+              if(!entry.dependencies?.[name])continue;
+              const from=createRequire(path.resolve(key,'package.json'));
+              const mod=from(name);
+              if(name==='tar'){assert.equal(typeof mod.x,'function');assert.equal(typeof mod.c,'function')}
+              else assert.equal(typeof (mod.minimatch??mod),'function');
+              console.log('API probe',key,name,from.resolve(name));
+            }
+          }
+          for(const f of ['package.json','package-lock.json']){
+            const buf=fs.readFileSync(f);
+            const gitHash=require('node:crypto').createHash('sha1').update('blob '+buf.length+'\0').update(buf).digest('hex');
+            console.log('MFH_FILE_SHA '+f+' '+gitHash);
+            const encoded=buf.toString('base64');
+            for(let i=0;i<encoded.length;i+=8000)console.log('MFH_FILE_B64 '+f+' '+encoded.slice(i,i+8000));
+          }
+          NODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-lock-candidate
+          path: |
+            desktop/package.json
+            desktop/package-lock.json
+          retention-days: 7
