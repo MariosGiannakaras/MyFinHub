@@ -1,5 +1,33 @@
 # MyFinHub status
 
+## Consolidated Web/API/Windows maintenance — 2026-12-02 (candidate, not released)
+
+Owner requested one compatible batch and final repository cleanup, explicitly excluding Android work including #688. Refs #655 and #649. Base: `develop` at `264a6b98d784f0f5c6d8b6370e60bf990d9b33d1`; branch `chore/655-web-windows-maintenance`. Web/Windows release remains v1.7.3. #687 is already integrated, not counted again.
+
+**Implementations 3/4 completed · Sub-implementations 12/13 completed.** Candidate source/lockfile work, not CI acceptance:
+
+- [ ] Web dependency group.
+  - [x] Lucide React 1.83.0.
+  - [x] ZXing WASM 3.1.8.
+  - [x] Node types 24.19.4.
+  - [x] React types 19.3.3.
+  - [x] Vite 8.4.0.
+  - [x] Vitest 5.1.2.
+  - [ ] Recharts 3.11.x deferred in #655: #682 (3.11.2) reached 384.4 KiB raw; isolated [3.11.3 candidate](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46860001652) reached 385.4 KiB raw / 108.5 KiB gzip, above the unchanged 380 KiB raw limit. Retain the accepted 3.10.1 lock and chart closure; no budget relaxation or cosmetic split. This is a nonsecurity upgrade, not a blocker to the security batch.
+- [x] API dependency group.
+  - [x] Node types 24.19.4; reconcile current manifest/lock instead of merging stale #680.
+- [x] CI dependency group.
+  - [x] Both pinned CodeQL actions v4.39.5; preserve all triggers and required gates.
+- [x] Windows dependency group.
+  - [x] Electron 43.8.13 from #683; not a claim that today's security findings are fixed.
+  - [x] `tar` 8.0.5 scoped override for vulnerable <8.0.2; generated from npm registry.
+  - [x] `minimatch` 11.0.10 scoped override for affected >=7 through 11.0.7; existing 3/5 consumers retained; focused advisory-floor regression added.
+  - [x] Remove stale http-cache-semantics advisory exception (locked 4.3.0, current audit zero) and fail closed on missing/malformed audit JSON or nonzero process status; add nine executable child-process fixtures.
+
+Today's failure is the **desktop build chain** (tar/minimatch, not proof of an Electron runtime vulnerability), see #655 and Windows job 143372549391. #682 additionally failed linked desktop root dependency snapshot and chart budget (384.4/380 KiB raw). Candidate synchronizes linked root snapshot and retains the current chart closure. Local checkout/registry access unavailable. The branch-only read-only [lock preflight](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46859683374) generated the two exact desktop files from npm, independently verified Git blob SHA identities, ran npm ci --ignore-scripts and resolved each affected consumer API. Audit moved from 1 high + 6 moderate to **zero vulnerabilities**; Electron and electron-builder supported major unchanged (43.8.13 / 26.18.0). Both new transitive major versions support the existing Node 24 runtime and resolve the CommonJS API probes. Full Windows packaging/lifecycle is still required; no audit exemptions or gates weakened. The separate bounded Recharts probe confirmed the hard-budget regression. Both temporary workflows are removed from the candidate tree before Ready review. The strict audit policy passed nine direct local synthetic process probes and keeps the existing high/critical threshold without an exemption.
+
+**Validation:** manifest/lock snapshots and exact artifact provenance checked; draft `npm run check` passed on the first candidate (CI #46859683225), temporary desktop audit/install/API probe passed on that exact head. New source guards, strict audit policy, full Windows installer/packaging, rendered QA, CodeQL and protected exact-head CI still require validation. **Integration:** retain #680–#683 until accepted deltas are verified on `develop`, then close superseded PRs/delete proven redundant refs. Do not modify #688 or its branch. **Release:** no main merge/deploy/publication, version bump or database operation authorized by this source checkpoint. I01.05/I05.02/I11.02 and #616 remain independent; do not infer product policy or erase test data. Preserve release tags, material history and live trackers #266/#616/#649/#655. Next: freeze the candidate for full Ready review; collect all required CI and real Windows packaging evidence, inspect rendered artifacts, then merge and clean up only on verified acceptance. Direct main/develop tree comparison before this batch showed only the five #687 files differed. Recursive baseline inventory had no tracked temporary/build/archive/log outputs (1,451 entries); no speculative deletion of historical evidence or active branches. After merge, verify equivalent dependency deltas, close superseded #680–#683 (explicitly defer Recharts in #655), and remove only redundant refs; retain #688 untouched.
+
 ## Web and Windows v1.7.3 released — 2026-12-01
 
 - **Web:** [MyFinHub](https://mgfinhub.vercel.app) v1.7.3 deployed from `4d0709fcc4067f0f9ea0640900e9d0c38a802da6`. [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46603281900) and [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46603376376) passed on the release commit.
