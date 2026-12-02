@@ -24,6 +24,8 @@ describe('semantic finance icons',()=>{
   it('keeps accounting movements semantic and stable',()=>{
     expect(financeIconKey({kind:'transfer',note:'Βενζίνη'})).toBe('transfer');
     expect(financeIconKey({kind:'saving_cash_offset',note:'Pay & Save'})).toBe('saving');
+    expect(financeIconKey({kind:'cash'})).toBe('cash');
+    expect(financeIconKey({kind:'withdrawal',note:'Βενζίνη'})).toBe('cash');
     expect(financeIconKey({kind:'refund',note:'Zara'})).toBe('refund');
     expect(financeIconKey({kind:'reconciliation'})).toBe('reconciliation');
   });

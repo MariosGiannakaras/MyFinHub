@@ -15,14 +15,14 @@ html[data-theme="dark"] .approved-secondary-account small,
 html[data-theme="dark"] .movement-row small,
 html[data-theme="dark"] .upcoming-row small,
 html[data-theme="dark"] .upcoming-row>span:nth-last-child(2),
-html[data-theme="dark"] .summary-line span,
-html[data-theme="dark"] .summary-net span,
+html[data-theme="dark"] .summary-line span:not(.positive,.negative),
+html[data-theme="dark"] .summary-net span:not(.positive,.negative),
 html[data-theme="dark"] .flow-legend,
 html[data-theme="dark"] .category-table-head,
 html[data-theme="dark"] .category-table-row>span,
 html[data-theme="dark"] .category-table-row b,
 html[data-theme="dark"] .approved-kpi-strip small,
-html[data-theme="dark"] .approved-kpi-strip span:not(.kpi-icon),
+html[data-theme="dark"] .approved-kpi-strip article>div>span:not(.positive,.negative),
 html[data-theme="dark"] .approved-data-footer{color:var(--text-secondary)!important}
 
 html[data-theme="dark"] .approved-account-card,
@@ -83,7 +83,7 @@ html[data-theme="dark"] .upcoming-row b{color:var(--ink-2)!important}
 html[data-theme="dark"] .transactions-approved .transactions-approved-heading h1{color:var(--ink)!important}
 html[data-theme="dark"] .transactions-approved .transactions-approved-heading p,
 html[data-theme="dark"] .transactions-summary-copy small,
-html[data-theme="dark"] .transactions-summary-copy span{color:var(--text-secondary)!important}
+html[data-theme="dark"] .transactions-summary-copy span:not(.positive,.negative){color:var(--text-secondary)!important}
 html[data-theme="dark"] .transactions-summary-copy strong{color:var(--ink)!important}
 html[data-theme="dark"] .transactions-approved-filters{
   background:var(--surface-translucent)!important;

@@ -1,3 +1,4 @@
+import { inspectIconPresentation } from './icon-presentation-check.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -182,6 +183,14 @@ try{
     const row=await rowState(label);
     assert(row?.key===key,'approved '+label+' expected '+key+' observed '+JSON.stringify(row));
   }
+  const assertTaxonomyPresentation=async label=>{
+    const icons=await c.call(inspectIconPresentation.toString(),['.category-icon-pack-preview .category-icon-glyph,.category-icon-unified-list .category-icon-glyph']);
+    const labels=await c.call(inspectIconPresentation.toString(),['.category-icon-unified-copy>b,.category-icon-unified-state','label']);
+    assert(icons.count>=20&&icons.failures.length===0,label+' square, contained and readable category glyphs: '+JSON.stringify(icons));
+    assert(labels.count>=20&&labels.failures.length===0,label+' full taxonomy labels and selection states: '+JSON.stringify(labels));
+    await noOverflow(label);
+  };
+  await assertTaxonomyPresentation('approved taxonomy desktop Light');
   await screenshot('approved-taxonomy-icons-desktop');
   await c.send('Emulation.setDeviceMetricsOverride',{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await noOverflow('approved taxonomy icons mobile');
@@ -192,6 +201,9 @@ try{
   console.log('Approved owner icon picker QA: 320px dark, Greek search, ARIA and focus');
   const dark=await c.call("async function(){localStorage.setItem('myfinhub.theme','dark');const theme=await import('/src/lib/theme.ts');theme.applyThemePreference('dark');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return document.documentElement.dataset.theme}");
   assert(dark==='dark','dark theme must be active in 320px icon picker QA');
+  await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  await assertTaxonomyPresentation('approved taxonomy desktop Dark');
+  await screenshot('approved-taxonomy-icons-desktop-dark');
   await c.send('Emulation.setDeviceMetricsOverride',{width:320,height:700,deviceScaleFactor:1,mobile:true});
   await openRow('Ταξίδι');
   const stress=await c.call("function(){const panel=document.querySelector('.settings-icons-only [data-icon-selection-panel]'),search=panel?.querySelector('input[aria-label=\"Αναζήτηση εικονιδίου\"]'),r=panel?.getBoundingClientRect(),labels=[...document.querySelectorAll('.settings-icons-only .category-icon-unified-main b')];search?.scrollIntoView({block:'center'});return {theme:document.documentElement.dataset.theme,within:Boolean(r&&r.left>=-1&&r.right<=innerWidth+1),inputAccessible:Boolean(search&&search.getAttribute('aria-label')==='Αναζήτηση εικονιδίου'),totalLabels:labels.length,options:[...panel?.querySelectorAll('.category-icon-option')||[]].filter(button=>button.getClientRects().length>0).every(button=>button.tagName==='BUTTON'&&button.getAttribute('aria-pressed')!==null),overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}}");

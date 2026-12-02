@@ -84,8 +84,8 @@
 .category-icon-pack-switcher-global{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 .category-icon-pack-switcher>button{min-height:42px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink-2);text-align:left;cursor:pointer}
 .category-icon-pack-switcher-global>button{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px;min-width:0;padding:7px 8px}
-.category-icon-pack-preview{display:flex!important;align-items:center;gap:2px;color:var(--blue-3)}
-.category-icon-pack-preview .category-icon-glyph{display:grid;place-items:center}
+.category-icon-pack-preview{display:flex!important;align-items:center;gap:2px;color:var(--accent)}
+
 .category-icon-pack-switcher>button>span:not(.category-icon-pack-preview){display:grid;gap:1px;min-width:0}
 .category-icon-pack-switcher b{font-size:var(--ux-small-size);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .category-icon-pack-switcher small{color:var(--muted);font-size:var(--ux-tiny-size)}

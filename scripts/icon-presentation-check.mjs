@@ -1,0 +1,45 @@
+// Browser-side diagnostic; serialize with .toString() for the existing CDP QA clients.
+// All inputs are synthetic QA DOM. Never inspect real owner finance or card data.
+export async function inspectIconPresentation(selector,kind='icon'){
+  await document.fonts.ready;
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=1;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  if(!ctx)throw new Error('Cannot resolve computed color');
+  const paint=colors=>{
+    ctx.clearRect(0,0,1,1);
+    for(const color of colors){ctx.fillStyle=color;ctx.fillRect(0,0,1,1)}
+    return [...ctx.getImageData(0,0,1,1).data];
+  };
+  const background=node=>{
+    const colors=[];
+    for(let ancestor=node;ancestor;ancestor=ancestor.parentElement){
+      const color=getComputedStyle(ancestor).backgroundColor;
+      colors.unshift(color);
+      if(paint([color])[3]===255)break;
+    }
+    return paint(colors);
+  };
+  const luminance=rgb=>rgb.slice(0,3).map(v=>{const x=v/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((total,v,i)=>total+v*[.2126,.7152,.0722][i],0);
+  const contrast=(a,b)=>{if(a[3]!==255||b[3]!==255)return 0;const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+  const nodes=[...document.querySelectorAll(selector)].filter(node=>{
+    const r=node.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(node).visibility!=='hidden';
+  });
+  const failures=[];let customColors=0;
+  for(const [index,node] of nodes.entries()){
+    if(kind==='label'){
+      if(node.scrollWidth>node.clientWidth+1||node.scrollHeight>node.clientHeight+1)failures.push({index,reason:'clipped-label'});
+      continue;
+    }
+    const glyph=kind==='icon'?(node.matches('svg')?node:node.querySelector('svg')):node;
+    if(!glyph){failures.push({index,reason:'missing-svg'});continue}
+    const box=node.getBoundingClientRect(),ink=glyph.getBoundingClientRect();
+    if(kind==='icon'&&(Math.abs(box.width-box.height)>1||ink.width<=0||ink.height<=0||ink.left<box.left-1||ink.right>box.right+1||ink.top<box.top-1||ink.bottom>box.bottom+1))failures.push({index,reason:'non-square-or-clipped-glyph',box:[box.width,box.height],glyph:[ink.width,ink.height]});
+    // Explicit owner colors are preserved and not silently normalized.
+    if(kind==='icon'&&(node.style.color||node.querySelector('.category-icon-glyph[style*="color"]'))){customColors++;continue}
+    const ratio=contrast(paint([getComputedStyle(glyph).color]),background(node));
+    if(ratio<(kind==='icon'?3:4.5))failures.push({index,reason:'contrast',ratio});
+  }
+  return {count:nodes.length,failures,customColors,theme:document.documentElement.dataset.theme};
+}
