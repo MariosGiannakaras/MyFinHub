@@ -51,4 +51,34 @@ describe('desktop-first finance icon presentation contract',()=>{
     expect(read('scripts/icon-packs-qa.mjs')).toContain("assertTaxonomyPresentation('approved taxonomy desktop Dark')");
     expect(read('scripts/category-icon-adoption-qa.mjs')).toContain('assertAdoptedIconPresentation');
   });
+
+  it('keeps semantic dashboard grouping and finance values at their owning layer',()=>{
+    const dashboard=read('src/styles/dashboard-approved-target.css');
+    const alignment=read('src/styles/dashboard-desktop-alignment.css');
+    const dark=read('src/styles/dark-theme-surfaces.css');
+    expect(dashboard).toContain('.approved-secondary-panel{min-height:80px');
+    expect(dashboard).toContain('.approved-secondary-account small{display:block;font-size:var(--dashboard-caption-size);color:var(--text-secondary);overflow-wrap:anywhere');
+    expect(dashboard).toContain('.dashboard-approved .approved-kpi-strip{grid-template-columns:repeat(3,minmax(0,1fr))}');
+    expect(dashboard).toContain('.dashboard-approved .approved-kpi-strip article:nth-child(4){border-left:0}');
+    expect(dashboard).toContain('.approved-kpi-strip b{font-size:12px;color:var(--ink);overflow-wrap:anywhere}');
+    expect(alignment).not.toContain('.dashboard-approved-heading p{color:#');
+    expect(dark).not.toContain('html[data-theme="dark"] .approved-account-card,');
+    expect(dark).not.toContain('html[data-theme="dark"] .dashboard-approved .approved-kpi-strip{');
+    expect(dark).toContain('.transactions-summary-copy strong:not(.positive,.negative)');
+  });
+
+  it('lets the shared input shell own search geometry, focus and semantic foregrounds',()=>{
+    const theme=read('src/lib/theme.ts');
+    const tx=read('src/styles/transactions-approved.css');
+    expect(theme).toContain('.searchbox:not(.app-input-shell)');
+    expect(theme).not.toContain('.owned-input,.searchbox,input');
+    expect(theme).toContain('input::placeholder,textarea::placeholder{color:var(--muted)!important}');
+    expect(tx).toContain('.transactions-approved-filters .app-input-shell.searchbox{--control-height:42px;--control-radius:9px;');
+    expect(tx).not.toContain('.transactions-approved-filters .searchbox{height:42px;');
+    expect(tx).toContain('.transactions-approved-table tbody tr:hover td{background:var(--surface-hover)}');
+    expect(tx).toContain('.transactions-approved-table tbody tr.is-selected td{background:var(--surface-selected)}');
+    expect(tx).not.toContain('.transactions-category-cell .finance-icon{flex:0 0 auto}');
+    expect(read('src/styles/recurring-approved-target.css')).toContain('.semantic-list-title>.finance-icon{--icon-size:34px');
+    expect(read('src/styles/row-action-controls.css')).toContain('.row-actions .danger{color:var(--error);background:var(--error-bg)}');
+  });
 });

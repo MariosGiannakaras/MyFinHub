@@ -1,5 +1,4 @@
 /* Dashboard workspace alignment only. Global AppShell chrome is route-invariant. */
-.dashboard-approved-heading p{color:#60708b!important}
 
 @media(min-width:1410px){
   .dashboard-approved{padding-top:0}
@@ -20,11 +19,11 @@
   .dashboard-approved .dashboard-sparkline.tone-green polyline{filter:drop-shadow(0 7px 5px rgba(49,199,123,.15))}
   .dashboard-approved .dashboard-sparkline.tone-purple polyline{filter:drop-shadow(0 7px 5px rgba(171,54,232,.13))}
   .dashboard-approved .dashboard-sparkline.tone-blue polyline{filter:drop-shadow(0 7px 5px rgba(63,141,245,.12))}
-  .dashboard-approved .approved-secondary-panel{height:88px;margin-top:3px}
+  .dashboard-approved .approved-secondary-panel{min-height:88px;margin-top:3px}
   .dashboard-approved .approved-mid-grid{grid-template-columns:1fr .95fr 1.02fr}
   .dashboard-approved .approved-mid-grid>.approved-panel{height:260px}
   .dashboard-approved .approved-chart-grid{grid-template-columns:.91fr 1.09fr}
   .dashboard-approved .approved-chart-grid>.approved-panel{height:202px}
   .dashboard-approved .approved-bar-wrap{height:160px}
-  .dashboard-approved .approved-kpi-strip article{height:75px}
+  .dashboard-approved .approved-kpi-strip article{min-height:75px}
 }
