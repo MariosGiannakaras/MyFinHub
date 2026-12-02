@@ -43,4 +43,21 @@ describe('Web/Windows release candidate version synchronization',()=>{
     expect(desktop.devDependencies.rheomiq).toBe('file:..');
     expect(readFileSync('.github/workflows/desktop-publish-release.yml','utf8')).toContain('myfinhub-v$version');
   });
+  it('rejects reintroduction of the vulnerable desktop tar and modern minimatch ranges',()=>{
+    // The 2026-12-02 builder/node-gyp advisory chain requires tar >=8.0.2
+    // and minimatch >=11.0.8 for the affected >=7 line. Older 3/5 consumers
+    // are intentionally not forced onto a new major. npm audit still checks
+    // new advisories, including any affecting those older versions.
+    const entries=Object.entries(desktopLock.packages) as [string,{version?:string;dev?:boolean}][];
+    for(const [path,entry] of entries){
+      if(!/\/node_modules\/(tar|minimatch)$/.test('/'+path))continue;
+      expect(entry.version).toMatch(/^\d+\.\d+\.\d+$/);
+      const [major,minor,patch]=entry.version!.split('.').map(Number);
+      if(path.endsWith('/tar')){
+        expect(major>8||(major===8&&(minor>0||patch>=2)),path).toBe(true);
+      }else if(major>=7){
+        expect(major>11||(major===11&&(minor>0||patch>=8)),path).toBe(true);
+      }
+    }
+  });
 });

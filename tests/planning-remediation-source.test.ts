@@ -65,11 +65,14 @@ describe('Planning post-v1.4 remediation contracts',()=>{
     expect(qa).toContain('planning-forecast-extreme-compact-desktop');
     expect(qa).toContain('compactForecast.numbersFit');
     expect(component).toContain('onToggle={event=>placeScheduledMenu(event.currentTarget)}');
-    expect(component).toContain("popup.style.bottom='36px'");
+    expect(component).toContain('Math.min(document.documentElement.clientHeight,bounds.bottom)');
+    expect(component).toContain('popup.style.maxHeight=');
     expect(target).toContain('.planning-forecast-summary{grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:12px 10px}');
     expect(qa).toContain('scroller.scrollIntoView({block:');
     expect(qa).toContain('popupVisibility.within&&popupVisibility.withinViewport&&popupVisibility.hitInside');
     expect(qa).toContain('last-row action menu must remain visible and clickable');
+    expect(qa).toContain('planning-scheduled-first-row-viewport-scrolled');
+    expect(qa).toContain('scrolling the constrained Planning menu keeps page and table in place');
   });
 
   it('exposes a named keyboard-scrollable scheduled list and distinguishes projections from bookings',()=>{
