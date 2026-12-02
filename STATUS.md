@@ -4,7 +4,7 @@
 
 Owner requested one compatible batch and final repository cleanup, explicitly excluding Android work including #688. Refs #655 and #649. Base: `develop` at `264a6b98d784f0f5c6d8b6370e60bf990d9b33d1`; branch `chore/655-web-windows-maintenance`. Web/Windows release remains v1.7.3. #687 is already integrated, not counted again.
 
-**Implementations 2/4 completed · Sub-implementations 9/12 completed.** Candidate source/lockfile work, not CI acceptance:
+**Implementations 3/4 completed · Sub-implementations 11/12 completed.** Candidate source/lockfile work, not CI acceptance:
 
 - [ ] Web dependency group.
   - [x] Lucide React 1.83.0.
@@ -18,14 +18,14 @@ Owner requested one compatible batch and final repository cleanup, explicitly ex
   - [x] Node types 24.19.4; reconcile current manifest/lock instead of merging stale #680.
 - [x] CI dependency group.
   - [x] Both pinned CodeQL actions v4.39.5; preserve all triggers and required gates.
-- [ ] Windows dependency group.
+- [x] Windows dependency group.
   - [x] Electron 43.8.13 from #683; not a claim that today's security findings are fixed.
-  - [ ] Remove unexpected high `tar` advisories from builder/node-gyp build chain.
-  - [ ] Resolve affected `minimatch` >=7 chain and transitive moderate findings; preserve unaffected legacy consumers and review compatibility.
+  - [x] `tar` 8.0.5 scoped override for vulnerable <8.0.2; generated from npm registry.
+  - [x] `minimatch` 11.0.10 scoped override for affected >=7 through 11.0.7; existing 3/5 consumers retained; focused advisory-floor regression added.
 
-Today's failure is the **desktop build chain** (tar/minimatch, not proof of an Electron runtime vulnerability), see #655 and Windows job 143372549391. #682 additionally failed linked desktop root dependency snapshot and chart budget (384.4/380 KiB raw). Candidate synchronizes linked root snapshot and retains the current chart closure. Local checkout/registry access unavailable; a branch-only read-only Actions lock-generation preflight will inspect supported patched versions, produce auditable candidates and must be removed before final protected review; no credentials, repository writes from the runner, or gate bypass.
+Today's failure is the **desktop build chain** (tar/minimatch, not proof of an Electron runtime vulnerability), see #655 and Windows job 143372549391. #682 additionally failed linked desktop root dependency snapshot and chart budget (384.4/380 KiB raw). Candidate synchronizes linked root snapshot and retains the current chart closure. Local checkout/registry access unavailable. The branch-only read-only [lock preflight](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46859683374) generated the two exact desktop files from npm, independently verified Git blob SHA identities, ran npm ci --ignore-scripts and resolved each affected consumer API. Audit moved from 1 high + 6 moderate to **zero vulnerabilities**; Electron and electron-builder supported major unchanged (43.8.13 / 26.18.0). Both new transitive major versions support the existing Node 24 runtime and resolve the CommonJS API probes. Full Windows packaging/lifecycle is still required; no audit exemptions or gates weakened. The temporary workflow now performs only a bounded Recharts 3.11.3 build/audit candidate probe; remove it before Ready review.
 
-**Validation:** manifest/lock snapshot, scoped dependency graph and provenance checks only; npm install/build, audit, compatibility, rendered QA, Windows installer and protected exact-head CI still required. **Integration:** retain #680–#683 until accepted deltas are verified on `develop`, then close superseded PRs/delete proven redundant refs. Do not modify #688 or its branch. **Release:** no main merge/deploy/publication, version bump or database operation authorized by this source checkpoint. I01.05/I05.02/I11.02 and #616 remain independent; do not infer product policy or erase test data. Preserve release tags, material history and live trackers #266/#616/#649/#655. Next: resolve desktop audit chain from temporary lock preflight, review output and remove temporary workflow before final Ready CI; reconcile remaining compatible root updates, merge and clean up only on verified acceptance.
+**Validation:** manifest/lock snapshots and exact artifact provenance checked; draft `npm run check` passed on the first candidate (CI #46859683225), temporary desktop audit/install/API probe passed on that exact head. New source guard, full Windows installer/packaging, rendered QA, CodeQL, protected exact-head CI and any chart delta still require validation. **Integration:** retain #680–#683 until accepted deltas are verified on `develop`, then close superseded PRs/delete proven redundant refs. Do not modify #688 or its branch. **Release:** no main merge/deploy/publication, version bump or database operation authorized by this source checkpoint. I01.05/I05.02/I11.02 and #616 remain independent; do not infer product policy or erase test data. Preserve release tags, material history and live trackers #266/#616/#649/#655. Next: inspect the one chart compatibility probe; accept only if unchanged hard budget and audit pass, otherwise explicitly defer the nonsecurity upgrade. Remove temporary workflow before final Ready CI; merge and clean up only on verified acceptance.
 
 ## Web and Windows v1.7.3 released — 2026-12-01
 
