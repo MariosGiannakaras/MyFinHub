@@ -2,7 +2,7 @@
 
 ## Desktop-first UI/UX CSS workstream — 2026-12-02
 
-[Active task plan](docs/tasks/649-desktop-css-icon-system.md) owns the new presentation follow-up under #649. **Implementations 7/7 completed · Sub-implementations 15/15 completed.** Ready CI 46988059176 exposed legacy search shadow ownership and missing QA theme initialization. Corrected both, hardened semantic evidence checks, retained all thresholds; prior 2733 tests and other Ready jobs passed but full exact-head revalidation and artifact review pending. Android/#688, finance/auth/schema, release publication and existing roadmap decisions remain separate. Do not treat historical maintenance/release sections below as current task counters.
+[Active task plan](docs/tasks/649-desktop-css-icon-system.md) owns the new presentation follow-up under #649. **Implementations 7/7 completed · Sub-implementations 15/15 completed.** Second Ready correction: CI 46993429756 passed the previously failing search/theme and Dashboard hierarchy suites, but exposed on-card PAN clipping/generic chrome, Attention quiet variant, and gradient-aware nav contrast evidence. Corrected all three together; prior 2734 tests, Windows/WebKit/performance/CodeQL passed. Full exact-head revalidation and artifact review pending. Android/#688, finance/auth/schema, release publication and existing roadmap decisions remain separate.
 
 ## Consolidated Web/API/Windows maintenance — 2026-12-02 (candidate, not released)
 

@@ -1,3 +1,4 @@
+import { inspectIconPresentation } from './icon-presentation-check.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
@@ -72,7 +73,14 @@ try{
   assert(motionTransform==='none'||motionTransform==='matrix(1, 0, 0, 1, 0, 0)','OS reduced motion leaves workspace at rest');
 
   console.log('Completion QA: representative text contrast');
-  const contrasts=await c.eval(`(()=>{const parse=value=>{const match=value.match(/rgba?\\(([^)]+)\\)/);if(!match)return null;const parts=match[1].split(/[, ]+/).filter(Boolean).map(Number);return {r:parts[0],g:parts[1],b:parts[2],a:Number.isFinite(parts[3])?parts[3]:1}};const blend=(fg,bg)=>({r:fg.r*fg.a+bg.r*(1-fg.a),g:fg.g*fg.a+bg.g*(1-fg.a),b:fg.b*fg.a+bg.b*(1-fg.a),a:1});const bgFor=el=>{let node=el;let bg={r:255,g:255,b:255,a:1};const layers=[];while(node){const color=parse(getComputedStyle(node).backgroundColor);if(color&&color.a>0)layers.push(color);node=node.parentElement}for(const layer of layers.reverse())bg=blend(layer,bg);return bg};const lum=c=>{const f=n=>{n/=255;return n<=.03928?n/12.92:Math.pow((n+.055)/1.055,2.4)};return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b)};const ratio=selector=>{const el=document.querySelector(selector);if(!el)return null;const fg=parse(getComputedStyle(el).color),bg=bgFor(el);if(!fg)return null;const l1=lum(fg),l2=lum(bg);return (Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05)};return {heading:ratio('.page-heading p'),nav:ratio('.sidebar nav button'),body:ratio('.panel small')};})()`);for(const [name,ratio] of Object.entries(contrasts))assert(ratio===null||ratio>=4.5,`${name} contrast ${ratio?.toFixed(2)} below 4.5:1`);
+  const contrasts=await c.eval(`(()=>{const parse=value=>{const match=value.match(/rgba?\\(([^)]+)\\)/);if(!match)return null;const parts=match[1].split(/[, ]+/).filter(Boolean).map(Number);return {r:parts[0],g:parts[1],b:parts[2],a:Number.isFinite(parts[3])?parts[3]:1}};const blend=(fg,bg)=>({r:fg.r*fg.a+bg.r*(1-fg.a),g:fg.g*fg.a+bg.g*(1-fg.a),b:fg.b*fg.a+bg.b*(1-fg.a),a:1});const bgFor=el=>{let node=el;let bg={r:255,g:255,b:255,a:1};const layers=[];while(node){const color=parse(getComputedStyle(node).backgroundColor);if(color&&color.a>0)layers.push(color);node=node.parentElement}for(const layer of layers.reverse())bg=blend(layer,bg);return bg};const lum=c=>{const f=n=>{n/=255;return n<=.03928?n/12.92:Math.pow((n+.055)/1.055,2.4)};return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b)};const ratio=selector=>{const el=document.querySelector(selector);if(!el)return null;const fg=parse(getComputedStyle(el).color),bg=bgFor(el);if(!fg)return null;const l1=lum(fg),l2=lum(bg);return (Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05)};return {heading:ratio('.page-heading p'),body:ratio('.panel small')};})()`);for(const [name,ratio] of Object.entries(contrasts))assert(ratio===null||ratio>=4.5,`${name} contrast ${ratio?.toFixed(2)} below 4.5:1`);
+
+  for(const theme of ['light','dark']){
+    await c.call("async function(theme){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference(theme);return document.documentElement.dataset.theme}",[theme]);
+    const active=await c.call(inspectIconPresentation.toString(),['.sidebar nav button.active','navigation']);
+    const inactive=await c.call(inspectIconPresentation.toString(),['.sidebar nav button:not(.active)','navigation']);
+    assert(active.theme===theme&&inactive.theme===theme&&active.count===1&&inactive.count>0&&active.failures.length===0&&inactive.failures.length===0,'actual active-gradient and inactive navigation contrast '+theme+': '+JSON.stringify({active,inactive}));
+  }
 
   c.close();console.log('UI/UX completion QA passed.');
 }finally{child.kill('SIGTERM')}

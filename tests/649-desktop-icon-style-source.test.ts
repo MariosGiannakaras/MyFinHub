@@ -143,4 +143,30 @@ describe('desktop-first finance icon presentation contract',()=>{
     expect(proof).toContain("CSS.supports('color',color)");
   });
 
+
+  it('keeps physical card edit slots and quiet Attention controls outside conflicting generic theme chrome',()=>{
+    const card=read('src/styles/card-details-dialog.css');
+    expect(card).toContain('color:inherit!important;background:transparent!important;box-shadow:none;');
+    expect(card).toContain('.card-inline-value::placeholder{color:var(--card-muted)!important');
+    expect(card).toContain('@media(min-width:681px),(max-width:360px){.app-card-details-inline .card-inline-edit-host>.card-inline-pan{width:calc(100% + 24px);max-width:none}}');
+    expect(read('src/pages/AttentionPage.tsx').match(/variant="quiet" className="attention-approved-icon-action"/g)?.length).toBe(2);
+    expect(read('src/styles/attention-approved-target.css')).toContain('.attention-approved-icon-action{width:32px;height:32px;display:grid;place-items:center;border-radius:9px}');
+    expect(read('scripts/frontend-qa.mjs')).toContain('inline card fields retain intrinsic face colors without generic form boxes');
+    expect(read('scripts/frontend-qa.mjs')).toContain('liveEdit.scrollHeight<=liveEdit.clientHeight+2');
+  });
+
+  it('checks actual opaque navigation gradient stops in both themes rather than substituting a white background',()=>{
+    const proof=read('scripts/icon-presentation-check.mjs');
+    expect(proof).toContain("if(kind==='navigation')");
+    expect(proof).toContain("reason:'unsupported-navigation-background'");
+    expect(proof).toContain('ratio=Math.min(contrast(foreground,paint([stops[1]])),contrast(foreground,paint([stops[2]])))');
+    expect(proof).toContain("ratio<(kind==='icon'?3:4.5)");
+    const completion=read('scripts/ui-ux-completion-qa.mjs');
+    expect(completion).toContain("for(const theme of ['light','dark'])");
+    expect(completion).toContain("['.sidebar nav button.active','navigation']");
+    expect(completion).toContain("['.sidebar nav button:not(.active)','navigation']");
+    expect(completion).toContain('active.count===1&&inactive.count>0&&active.failures.length===0&&inactive.failures.length===0');
+    expect(completion).not.toContain("nav:ratio('.sidebar nav button')");
+  });
+
 });

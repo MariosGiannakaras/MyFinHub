@@ -45,7 +45,18 @@ export async function inspectIconPresentation(selector,kind='icon'){
     if(kind==='icon'&&(Math.abs(box.width-box.height)>1||ink.width<=0||ink.height<=0||ink.left<box.left-1||ink.right>box.right+1||ink.top<box.top-1||ink.bottom>box.bottom+1))failures.push({index,reason:'non-square-or-clipped-glyph',box:[box.width,box.height],glyph:[ink.width,ink.height]});
     // Explicit owner colors are preserved and not silently normalized.
     if(kind==='icon'&&(node.style.color||node.querySelector('.category-icon-glyph[style*="color"]'))){customColors++;continue}
-    const ratio=contrast(paint([getComputedStyle(glyph).color]),background(node));
+    const foreground=paint([getComputedStyle(glyph).color]);
+    let ratio=contrast(foreground,background(node));
+    if(kind==='navigation'){
+      const image=getComputedStyle(node).backgroundImage;
+      if(image!=='none'){
+        // The approved active navigation uses an opaque two-stop linear gradient.
+        // Check the real computed stops instead of treating transparent backgroundColor as white.
+        const stops=image.match(/^linear-gradient\(\s*[\d.]+deg,\s*(rgb\([^()]+\)),\s*(rgb\([^()]+\))\)$/);
+        if(!stops){failures.push({index,reason:'unsupported-navigation-background',image});continue}
+        ratio=Math.min(contrast(foreground,paint([stops[1]])),contrast(foreground,paint([stops[2]])));
+      }
+    }
     if(ratio<(kind==='icon'?3:4.5))failures.push({index,reason:'contrast',ratio});
   }
   return {count:nodes.length,failures,customColors,theme:document.documentElement.dataset.theme};
