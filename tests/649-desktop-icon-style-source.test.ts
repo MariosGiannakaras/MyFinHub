@@ -144,6 +144,17 @@ describe('desktop-first finance icon presentation contract',()=>{
   });
 
 
+  it('keeps compact IBAN copy on the shared quiet variant without masking account names',()=>{
+    expect(read('src/components/AccountIban.tsx')).toContain("variant={compact?'quiet':'default'}");
+    expect(read('src/styles/account-iban-surfaces.css')).toContain('.account-iban .account-iban-copy[data-copy-error="true"]{color:var(--error)!important;border-color:var(--error)!important}');
+    const qa=read('scripts/shell-dashboard-hierarchy-qa.mjs');
+    expect(qa).toContain("copy.image==='none'&&copy.shadow==='none'");
+    expect(qa).toContain("const minTarget=label==='tablet'?32:47.5");
+    expect(qa).toContain('copy.width>=minTarget&&copy.height>=minTarget');
+    expect(qa).toContain('!copy.glyphOverlapsName');
+    expect(read('scripts/account-metadata-qa.mjs')).toContain('copyFailure.errorControl&&copyFailure.errorTone');
+  });
+
   it('keeps physical card edit slots and quiet Attention controls outside conflicting generic theme chrome',()=>{
     const card=read('src/styles/card-details-dialog.css');
     expect(card).toContain('color:inherit!important;background:transparent!important;box-shadow:none;');

@@ -2,7 +2,7 @@
 
 ## Desktop-first UI/UX CSS workstream — 2026-12-02
 
-[Active task plan](docs/tasks/649-desktop-css-icon-system.md) owns the new presentation follow-up under #649. **Implementations 7/7 completed · Sub-implementations 15/15 completed.** Second Ready correction: CI 46993429756 passed the previously failing search/theme and Dashboard hierarchy suites, but exposed on-card PAN clipping/generic chrome, Attention quiet variant, and gradient-aware nav contrast evidence. Corrected all three together; prior 2734 tests, Windows/WebKit/performance/CodeQL passed. Full exact-head revalidation and artifact review pending. Android/#688, finance/auth/schema, release publication and existing roadmap decisions remain separate.
+[Active task plan](docs/tasks/649-desktop-css-icon-system.md) owns this presentation follow-up under #649. **Implementations 7/7 completed · Sub-implementations 15/15 completed.** Exact Ready CI 47049684370 and CodeQL passed; artifact 15692398481 confirmed the earlier fixes, but direct visual inspection found a default IBAN copy halo obscuring Dashboard account names. Third correction adopts the shared quiet variant and adds geometry/chrome/error guards. New exact-head CI and targeted rendered acceptance pending; no merge or release. Android/#688, finance/auth/schema, release publication and existing roadmap decisions remain separate.
 
 ## Consolidated Web/API/Windows maintenance — 2026-12-02 (candidate, not released)
 

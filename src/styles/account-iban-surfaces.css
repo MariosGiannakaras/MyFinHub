@@ -29,4 +29,4 @@
 }
 
 /* No geometry shift on a rejected copy: reuse the same icon button. */
-.account-iban .account-iban-copy[data-copy-error="true"]{color:var(--error);border-color:var(--error)}
+.account-iban .account-iban-copy[data-copy-error="true"]{color:var(--error)!important;border-color:var(--error)!important}
