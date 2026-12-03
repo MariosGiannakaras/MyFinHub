@@ -23,11 +23,11 @@
 .app-card-details-inline .card-inline-value{
   display:block;width:100%;min-width:0;max-width:100%;height:auto;min-height:0;
   padding:0;margin:0;border:0;border-radius:0;
-  color:inherit;background:transparent;box-shadow:none;
+  color:inherit!important;background:transparent!important;box-shadow:none;
   outline-offset:2px;font-variant-numeric:tabular-nums;
 }
 .app-card-details-inline .card-inline-value:focus-visible{outline:2px solid var(--card-text)}
-.app-card-details-inline .card-inline-value::placeholder{color:var(--card-muted);opacity:1}
+.app-card-details-inline .card-inline-value::placeholder{color:var(--card-muted)!important;opacity:1}
 /* The original card-number/card-field-value owns intrinsic line metrics.
    Inputs overlay these identical value slots, so native textarea/input line
    boxes cannot change card-body, expiry, CVV or network positions.  Only
@@ -66,5 +66,6 @@
   outline:2px solid var(--danger,#b83a4b);outline-offset:2px;
 }
 
-/* Reuse hidden copy-slot horizontal space on narrow card face. */
-@media(max-width:360px){.app-card-details-inline .card-inline-edit-host>.card-inline-pan{width:calc(100% + 24px);max-width:none}}
+/* Reuse the hidden copy slot at the narrowest phone and desktop card widths;
+   keep the physical face and inherited PAN metrics unchanged. */
+@media(min-width:681px),(max-width:360px){.app-card-details-inline .card-inline-edit-host>.card-inline-pan{width:calc(100% + 24px);max-width:none}}

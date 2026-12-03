@@ -15,46 +15,16 @@ html[data-theme="dark"] .approved-secondary-account small,
 html[data-theme="dark"] .movement-row small,
 html[data-theme="dark"] .upcoming-row small,
 html[data-theme="dark"] .upcoming-row>span:nth-last-child(2),
-html[data-theme="dark"] .summary-line span,
-html[data-theme="dark"] .summary-net span,
+html[data-theme="dark"] .summary-line span:not(.positive,.negative),
+html[data-theme="dark"] .summary-net span:not(.positive,.negative),
 html[data-theme="dark"] .flow-legend,
 html[data-theme="dark"] .category-table-head,
 html[data-theme="dark"] .category-table-row>span,
 html[data-theme="dark"] .category-table-row b,
 html[data-theme="dark"] .approved-kpi-strip small,
-html[data-theme="dark"] .approved-kpi-strip span:not(.kpi-icon),
+html[data-theme="dark"] .approved-kpi-strip article>div>span:not(.positive,.negative),
 html[data-theme="dark"] .approved-data-footer{color:var(--text-secondary)!important}
 
-html[data-theme="dark"] .approved-account-card,
-html[data-theme="dark"] .approved-secondary-panel,
-html[data-theme="dark"] .approved-panel,
-html[data-theme="dark"] .approved-kpi-strip article{
-  background:var(--surface-elevated)!important;
-  border-color:var(--border-strong)!important;
-  box-shadow:var(--shadow-soft)!important;
-}
-html[data-theme="dark"] .approved-secondary-account{
-  background:var(--surface-2)!important;
-  border-color:var(--border-subtle)!important;
-}
-@media(min-width:981px){
-  html[data-theme="dark"] .dashboard-approved .approved-secondary-panel{
-    background:transparent!important;
-    border:0!important;
-    box-shadow:none!important;
-  }
-  html[data-theme="dark"] .dashboard-approved .approved-kpi-strip{
-    background:var(--surface-elevated)!important;
-    border:1px solid var(--border-strong)!important;
-    box-shadow:var(--shadow-flat)!important;
-  }
-  html[data-theme="dark"] .dashboard-approved .approved-kpi-strip article{
-    background:transparent!important;
-    border:0!important;
-    box-shadow:none!important;
-  }
-  html[data-theme="dark"] .dashboard-approved .approved-kpi-strip article+article{border-left:1px solid var(--chart-grid)!important}
-}
 html[data-theme="dark"] .approved-account-actions button{
   background:transparent!important;
   border-color:var(--control-border)!important;
@@ -83,8 +53,8 @@ html[data-theme="dark"] .upcoming-row b{color:var(--ink-2)!important}
 html[data-theme="dark"] .transactions-approved .transactions-approved-heading h1{color:var(--ink)!important}
 html[data-theme="dark"] .transactions-approved .transactions-approved-heading p,
 html[data-theme="dark"] .transactions-summary-copy small,
-html[data-theme="dark"] .transactions-summary-copy span{color:var(--text-secondary)!important}
-html[data-theme="dark"] .transactions-summary-copy strong{color:var(--ink)!important}
+html[data-theme="dark"] .transactions-summary-copy span:not(.positive,.negative){color:var(--text-secondary)!important}
+html[data-theme="dark"] .transactions-summary-copy strong:not(.positive,.negative){color:var(--ink)!important}
 html[data-theme="dark"] .transactions-approved-filters{
   background:var(--surface-translucent)!important;
   border-color:var(--border-strong)!important;
@@ -134,12 +104,8 @@ html[data-theme="dark"] .transactions-detail-hero small,
 html[data-theme="dark"] .transactions-detail-row span{color:var(--text-secondary)!important}
 html[data-theme="dark"] .transactions-detail-hero,
 html[data-theme="dark"] .transactions-detail-row{border-color:var(--chart-grid)!important}
-html[data-theme="dark"] .transactions-detail-icon{background:var(--success-bg)!important;color:var(--success)!important}
 html[data-theme="dark"] .transactions-detail-row b,
 html[data-theme="dark"] .transactions-detail-row .detail-account{color:var(--ink-2)!important}
-html[data-theme="dark"] .transactions-detail-actions button{background:var(--control-bg)!important}
-html[data-theme="dark"] .transactions-detail-actions .edit{border-color:var(--accent)!important;color:var(--accent)!important}
-html[data-theme="dark"] .transactions-detail-actions .delete{border-color:var(--error)!important;color:var(--error)!important;background:var(--error-bg)!important}
 
 html[data-theme="dark"] .mobile-transaction-filters{
   background:var(--surface-elevated)!important;

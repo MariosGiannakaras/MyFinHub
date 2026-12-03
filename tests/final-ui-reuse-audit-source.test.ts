@@ -46,7 +46,7 @@ describe('final UI reuse and orphan audit',()=>{
     expect(read('src/components/HistoryDialog.tsx')).toContain('<Button type="button" variant="secondary" disabled={!canUndo||Boolean(selected)||navigating} onClick={onUndo}>Αναίρεση</Button>');
     expect(login).toContain('<IconButton type="button" variant="quiet" className="login-password-toggle"');
     expect(mfa).toContain('<Button variant="ghost" className="ghost-button login-logout"');
-    expect(iban).toContain('<IconButton type="button" className="inline-icon-action account-iban-copy"');
+    expect(iban).toContain('<IconButton type="button" variant={compact?\'quiet\':\'default\'} className="inline-icon-action account-iban-copy"');
     expect(period.match(/<IconButton\b/g)).toHaveLength(2);
     expect(loans).toContain('<Button type="button" variant="primary" className="pay-action linked-loan-pay"');
     expect(icons).toContain('<IconButton type="button" className="category-icon-selection-close"');

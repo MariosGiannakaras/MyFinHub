@@ -17,6 +17,10 @@ describe('theme architecture source contract',()=>{
   it('initializes theme before React mounts',()=>{
     expect(main.indexOf('initializeTheme();')).toBeGreaterThan(-1);
     expect(main.indexOf('initializeTheme();')).toBeLessThan(main.indexOf('createRoot('));
+    const qa=readFileSync('src/qa.tsx','utf8');
+    expect(qa).toContain("import { initializeTheme } from './lib/theme';");
+    expect(qa.indexOf('initializeTheme();')).toBeGreaterThan(-1);
+    expect(qa.indexOf('initializeTheme();')).toBeLessThan(qa.indexOf('createRoot('));
   });
 
   it('keeps theme preference outside FinanceData settings',()=>{
@@ -62,7 +66,9 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('dark control border contrast');
     expect(rendered).toContain('dark mobile More menu');
     expect(rendered).toContain("await sleep(220);const darkMoreMenu=");
-    expect(darkSurfaces).toContain('html[data-theme="dark"] .approved-account-card');
+    const dashboard=readFileSync('src/styles/dashboard-approved-target.css','utf8');
+    expect(dashboard).toContain('background:var(--surface-elevated)!important;border:1px solid var(--border-strong)!important;box-shadow:var(--shadow-soft)!important');
+    expect(darkSurfaces).not.toContain('html[data-theme="dark"] .approved-account-card,');
     expect(darkSurfaces).toContain('html[data-theme="dark"] .transactions-approved-table td');
     expect(darkSurfaces).toContain('html[data-theme="dark"] .quick-modal:has(.generic-kind-grid)>footer');
     expect(rendered).toContain('dark high-fidelity surface parity');

@@ -874,6 +874,40 @@
       "guards": [
         "tests/649-recurring-finance-asset-partial-commit.test.ts"
       ]
+    },
+    {
+      "id": "FP-044",
+      "title": "A partially resized or multiply framed finance icon can distort a desktop row despite passing overflow checks",
+      "category": "ui-resilience",
+      "severity": "medium",
+      "rootCause": "Dashboard set width/height to 19px on a shared 30px flex item without updating flex-basis; upcoming payments wrapped a 30px badge in a 24px light-only frame, and the Dark theme's broad KPI span rule could override a category glyph. Default category previews used the decorative blue-3 token instead of a readable foreground.",
+      "prevention": "Use one icon size token for width, height and flex-basis and one surface per semantic icon. Keep provider art and five independent icon families intact. Apply readable semantic foregrounds in both themes, preserve explicit owner colors, scope text selectors to text owners, and verify computed square geometry, contained SVGs, automatic foreground contrast >=3:1 and financial text >=4.5:1 on desktop and relevant siblings. Check actual settled captures rather than relying on overflow alone. Sweep transaction detail wrappers, semantic severity surfaces and narrow account identity groups for the same visual-ownership and containment failures. Preserve row/action semantics; use readable theme tokens and full account labels rather than clipping or shrinking type. Full production-theme initialization in QA must also exercise approved physical-card edit slots and shared quiet icon variants. Preserve intrinsic card colors, inherited glyph metrics and complete PAN containment using the hidden copy slot. For active navigation, measure actual computed opaque gradient stops at the unchanged 4.5:1 threshold rather than assuming a transparent backgroundColor is the painted background.",
+      "paths": [
+        "src/styles/finance-icons-account-marks.css",
+        "src/pages/DashboardPage.tsx",
+        "src/styles/dashboard-approved-target.css",
+        "src/styles/dark-theme-surfaces.css",
+        "src/styles/recurring-brand-mark.css",
+        "src/styles/quick-entry-desktop-composition.css",
+        "src/components/CategoryIconAssignmentWorkspace.css",
+        "src/styles/category-icon-workspace.css",
+        "src/pages/SettingsPage.css",
+        "scripts/icon-presentation-check.mjs",
+        "src/pages/TransactionsPage.tsx",
+        "src/styles/transactions-approved.css",
+        "src/styles/attention-approved-target.css",
+        "src/styles/planning-approved-target.css",
+        "src/styles/card-details-dialog.css",
+        "src/pages/AttentionPage.tsx",
+        "scripts/ui-ux-completion-qa.mjs"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/649",
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/691"
+      ],
+      "guards": [
+        "tests/649-desktop-icon-style-source.test.ts"
+      ]
     }
   ]
 }

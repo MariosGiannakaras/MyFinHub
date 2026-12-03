@@ -1,5 +1,9 @@
 # MyFinHub status
 
+## Desktop-first UI/UX CSS workstream — 2026-12-02
+
+[Active task plan](docs/tasks/649-desktop-css-icon-system.md) owns this presentation follow-up under #649. **Implementations 7/7 completed · Sub-implementations 15/15 completed.** Exact Ready CI 47049684370 and CodeQL passed; artifact 15692398481 confirmed the earlier fixes, but direct visual inspection found a default IBAN copy halo obscuring Dashboard account names. Third correction adopts the shared quiet variant and adds geometry/chrome/error guards. New exact-head CI and targeted rendered acceptance pending; no merge or release. Android/#688, finance/auth/schema, release publication and existing roadmap decisions remain separate.
+
 ## Consolidated Web/API/Windows maintenance — 2026-12-02 (candidate, not released)
 
 Owner requested one compatible batch and final repository cleanup, explicitly excluding Android work including #688. Refs #655 and #649. Base: `develop` at `264a6b98d784f0f5c6d8b6370e60bf990d9b33d1`; branch `chore/655-web-windows-maintenance`. Web/Windows release remains v1.7.3. #687 is already integrated, not counted again.

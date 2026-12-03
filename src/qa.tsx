@@ -1,4 +1,5 @@
 import { preserveLoanLegacyBaseline } from './lib/loanLegacyBaseline';
+import { initializeTheme } from './lib/theme';
 import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppShell, type PageId } from './components/AppShell';
@@ -960,6 +961,8 @@ function QaApp(){
 }
 
 async function bootstrapQa(){
+  // Match main.tsx: resolve the real semantic palette before any fixture renders.
+  initializeTheme();
   const params=new URLSearchParams(location.search);
   if(params.get('desktop-titlebar')==='1'){
     document.documentElement.dataset.myfinhubDesktop='true';
