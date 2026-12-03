@@ -27,7 +27,7 @@
   .planning-row-menu>summary{font-size:var(--ux-dense-label-size)}
 
   .planning-account-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-  .planning-account-card{min-height:151px;grid-template-columns:1fr 102px;padding:11px}
+  .planning-account-card{min-height:151px;padding:11px}
   .planning-account-card>header b{font-size:var(--ux-dense-data-size)}
   .planning-account-today span{font-size:var(--ux-dense-label-size)}
   .planning-account-today strong{font-size:var(--ux-dense-data-size)}

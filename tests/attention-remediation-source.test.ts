@@ -100,10 +100,11 @@ describe('Attention post-v1.4 remediation contracts',()=>{
   });
 
   it('keeps the domain action primary while snooze and dismiss use the shared quiet icon variant',()=>{
-    expect(page.match(/className="attention-approved-icon-action"/g)?.length).toBe(2);
+    expect(page.match(/variant="quiet" className="attention-approved-icon-action"/g)?.length).toBe(2);
     expect(page).toContain('variant="primary" className="compact" onClick={()=>onAction(item)}');
-    expect(target).toContain('background:transparent!important');
-    expect(target).toContain('color:var(--text-secondary)!important');
+    const theme=readFileSync(new URL('../src/lib/theme.ts',import.meta.url),'utf8');
+    expect(theme).toContain('.icon-button-quiet,.top-actions .icon-button-quiet{background:transparent!important;border-color:transparent!important;color:var(--text-secondary)!important;box-shadow:none!important}');
+    expect(target).toContain('.attention-approved-icon-action{width:32px;height:32px;display:grid;place-items:center;border-radius:9px}');
   });
 
   it('bounds wide desktop row measure and removes tiny dense-data overrides',()=>{

@@ -50,7 +50,7 @@ button,input,select,textarea{line-height:1.4}
 .readability-settings{padding:18px}
 .text-size-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
 .text-size-picker button{border:1px solid var(--line);border-radius:13px;background:#f6f9fd;padding:12px 14px;text-align:left;display:grid;gap:4px;cursor:pointer;min-height:72px}
-.text-size-picker button b{font-size:var(--ux-body-size)}
+.text-size-picker button b{font-size:var(--ux-body-size);min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .text-size-picker button span{color:var(--muted);font-size:var(--ux-small-size);line-height:1.45}
 .text-size-picker button.active{border-color:rgba(47,111,237,.52);background:rgba(47,111,237,.08);box-shadow:0 0 0 2px rgba(47,111,237,.08)}
 

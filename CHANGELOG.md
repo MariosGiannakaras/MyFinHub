@@ -4,12 +4,20 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
-## [1.7.4] — release candidate (not published)
+## [1.7.5] — release candidate (Web and Windows)
+
+- **Desktop-first UI/UX (#649, #691):** consolidate finance badge geometry and theme ownership, shared input and quiet action controls, Dashboard hierarchy and IBAN copy, category labels, Planning account names, transaction filters, Attention surfaces and card editor presentation. Preserve responsive/accessibility, finance and security contracts. Accepted in develop.
+- **Settings (#693):** reflow appearance choices according to actual available panel width, contain all Greek radio labels at compact desktop widths and large text, preserve accessible controls and theme/size preference behavior.
+- **Release reconciliation (#692):** document the independently verified published v1.7.4 installer checksum and synchronize existing version metadata; preserve the immutable earlier release.
+- **Schema/runtime:** no new API, migration, desktop host or dependency changes in the accepted UI batch; no Android change.
+- **Validation:** accepted develop `a5358cb157371e6c42e58aa6fcfc3e62a7c7c8e4` passed [CI 47188403161](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47188403161), all eight mandatory jobs and 2738 tests. Exact v1.7.5 candidate gates and publication verification pending. No claim of deployment or installer publication before evidence.
+
+## [1.7.4] — 2026-12-02 (Web production and Windows desktop)
 
 - **Planning (#687):** constrain row action menus to the visible table and viewport, allow internal scrolling, and preserve long amounts at compact desktop widths.
 - **Dependency maintenance (#655, #680–#683):** consolidate compatible Web/API/Windows and CodeQL updates, retaining the current chart stack until the unchanged chart bundle budget can be met. Resolve newly reported desktop tar/minimatch build-chain advisories through scoped patched versions, retire the obsolete advisory exception, and fail closed on incomplete audit results. Retain the existing audit threshold, bundle budgets and installer gates.
 - **Schema:** all 68 migration files unchanged; no hosted database action required by this release delta.
-- **Release:** validated integration at `7872e8dc1b529157b7bdba86f27443b624b7e365`; [develop CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46876493169) passed. Exact release-candidate checks, explicit production approval, main CI, deployment smoke and verified Windows publication remain pending. The existing public v1.7.3 links are unchanged.
+- **Release:** Web and Windows released from `d952abf959923c70e5e1d8847900383c99c3dea7` on 2026-12-02. [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46893034567), [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46893156327) and [Windows publisher](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46897660385) passed. The [official installer](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.4/MyFinHub-Setup-1.7.4-x64.exe) is 156,896,893 bytes; owner independently downloaded the published assets in Codespaces and verified the [published SHA-256](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.4/MyFinHub-Setup-1.7.4-x64.exe.sha256) (`ad9efa6adfd76e27ebfd506bce0413b81b3d716dee6105aaaceb3b43483f78d9`) on 2026-12-03. Unsigned (publisher log confirms signing disabled). The publisher performs a separate build, so the earlier package-validation artifact's hash is not the public installer hash. [#655 verification](https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-7382093303).
 
 ## [1.7.3] — 2026-12-01 (Web production and Windows desktop)
 
