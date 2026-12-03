@@ -79,3 +79,33 @@ export async function inspectSettledPresentation(expectedTheme=null,requirePlann
   const theme=document.documentElement.dataset.theme;
   return {ready:pending===0&&images===0&&chartReady&&(!expectedTheme||theme===expectedTheme),theme,pending,images,chartReady};
 }
+
+/** Both appearance radio groups must expose complete, contained labels, not just fit the document. */
+export async function inspectAppearanceChoiceFit(){
+  await document.fonts.ready;
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const panel=document.querySelector('.settings-general-appearance');
+  const groups=[...panel?.querySelectorAll('.text-size-picker[role=radiogroup]')||[]];
+  const failures=[];
+  const labels=groups.map(group=>{
+    const buttons=[...group.querySelectorAll('button[role=radio]')];
+    const groupBox=group.getBoundingClientRect();
+    if(buttons.length!==3||buttons.filter(button=>button.getAttribute('aria-checked')==='true').length!==1||buttons.filter(button=>button.tabIndex===0).length!==1||buttons.some(button=>(button.tabIndex===0)!==(button.getAttribute('aria-checked')==='true')))failures.push({group:group.getAttribute('aria-label'),reason:'radio-contract'});
+    return buttons.map(button=>{
+      const label=button.querySelector('b'),box=button.getBoundingClientRect(),style=getComputedStyle(button);
+      const text=label?.textContent?.trim()||'';
+      if(!label||!text){failures.push({text,reason:'missing-label'});return text}
+      const range=document.createRange();range.selectNodeContents(label);
+      const content={left:box.left+parseFloat(style.borderLeftWidth)+parseFloat(style.paddingLeft),right:box.right-parseFloat(style.borderRightWidth)-parseFloat(style.paddingRight),top:box.top+parseFloat(style.borderTopWidth)+parseFloat(style.paddingTop),bottom:box.bottom-parseFloat(style.borderBottomWidth)-parseFloat(style.paddingBottom)};
+      const rects=[...range.getClientRects()];
+      if(!rects.length||rects.some(rect=>rect.left<content.left-1||rect.right>content.right+1||rect.top<content.top-1||rect.bottom>content.bottom+1)||button.scrollWidth>button.clientWidth+1||button.scrollHeight>button.clientHeight+1)failures.push({text,reason:'label-outside-button-content',width:box.width,rects:rects.map(rect=>({left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom})),content});
+      if(box.width<43.5||box.height<43.5||box.left<groupBox.left-1||box.right>groupBox.right+1||box.top<groupBox.top-1||box.bottom>groupBox.bottom+1)failures.push({text,reason:'target-or-group-fit',width:box.width,height:box.height});
+      return text;
+    });
+  });
+  const expected=[['Συμπαγές','Κανονικό','Μεγάλο'],['Σύστημα','Φωτεινό','Σκούρο']];
+  if(JSON.stringify(labels)!==JSON.stringify(expected))failures.push({reason:'localized-choice-set',labels});
+  const overflow=Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-document.documentElement.clientWidth;
+  if(overflow>1)failures.push({reason:'document-overflow',overflow});
+  return {labels,failures,overflow,panelWidth:panel?.getBoundingClientRect().width??0};
+}
