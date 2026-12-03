@@ -58,6 +58,24 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('mobile navigation labels remain readable and contained');
   });
 
+  it('reflows both appearance groups based on the panel width and checks actual label content bounds',()=>{
+    const css=readFileSync('src/pages/SettingsPage.css','utf8');
+    const shared=readFileSync('src/styles/ui-hardening-foundations.css','utf8');
+    const geometry=readFileSync('scripts/icon-presentation-check.mjs','utf8');
+    const desktop=readFileSync('scripts/desktop-host-visual-qa.mjs','utf8');
+    expect(css).toContain('container:settings-appearance/inline-size');
+    expect(css).toContain('@container settings-appearance (max-width:480px){.settings-choice-group{grid-template-columns:minmax(0,1fr)');
+    expect(css).toContain('@container settings-appearance (max-width:310px)');
+    expect(shared).toContain('min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere');
+    expect(geometry).toContain('label-outside-button-content');
+    expect(geometry).toContain('range.getClientRects()');
+    expect(geometry).toContain('localized-choice-set');
+    expect(rendered).toContain("[1100,'large','dark']");
+    expect(rendered).toContain("[320,'large','dark']");
+    expect(rendered).toContain('inspectAppearanceChoiceFit.toString()');
+    expect(desktop).toContain('compact desktop update General appearance radio label fit');
+  });
+
   it('binds interactive borders and formerly light-biased chrome to semantic theme roles',()=>{
     expect(theme).toContain("'--control-border':'#5a7092'");
     expect(theme).toContain('.eyebrow,.quick-modal>header small{color:var(--info)!important}');

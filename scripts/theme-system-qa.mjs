@@ -1,4 +1,4 @@
-import { inspectIconPresentation, inspectSettledPresentation } from './icon-presentation-check.mjs';
+import { inspectAppearanceChoiceFit, inspectIconPresentation, inspectSettledPresentation } from './icon-presentation-check.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -96,6 +96,18 @@ try{
       if(width===1440)assert(filters.columns===3,'large-text desktop filters reflow before truncating selected labels');
     }
     await shot('large-text-transactions-'+width,width===390||width===2560?'dark':'light','transactions');
+  }
+
+  console.log('Theme system QA: appearance radio label fit at actual panel widths');
+  for(const [width,textSize,theme] of [[1100,'compact','light'],[1100,'normal','light'],[1100,'large','dark'],[1000,'large','light'],[980,'large','dark'],[1440,'large','light'],[820,'normal','dark'],[375,'normal','dark'],[375,'large','light'],[320,'large','dark']]){
+    await viewport(width,width===1100?760:900,width<=680);
+    const url=new URL(baseUrl);url.searchParams.set('page','settings');url.searchParams.set('state','settings-tabs');url.searchParams.set('visual','1');url.searchParams.set('text',textSize);
+    await c.send('Page.navigate',{url:url.href});
+    await waitFor("function(size){return document.documentElement.dataset.textSize===size&&document.querySelectorAll('.settings-general-appearance button[role=radio]').length===6}",'appearance radios and text size ready',[textSize]);
+    await applyTheme(theme);
+    const fit=await c.call(inspectAppearanceChoiceFit.toString());
+    assert(fit.failures.length===0,'appearance labels fit inside their actual button content boxes '+width+'/'+textSize+'/'+theme+': '+JSON.stringify(fit));
+    await shot('settings-appearance-fit-'+width+'-'+textSize+'-'+theme,theme,'settings');
   }
 
   console.log('Theme system QA: Settings switching, selection and focus contract');
