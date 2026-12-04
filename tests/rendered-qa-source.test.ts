@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const coordinator = readFileSync('scripts/run-rendered-qa.mjs', 'utf8');
@@ -21,7 +21,7 @@ const receiptInboxCss = readFileSync('src/styles/receipt-inbox.css', 'utf8');
 const qaWorkspace = readFileSync('src/qa.tsx', 'utf8');
 const qaRunner = readFileSync('scripts/qa-script-runner.mjs', 'utf8');
 const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
-const auditRenderedWorkflow = readFileSync('.github/workflows/audit-rendered-review.yml', 'utf8');
+const packageScripts = JSON.parse(readFileSync('package.json', 'utf8')).scripts;
 const finalVisualWorkflow = readFileSync('.github/workflows/final-visual-qa.yml', 'utf8');
 const finalScreenshots = readFileSync('scripts/final-screenshots-qa.mjs', 'utf8');
 const refreshRouteQa = readFileSync('scripts/refresh-route-qa.mjs', 'utf8');
@@ -102,26 +102,31 @@ describe('rendered browser QA reliability contract', () => {
     expect(ci).toContain('${MYFINHUB_QA_REQUIRE_PRIMARY:-0}');
   });
 
-  it('builds and synchronizes OCR assets before starting the dedicated audit Vite server',()=>{
-    const buildIndex=auditRenderedWorkflow.indexOf('- name: Build application');
-    const viteIndex=auditRenderedWorkflow.indexOf('- name: Start Vite');
-    expect(buildIndex).toBeGreaterThan(-1);
-    expect(viteIndex).toBeGreaterThan(-1);
-    expect(buildIndex).toBeLessThan(viteIndex);
-    expect(auditRenderedWorkflow).toContain('run: npm run build');
-    expect(auditRenderedWorkflow).toContain('npm run dev:web > /tmp/myfinhub-vite.log');
+  it('builds and synchronizes OCR assets before starting the active rendered QA Vite servers',()=>{
+    const checkIndex=ci.indexOf('- run: npm run check\n');
+    const viteIndex=ci.indexOf('- name: Rendered frontend QA');
+    expect(checkIndex).toBeGreaterThan(-1);
+    expect(viteIndex).toBeGreaterThan(checkIndex);
+    expect(packageScripts.check).toContain('npm run build');
+    expect(packageScripts.prebuild).toBe('node scripts/sync-ocr-assets.mjs');
+    expect(packageScripts['predev:web']).toBe('node scripts/sync-ocr-assets.mjs');
+    expect(ci).toContain('npm run dev:web > /tmp/rheomiq-vite.log');
+    expect(finalVisualWorkflow).toContain('npm run dev:web > /tmp/myfinhub-final-visual-vite.log');
   });
 
-  it('explicitly opts the dedicated audit workflow into persistent final screenshot capture while keeping the script fail-closed',()=>{
-    const captureIndex=auditRenderedWorkflow.indexOf('- name: Capture final screenshot matrix');
-    const uploadIndex=auditRenderedWorkflow.indexOf('- name: Upload assistant review evidence');
+  it('keeps final screenshot capture opt-in and fail-closed without the retired branch-only audit triggers',()=>{
+    const captureIndex=finalVisualWorkflow.indexOf('- name: Capture complete final visual set');
+    const uploadIndex=finalVisualWorkflow.indexOf('- name: Upload complete immutable visual evidence');
     expect(captureIndex).toBeGreaterThan(-1);
     expect(uploadIndex).toBeGreaterThan(captureIndex);
-    const captureBlock=auditRenderedWorkflow.slice(captureIndex,uploadIndex);
-    expect(captureBlock).toContain("MYFINHUB_FINAL_SCREENSHOTS: '1'");
-    expect(captureBlock).toContain('run: npm run qa:final-screenshots');
+    const captureBlock=finalVisualWorkflow.slice(captureIndex,uploadIndex);
+    expect(captureBlock).toContain('export MYFINHUB_FINAL_SCREENSHOTS=1');
+    expect(captureBlock).toContain('npm run qa:final-screenshots');
     expect(finalScreenshots).toContain("process.env.MYFINHUB_FINAL_SCREENSHOTS!=='1'");
     expect(finalScreenshots).toContain('Final screenshot capture requires MYFINHUB_FINAL_SCREENSHOTS=1.');
+    expect(existsSync('.audit/run-final-visual-review')).toBe(false);
+    expect(existsSync('.audit/run-rendered-review')).toBe(false);
+    expect(existsSync('.github/workflows/audit-rendered-review.yml')).toBe(false);
   });
   it('requires exactly 216 read-only final screenshots as opt-in CI artifacts, not a git commit',()=>{
     expect(finalVisualWorkflow).toContain('workflow_call:');
