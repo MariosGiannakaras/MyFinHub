@@ -24,8 +24,9 @@ describe('dark-theme surface regressions',()=>{
     expect(dashboard).not.toContain('account-tone-0 .approved-account-icon::before');
     expect(dashboard).not.toContain('account-tone-2 .approved-account-icon .bank-logo-text::before');
     const darkSurfaces=read('src/styles/dark-theme-surfaces.css');
-    expect(darkSurfaces).toContain('html[data-theme="dark"] .dashboard-approved .approved-kpi-strip{');
-    expect(darkSurfaces).toContain('html[data-theme="dark"] .dashboard-approved .approved-kpi-strip article+article{border-left:1px solid var(--chart-grid)!important}');
+    expect(dashboard).toContain('.dashboard-approved .approved-kpi-strip{gap:0;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface-elevated)');
+    expect(dashboard).toContain('.dashboard-approved .approved-kpi-strip article+article{border-left:1px solid var(--chart-grid)}');
+    expect(darkSurfaces).not.toContain('html[data-theme="dark"] .dashboard-approved .approved-kpi-strip{');
 
     const reports=read('src/pages/ReportsPage.css');
     expect(reports).toContain('background:var(--success-bg)');
