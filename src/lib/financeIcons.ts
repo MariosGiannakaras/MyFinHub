@@ -85,7 +85,7 @@ export function financeIconSpec(input:FinanceIconInput):FinanceIconSpec{
   const kind=normalize(input.kind);
   if(kind==='transfer')return {key:'transfer',tone:'blue'};
   if(kind==='saving cash offset'||kind==='saving_cash_offset')return {key:'saving',tone:'cyan'};
-  if(kind==='withdrawal')return {key:'cash',tone:'blue'};
+  if(kind==='cash'||kind==='withdrawal')return {key:'cash',tone:'blue'};
   if(kind==='refund')return {key:'refund',tone:'slate'};
   if(kind==='reconciliation'||kind==='adjustment')return {key:'reconciliation',tone:'amber'};
   if(kind==='lending'||kind==='repayment')return {key:'lending',tone:'violet'};

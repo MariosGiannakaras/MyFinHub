@@ -1,3 +1,4 @@
+import { inspectAppearanceChoiceFit } from './icon-presentation-check.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
@@ -99,6 +100,8 @@ try{
   await shot('desktop-update-downloading-1100x760');
   await navigate(updateUrl('ready'));
   await waitFor("function(){const panel=document.querySelector('.desktop-update-panel');return panel&&(panel.textContent||'').includes('Έτοιμη 1.4.0')&&(panel.textContent||'').includes('Εγκατάσταση & επανεκκίνηση')}","ready update panel");
+  const appearanceFit=await c.call(inspectAppearanceChoiceFit.toString());
+  assert(appearanceFit.failures.length===0,'compact desktop update General appearance radio label fit: '+JSON.stringify(appearanceFit));
   await shot('desktop-update-ready-1100x760');
   await viewport(1440,930);
   await navigate(updateUrl('error'));

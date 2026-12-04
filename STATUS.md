@@ -1,5 +1,68 @@
 # MyFinHub status
 
+## Repository hygiene cleanup — 2026-12-04
+
+**Implementations 1/1 completed · Sub-implementations 3/3 completed** (source/guard status; CI and integration pending).
+- [x] Retire superseded one-shot audit tooling after the completed v1.7.5 release.
+  - [x] Remove exactly two obsolete `.audit/` trigger files and the branch-only `audit-rendered-review.yml` workflow. Its only trigger was push to the deleted `feat/476-completion-audit-hardening` branch; issue #476 closed 24/24 · 197/197. Active CI and reusable Final Visual QA already replace it.
+  - [x] Transfer the two dependent source assertions to the active CI and reusable Final Visual QA: build-before-rendered, OCR prebuild/predev, explicit opt-in before capture/upload, unchanged fail-closed script, and retirement checks. Retain the 216-image/read-only/artifact assertions and all required jobs.
+  - [x] Reconcile the stale release closeout paragraph with the verified terminal evidence.
+
+Baseline `develop@fa873392ca1280cdc426129acc06191c99973aea`, identical application/release tree to main `ce74252d17cd3fc2c613ac8ae7822e74d739de3a`. Read-only inventory of 1,395 tracked leaf entries: no generated build/cache/temp files by checked path patterns. Latest hygiene log: 268 cycle-free TS modules, 0 unused-symbol findings, 0 conservative unused-export findings across 267 modules, 861 source files with no trailing whitespace. Keep 216 accepted historical PNGs and manifest, reference/design archive, migrations, sample data and legacy compatibility code. No speculative code deletion or history rewrite. Only active nonpermanent branch/PR #688 retained; four open issues remain intentional (#266/#616/#649/#655). Ruleset reads confirm validate/CodeQL and squash review requirements; neither requires the retired workflow. Historical references to #476 evidence remain valid provenance, not active instructions.
+
+Acceptance: narrow source contract preflight below, then protected Ready CI/CodeQL on exact candidate; inspect all relevant results and merge only if green. No app, financial, auth, database, Android, dependency, active workflow or version change. No new version, installer or tag. Reconcile this cleanup onto main via a bounded protected same-version maintenance promotion after develop acceptance, preserving immutable releases, then verify both trees, post-merge CI and deployment smoke. No local full application checkout available; full execution via CI, not claimed locally.
+
+## v1.7.5 consolidated Web/Windows release — 2026-12-04
+
+**Release:** Web and Windows released from `466ab4730d44e7e29618d1a0bf43c9ddf27c353c` on 2026-12-04. [Main CI 47300224388](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47300224388), [Production Smoke 47300320277](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47300320277) (exact deployed SHA) and [Windows publisher 47308913228](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47308913228) SUCCESS. Owner independently downloaded the [official installer](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.5/MyFinHub-Setup-1.7.5-x64.exe) and checksum asset in Codespaces: `sha256sum -c` OK, 156,896,619 bytes, [published SHA-256](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.5/MyFinHub-Setup-1.7.5-x64.exe.sha256) `d343698df3e2e972148be2677418a6399a3591cf347fb966aa04858ca1e4ac00`, exactly matching authenticated release metadata. Unsigned (publisher log confirms signing disabled). Version identity follows the exact tag and build log; no independent PE version/signature inspection claimed. [independent verification](https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-7408780549). [v1.7.5 release](https://github.com/MariosGiannakaras/MyFinHub/releases/tag/myfinhub-v1.7.5). No replacement of published assets; immutable tag points to the exact release commit. All 68 migrations unchanged in the release delta; no hosted database action necessary or performed. Android/#688 unaffected.
+
+**Owner authorization:** standing approval in [#266](https://github.com/MariosGiannakaras/MyFinHub/issues/266) for validated Web/API/Windows releases and necessary non-destructive compatible database work, reflected in AGENTS.md. All mandatory gates remain active; destructive actions, privilege/credential changes and independent Android/product policy remain outside this release.
+
+**Source completion:** desktop-first UI/UX 7/7 implementations · 15/15 sub-implementations; compact Settings 1/1 · 2/2; maintenance 3/4 · 12/13 (Recharts intentionally deferred under unchanged chart budget). Release PR #694 carried accepted develop `a5358cb157371e6c42e58aa6fcfc3e62a7c7c8e4` plus nine bounded metadata/docs files, with 56-path direct production delta. Root/desktop version metadata 1.7.5, seven version fields synchronized in release tree.
+
+**Validation:** [Ready CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47225731894), [direct CodeQL](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47225731924), [isolated Real Stack E2E](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47225731898), [Main CI 47300224388](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47300224388) and [Production Smoke 47300320277](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47300320277) passed; 353 files/2738 tests, 44 patterns/51 guards, required rendered/WebKit/performance/Windows gates and zero Web/API audit vulnerabilities. Direct review of 20 release-candidate captures [recorded in PR acceptance](https://github.com/MariosGiannakaras/MyFinHub/pull/694#issuecomment-7406341224); optional 216-image sweep skipped. Local PostgreSQL/Storage recovery proof is not hosted recovery evidence. Main Dashboard Lighthouse median 68 and LCP 5109ms; extreme mobile 66 and 5100ms within unchanged thresholds. Main JS 527.6/528 KiB and CSS 558.7/560 KiB (soft warning retained). No threshold changes.
+
+**Repository closeout completed:** #695 and #696 merged. [Main CI 47320481742](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47320481742), [develop CI 47320506525](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47320506525) and [Production Smoke 47320575946](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47320575946) SUCCESS. At that checkpoint, main `ce74252d17cd3fc2c613ac8ae7822e74d739de3a` and develop `fa873392ca1280cdc426129acc06191c99973aea` had identical 1,395-entry trees, all eight required jobs and 2,738 tests passed on each branch, official links/version metadata/standing AGENTS authorization synchronized, temporary refs removed, exact deployed SHA confirmed. Immutable v1.7.5 installer/tag unchanged. [Terminal evidence](https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-7410816763). No pending release gate. #688 and independent #649 product choices / #616 operational onboarding remain open.
+
+## Compact Settings appearance fit — integrated 2026-12-03
+
+[Task plan](docs/tasks/649-settings-appearance-fit.md). **Implementations 1/1 completed · Sub-implementations 2/2 completed.** Exact Ready CI 47178361262 and CodeQL 47178361193 PASS, 11 directly inspected screenshots, all six Greek choice labels contained. Squash merge `a5358cb157371e6c42e58aa6fcfc3e62a7c7c8e4`; [post-merge CI 47188403161](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47188403161) SUCCESS. Task branch deleted. See [terminal acceptance](https://github.com/MariosGiannakaras/MyFinHub/issues/649#issuecomment-7391909838); no remaining blocking implementation or integration work. Existing synthetic theme radio indication limitation and unrelated updater word-wrap documented in #693 acceptance. No Android, auth, finance or schema change.
+
+## Desktop-first UI/UX CSS workstream — integrated 2026-12-03
+
+[Task plan](docs/tasks/649-desktop-css-icon-system.md) and [#691 integration](https://github.com/MariosGiannakaras/MyFinHub/issues/649#issuecomment-7375719863). **Implementations 7/7 completed · Sub-implementations 15/15 completed.** PR #691 exact Ready CI 47073381240 and direct CodeQL 47073381271 passed, direct review of final Dashboard/IBAN evidence accepted. Squash merge `c675ec0147f580d559d36763c5abd27727ad2b99`; [post-merge CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47085334457) passed all eight mandatory jobs, 353 files / 2737 tests, 44 patterns / 51 guards, Web/API audit zero. Main JS 527.6/528 KiB and CSS 558.5/560 KiB (soft warning retained). Workstream complete in develop, not included in v1.7.4. No Android/#688, finance/auth/schema or data changes. Released in v1.7.5; publication and installer integrity verified above.
+
+## Web/API/Windows v1.7.4 released — 2026-12-02
+
+- **Scope:** compact Planning correction #687 and compatible maintenance #689, excluding Android/#688. All 68 migration files unchanged.
+- **Release:** Web and Windows released from `d952abf959923c70e5e1d8847900383c99c3dea7` on 2026-12-02. [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46893034567), [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46893156327) and [Windows publisher](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46897660385) passed. The [official installer](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.4/MyFinHub-Setup-1.7.4-x64.exe) is 156,896,893 bytes; owner independently downloaded the published assets in Codespaces and verified the [published SHA-256](https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.4/MyFinHub-Setup-1.7.4-x64.exe.sha256) (`ad9efa6adfd76e27ebfd506bce0413b81b3d716dee6105aaaceb3b43483f78d9`) on 2026-12-03. Unsigned (publisher log confirms signing disabled). The publisher performs a separate build, so the earlier package-validation artifact's hash is not the public installer hash. [#655 verification](https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-7382093303). [v1.7.4 release](https://github.com/MariosGiannakaras/MyFinHub/releases/tag/myfinhub-v1.7.4). No independent public PE metadata inspection claimed; version identity follows exact release tag and build log.
+- **Historical reconciliation:** #692 synchronized already released 1.7.4 version metadata while preserving newer develop UI/UX; #691 subsequently released in v1.7.5. Current official links now describe v1.7.5.
+
+## Consolidated Web/API/Windows maintenance — integrated and released
+
+**Implementations 3/4 completed · Sub-implementations 12/13 completed.** The nonsecurity Recharts upgrade remains deferred under the unchanged 380 KiB raw chart budget. Accepted maintenance source, regression guards, dependency compatibility, rendered and Windows evidence in [#655 integration](https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-7344689560).
+
+- [ ] Web dependency group.
+  - [x] Lucide React 1.83.0.
+  - [x] ZXing WASM 3.1.8.
+  - [x] Node types 24.19.4.
+  - [x] React types 19.3.3.
+  - [x] Vite 8.4.0.
+  - [x] Vitest 5.1.2.
+  - [ ] Recharts 3.11.x deferred in #655: #682 (3.11.2) reached 384.4 KiB raw; isolated [3.11.3 candidate](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46860001652) reached 385.4 KiB raw / 108.5 KiB gzip, above the unchanged 380 KiB raw limit. Retain the accepted 3.10.1 lock and chart closure; no budget relaxation or cosmetic split. This is a nonsecurity upgrade, not a blocker to the security batch.
+- [x] API dependency group.
+  - [x] Node types 24.19.4; reconcile current manifest/lock instead of merging stale #680.
+- [x] CI dependency group.
+  - [x] Both pinned CodeQL actions v4.39.5; preserve all triggers and required gates.
+- [x] Windows dependency group.
+  - [x] Electron 43.8.13 from #683; build-chain audit resolution separately verified below.
+  - [x] `tar` 8.0.5 scoped override for vulnerable <8.0.2; generated from npm registry.
+  - [x] `minimatch` 11.0.10 scoped override for affected >=7 through 11.0.7; existing 3/5 consumers retained; focused advisory-floor regression added.
+  - [x] Remove stale http-cache-semantics advisory exception (locked 4.3.0, current audit zero) and fail closed on missing/malformed audit JSON or nonzero process status; add nine executable child-process fixtures.
+
+- **Validation:** [Ready CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46860271841), [direct CodeQL](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46860218353), [isolated Real Stack E2E](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46860271758), [integration CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46876493169) passed. Build-chain tar/minimatch advisories resolved; root/API/desktop audits zero on accepted maintenance head. No audit exemptions or budget relaxation. Recharts 3.11.3 reached 385.4/380 KiB raw; retain 3.10.1.
+- **Integration/cleanup:** #689 merged to develop, superseded #680–#683 closed, redundant refs removed. Current #688 independent; preserve its branch. Production v1.7.4 release and public installer verification complete. #655 remains the read-only recurring dependency monitor. #649 three unresolved owner product choices and #616 real-data/recovery remain independent.
+
 ## Web and Windows v1.7.3 released — 2026-12-01
 
 - **Web:** [MyFinHub](https://mgfinhub.vercel.app) v1.7.3 deployed from `4d0709fcc4067f0f9ea0640900e9d0c38a802da6`. [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46603281900) and [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/46603376376) passed on the release commit.
