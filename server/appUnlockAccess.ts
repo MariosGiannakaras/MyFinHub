@@ -18,19 +18,25 @@ export function requiresAppUnlock(req:any) {
   } catch { return false; }
 }
 
-export async function assertAppUnlock(req:any, accessToken:string) {
-  const candidate=requestHeader(req,'x-myfinhub-app-unlock');
+export async function assertAppUnlock(req:any, accessToken:string, source:'cookie'|'bearer'='cookie') {
+  const native=requestHeader(req,'x-myfinhub-android-unlock');
+  const shared=requestHeader(req,'x-myfinhub-app-unlock');
+  // Never grant a cookie session access using a native token or fall back
+  // from a rejected native claim to the shared route.
+  if(native&&(source!=='bearer'||shared))throw new ApiError(423,'APP_LOCK_REQUIRED','Απαιτείται ξεκλείδωμα PIN.');
+  const candidate=native||shared;
   if(candidate && !/^[a-zA-Z0-9_-]{43}$/.test(candidate)) throw new ApiError(423,'APP_LOCK_REQUIRED','Απαιτείται ξεκλείδωμα PIN.');
   const hash=candidate?crypto.createHash('sha256').update(candidate).digest('hex'):'';
   const url=process.env.SUPABASE_URL?.replace(/\/$/,'');
   const key=process.env.SUPABASE_PUBLISHABLE_KEY;
   if(!url||!key)throw new ApiError(503,'APP_LOCK_UNAVAILABLE','Η επαλήθευση κλειδώματος δεν είναι διαθέσιμη.',false);
-  const response=await fetchUpstream(`${url}/rest/v1/rpc/myfinhub_app_lock_ticket`,{
+  const response=await fetchUpstream(`${url}/rest/v1/rpc/${native?'myfinhub_android_local_lock':'myfinhub_app_lock_ticket'}`,{
     method:'POST',
     headers:{apikey:key,authorization:`Bearer ${accessToken}`,'content-type':'application/json'},
     body:JSON.stringify({p_action:'validate',p_token_hash:hash}),
   },'DATA');
   if(!response.ok) throw new ApiError(503,'APP_LOCK_UNAVAILABLE','Η επαλήθευση κλειδώματος δεν είναι διαθέσιμη.',false);
   const allowed=await response.json().catch(()=>null);
-  if(allowed!==true)throw new ApiError(423,'APP_LOCK_REQUIRED','Απαιτείται ξεκλείδωμα PIN.');
+  const accepted=native?!!(allowed&&typeof allowed==='object'&&'ok' in allowed&&allowed.ok===true):allowed===true;
+  if(!accepted)throw new ApiError(423,'APP_LOCK_REQUIRED','Απαιτείται ξεκλείδωμα PIN.');
 }

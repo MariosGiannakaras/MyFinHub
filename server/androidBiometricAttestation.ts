@@ -132,6 +132,16 @@ function checkCaLimits(extensions:ReturnType<typeof certExtensions>,caBelow:numb
 /** Certificate-chain trust and the specific hardware-enforced authorizations.
  * The signature proving possession is checked separately over the fresh nonce. */
 export function verifyHardwareAttestation(rawChain:unknown,nonce:string,trust:BiometricTrust,now=Date.now()):BiometricMaterial{
+  return verifyAttestation(rawChain,nonce,trust,now,'biometric');
+}
+
+/** Independent native app identity only. The local PIN/biometric gate is
+ * enforced by the signed Android app; this key does not attest a PIN entry. */
+export function verifyNativeAppAttestation(rawChain:unknown,nonce:string,trust:BiometricTrust,now=Date.now()):BiometricMaterial{
+  return verifyAttestation(rawChain,nonce,trust,now,'native');
+}
+
+function verifyAttestation(rawChain:unknown,nonce:string,trust:BiometricTrust,now:number,policy:'biometric'|'native'):BiometricMaterial{
   if(!Array.isArray(rawChain)||rawChain.length<2||rawChain.length>MAX_CHAIN||!NONCE.test(nonce))fail();
   const chain=rawChain.map(value=>new X509Certificate(decodeCanonical(value,128,MAX_CERT)));
   const last=chain[chain.length-1];
@@ -163,17 +173,23 @@ export function verifyHardwareAttestation(rawChain:unknown,nonce:string,trust:Bi
   const fields=seq(one(ext.value));
   if(fields.length!==8||![1,2].includes(uint(fields[1],10))||![1,2].includes(uint(fields[3],10)))fail();
   if(!bytes(fields[4]).equals(decodeCanonical(nonce,32,32)))fail();
-  // Only hardware-enforced P-256 signing, generated in hardware, SHA-256,
-  // biometric-only authentication for every key use. Never a device PIN,
-  // time-bound key, software auth assertion, imported key or no-auth key.
+  // Independent policies: hardware P-256/SHA-256/generated-key and verified
+  // boot/app identity are mandatory in both. The existing biometric route
+  // still requires per-use biometric-only authentication; native app identity
+  // allows only an explicitly hardware-enforced noAuthRequired signing key.
   const sw=authList(fields[6]),hw=authList(fields[7]);
   const purpose=setInts(hw.get(1)),digest=setInts(hw.get(5));
   if(!purpose.includes(2)||purpose.some(x=>x!==2&&x!==3)||digest.length!==1||digest[0]!==4||
     uint(hw.get(2))!==3||uint(hw.get(3))!==256||uint(hw.get(10))!==1||uint(hw.get(702))!==0||
-    uint(hw.get(504))!==2||
-    [503,600].some(tag=>hw.has(tag)||sw.has(tag))||
-    [1,2,3,5,10,504,702,704].some(tag=>sw.has(tag))||
-    sw.has(505)||(hw.has(505)&&uint(hw.get(505))!==0))fail();
+    [1,2,3,5,10,702,704].some(tag=>sw.has(tag)))fail();
+  if(policy==='biometric'){
+    if(uint(hw.get(504))!==2||
+      [503,600].some(tag=>hw.has(tag)||sw.has(tag))||
+      sw.has(504)||sw.has(505)||(hw.has(505)&&uint(hw.get(505))!==0))fail();
+  }else{
+    if(kind(hw.get(503),5).data.length!==0||sw.has(503)||
+      [502,504,505,507,508,509,600].some(tag=>hw.has(tag)||sw.has(tag)))fail();
+  }
   const boot=seq(hw.get(704));
   if(boot.length<3||boot.length>4||!bytes(boot[0]).length||!flag(boot[1])||uint(boot[2],10)!==0)fail();
   if(sw.has(709)===hw.has(709))fail();

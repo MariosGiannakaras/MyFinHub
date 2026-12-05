@@ -1,6 +1,6 @@
 import { sign } from 'node:crypto';
 import { describe,expect,it,vi } from 'vitest';
-import { assertAttestationNotRevoked, biometricMessage, parseBiometricMaterial, verifyBiometricSignature, verifyHardwareAttestation } from '../server/androidBiometricAttestation.js';
+import { assertAttestationNotRevoked, biometricMessage, parseBiometricMaterial, verifyBiometricSignature, verifyHardwareAttestation, verifyNativeAppAttestation } from '../server/androidBiometricAttestation.js';
 import { syntheticAttestation, syntheticNonce, syntheticNow } from './fixtures/androidBiometricFixture.js';
 
 describe('Android hardware attestation and possession',()=>{
@@ -18,6 +18,16 @@ describe('Android hardware attestation and possession',()=>{
     for(const options of [{softwareAuth:true},{softwareKey:true},{noAuth:true},{authTimeout:60},{bootLocked:false},{wrongSigner:true}]){
       const f=syntheticAttestation(options);
       expect(()=>verifyHardwareAttestation(f.chain,syntheticNonce,f.trust,syntheticNow)).toThrow();
+    }
+  });
+  it('strictly separates native app signing identity from the legacy biometric-only policy',()=>{
+    const native=syntheticAttestation({nativeApp:true});
+    expect(()=>verifyNativeAppAttestation(native.chain,syntheticNonce,native.trust,syntheticNow)).not.toThrow();
+    expect(()=>verifyHardwareAttestation(native.chain,syntheticNonce,native.trust,syntheticNow)).toThrow();
+    for(const options of [{},{noAuth:true},{nativeApp:true,softwareAuth:true},{nativeApp:true,softwareKey:true},
+      {nativeApp:true,wrongSigner:true},{nativeApp:true,bootLocked:false},{nativeApp:true,authTimeout:5}]){
+      const f=syntheticAttestation(options);
+      expect(()=>verifyNativeAppAttestation(f.chain,syntheticNonce,f.trust,syntheticNow)).toThrow();
     }
   });
   it('rejects an untrusted root, incorrect challenge, expired material and malformed encoding',()=>{

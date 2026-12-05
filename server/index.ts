@@ -8,6 +8,7 @@ import { handleAccountSecurityRequest } from './accountSecurityHandler.js';
 import { handleCardVaultRequest } from './cardVaultHandler.js';
 import { endCurrentDeviceSession } from './deviceSessionRegistry.js';
 import { handleDeviceSessionsRequest } from './deviceSessionsHandler.js';
+import { handleAndroidLocalLockRequest } from './androidLocalLockHandler.js';
 import { handleAndroidBiometricRequest } from './androidBiometricHandler.js';
 import { handleAppLockRequest } from './appLockHandler.js';
 import { ApiError, assertSameOrigin, handleApi, methodNotAllowed, requestHeader, sendJson } from './http.js';
@@ -164,6 +165,7 @@ app.post('/api/auth/logout', (req, res) => void handleApi(res, async () => {
 app.all('/api/auth/account', (req, res) => void handleAccountSecurityRequest(req, res));
 app.all('/api/auth/devices', (req, res) => void handleDeviceSessionsRequest(req, res));
 app.all('/api/auth/app-lock', (req, res) => void handleAppLockRequest(req, res));
+app.all('/api/auth/app-lock-native', (req, res) => void handleAndroidLocalLockRequest(req, res));
 app.all('/api/auth/app-lock-biometric', (req, res) => void handleAndroidBiometricRequest(req, res));
 
 app.get('/api/data', (req, res) => void handleApi(res, async () => {
