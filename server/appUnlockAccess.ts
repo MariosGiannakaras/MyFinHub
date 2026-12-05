@@ -37,5 +37,6 @@ export async function assertAppUnlock(req:any, accessToken:string, source:'cooki
   },'DATA');
   if(!response.ok) throw new ApiError(503,'APP_LOCK_UNAVAILABLE','Η επαλήθευση κλειδώματος δεν είναι διαθέσιμη.',false);
   const allowed=await response.json().catch(()=>null);
-  if(native?allowed?.ok!==true:allowed!==true)throw new ApiError(423,'APP_LOCK_REQUIRED','Απαιτείται ξεκλείδωμα PIN.');
+  const accepted=native?!!(allowed&&typeof allowed==='object'&&'ok' in allowed&&allowed.ok===true):allowed===true;
+  if(!accepted)throw new ApiError(423,'APP_LOCK_REQUIRED','Απαιτείται ξεκλείδωμα PIN.');
 }
