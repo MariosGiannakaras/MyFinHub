@@ -31,6 +31,10 @@
       "destination": "/api/auth/session?__myfinhub_route=app-lock"
     },
     {
+      "source": "/api/auth/app-lock-native",
+      "destination": "/api/auth/session?__myfinhub_route=app-lock-native"
+    },
+    {
       "source": "/api/auth/app-lock-biometric",
       "destination": "/api/auth/session?__myfinhub_route=app-lock-biometric"
     },

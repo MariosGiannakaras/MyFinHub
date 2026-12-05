@@ -33,7 +33,7 @@ function cert(subject:string,issuer:string,publicKey:KeyObject,issuerKey:KeyObje
 export const syntheticSignerDigest='aa'.repeat(32);
 export const syntheticNonce=Buffer.alloc(32,7).toString('base64url');
 export const syntheticNow=Date.UTC(2026,0,1);
-type Options={softwareAuth?:boolean;noAuth?:boolean;authTimeout?:number;bootLocked?:boolean;wrongSigner?:boolean;softwareKey?:boolean};
+type Options={softwareAuth?:boolean;noAuth?:boolean;authTimeout?:number;bootLocked?:boolean;wrongSigner?:boolean;softwareKey?:boolean;nativeApp?:boolean};
 export function syntheticAttestation(options:Options={}){
   const root=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
   const leaf=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
@@ -47,8 +47,8 @@ export function syntheticAttestation(options:Options={}){
   const hardware=seq(
     explicit(1,set(integer(2))),explicit(2,integer(3)),explicit(3,integer(256)),
     explicit(5,set(integer(4))),explicit(10,integer(1)),
-    ...(!options.softwareAuth?[authType]:[]),
-    ...(options.noAuth?[explicit(503,der(5,Buffer.alloc(0)))]:[]),
+    ...(!options.softwareAuth&&!options.nativeApp?[authType]:[]),
+    ...((options.noAuth||options.nativeApp)?[explicit(503,der(5,Buffer.alloc(0)))]:[]),
     ...(options.authTimeout!==undefined?[explicit(505,integer(options.authTimeout))]:[]),
     explicit(702,integer(0)),
     explicit(704,seq(octet(Buffer.alloc(32,1)),bool(options.bootLocked!==false),integer(0,10),octet(Buffer.alloc(32,2)))),
