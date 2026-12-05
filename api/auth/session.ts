@@ -1,6 +1,8 @@
 import { handleAccountSecurityRequest } from '../../server/accountSecurityHandler.js';
 import { accessTokenAal, clearSessionCookies, getTotpFactors, requireSession } from '../../server/auth.js';
 import { handleDeviceSessionsRequest } from '../../server/deviceSessionsHandler.js';
+import { handleAndroidLocalLockRequest } from '../../server/androidLocalLockHandler.js';
+import { handleAndroidBiometricRequest } from '../../server/androidBiometricHandler.js';
 import { handleAppLockRequest } from '../../server/appLockHandler.js';
 import { ApiError, handleApi, methodNotAllowed, sendJson, strictQueryValue } from '../../server/http.js';
 import { isOwner } from '../../server/storage.js';
@@ -17,6 +19,14 @@ export default async function handler(req: any, res: any) {
   }
   if (marker === 'app-lock') {
     await handleAppLockRequest(req, res);
+    return;
+  }
+  if (marker === 'app-lock-native') {
+    await handleAndroidLocalLockRequest(req, res);
+    return;
+  }
+  if (marker === 'app-lock-biometric') {
+    await handleAndroidBiometricRequest(req, res);
     return;
   }
   if (marker === 'devices') {

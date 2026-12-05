@@ -165,11 +165,10 @@ export function accessTokenAal(accessToken: string) {
 
 async function finalizeSession(req: any, accessToken: string, user: AuthUser, source: SessionSource): Promise<SessionContext> {
   if (accessTokenAal(accessToken) === 'aal2') await ensureDeviceSessionAccess(req, accessToken, user.id);
-  // Finance access is locked for BOTH cookie and explicit native bearer sessions.
-  // A caller must not bypass PIN by re-presenting an HttpOnly cookie JWT as bearer.
-  // Android clients must integrate the same session-bound ticket BEFORE shared PIN
-  // can be activated in production; no spoofable UA/platform-header exception.
-  if (accessTokenAal(accessToken) === 'aal2' && requiresAppUnlock(req)) await assertAppUnlock(req, accessToken);
+  // Cookie and bearer sessions both require server-validated access.
+  // Independent Android leases require verified app identity + exact session;
+  // bearer re-presentation or a platform/UA claim cannot bypass the Web PIN.
+  if (accessTokenAal(accessToken) === 'aal2' && requiresAppUnlock(req)) await assertAppUnlock(req, accessToken, source);
   return { accessToken, user, source };
 }
 
