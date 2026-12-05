@@ -33,14 +33,14 @@ function cert(subject:string,issuer:string,publicKey:KeyObject,issuerKey:KeyObje
 export const syntheticSignerDigest='aa'.repeat(32);
 export const syntheticNonce=Buffer.alloc(32,7).toString('base64url');
 export const syntheticNow=Date.UTC(2026,0,1);
-type Options={softwareAuth?:boolean;noAuth?:boolean;authTimeout?:number;bootLocked?:boolean;wrongSigner?:boolean;softwareKey?:boolean;nativeApp?:boolean};
+type Options={softwareAuth?:boolean;noAuth?:boolean;authTimeout?:number;bootLocked?:boolean;wrongSigner?:boolean;wrongPackage?:boolean;softwareKey?:boolean;nativeApp?:boolean};
 export function syntheticAttestation(options:Options={}){
   const root=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
   const leaf=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
   const rootDer=cert('Synthetic attestation root','Synthetic attestation root',root.publicKey,root.privateKey,1,[
     extension('551d13',seq(bool(true)),true),extension('551d0f',der(3,b('0204')),true),
   ]);
-  const applicationId=seq(set(seq(octet(Buffer.from('app.myfinhub.android')),integer(1))),
+  const applicationId=seq(set(seq(octet(Buffer.from(options.wrongPackage?'app.myfinhub.android':'app.myfinhub.android.staging')),integer(1))),
     set(octet(b(options.wrongSigner?'bb'.repeat(32):syntheticSignerDigest))));
   const authType=explicit(504,integer(2));
   const software=seq(explicit(709,octet(applicationId)),...(options.softwareAuth?[authType]:[]));

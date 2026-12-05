@@ -25,7 +25,7 @@ describe('Android hardware attestation and possession',()=>{
     expect(()=>verifyNativeAppAttestation(native.chain,syntheticNonce,native.trust,syntheticNow)).not.toThrow();
     expect(()=>verifyHardwareAttestation(native.chain,syntheticNonce,native.trust,syntheticNow)).toThrow();
     for(const options of [{},{noAuth:true},{nativeApp:true,softwareAuth:true},{nativeApp:true,softwareKey:true},
-      {nativeApp:true,wrongSigner:true},{nativeApp:true,bootLocked:false},{nativeApp:true,authTimeout:5}]){
+      {nativeApp:true,wrongSigner:true},{nativeApp:true,wrongPackage:true},{nativeApp:true,bootLocked:false},{nativeApp:true,authTimeout:5}]){
       const f=syntheticAttestation(options);
       expect(()=>verifyNativeAppAttestation(f.chain,syntheticNonce,f.trust,syntheticNow)).toThrow();
     }

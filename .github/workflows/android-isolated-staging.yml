@@ -1,0 +1,28 @@
+name: Android isolated staging backend
+on:
+  push:
+    branches: ['android/isolated-s24-staging-20261205']
+permissions:
+  contents: read
+jobs:
+  verify-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npx tsc -b
+      - run: npx vitest run tests/android-biometric-attestation.test.ts tests/android-local-lock-boundary.test.ts tests/android-biometric-boundary.test.ts
+      - name: The staging build must reject a production database
+        shell: bash
+        run: |
+          if SUPABASE_URL=https://ahsukppxwaiagampsuzb.supabase.co node scripts/assert-android-staging-environment.mjs; then
+            exit 1
+          fi

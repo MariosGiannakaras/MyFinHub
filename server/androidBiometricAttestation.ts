@@ -4,7 +4,9 @@ import { createHash, createPublicKey, verify, X509Certificate } from 'node:crypt
 // Accept only definite, minimally encoded DER; no attacker-controlled ASN.1
 // recursion or general-purpose certificate trust store.
 const ATTESTATION = '2b06010401d679020111';
-const APP = 'app.myfinhub.android';
+// This dedicated staging branch is never a production deployment.
+const APP = 'app.myfinhub.android.staging';
+const STAGING_SUPABASE_URL = 'https://ikbhuofrkdhbojeecxmf.supabase.co';
 const MAX_CERT = 8192;
 const MAX_CHAIN = 8;
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -82,6 +84,7 @@ function serial(cert:X509Certificate){return cert.serialNumber.toLowerCase().rep
 function fingerprint(cert:X509Certificate){return sha256(cert.raw);}
 
 export function configuredBiometricTrust():BiometricTrust|null{
+  if(process.env.SUPABASE_URL?.replace(/\/$/,'')!==STAGING_SUPABASE_URL)return null;
   const secret=process.env.MYFINHUB_ANDROID_BIOMETRIC_BRIDGE_KEY_HEX;
   const signer=process.env.MYFINHUB_ANDROID_APK_SIGNER_SHA256;
   const roots=process.env.MYFINHUB_ANDROID_ATTESTATION_ROOTS_JSON;
