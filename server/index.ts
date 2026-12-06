@@ -253,6 +253,13 @@ if (serveDist) {
 
 const port = Number(process.env.RHEOMIQ_PORT || process.env.PORT || 4317);
 const host = process.env.RHEOMIQ_HOST || '127.0.0.1';
+// Isolated staging branch only: USB mode must never listen on a public interface,
+// run in Vercel, or point at a remote database. The production branch has no USB mode.
+if (process.env.MYFINHUB_ANDROID_USB_TEST && (
+  process.env.MYFINHUB_ANDROID_USB_TEST !== '1' || process.env.SUPABASE_URL !== 'http://127.0.0.1:54321' ||
+  process.env.RHEOMIQ_HOST !== '127.0.0.1' || process.env.RHEOMIQ_PORT !== '4317' ||
+  process.env.VERCEL || process.env.VERCEL_ENV || process.env.RHEOMIQ_DESKTOP
+)) throw new Error('Rejected non-loopback isolated Android USB server configuration');
 if (!process.env.VERCEL) {
   const listener = app.listen(port, host, () => {
     const address = listener.address();

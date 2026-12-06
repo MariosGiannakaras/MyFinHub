@@ -75,6 +75,13 @@ describe('isolated staging trust provisioning',()=>{
       }finally{vi.unstubAllEnvs();}
     };
     verify({},true);
+    const usb={MYFINHUB_ANDROID_USB_TEST:'1',SUPABASE_URL:'http://127.0.0.1:54321',RHEOMIQ_HOST:'127.0.0.1',RHEOMIQ_PORT:'4317'};
+    verify(usb,true);
+    verify({...usb,RHEOMIQ_HOST:'0.0.0.0'},false);
+    verify({...usb,RHEOMIQ_PORT:'4318'},false);
+    verify({...usb,VERCEL:'1'},false);
+    verify({...usb,SUPABASE_URL:'https://ahsukppxwaiagampsuzb.supabase.co'},false);
+    verify({SUPABASE_URL:'http://127.0.0.1:54321'},false);
     verify({MYFINHUB_ANDROID_ATTESTATION_ROOTS_JSON:JSON.stringify([f.trust.roots[0].toString()])},false);
     verify({MYFINHUB_ANDROID_ATTESTATION_ROOTS_JSON:JSON.stringify([f.chain[0]])},false);
     verify({MYFINHUB_ANDROID_ATTESTATION_ROOTS_JSON:JSON.stringify([f.chain[1]+'='])},false);

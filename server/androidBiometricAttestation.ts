@@ -85,7 +85,10 @@ function serial(cert:X509Certificate){return cert.serialNumber.toLowerCase().rep
 function fingerprint(cert:X509Certificate){return sha256(cert.raw);}
 
 export function configuredBiometricTrust():BiometricTrust|null{
-  if(process.env.SUPABASE_URL?.replace(/\/$/,'')!==STAGING_SUPABASE_URL)return null;
+  const env=process.env;
+  const usb=env.MYFINHUB_ANDROID_USB_TEST==='1'&&env.SUPABASE_URL==='http://127.0.0.1:54321'&&
+    env.RHEOMIQ_HOST==='127.0.0.1'&&env.RHEOMIQ_PORT==='4317'&&!env.VERCEL&&!env.VERCEL_ENV&&!env.RHEOMIQ_DESKTOP;
+  if(!usb&&(env.MYFINHUB_ANDROID_USB_TEST||env.SUPABASE_URL!==STAGING_SUPABASE_URL))return null;
   const secret=process.env.MYFINHUB_ANDROID_BIOMETRIC_BRIDGE_KEY_HEX;
   const signer=process.env.MYFINHUB_ANDROID_APK_SIGNER_SHA256;
   const roots=process.env.MYFINHUB_ANDROID_ATTESTATION_ROOTS_JSON;
