@@ -73,6 +73,8 @@ const releasePending=[
   "20261122214000_guard_recurring_asset_direct_lifecycle.sql",
   "20261122225000_guard_bound_provider_artwork_active.sql",
   "20261125090000_add_artwork_upload_intents.sql",
+  "20261202100000_android_shared_biometric_proof.sql",
+  "20261205210000_android_independent_local_lock.sql",
 ] as const;
 
 describe('production migration ledger source contract',()=>{
