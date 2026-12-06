@@ -7,6 +7,7 @@ const ATTESTATION = '2b06010401d679020111';
 // This dedicated staging branch is never a production deployment.
 const APP = 'app.myfinhub.android.staging';
 const STAGING_SUPABASE_URL = 'https://ikbhuofrkdhbojeecxmf.supabase.co';
+const PRODUCTION_SIGNER = '4fbb940a1b51ab62b73d3b7a5b47f45c140f35c56c4a524734145999871ccb53';
 const MAX_CERT = 8192;
 const MAX_CHAIN = 8;
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -88,7 +89,7 @@ export function configuredBiometricTrust():BiometricTrust|null{
   const secret=process.env.MYFINHUB_ANDROID_BIOMETRIC_BRIDGE_KEY_HEX;
   const signer=process.env.MYFINHUB_ANDROID_APK_SIGNER_SHA256;
   const roots=process.env.MYFINHUB_ANDROID_ATTESTATION_ROOTS_JSON;
-  if(!secret||!signer||!roots||!HEX64.test(secret)||!HEX64.test(signer)||roots.length>50000)return null;
+  if(!secret||!signer||!roots||!HEX64.test(secret)||!HEX64.test(signer)||signer===PRODUCTION_SIGNER||roots.length>50000)return null;
   try{
     const values:unknown=JSON.parse(roots);
     if(!Array.isArray(values)||values.length<1||values.length>4)return null;

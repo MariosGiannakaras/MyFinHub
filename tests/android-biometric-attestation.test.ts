@@ -1,6 +1,7 @@
+import { spawnSync } from 'node:child_process';
 import { sign } from 'node:crypto';
 import { describe,expect,it,vi } from 'vitest';
-import { assertAttestationNotRevoked, biometricMessage, parseBiometricMaterial, verifyBiometricSignature, verifyHardwareAttestation, verifyNativeAppAttestation } from '../server/androidBiometricAttestation.js';
+import { assertAttestationNotRevoked, biometricMessage, configuredBiometricTrust, parseBiometricMaterial, verifyBiometricSignature, verifyHardwareAttestation, verifyNativeAppAttestation } from '../server/androidBiometricAttestation.js';
 import { syntheticAttestation, syntheticNonce, syntheticNow } from './fixtures/androidBiometricFixture.js';
 
 describe('Android hardware attestation and possession',()=>{
@@ -46,5 +47,38 @@ describe('Android hardware attestation and possession',()=>{
       vi.stubGlobal('fetch',vi.fn(async()=>{throw new Error('offline');}));
       await expect(assertAttestationNotRevoked(material,syntheticNow+6*60_000)).rejects.toThrow();
     }finally{vi.unstubAllGlobals();}
+  });
+});
+
+
+describe('isolated staging trust provisioning',()=>{
+  it('uses the same canonical DER roots in the build guard and runtime, rejecting PEM, leaf, padding and production targets',()=>{
+    const f=syntheticAttestation({nativeApp:true});
+    const env:Record<string,string>={
+      SUPABASE_URL:'https://ikbhuofrkdhbojeecxmf.supabase.co',
+      SUPABASE_PUBLISHABLE_KEY:'sb_publishable_isolated_synthetic_fixture',
+      CARD_VAULT_KEY:'ab'.repeat(32), CARD_VAULT_KEY_VERSION:'1',
+      MYFINHUB_ANDROID_BIOMETRIC_BRIDGE_KEY_HEX:f.trust.bridgeKey.toString('hex'),
+      MYFINHUB_ANDROID_APK_SIGNER_SHA256:f.trust.signerDigest,
+      MYFINHUB_ANDROID_ATTESTATION_ROOTS_JSON:JSON.stringify([f.chain[1]]),
+    };
+    const verify=(overrides:Record<string,string>,expected:boolean)=>{
+      const config={...env,...overrides};
+      for(const [key,value] of Object.entries(config))vi.stubEnv(key,value);
+      try{
+        const result=spawnSync(process.execPath,['scripts/assert-android-staging-environment.mjs'],{
+          env:{...config,...(process.env.SystemRoot?{SystemRoot:process.env.SystemRoot}:{})},encoding:'utf8',
+        });
+        expect(result.error).toBeUndefined();
+        expect(result.status===0).toBe(expected);
+        expect(configuredBiometricTrust()!==null).toBe(expected);
+      }finally{vi.unstubAllEnvs();}
+    };
+    verify({},true);
+    verify({MYFINHUB_ANDROID_ATTESTATION_ROOTS_JSON:JSON.stringify([f.trust.roots[0].toString()])},false);
+    verify({MYFINHUB_ANDROID_ATTESTATION_ROOTS_JSON:JSON.stringify([f.chain[0]])},false);
+    verify({MYFINHUB_ANDROID_ATTESTATION_ROOTS_JSON:JSON.stringify([f.chain[1]+'='])},false);
+    verify({SUPABASE_URL:'https://ahsukppxwaiagampsuzb.supabase.co'},false);
+    verify({MYFINHUB_ANDROID_APK_SIGNER_SHA256:'4fbb940a1b51ab62b73d3b7a5b47f45c140f35c56c4a524734145999871ccb53'},false);
   });
 });
