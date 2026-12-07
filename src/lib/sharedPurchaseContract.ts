@@ -22,6 +22,9 @@ export function sharedPurchaseGroupsError(events:readonly FinanceEvent[]):string
     const members=groups.get(id)??[];
     members.push(event);groups.set(id,members);
   }
+  for(const event of events){
+    if(event.feeForEventId&&groups.has(event.feeForEventId))return 'Linked transfer fee cannot reference a shared purchase.';
+  }
   for(const [id,members] of groups){
     const root=members.find(event=>event.id===id);
     if(!root||members.length>2||!['transfer','lending'].includes(root.kind))return 'Invalid shared purchase root.';

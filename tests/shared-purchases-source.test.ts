@@ -1,0 +1,26 @@
+import {readFileSync} from 'node:fs';
+import {describe,expect,it} from 'vitest';
+const read=(path:string)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+
+describe('shared purchase lifecycle source guards',()=>{
+  it('uses explicit owner intent and one durable revision, not repeated event writes',()=>{
+    const quick=read('src/components/QuickAdd.tsx'),receipt=read('src/components/ReceiptAwareQuickAdd.tsx'),app=read('src/App.tsx');
+    expect(quick).toContain('Άμεση εξυπηρέτηση — τα χρήματα επιστράφηκαν');
+    expect(quick).toContain('Προκαταβολή — περιμένω επιστροφή');
+    expect(quick).toContain('await onCreateSharedPurchase(draft,editingShared?.root.id,editingShared?.root.updatedAt)');
+    expect(receipt).toContain('completeWithReceipt(()=>onCreateSharedPurchase(draft,rootId,expectedUpdatedAt))');
+    expect(app).toContain('finance.updateDurably(current=>replaceSharedPurchase(current,draft,rootId,expectedUpdatedAt))');
+    expect(app).toContain('event?.sharedPurchaseGroupId??event?.feeForEventId??id');
+    expect(app).toContain('(!groupId||event.sharedPurchaseGroupId!==groupId)');
+  });
+  it('shows one explicit group, including its gross payment, own expense and actual returned account',()=>{
+    const ledger=read('src/pages/TransactionsPage.tsx'),details=read('src/components/SharedPurchaseDetails.tsx');
+    expect(ledger).toContain('sharedPurchaseViews(data)');
+    expect(ledger).toContain('amount:grossAmount');
+    expect(ledger).toContain('row.sharedPurchase?.own?.id===focusId');
+    expect(ledger.match(/<SharedPurchaseDetails/g)).toHaveLength(4);
+    expect(details).toContain('Άμεση επιστροφή (όχι έσοδο)');
+    expect(details).toContain('accountDisplayName(data,root.toAccountId)');
+    expect(details).toContain('aria-expanded={open}');
+  });
+});

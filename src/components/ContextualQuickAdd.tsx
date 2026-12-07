@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { CalendarClock, CreditCard, HandCoins, Landmark, PiggyBank, ReceiptText, X } from 'lucide-react';
 import { type QuickPrefill } from './QuickAdd';
+import type { SharedPurchaseDraft } from '../lib/sharedPurchases';
 import { ReceiptAwareQuickAdd } from './ReceiptAwareQuickAdd';
 import { AppDateInput } from './AppDateInput';
 import { AppSelectInput } from './AppSelectInput';
@@ -275,8 +276,8 @@ function ContextModal({data,asOf,context,onClose,onCreate,onCreateLinkedTransfer
   </>;
 }
 
-export function ContextualQuickAdd({open,data,asOf,context,initial,motionMode='system',onClose,onCreate,onCreateLinkedTransfer,onCompleteScheduled,onReceiptCleanupFailure,currentBalance}:{open:boolean;data:FinanceData;asOf:string;context:QuickActionContext|null;initial?:FinanceEvent|null;motionMode?:'system'|'reduced'|'full';onClose:()=>void;onCreate:(event:FinanceEvent)=>Promise<void>;onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>;onCompleteScheduled?:(item:ScheduledTransaction,event:FinanceEvent)=>Promise<void>;onReceiptCleanupFailure?:(draftId:string)=>void;currentBalance:(accountId:string)=>number}){
+export function ContextualQuickAdd({open,data,asOf,context,initial,motionMode='system',onClose,onCreate,onCreateLinkedTransfer,onCreateSharedPurchase,onCompleteScheduled,onReceiptCleanupFailure,currentBalance}:{open:boolean;data:FinanceData;asOf:string;context:QuickActionContext|null;initial?:FinanceEvent|null;motionMode?:'system'|'reduced'|'full';onClose:()=>void;onCreate:(event:FinanceEvent)=>Promise<void>;onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>;onCompleteScheduled?:(item:ScheduledTransaction,event:FinanceEvent)=>Promise<void>;onCreateSharedPurchase?:(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>;onReceiptCleanupFailure?:(draftId:string)=>void;currentBalance:(accountId:string)=>number}){
   if(!open||!context)return null;
-  if(context.mode==='generic')return <ReceiptAwareQuickAdd key={context.token} open={open} data={data} asOf={asOf} initial={initial} initialKind={context.kind||'expense'} prefill={context.prefill||null} motionMode={motionMode} onClose={onClose} onCreate={onCreate} onCreateLinkedTransfer={onCreateLinkedTransfer} onReceiptCleanupFailure={onReceiptCleanupFailure} currentBalance={currentBalance}/>;
+  if(context.mode==='generic')return <ReceiptAwareQuickAdd key={context.token} open={open} data={data} asOf={asOf} initial={initial} initialKind={context.kind||'expense'} prefill={context.prefill||null} motionMode={motionMode} onClose={onClose} onCreate={onCreate} onCreateLinkedTransfer={onCreateLinkedTransfer} onCreateSharedPurchase={onCreateSharedPurchase} onReceiptCleanupFailure={onReceiptCleanupFailure} currentBalance={currentBalance}/>;
   return <ContextModal key={context.token} data={data} asOf={asOf} context={context} onClose={onClose} onCreate={onCreate} onCreateLinkedTransfer={onCreateLinkedTransfer} onCompleteScheduled={onCompleteScheduled}/>;
 }

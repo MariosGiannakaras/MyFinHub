@@ -18,6 +18,8 @@ const EVENT_LABELS: Record<EventKind, string> = {
 };
 
 export function eventKindLabel(kind: string) {
+  if(kind==='shared_settlement')return 'Άμεση εξυπηρέτηση';
+  if(kind==='shared_advance')return 'Πληρωμή για άλλον';
   return kind==='adjustment'?EVENT_LABELS.reconciliation:EVENT_LABELS[kind as EventKind] ?? kind;
 }
 

@@ -10,6 +10,7 @@ import { PageErrorBoundary } from './components/PageErrorBoundary';
 import { PeriodControl } from './components/PeriodControl';
 
 import type { QuickPrefill } from './components/QuickAdd';
+import type { SharedPurchaseDraft } from './lib/sharedPurchases';
 import { useFinance } from './hooks/useFinance';
 import { useReceiptCleanup } from './hooks/useReceiptCleanup';
 import { useDesktopAutoBackup } from './hooks/useDesktopAutoBackup';
@@ -211,6 +212,8 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
   const withEvent=(current:FinanceData,event:FinanceEvent):FinanceData=>{
     const events=current.state.events??[];
     const exists=events.some(existing=>existing.id===event.id);
+    if(event.sharedPurchaseGroupId||events.some(existing=>existing.id===event.id&&existing.sharedPurchaseGroupId))
+      throw new Error('Η σύνθετη εξυπηρέτηση χρειάζεται επεξεργασία ολόκληρης της κίνησης.');
     const ruledEvent=exists?event:applyTransactionRules(current,event);
     const prepared=prepareCreditStatementEvent(current,ruledEvent);
     return {...current,state:{...current.state,creditStatements:prepared.statements,events:exists?events.map(existing=>existing.id===event.id?prepared.event:existing):[...events,prepared.event]}};
@@ -225,14 +228,21 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     const {replaceLinkedTransferWithFee}=await import('./lib/linkedFees');
     return finance.updateDurably(current=>replaceLinkedTransferWithFee(current,principal,fee));
   };
-  const withoutEventGroup=(current:FinanceData,id:string):FinanceData=>({...current,state:{...current.state,
-    events:(current.state.events??[]).filter(event=>event.id!==id&&event.feeForEventId!==id)
-  }});
+  const saveSharedPurchase=async(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>{
+    const {replaceSharedPurchase}=await import('./lib/sharedPurchases');
+    await finance.updateDurably(current=>replaceSharedPurchase(current,draft,rootId,expectedUpdatedAt));
+  };
+  const withoutEventGroup=(current:FinanceData,id:string):FinanceData=>{
+    const groupId=(current.state.events??[]).find(event=>event.id===id)?.sharedPurchaseGroupId;
+    return {...current,state:{...current.state,
+      events:(current.state.events??[]).filter(event=>event.id!==id&&event.feeForEventId!==id&&(!groupId||event.sharedPurchaseGroupId!==groupId))
+    }};
+  };
   const deleteEvent=(id:string)=>finance.update(current=>withoutEventGroup(current,id));
   const editEvent = (id: string) => {
     const event = (data.state.events ?? []).find((item) => item.id === id);
-    setEditingEventId(event?.feeForEventId??id);
-    setQuickContext({ token: quickToken(), mode: 'generic', kind: event?.kind || 'expense', prefill: null });
+    setEditingEventId(event?.sharedPurchaseGroupId??event?.feeForEventId??id);
+    setQuickContext({ token: quickToken(), mode: 'generic', kind: event?.sharedPurchaseGroupId?'expense':event?.kind || 'expense', prefill: null });
     setQuickOpen(true);
   };
   // Transactions lifecycle waits for the exact revision/history receipt.
@@ -403,7 +413,7 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
       {finance.saveState === 'loading' ? <PageSkeleton/> : <PageErrorBoundary resetKey={page} onDashboard={() => navigate('dashboard')}><Suspense fallback={<PageLoading/>}>{content}</Suspense></PageErrorBoundary>}
     </AppShell>
     {commandOpen ? <Suspense fallback={null}><CommandPalette open={commandOpen} data={data} asOf={today} motionMode="full" onClose={()=>setCommandOpen(false)} onExecute={handleCommand}/></Suspense> : null}
-    {quickOpen ? <Suspense fallback={null}><ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} motionMode="full" initial={(data.state.events ?? []).find((event) => event.id === editingEventId) || null} onClose={() => { setQuickOpen(false); setEditingEventId(null); setQuickContext(null); }} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCompleteScheduled={completeScheduled} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={balance}/></Suspense> : null}
+    {quickOpen ? <Suspense fallback={null}><ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} motionMode="full" initial={(data.state.events ?? []).find((event) => event.id === editingEventId) || null} onClose={() => { setQuickOpen(false); setEditingEventId(null); setQuickContext(null); }} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCreateSharedPurchase={saveSharedPurchase} onCompleteScheduled={completeScheduled} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={balance}/></Suspense> : null}
     {recoverOpen ? <Suspense fallback={null}><ConfirmDialog open title="Φόρτωση τελευταίας αποθηκευμένης έκδοσης;" description="Η επαναφόρτωση θα απορρίψει τυχόν τοπικές αλλαγές που δεν αποθηκεύτηκαν και θα φορτώσει την τελευταία έκδοση από τη βάση." confirmLabel="Επαναφόρτωση" tone="destructive" motionMode="full" onConfirm={confirmRecover} onCancel={()=>setRecoverOpen(false)}/></Suspense> : null}
   </>;
 }
