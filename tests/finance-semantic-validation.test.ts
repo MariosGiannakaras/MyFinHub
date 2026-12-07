@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { accountBalances, createEvent, flowImpactEvent, monthlyFlow } from '../src/lib/domain.js';
-import { evidencedLoanPrincipal, loanPaidCount, loanOutstanding, withExplicitLoanPayment } from '../src/lib/loans.js';
+import { assertExplicitLoanMetadataChange, evidencedLoanPrincipal, loanPaidCount, loanOutstanding, withExplicitLoanPayment } from '../src/lib/loans.js';
 import { expenseAllocations } from '../src/lib/financeProjections.js';
 import type { FinanceData, FinanceEvent } from '../src/types.js';
 import { validateCompleteFinanceData } from '../server/financeDataValidation.js';
@@ -434,6 +434,16 @@ describe('explicit non-card loan liability payments (#649 M4b)',()=>{
     expect(()=>withExplicitLoanPayment(edited,revised,event.updatedAt)).toThrow();
     expect(()=>withExplicitLoanPayment(edited,revised)).toThrow();
     expect(()=>withExplicitLoanPayment(data,{...event,installmentCount:5})).toThrow();
+  });
+  it('requires an unchanged metadata snapshot and never strips a verified baseline',()=>{
+    const {data,loan,event}=fixture();
+    data.state.events=[event];
+    const next=structuredClone(data);
+    next.state.customLoans=[{...loan,name:'New display name'}];
+    expect(()=>assertExplicitLoanMetadataChange(data,next,loan.id,loan)).not.toThrow();
+    expect(()=>assertExplicitLoanMetadataChange(data,next,loan.id,{...loan,name:'Stale'})).toThrow();
+    next.state.customLoans=[{...loan,principalBaseline:undefined}];
+    expect(()=>assertExplicitLoanMetadataChange(data,next,loan.id,loan)).toThrow();
   });
   it('retains unknown historical allocations instead of fabricating principal',()=>{
     const {data,event,loan}=fixture();

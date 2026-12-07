@@ -116,7 +116,7 @@ function effectiveLiabilityLoans(data:FinanceData){
   return loans;
 }
 
-export function isExternalLoanLiability(loan:Loan|undefined):loan is Loan{
+export function isExternalLoanLiability(loan:Loan|undefined):loan is Loan & {accountingMode:'liability-repayment'}{
   return Boolean(loan&&loan.accountingMode==='liability-repayment'&&!isSelfLoan(loan));
 }
 
@@ -205,4 +205,18 @@ export function withExplicitLoanPayment(data:FinanceData,event:FinanceEvent,expe
   const error=loanLiabilityStateError(next)||loanLiabilityTransitionError(data,next);
   if(error)throw new Error(error);
   return next;
+}
+
+/** Confirm external-liability metadata against the originally opened loan.
+ * No ordinary metadata edit can silently reinterpret existing payments or
+ * replace a verified end-of-day anchor. */
+export function assertExplicitLoanMetadataChange(previous:FinanceData,next:FinanceData,loanId:string,expected:Loan|null){
+  const before=effectiveLiabilityLoans(previous).get(loanId);
+  const after=effectiveLiabilityLoans(next).get(loanId);
+  if(JSON.stringify(before??null)!==JSON.stringify(expected))throw new Error('Τα στοιχεία του δανείου άλλαξαν. Ανανέωσε πριν την αποθήκευση.');
+  if(!after)throw new Error('Η υποχρέωση δεν είναι διαθέσιμη.');
+  if(before&&(before.accountingMode??'expense-per-installment')!==(after.accountingMode??'expense-per-installment')&&loanPaymentEvents(previous,before).length)
+    throw new Error('Ο τρόπος καταγραφής δεν αλλάζει σε υποχρέωση με καταχωρισμένες πληρωμές.');
+  const error=loanLiabilityStateError(next)||loanLiabilityTransitionError(previous,next);
+  if(error)throw new Error(error);
 }
