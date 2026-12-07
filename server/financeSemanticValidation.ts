@@ -2,6 +2,8 @@ import type { FinanceData, FinanceEvent, SplitPart } from '../src/types.js';
 import { moneyToCents } from '../src/lib/money.js';
 import { isValidDateOnly } from '../src/lib/dateOnly.js';
 import { lendingOutstandingFor } from '../src/lib/lending.js';
+import { effectiveLegacySemantics, effectiveLegacyTransactions } from '../src/lib/domain.js';
+import { isPositiveCentExactMoneyValue } from '../src/lib/money.js';
 import { sharedPurchaseGroupsError, sharedPurchaseTransitionError } from '../src/lib/sharedPurchaseContract.js';
 import { ApiError } from './http.js';
 
@@ -218,6 +220,30 @@ function validateRecurringAccounts(data:FinanceData,ids:Set<string>){
   for(const [index,item] of data.seed.recurring.entries())requireAccount(ids,item.accountId,`seed.recurring[${index}]`);
   for(const [index,item] of (data.state.recurringCustom??[]).entries())requireAccount(ids,item.accountId,`state.recurringCustom[${index}]`);
   for(const [id,item] of Object.entries(data.state.recurringOverrides??{}))requireAccount(ids,item.accountId,`state.recurringOverrides.${id}`);
+}
+
+function validateHistoricalRecurringLinks(data:FinanceData,ids:Set<string>){
+  const recurringIds=new Set([...data.seed.recurring,...(data.state.recurringCustom??[])].map(item=>item.id));
+  for(const tx of effectiveLegacyTransactions(data)){
+    const semantic=effectiveLegacySemantics(data,tx);
+    if(tx.recurringId){
+      if(tx.type!=='expense'||semantic.kind!=='expense'||!tx.accountId||!recurringIds.has(tx.recurringId)||!isPositiveCentExactMoneyValue(tx.amount))
+        invalid('Invalid historical recurring payment attribution.');
+      requireAccount(ids,tx.accountId,'historical recurring payment');
+    }
+    const linked=semantic.parts.filter(part=>part.recurringId!==undefined);
+    if(linked.length){
+      if(tx.type!=='expense'||tx.recurringId||!tx.accountId||!isPositiveCentExactMoneyValue(tx.amount))
+        invalid('Invalid historical recurring split attribution.');
+      requireAccount(ids,tx.accountId,'historical recurring split');
+      validateSplitParts(semantic.parts,moneyToCents(tx.amount),'historical recurring split');
+      if(semantic.parts.some(part=>!isPositiveCentExactMoneyValue(part.amount))||linked.some(part=>(part.kind??'expense')!=='expense'||!recurringIds.has(part.recurringId??'')))
+        invalid('Invalid historical recurring split component.');
+    }
+  }
+  for(const event of data.state.events??[]){
+    if(event.parts?.some(part=>part.recurringId!==undefined))invalid('Historical recurring split link on modern event.');
+  }
 }
 
 function validateLoanAccounts(data:FinanceData,ids:Set<string>){
@@ -437,6 +463,7 @@ export function validateCompleteFinanceSemantics(data:FinanceData){
   const ids=accountIds(data);
   validateSettingsAccounts(data,ids);
   validateRecurringAccounts(data,ids);
+  validateHistoricalRecurringLinks(data,ids);
   validateLoanAccounts(data,ids);
   validateScheduledAccounts(data,ids);
   validateEventAccounts(data,ids);

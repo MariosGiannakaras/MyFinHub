@@ -95,6 +95,7 @@ function validateLegacyTransaction(value: unknown, name: string) {
   optionalText(value.cell, `${name}.cell`, 200);
   optionalText(value.sheet, `${name}.sheet`, 500);
   optionalText(value.formula, `${name}.formula`, 20_000);
+  optionalText(value.recurringId, `${name}.recurringId`, 200);
 }
 
 function validateAccount(value: unknown, name: string) {
@@ -295,6 +296,7 @@ function validateSplitPart(value: unknown, name: string) {
   optionalText(value.subcategory, `${name}.subcategory`, 1_000);
   finiteNumber(value.amount, `${name}.amount`);
   if (value.kind !== undefined) oneOf(value.kind, PART_KINDS, `${name}.kind`);
+  optionalText(value.recurringId, `${name}.recurringId`, 200);
 }
 
 function validateEvent(value: unknown, name: string) {

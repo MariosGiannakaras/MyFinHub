@@ -116,6 +116,8 @@ export interface LegacyTransaction {
   cell?: string;
   sheet?: string;
   formula?: string | null;
+  /** Owner-confirmed historical recurring payment identity. */
+  recurringId?: string;
 }
 
 export type EventKind =
@@ -151,6 +153,8 @@ export interface SplitPart {
   subcategory?: string;
   amount: number;
   kind?: 'expense' | 'income' | 'refund' | 'saving' | 'transfer' | 'reconciliation';
+  /** Only a confirmed legacy expense component may carry this historical link. */
+  recurringId?: string;
 }
 
 /** Owner-created, immutable identity; the display label may be renamed without rewriting history. */

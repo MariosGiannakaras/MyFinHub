@@ -1,4 +1,6 @@
 import type { FinanceData, FinanceEvent, RecurringItem, RecurringStatus } from '../types.js';
+import { effectiveLegacySemantics, effectiveLegacyTransactions } from './domain.js';
+import { centsToMoney, isPositiveCentExactMoneyValue, moneyToCents } from './money.js';
 import { addRecurringInterval, advanceRecurringDate, recurringCadence, recurringMonthlyEquivalent, validRecurringAnchor } from './recurringCadence.js';
 
 export function recurringStatus(item:RecurringItem):RecurringStatus{
@@ -32,8 +34,31 @@ export function preserveRecurringPaymentLink(next:FinanceEvent,previous?:Finance
   if(previous?.recurringId&&previous.kind==='expense'&&next.kind==='expense')next.recurringId=previous.recurringId;
   return next;
 }
-export function recurringPayments(data:FinanceData,itemId:string,asOf?:string):FinanceEvent[]{
-  return (data.state.events??[]).filter(event=>event.recurringId===itemId&&(!asOf||event.date<=asOf)).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
+type HistoricalRecurringPayment=Pick<FinanceEvent,'id'|'date'|'createdAt'|'amount'|'note'|'accountId'|'recurringId'>&{origin:'legacy';transactionId:string};
+
+/** Read-only attribution of actual imported payments. These are projections,
+ * never appended to state.events and never booked a second time. */
+export function recurringPayments(data:FinanceData,itemId:string,asOf?:string):(FinanceEvent|HistoricalRecurringPayment)[]{
+  const events=(data.state.events??[]).filter(event=>event.kind==='expense'&&event.recurringId===itemId&&(!asOf||event.date<=asOf));
+  const historical:HistoricalRecurringPayment[]=[];
+  if(allRecurringItems(data).some(item=>item.id===itemId)){
+    for(const tx of effectiveLegacyTransactions(data)){
+      if(tx.type!=='expense'||!tx.accountId||(asOf&&tx.date>asOf))continue;
+      const semantic=effectiveLegacySemantics(data,tx);
+      let cents=0;
+      if(semantic.kind==='expense'&&tx.recurringId===itemId&&isPositiveCentExactMoneyValue(tx.amount))
+        cents=moneyToCents(tx.amount);
+      else if(semantic.kind==='split'&&!tx.recurringId){
+        const parts=semantic.parts;
+        const valid=parts.length>=2&&new Set(parts.map(part=>part.id)).size===parts.length&&
+          isPositiveCentExactMoneyValue(tx.amount)&&parts.every(part=>isPositiveCentExactMoneyValue(part.amount))&&
+          parts.reduce((sum,part)=>sum+moneyToCents(part.amount),0)===moneyToCents(tx.amount);
+        if(valid)cents=parts.filter(part=>(part.kind??'expense')==='expense'&&part.recurringId===itemId).reduce((sum,part)=>sum+moneyToCents(part.amount),0);
+      }
+      if(Number.isSafeInteger(cents)&&cents>0)historical.push({id:'legacy:'+tx.id,transactionId:tx.id,origin:'legacy',date:tx.date,createdAt:tx.date+'T00:00:00Z',amount:centsToMoney(cents),note:tx.note,accountId:tx.accountId,recurringId:itemId});
+    }
+  }
+  return [...events,...historical].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id));
 }
 
 export function typicalPaymentDay(data:FinanceData,item:RecurringItem,asOf?:string):number|null{

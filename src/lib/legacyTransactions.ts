@@ -73,6 +73,7 @@ export function normalizeLegacyOverride(data: FinanceData, input: LegacyTransact
     cell: original.cell,
     sheet: original.sheet,
     formula: original.formula,
+    recurringId:input.type==='expense'?input.recurringId?.trim()||undefined:undefined,
   };
 }
 

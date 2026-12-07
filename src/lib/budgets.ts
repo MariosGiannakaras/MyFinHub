@@ -2,7 +2,7 @@ import { expenseAllocations } from './domain.js';
 import { categoryKey, categoryPath } from './categories.js';
 import { moneyToCents, centsToMoney } from './money.js';
 import { pendingScheduled } from './scheduled.js';
-import { activeRecurringItems, nextRecurringDate } from './recurring.js';
+import { activeRecurringItems, nextRecurringDate, recurringPayments } from './recurring.js';
 import type { FinanceData, MonthlyBudget } from '../types.js';
 
 type BudgetStatus = 'ok' | 'near' | 'exceeded';
@@ -143,7 +143,7 @@ export function budgetProjectedCommitments(data:FinanceData,month:string,asOf:st
     if(item.amountMode==='variable'||!item.category||Number(item.amount)<=0)continue;
     const nextDate=nextRecurringDate(data,item,targetAsOf);
     if(!nextDate||!nextDate.startsWith(month+'-')||nextDate<=asOf)continue;
-    if((data.state.events??[]).some(e=>e.recurringId===item.id&&e.date.slice(0,7)===month))continue;
+    if(recurringPayments(data,item.id).some(e=>e.date.slice(0,7)===month))continue;
     result.push({id:item.id,date:nextDate,category:item.category,subcategory:item.subcategory,
       amount:Number(item.amount),source:'recurring'});
   }
