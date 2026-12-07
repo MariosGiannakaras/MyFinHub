@@ -6,6 +6,7 @@ const recurring=readFileSync(new URL('../src/pages/RecurringPage.tsx',import.met
 const linked=readFileSync(new URL('../src/components/LongTermLoanSummary.tsx',import.meta.url),'utf8');
 const rendered=readFileSync(new URL('../scripts/obligation-lifecycle-qa.mjs',import.meta.url),'utf8');
 const coordinator=readFileSync(new URL('../scripts/run-rendered-qa.mjs',import.meta.url),'utf8');
+const sharedToggleCss=readFileSync(new URL('../src/styles/credit-loans-workspaces.css',import.meta.url),'utf8');
 
 describe('obligation lifecycle hierarchy source contracts',()=>{
   it('separates active and completed loans using existing accounting-derived completion signals',()=>{
@@ -24,6 +25,10 @@ describe('obligation lifecycle hierarchy source contracts',()=>{
     expect(loans).toContain('role="progressbar"');
     expect(loans).toContain('aria-valuenow={paid}');
     expect(loans).toContain('data-loan-history');
+  });
+  it('normalizes native toggle margins so the shared label gap is not inflated by browser defaults',()=>{
+    expect(sharedToggleCss).toContain('.toggle-label{display:flex!important;align-items:center;gap:8px!important;grid-column:1/-1;min-height:44px}');
+    expect(sharedToggleCss).toContain('label.toggle-label input{flex:none;width:18px;height:18px;min-height:0;padding:0;margin:0}');
   });
   it('keeps active recurring obligations first and collapses inactive history by default',()=>{
     const activeIndex=recurring.indexOf('data-active-recurring');
