@@ -1,6 +1,7 @@
-import { accountBalances, effectiveLegacyTransactions, expenseAllocations, flowImpactEvent, flowImpactLegacy } from './domain.js';
+import { accountBalances, expenseAllocations } from './domain.js';
 import { calendarMonthRange, parseMonthOnly } from './dateOnly.js';
-import { categoryPath } from './categories.js';
+import { categoryKey, categoryPath } from './categories.js';
+import { transactionNoteParts } from './ui.js';
 import { centsToMoney } from './money.js';
 import { creditCards, creditDebtForCard, creditLimitForCard } from './cards.js';
 import { lendingRows } from './lending.js';
@@ -20,12 +21,12 @@ export function reportFlowSeries(data:FinanceData,month:string,count=6,asOf?:str
 export function primaryAccountSeries(data:FinanceData,month:string,ids=['piraeus-payroll','piraeus-savings'],count=6,asOf?:string){return reportMonths(month,count).map(value=>{const balances=accountBalances(data,asOf?reportingPeriodEndDate(value,asOf):monthEnd(value));const row:Record<string,string|number>={month:value,label:reportMonthLabel(value)};for(const id of ids)row[id]=balances[id]||0;return row})}
 
 export function subcategoryTotals(data:FinanceData,month:string,asOf?:string){
-  const totals=new Map<string,number>();
+  const totals=new Map<string,{name:string;cents:number}>();
   for(const row of expenseAllocations(data,month,asOf)){
-    const label=categoryPath(row.category,row.subcategory);
-    totals.set(label,(totals.get(label)??0)+row.cents);
+    const label=categoryPath(row.category,row.subcategory),key=categoryKey(label);
+    totals.set(key,{name:label,cents:(totals.get(key)?.cents??0)+row.cents});
   }
-  return [...totals.entries()].map(([name,value])=>({name,value:Math.max(0,centsToMoney(value))})).filter(row=>row.value>.005).sort((a,b)=>b.value-a.value);
+  return [...totals.values()].map(({name,cents})=>({name,value:Math.max(0,centsToMoney(cents))})).filter(row=>row.value>.005).sort((a,b)=>b.value-a.value);
 }
 
 function relativeChange(current:number,previous:number){return previous===0?(current===0?0:null):(current-previous)/Math.abs(previous)}
@@ -40,32 +41,24 @@ export function categoryMomentum(data:FinanceData,month:string,limit=10,asOf?:st
 type ReportExpenseCounterparty={title:string;category:string;amount:number;share:number|null;count:number;lastDate:string};
 
 export function reportExpenseCounterparties(data:FinanceData,month:string,limit=5,asOf?:string):ReportExpenseCounterparty[]{
-  const grouped=new Map<string,{title:string;category:string;amount:number;count:number;lastDate:string}>();
-  const add=(title:string,category:string,amount:number,date:string)=>{
-    if(!Number.isFinite(amount)||amount<=.005)return;
-    const safeTitle=title.trim()||category||'Συναλλαγή';
-    const safeCategory=category||'Χωρίς κατηγορία';
-    const key=`${safeTitle.toLocaleLowerCase('el-GR')}|${safeCategory.toLocaleLowerCase('el-GR')}`;
-    const current=grouped.get(key);
-    if(current){current.amount+=amount;current.count+=1;if(date>current.lastDate)current.lastDate=date;return}
-    grouped.set(key,{title:safeTitle,category:safeCategory,amount,count:1,lastDate:date});
-  };
-  for(const tx of effectiveLegacyTransactions(data)){
-    if(!tx.date.startsWith(`${month}-`)||(asOf&&month===asOf.slice(0,7)&&tx.date>asOf))continue;
-    const impact=flowImpactLegacy(data,tx);
-    const category=categoryPath(tx.category,tx.subcategory);
-    add(tx.note||category,category,impact.expense,tx.date);
+  const directory=new Map((data.state.counterparties??[]).map(item=>[item.id,item.displayName]));
+  const grouped=new Map<string,{title:string;category:string;cents:number;sources:Set<string>;lastDate:string}>();
+  for(const row of expenseAllocations(data,month,asOf)){
+    // Only positive purchase allocations belong in this deliberately gross
+    // ranking. Refunds remain signed in the net category/budget reports.
+    if(row.cents<=0)continue;
+    const category=categoryPath(row.category,row.subcategory);
+    const identity=row.counterpartyId?directory.get(row.counterpartyId):undefined;
+    const title=identity||transactionNoteParts({note:row.note,kind:'expense',category:row.category,subcategory:row.subcategory}).title;
+    const key=JSON.stringify([row.counterpartyId||title.toLocaleLowerCase('el-GR'),categoryKey(category)]);
+    const current=grouped.get(key)??{title,category,cents:0,sources:new Set<string>(),lastDate:row.date};
+    current.cents+=row.cents;current.sources.add(row.sourceId);
+    if(row.date>current.lastDate)current.lastDate=row.date;
+    grouped.set(key,current);
   }
-  for(const event of data.state.events??[]){
-    if(!event.date.startsWith(`${month}-`)||(asOf&&month===asOf.slice(0,7)&&event.date>asOf))continue;
-    const impact=flowImpactEvent(event);
-    const partCategories=[...new Set((event.parts??[]).filter(part=>(part.kind??'expense')==='expense').map(part=>categoryPath(part.category,part.subcategory)))];
-    const category=partCategories.length===1?partCategories[0]:partCategories.length>1?'Διαχωρισμένη συναλλαγή':categoryPath(event.category,event.subcategory);
-    add(event.note||category,category,impact.expense,event.date);
-  }
-  const rows=[...grouped.values()].sort((a,b)=>b.amount-a.amount||b.lastDate.localeCompare(a.lastDate)||a.title.localeCompare(b.title,'el'));
-  const gross=rows.reduce((sum,row)=>sum+row.amount,0);
-  return rows.slice(0,Math.max(0,limit)).map(row=>({...row,share:gross>0?row.amount/gross:null}));
+  const rows=[...grouped.values()].sort((a,b)=>b.cents-a.cents||b.lastDate.localeCompare(a.lastDate)||a.title.localeCompare(b.title,'el'));
+  const gross=rows.reduce((sum,row)=>sum+row.cents,0);
+  return rows.slice(0,Math.max(0,limit)).map(row=>({title:row.title,category:row.category,amount:centsToMoney(row.cents),count:row.sources.size,lastDate:row.lastDate,share:gross>0?row.cents/gross:null}));
 }
 
 export function reportLoanBurden(data:FinanceData,asOf?:string){

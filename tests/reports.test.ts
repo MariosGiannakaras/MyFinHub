@@ -2,12 +2,31 @@ import { describe, expect, it } from 'vitest';
 import { categoryTotals, createEvent, expenseAllocations } from '../src/lib/domain.js';
 import { categoryBudgetSpending, subcategoryBudgetSpending } from '../src/lib/budgets.js';
 import { reportingPeriodEndDate } from '../src/lib/reportingPeriod.js';
-import { categoryMomentum, creditCardSnapshots, operationalReportSnapshot, primaryAccountSeries, reportFlowSeries, reportInsightModel, subcategoryTotals } from '../src/lib/reports.js';
+import { categoryMomentum, creditCardSnapshots, operationalReportSnapshot, primaryAccountSeries, reportExpenseCounterparties, reportFlowSeries, reportInsightModel, subcategoryTotals } from '../src/lib/reports.js';
 import type { FinanceData } from '../src/types.js';
 
 function fixture():FinanceData{return {app:'RheomIQ',schemaVersion:3,updatedAt:'2026-08-17T00:00:00.000Z',seed:{accounts:[{id:'piraeus-payroll',name:'Payroll',kind:'bank'},{id:'piraeus-savings',name:'Savings',kind:'savings'},{id:'credit-card',name:'Credit',kind:'credit'}],months:['2026-07','2026-08'],transactions:[{id:'income',date:'2026-08-01',type:'income',accountId:'piraeus-payroll',amount:1000,note:'Salary',category:'Μισθός'},{id:'fuel',date:'2026-08-02',type:'expense',accountId:'piraeus-payroll',amount:40,note:'Fuel',category:'Όχημα',subcategory:'Βενζίνη'}],snapshots:[{date:'2026-07-31',balances:{'piraeus-payroll':200,'piraeus-savings':300,'credit-card':0}},{date:'2026-08-01',balances:{'piraeus-payroll':1200,'piraeus-savings':300,'credit-card':0}}],recurring:[{id:'internet',name:'Internet',amount:30,day:10,accountId:'piraeus-payroll',category:'Πάγια',active:true}],subscriptions:[],loans:[],lending:[{person:'Alex',entries:[],outstanding:25}],stats:{}},state:{customTransactions:[],overrides:{},deleted:[],recurringCustom:[],recurringOverrides:{},loanExtra:{},loanOverrides:{},customLoans:[],lendingCustom:[],events:[],reviewDecisions:{},settings:{excludedFromAvailable:[],accountNames:{},expenseCategories:['Όχημα','Πάγια'],incomeCategories:['Μισθός'],customPresets:[],pinnedPresets:[],defaultExpenseAccount:'piraeus-payroll',defaultIncomeAccount:'piraeus-payroll',defaultLoanAccount:'piraeus-payroll',monthlyBudget:500,creditLimit:500,motion:'full'}}} as FinanceData}
 
 describe('operational reports',()=>{
+ it('uses the same signed component allocations, aliases and explicit merchant identity, with separately labeled gross ranking',()=>{
+   const data=fixture();
+   data.state.settings.categoryIdentities={
+     food:{id:'food',kind:'expense',label:'Food',aliases:['Old food']},
+     store:{id:'store',kind:'expense',label:'Store',aliases:['Old store'],parentId:'food'}
+   };
+   data.state.counterparties=[{id:'merchant',kind:'merchant',displayName:'QA merchant',createdAt:'2026-08-01T00:00:00Z',updatedAt:'2026-08-01T00:00:00Z'}];
+   const event=createEvent({kind:'expense',date:'2026-08-04',amount:5,note:'',category:'Old food',accountId:'piraeus-payroll'});
+   event.subcategory='Old store';event.counterpartyId='merchant';
+   const refund=createEvent({kind:'refund',date:'2026-08-05',amount:2,note:'',category:'Food',accountId:'piraeus-payroll'});
+   refund.subcategory='Store';refund.counterpartyId='merchant';
+   data.state.events=[event,refund];
+   expect(categoryTotals(data,'2026-08')).toContainEqual({name:'Food',value:3});
+   expect(subcategoryTotals(data,'2026-08')).toContainEqual({name:'Food › Store',value:3});
+   expect(categoryBudgetSpending(data,'2026-08').get('Food')).toBe(3);
+   expect(reportExpenseCounterparties(data,'2026-08')).toContainEqual(expect.objectContaining({title:'QA merchant',category:'Food › Store',amount:5,count:1,share:5/45}));
+   expect(event.category).toBe('Old food');
+ });
+
  it('projects confirmed legacy mixed parts and refunds once across category, report and budget views (#649 M3)',()=>{
    const data=fixture();
    data.seed.transactions.push(

@@ -14,6 +14,7 @@ import { calendarMonthRange, isValidDateOnly } from './dateOnly.js';
 import { legacyLendingSnapshot } from './lending.js';
 import { centsToMoney, isPositiveCentExactMoneyValue, isSafeMoneyValue, moneyToCents } from './money.js';
 import { isSavingsAccount } from './accountSemantics.js';
+import { categoryKey } from './categories.js';
 
 const CREDIT_ACCOUNT: Account = {
   id: 'credit-card',
@@ -104,6 +105,12 @@ export function reviewDecision(data: FinanceData, txId: string): ReviewDecision 
   return data.state.reviewDecisions?.[txId];
 }
 
+/** Existing Pay & Save compatibility rule, not a generic merchant/IRIS heuristic.
+ * Explicit review decisions take precedence over the historical marker. */
+export function isLegacyPayAndSave(tx:LegacyTransaction){
+  return /\bpay\s*&?\s*save\b/i.test(`${tx.note||''} ${tx.category||''}`);
+}
+
 /** Confirmed legacy semantics are shared by finance calculations and the ledger UI.
  * Unsupported historical review values must not assert a new posting kind that
  * the legacy engine does not actually implement. Kept/snoozed rows stay original. */
@@ -111,7 +118,7 @@ export function effectiveLegacySemantics(data:FinanceData,tx:LegacyTransaction){
   const decision=reviewDecision(data,tx.id);
   const confirmed=decision?.status==='confirmed'?decision:undefined;
   const semantic=confirmed?.semanticKind;
-  let kind:EventKind|LegacyTransaction['type']=tx.type;
+  let kind:EventKind|LegacyTransaction['type']=(!decision||decision.status==='snoozed')&&isLegacyPayAndSave(tx)?'saving_cash_offset':tx.type;
   switch(semantic){
     case 'saving_cash_offset':case 'withdrawal':case 'transfer':
     case 'card_payment':case 'reconciliation':case 'refund':case 'split':
@@ -378,6 +385,10 @@ export function availableMoney(data: FinanceData, asOf: string) {
  * splits own their categories; the parent is never counted again. Keep raw
  * signed cents here and let each presentation decide whether to floor negatives. */
 interface ExpenseAllocation {
+  sourceId:string;
+  date:string;
+  note:string;
+  counterpartyId?:string;
   category: string;
   subcategory?: string;
   cents: number;
@@ -387,10 +398,23 @@ export function expenseAllocations(data: FinanceData, month: string, asOf?: stri
   const end=asOf&&month===asOf.slice(0,7)?asOf:range.end;
   const includes=(date:string)=>date>=range.start&&date<=end;
   const rows:ExpenseAllocation[]=[];
-  const add=(category:string|undefined,subcategory:string|undefined,amount:number)=>{
+  // Resolve only durable, unambiguous aliases. Keep a moved child's
+  // historical parent; changing a taxonomy must not rewrite actual postings.
+  const identities=Object.values(data.state.settings.categoryIdentities??{}).filter(record=>record.kind==='expense');
+  const matches=(record:typeof identities[number],label:string)=>[record.label,...record.aliases].some(value=>categoryKey(value)===categoryKey(label));
+  const add=(source:{id:string;date:string;note:string;counterpartyId?:string},origin:'legacy'|'event',category:string|undefined,subcategory:string|undefined,amount:number)=>{
     const cents=moneyToCents(amount);
     if(!Number.isSafeInteger(cents)||cents===0)return;
-    rows.push({category:category?.trim()||'Άλλο',subcategory:subcategory?.trim()||undefined,cents});
+    let cat=category?.trim()||'Άλλο',sub=subcategory?.trim()||undefined;
+    const parents=identities.filter(record=>!record.parentId&&matches(record,cat));
+    if(parents.length===1){
+      cat=parents[0].label;
+      if(sub){
+        const children=identities.filter(record=>(record.parentId===parents[0].id||(record.parentAliases??[]).includes(parents[0].id))&&matches(record,sub!));
+        if(children.length===1)sub=children[0].label;
+      }
+    }
+    rows.push({sourceId:origin+':'+source.id,date:source.date,note:source.note,counterpartyId:source.counterpartyId,category:cat,subcategory:sub,cents});
   };
   for(const tx of effectiveLegacyTransactions(data)){
     if(!includes(tx.date))continue;
@@ -398,30 +422,32 @@ export function expenseAllocations(data: FinanceData, month: string, asOf?: stri
     if(semantic.kind==='split'){
       for(const part of semantic.parts){
         const kind=part.kind??'expense';
-        if(kind==='expense')add(part.category,part.subcategory,part.amount);
-        else if(kind==='refund')add(part.category,part.subcategory,-part.amount);
+        if(kind==='expense')add(tx,'legacy',part.category,part.subcategory,part.amount);
+        else if(kind==='refund')add(tx,'legacy',part.category,part.subcategory,-part.amount);
       }
       continue;
     }
-    add(semantic.category,semantic.subcategory,flowImpactLegacy(data,tx).expense);
+    add(tx,'legacy',semantic.category,semantic.subcategory,flowImpactLegacy(data,tx).expense);
   }
   for(const event of data.state.events??[]){
     if(!includes(event.date))continue;
     if(event.kind==='split'){
       // Modern split events are expense-only by the existing ledger contract.
-      for(const part of event.parts??[])add(part.category,part.subcategory,part.amount);
+      for(const part of event.parts??[])add(event,'event',part.category,part.subcategory,part.amount);
       continue;
     }
-    add(event.category,event.subcategory,flowImpactEvent(event).expense);
+    add(event,'event',event.category,event.subcategory,flowImpactEvent(event).expense);
   }
   return rows;
 }
 
 export function categoryTotals(data: FinanceData, month: string, asOf?: string) {
-  const totals=new Map<string,number>();
-  for(const row of expenseAllocations(data,month,asOf))
-    totals.set(row.category,(totals.get(row.category)??0)+row.cents);
-  return [...totals.entries()].map(([name,value])=>({name,value:Math.max(0,centsToMoney(value))})).filter(x=>x.value>.005).sort((a,b)=>b.value-a.value);
+  const totals=new Map<string,{name:string;cents:number}>();
+  for(const row of expenseAllocations(data,month,asOf)){
+    const key=categoryKey(row.category),prior=totals.get(key);
+    totals.set(key,{name:row.category,cents:(prior?.cents??0)+row.cents});
+  }
+  return [...totals.values()].map(({name,cents})=>({name,value:Math.max(0,centsToMoney(cents))})).filter(x=>x.value>.005).sort((a,b)=>b.value-a.value);
 }
 
 const amountRegex = /(?:^|[^\d])(\d{1,4}(?:[.,]\d{1,2})?)\s*€/g;

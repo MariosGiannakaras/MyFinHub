@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEvent } from '../src/lib/domain.js';
+import { categoryTotals, createEvent, expenseAllocations, monthlyFlow } from '../src/lib/domain.js';
 import { SAVING_SOURCE_LABELS, operationalMonthlyFlow, savingsBreakdown, savingsHistoryPresentation } from '../src/lib/savings.js';
 import type { FinanceData } from '../src/types.js';
 
@@ -10,6 +10,12 @@ describe('savings semantics',()=>{
     const data=fixture();
     expect(operationalMonthlyFlow(data,'2026-08')).toMatchObject({expense:0,saving:0.75});
     expect(savingsBreakdown(data,'2026-08').bySource.pay_and_save).toBe(0.75);
+    expect(monthlyFlow(data,'2026-08').expense).toBe(0);
+    expect(categoryTotals(data,'2026-08')).toEqual([]);
+    expect(expenseAllocations(data,'2026-08')).toEqual([]);
+    data.state.reviewDecisions={'pay-save-1':{status:'kept',decidedAt:'2026-08-05T00:00:00Z'}};
+    expect(operationalMonthlyFlow(data,'2026-08')).toMatchObject({expense:.75,saving:0});
+    expect(savingsBreakdown(data,'2026-08').total).toBe(0);
   });
 
   it('keeps dedicated savings sources separate while all count as savings',()=>{
