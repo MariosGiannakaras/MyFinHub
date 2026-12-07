@@ -87,5 +87,33 @@ try{
 
   console.log('Payment Flow QA: mobile shared modal accessibility and containment');
   await navigate('recurring',375,812);await clickRowAction('.mobile-recurring-row','Internet','.mobile-pay-action');await waitModal('Πληρωμή παγίου');await checkShared('Internet');await noOverflow('mobile recurring payment');await touchTargets('mobile recurring payment');await screenshot('payment-flow-mobile');await pressEscape();await clickRowAction('.long-term-loan-obligation','QA Long Loan','.linked-loan-pay');await waitModal('Πληρωμή δόσης');await checkShared('QA Long Loan');await noOverflow('mobile linked loan payment');await touchTargets('mobile linked loan payment');await screenshot('payment-flow-mobile-linked-loan');await pressEscape();await navigate('loans',320,700);await clickRowAction('.loan-list-row','Laptop','.pay');await waitModal('Πληρωμή δόσης');await noOverflow('narrow loan payment');await touchTargets('narrow loan payment');await assertNetwork('mobile/narrow payment');
+  console.log('Payment Flow QA: explicit external loan allocations at supported widths');
+  const fillLiabilityField=async(label,value)=>{
+    const filled=await c.call("function(label,value){const input=[...document.querySelectorAll('.contextual-quick-modal input')].find(item=>item.getAttribute('aria-label')===label);const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;if(!input||!setter)return false;setter.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));return true}",[label,value]);
+    assert(filled,'missing explicit loan field '+label);await sleep(80);
+  };
+  for(const [width,height] of [[1440,1000],[768,1024],[375,812],[320,700]]){
+    await navigate('loans',width,height,{state:'loans-liability'});
+    await clickRowAction('.loan-list-row','QA External Loan','.pay');await waitModal('Πληρωμή δανείου');
+    await setAmount('25.37');
+    await fillLiabilityField('Κεφάλαιο πληρωμής','20.10');
+    await fillLiabilityField('Τόκοι πληρωμής','4.27');
+    await fillLiabilityField('Έξοδα πληρωμής','1');
+    await waitFor("function(){const text=document.querySelector('.payment-effect-summary')?.textContent||'';return text.includes('25,37')&&text.includes('20,10')&&text.includes('5,27')}",'explicit principal and spending preview');
+    assert(await c.call("function(){return document.querySelector('.contextual-quick-modal input[aria-label=\"Δόσεις που ολοκληρώθηκαν\"]')?.value==='0'}"),'partial payment defaults to zero completed installments');
+    await noOverflow('explicit external loan '+width);if(width<=375)await touchTargets('explicit external loan '+width);
+    await screenshot('payment-flow-noncard-loan-'+width);
+    await c.call("function(){document.querySelector('.payment-effect-summary')?.scrollIntoView({block:'center',behavior:'instant'})}");await sleep(100);
+    await screenshot('payment-flow-noncard-loan-effect-'+width);
+    if(width===1440){
+      await clickByText('.contextual-quick-modal .save-button','Επιβεβαίωση πληρωμής');
+      await waitFor("function(){return !document.querySelector('.contextual-quick-modal')}",'explicit loan durable receipt');
+      await waitFor("function(){const row=document.querySelector('[data-command-loan-id=qa-external-liability]');return (row?.querySelector('[data-loan-principal]')?.textContent||'').includes('79,90')&&row?.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')==='0'}",'partial payment updates principal without completing installment');
+      await clickNav('Συναλλαγές');
+      await waitFor("function(){return Boolean(document.querySelector('.transactions-approved-table [data-transaction-kind=loan_payment]'))}",'external loan ledger row');
+      await screenshot('payment-flow-noncard-loan-ledger');
+    }
+    await assertNetwork('explicit external loan '+width);
+  }
   c.close();console.log('Normalized payment flows rendered QA passed.');
 }finally{child.kill('SIGTERM')}
