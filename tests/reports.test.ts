@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createEvent } from '../src/lib/domain.js';
+import { categoryTotals, createEvent, expenseAllocations } from '../src/lib/domain.js';
+import { categoryBudgetSpending, subcategoryBudgetSpending } from '../src/lib/budgets.js';
 import { reportingPeriodEndDate } from '../src/lib/reportingPeriod.js';
 import { categoryMomentum, creditCardSnapshots, operationalReportSnapshot, primaryAccountSeries, reportFlowSeries, reportInsightModel, subcategoryTotals } from '../src/lib/reports.js';
 import type { FinanceData } from '../src/types.js';
@@ -7,6 +8,36 @@ import type { FinanceData } from '../src/types.js';
 function fixture():FinanceData{return {app:'RheomIQ',schemaVersion:3,updatedAt:'2026-08-17T00:00:00.000Z',seed:{accounts:[{id:'piraeus-payroll',name:'Payroll',kind:'bank'},{id:'piraeus-savings',name:'Savings',kind:'savings'},{id:'credit-card',name:'Credit',kind:'credit'}],months:['2026-07','2026-08'],transactions:[{id:'income',date:'2026-08-01',type:'income',accountId:'piraeus-payroll',amount:1000,note:'Salary',category:'Μισθός'},{id:'fuel',date:'2026-08-02',type:'expense',accountId:'piraeus-payroll',amount:40,note:'Fuel',category:'Όχημα',subcategory:'Βενζίνη'}],snapshots:[{date:'2026-07-31',balances:{'piraeus-payroll':200,'piraeus-savings':300,'credit-card':0}},{date:'2026-08-01',balances:{'piraeus-payroll':1200,'piraeus-savings':300,'credit-card':0}}],recurring:[{id:'internet',name:'Internet',amount:30,day:10,accountId:'piraeus-payroll',category:'Πάγια',active:true}],subscriptions:[],loans:[],lending:[{person:'Alex',entries:[],outstanding:25}],stats:{}},state:{customTransactions:[],overrides:{},deleted:[],recurringCustom:[],recurringOverrides:{},loanExtra:{},loanOverrides:{},customLoans:[],lendingCustom:[],events:[],reviewDecisions:{},settings:{excludedFromAvailable:[],accountNames:{},expenseCategories:['Όχημα','Πάγια'],incomeCategories:['Μισθός'],customPresets:[],pinnedPresets:[],defaultExpenseAccount:'piraeus-payroll',defaultIncomeAccount:'piraeus-payroll',defaultLoanAccount:'piraeus-payroll',monthlyBudget:500,creditLimit:500,motion:'full'}}} as FinanceData}
 
 describe('operational reports',()=>{
+ it('projects confirmed legacy mixed parts and refunds once across category, report and budget views (#649 M3)',()=>{
+   const data=fixture();
+   data.seed.transactions.push(
+     {id:'mixed',date:'2026-08-03',type:'expense',accountId:'piraeus-payroll',amount:10,note:'',category:'Άλλο'},
+     {id:'kept',date:'2026-08-04',type:'expense',accountId:'piraeus-payroll',amount:0.11,note:'',category:'Τρόφιμα',subcategory:'Ιστορική'},
+     {id:'later',date:'2026-08-25',type:'expense',accountId:'piraeus-payroll',amount:20,note:'',category:'Τρόφιμα',subcategory:'Ιστορική'}
+   );
+   const decidedAt='2026-08-10T00:00:00Z';
+   data.state.reviewDecisions={
+     mixed:{status:'confirmed',semanticKind:'split',decidedAt,parts:[
+       {id:'a',label:'Expense',category:'Τρόφιμα',subcategory:'Ιστορική',amount:6.11,kind:'expense'},
+       {id:'b',label:'Refund',category:'Τρόφιμα',subcategory:'Ιστορική',amount:0.22,kind:'refund'},
+       {id:'c',label:'Transfer',category:'Άλλο',amount:3.67,kind:'transfer'}
+     ]},
+     kept:{status:'kept',category:'Άλλο',decidedAt}
+   };
+   const refund=createEvent({kind:'refund',date:'2026-08-05',amount:0.10,note:'',category:'Τρόφιμα',accountId:'piraeus-payroll'});
+   refund.subcategory='Ιστορική';
+   data.state.events=[refund,createEvent({kind:'transfer',date:'2026-08-06',amount:10,note:'',fromAccountId:'piraeus-payroll',toAccountId:'piraeus-savings'})];
+   const before=JSON.stringify(data),month='2026-08',asOf='2026-08-17';
+   expect(expenseAllocations(data,month,asOf).reduce((sum,row)=>sum+row.cents,0)).toBe(4590);
+   expect(categoryTotals(data,month,asOf)).toContainEqual({name:'Τρόφιμα',value:5.90});
+   expect(subcategoryTotals(data,month,asOf)).toContainEqual({name:'Τρόφιμα › Ιστορική',value:5.90});
+   expect(categoryBudgetSpending(data,month,asOf).get('Τρόφιμα')).toBe(5.90);
+   expect(subcategoryBudgetSpending(data,month,asOf).get('Τρόφιμα › Ιστορική')).toBe(5.90);
+   expect(categoryBudgetSpending(data,month,asOf).has('Άλλο')).toBe(false);
+   expect(subcategoryTotals(data,month)).toContainEqual({name:'Τρόφιμα › Ιστορική',value:25.90});
+   expect(JSON.stringify(data)).toBe(before);
+ });
+
  it('does not create a negative expense category slice from refund-heavy or zero-value data (#649 I14.04)',()=>{
    const data=fixture();
    const refund=createEvent({kind:'refund',date:'2026-08-07',amount:50,note:'Refund fuel',category:'Όχημα',accountId:'piraeus-payroll'});

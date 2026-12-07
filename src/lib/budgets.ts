@@ -1,9 +1,9 @@
-import { effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, reviewDecision } from './domain.js';
+import { expenseAllocations } from './domain.js';
 import { categoryKey, categoryPath } from './categories.js';
 import { moneyToCents, centsToMoney } from './money.js';
 import { pendingScheduled } from './scheduled.js';
 import { activeRecurringItems, nextRecurringDate } from './recurring.js';
-import type { FinanceData, MonthlyBudget, SplitPart } from '../types.js';
+import type { FinanceData, MonthlyBudget } from '../types.js';
 
 type BudgetStatus = 'ok' | 'near' | 'exceeded';
 type BudgetScope = MonthlyBudget['scope'];
@@ -44,15 +44,14 @@ const normalize = (value?:string) => categoryKey(value??'');
 const pair = (cat?:string,sub?:string) => `${normalize(cat)}\u001f${normalize(sub)}`;
 const cents=(amount:number)=>moneyToCents(amount);
 const money=(value:number)=>centsToMoney(value);
-const spendMonth=(date:string,month:string,asOf?:string)=>date.startsWith(month+'-')&&(!asOf||month!==asOf.slice(0,7)||date<=asOf);
 const prevMonth=(month:string)=>{
   const [year,m]=month.split('-').map(Number);
   return new Date(Date.UTC(year,m-2,1)).toISOString().slice(0,7);
 };
 
-function add(target:Map<string,number>,key:string,amount:number){
-  if(!key||!Number.isFinite(amount)||Math.abs(amount)<.000001)return;
-  target.set(key,(target.get(key)??0)+cents(amount));
+function add(target:Map<string,number>,key:string,amountCents:number){
+  if(!key||!Number.isSafeInteger(amountCents)||amountCents===0)return;
+  target.set(key,(target.get(key)??0)+amountCents);
 }
 
 /** Two views from the SAME posting rows. Never add category+subcategory views
@@ -60,34 +59,14 @@ function add(target:Map<string,number>,key:string,amount:number){
 function spending(data:FinanceData,month:string,asOf?:string){
   const categories=new Map<string,number>(),subcategories=new Map<string,number>();
   const categoryNames=new Map<string,string>(),subcategoryNames=new Map<string,string>();
-  const addExpense=(category:string|undefined,subcategory:string|undefined,amount:number)=>{
-    if(!category?.trim())return;
-    categoryNames.set(normalize(category),category.trim());
-    add(categories,normalize(category),amount);
-    if(subcategory?.trim()){
+  for(const row of expenseAllocations(data,month,asOf)){
+    const {category,subcategory,cents:amountCents}=row;
+    categoryNames.set(normalize(category),category);
+    add(categories,normalize(category),amountCents);
+    if(subcategory){
       subcategoryNames.set(pair(category,subcategory),categoryPath(category,subcategory));
-      add(subcategories,pair(category,subcategory),amount);
+      add(subcategories,pair(category,subcategory),amountCents);
     }
-  };
-  const parts=(values:SplitPart[]|undefined)=>{
-    for(const part of values??[]){
-      const kind=part.kind??'expense';
-      if(kind==='expense')addExpense(part.category,part.subcategory,Math.abs(Number(part.amount||0)));
-      if(kind==='refund')addExpense(part.category,part.subcategory,-Math.abs(Number(part.amount||0)));
-    }
-  };
-  for(const tx of effectiveLegacyTransactions(data)){
-    if(!spendMonth(tx.date,month,asOf))continue;
-    const decision=reviewDecision(data,tx.id);
-    if(decision?.status==='confirmed'&&decision.semanticKind==='split'){parts(decision.parts);continue;}
-    const impact=flowImpactLegacy(data,tx);
-    if(impact.expense)addExpense(decision?.category||tx.category,tx.subcategory,impact.expense);
-  }
-  for(const event of data.state.events??[]){
-    if(!spendMonth(event.date,month,asOf))continue;
-    if(event.parts?.length){parts(event.parts);continue;}
-    const impact=flowImpactEvent(event);
-    if(impact.expense)addExpense(event.category,event.subcategory,impact.expense);
   }
   return {categories,subcategories,categoryNames,subcategoryNames};
 }

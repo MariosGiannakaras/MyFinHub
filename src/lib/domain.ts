@@ -12,7 +12,7 @@ import type {
 import { cleanNote } from './format.js';
 import { calendarMonthRange, isValidDateOnly } from './dateOnly.js';
 import { legacyLendingSnapshot } from './lending.js';
-import { isPositiveCentExactMoneyValue, isSafeMoneyValue, moneyToCents } from './money.js';
+import { centsToMoney, isPositiveCentExactMoneyValue, isSafeMoneyValue, moneyToCents } from './money.js';
 import { isSavingsAccount } from './accountSemantics.js';
 
 const CREDIT_ACCOUNT: Account = {
@@ -354,30 +354,55 @@ export function availableMoney(data: FinanceData, asOf: string) {
     .reduce((sum, a) => sum + (balances[a.id] ?? 0), 0);
 }
 
-export function categoryTotals(data: FinanceData, month: string, asOf?: string) {
-  const range=monthRange(month),start=range.start;
+/** Signed expense allocations from canonical actual postings. Confirmed legacy
+ * splits own their categories; the parent is never counted again. Keep raw
+ * signed cents here and let each presentation decide whether to floor negatives. */
+export interface ExpenseAllocation {
+  category: string;
+  subcategory?: string;
+  cents: number;
+}
+export function expenseAllocations(data: FinanceData, month: string, asOf?: string): ExpenseAllocation[] {
+  const range=monthRange(month);
   const end=asOf&&month===asOf.slice(0,7)?asOf:range.end;
-  const totals = new Map<string, number>();
-  const add = (cat: string, amount: number) => totals.set(cat || 'Άλλο', (totals.get(cat || 'Άλλο') ?? 0) + amount);
-  for (const tx of effectiveLegacyTransactions(data)) {
-    if (tx.date < start || tx.date > end) continue;
-    const decision = reviewDecision(data, tx.id);
-    if (decision?.status === 'confirmed' && decision.semanticKind === 'split' && decision.parts?.length) {
-      decision.parts.forEach((p) => { const kind=p.kind||'expense'; if(kind==='expense')add(p.category,p.amount); else if(kind==='refund')add(p.category,-p.amount); });
+  const includes=(date:string)=>date>=range.start&&date<=end;
+  const rows:ExpenseAllocation[]=[];
+  const add=(category:string|undefined,subcategory:string|undefined,amount:number)=>{
+    const cents=moneyToCents(amount);
+    if(!Number.isSafeInteger(cents)||cents===0)return;
+    rows.push({category:category?.trim()||'Άλλο',subcategory:subcategory?.trim()||undefined,cents});
+  };
+  for(const tx of effectiveLegacyTransactions(data)){
+    if(!includes(tx.date))continue;
+    const decision=reviewDecision(data,tx.id);
+    if(decision?.status==='confirmed'&&decision.semanticKind==='split'){
+      for(const part of decision.parts??[]){
+        const kind=part.kind??'expense';
+        if(kind==='expense')add(part.category,part.subcategory,part.amount);
+        else if(kind==='refund')add(part.category,part.subcategory,-part.amount);
+      }
       continue;
     }
-    const impact = flowImpactLegacy(data, tx);
-    if (impact.expense !== 0) add(decision?.category || tx.category || 'Άλλο', impact.expense);
+    const category=decision?.status==='confirmed'?decision.category||tx.category:tx.category;
+    add(category,tx.subcategory,flowImpactLegacy(data,tx).expense);
   }
-  for (const event of data.state.events ?? []) {
-    if (event.date < start || event.date > end) continue;
-    if (event.kind === 'split') (event.parts ?? []).forEach((p) => add(p.category, p.amount));
-    else {
-      const impact = flowImpactEvent(event);
-      if (impact.expense !== 0) add(event.category || 'Άλλο', impact.expense);
+  for(const event of data.state.events??[]){
+    if(!includes(event.date))continue;
+    if(event.kind==='split'){
+      // Modern split events are expense-only by the existing ledger contract.
+      for(const part of event.parts??[])add(part.category,part.subcategory,part.amount);
+      continue;
     }
+    add(event.category,event.subcategory,flowImpactEvent(event).expense);
   }
-  return [...totals.entries()].map(([name, value]) => ({ name, value: Math.max(0, value) })).filter((x) => x.value > 0.005).sort((a, b) => b.value - a.value);
+  return rows;
+}
+
+export function categoryTotals(data: FinanceData, month: string, asOf?: string) {
+  const totals=new Map<string,number>();
+  for(const row of expenseAllocations(data,month,asOf))
+    totals.set(row.category,(totals.get(row.category)??0)+row.cents);
+  return [...totals.entries()].map(([name,value])=>({name,value:Math.max(0,centsToMoney(value))})).filter(x=>x.value>.005).sort((a,b)=>b.value-a.value);
 }
 
 const amountRegex = /(?:^|[^\d])(\d{1,4}(?:[.,]\d{1,2})?)\s*€/g;

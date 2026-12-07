@@ -1,6 +1,7 @@
-import { accountBalances, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy } from './domain.js';
+import { accountBalances, effectiveLegacyTransactions, expenseAllocations, flowImpactEvent, flowImpactLegacy } from './domain.js';
 import { calendarMonthRange, parseMonthOnly } from './dateOnly.js';
 import { categoryPath } from './categories.js';
+import { centsToMoney } from './money.js';
 import { creditCards, creditDebtForCard, creditLimitForCard } from './cards.js';
 import { lendingRows } from './lending.js';
 import { activeLongTermLoanObligations } from './loans.js';
@@ -19,10 +20,12 @@ export function reportFlowSeries(data:FinanceData,month:string,count=6,asOf?:str
 export function primaryAccountSeries(data:FinanceData,month:string,ids=['piraeus-payroll','piraeus-savings'],count=6,asOf?:string){return reportMonths(month,count).map(value=>{const balances=accountBalances(data,asOf?reportingPeriodEndDate(value,asOf):monthEnd(value));const row:Record<string,string|number>={month:value,label:reportMonthLabel(value)};for(const id of ids)row[id]=balances[id]||0;return row})}
 
 export function subcategoryTotals(data:FinanceData,month:string,asOf?:string){
-  const totals=new Map<string,number>();const add=(label:string,value:number)=>{totals.set(label,(totals.get(label)||0)+value)};
-  for(const tx of effectiveLegacyTransactions(data)){if(!tx.date.startsWith(`${month}-`)||(asOf&&month===asOf.slice(0,7)&&tx.date>asOf))continue;const impact=flowImpactLegacy(data,tx);if(impact.refund)add(categoryPath(tx.category,tx.subcategory),-impact.refund);else if(impact.expense)add(categoryPath(tx.category,tx.subcategory),impact.expense)}
-  for(const event of data.state.events??[]){if(!event.date.startsWith(`${month}-`)||(asOf&&month===asOf.slice(0,7)&&event.date>asOf))continue;if(event.parts?.length){for(const part of event.parts){if((part.kind??'expense')==='expense')add(categoryPath(part.category,part.subcategory),part.amount);if(part.kind==='refund')add(categoryPath(part.category,part.subcategory),-part.amount)}continue}const impact=flowImpactEvent(event);if(impact.refund)add(categoryPath(event.category,event.subcategory),-impact.refund);else if(impact.expense)add(categoryPath(event.category,event.subcategory),impact.expense)}
-  return [...totals.entries()].map(([name,value])=>({name,value:Math.max(0,value)})).filter(row=>row.value>.005).sort((a,b)=>b.value-a.value);
+  const totals=new Map<string,number>();
+  for(const row of expenseAllocations(data,month,asOf)){
+    const label=categoryPath(row.category,row.subcategory);
+    totals.set(label,(totals.get(label)??0)+row.cents);
+  }
+  return [...totals.entries()].map(([name,value])=>({name,value:Math.max(0,centsToMoney(value))})).filter(row=>row.value>.005).sort((a,b)=>b.value-a.value);
 }
 
 function relativeChange(current:number,previous:number){return previous===0?(current===0?0:null):(current-previous)/Math.abs(previous)}
