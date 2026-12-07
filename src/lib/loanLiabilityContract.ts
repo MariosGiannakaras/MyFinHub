@@ -2,7 +2,6 @@ import { isValidDateOnly } from './dateOnly.js';
 import { centsToMoney, isPositiveCentExactMoneyValue, moneyToCents } from './money.js';
 
 import type { FinanceEvent, LoanPaymentAllocation, LoanPrincipalBaseline } from '../types.js';
-export type { LoanPaymentAllocation, LoanPrincipalBaseline } from '../types.js';
 
 interface LoanLiabilityPaymentEvidence {
   id: string;
