@@ -199,6 +199,8 @@ export interface FinanceEvent {
   /** Explicit shared purchase: the neutral settlement or advance is the root.
    * The optional personal expense has its own posting ID and the same group ID. */
   sharedPurchaseGroupId?: string;
+  /** Optional owner-confirmed attribution to a specific advance, not a second payment. */
+  repaymentForEventId?: string;
 }
 
 export interface ScheduledTransaction {

@@ -2,6 +2,7 @@ import { allAccounts, createEvent } from './domain.js';
 import { isValidDateOnly } from './dateOnly.js';
 import { centsToMoney, isPositiveCentExactMoneyValue, moneyToCents } from './money.js';
 import { sharedPurchaseGroupsError } from './sharedPurchaseContract.js';
+import { lendingRepaymentLimit } from './lending.js';
 import type { FinanceData, FinanceEvent } from '../types.js';
 
 export type SharedPurchaseDraft={
@@ -108,4 +109,28 @@ export function removeSharedPurchase(data:FinanceData,rootId:string):FinanceData
   if(!members.some(event=>event.id===rootId)||sharedPurchaseGroupsError(members))
     throw new Error('Η σύνθετη κίνηση δεν είναι πλέον διαθέσιμη.');
   return {...data,state:{...data.state,events:(data.state.events??[]).filter(event=>event.sharedPurchaseGroupId!==rootId)}};
+}
+
+/** Only owner-attributed repayments reduce this specific advance display.
+ * Unallocated historical repayments remain in the person's aggregate balance. */
+export function sharedAdvanceRepaymentOptions(data:FinanceData,person:string,date:string){
+  const limit=moneyToCents(lendingRepaymentLimit(data,person,date));
+  const events=data.state.events??[];
+  const totals=new Map<string,number>();
+  for(const event of events){
+    if(event.kind==='repayment'&&event.repaymentForEventId)
+      totals.set(event.repaymentForEventId,(totals.get(event.repaymentForEventId)??0)+moneyToCents(event.amount));
+  }
+  return [...sharedPurchaseViews(data).values()].filter(group=>group.root.kind==='lending'&&group.root.person?.trim()===person.trim()&&group.root.date<=date)
+    .map(group=>({root:group.root,available:centsToMoney(Math.max(0,Math.min(limit,moneyToCents(group.root.amount)-(totals.get(group.root.id)??0))))}))
+    .filter(option=>option.available>0);
+}
+
+export function linkSharedAdvanceRepayment(data:FinanceData,event:FinanceEvent,rootId:string,editingId?:string){
+  const original=data.state.events??[];
+  const candidate={...event,repaymentForEventId:rootId};
+  const events=[...original.filter(row=>row.id!==editingId),candidate];
+  const error=sharedPurchaseGroupsError(events);
+  if(error)throw new Error('Η επιστροφή δεν συμφωνεί με τη συγκεκριμένη προκαταβολή (ποσό, πρόσωπο ή ημερομηνία).');
+  return candidate;
 }

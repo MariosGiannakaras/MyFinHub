@@ -26,6 +26,23 @@ export function sharedPurchaseGroupsError(events:readonly FinanceEvent[]):string
   for(const event of events){
     if(event.feeForEventId&&groups.has(event.feeForEventId))return 'Linked transfer fee cannot reference a shared purchase.';
   }
+  const linkedTotals=new Map<string,number>();
+  const byId=new Map(events.map(event=>[event.id,event]));
+  for(const repayment of events){
+    if(repayment.repaymentForEventId===undefined)continue;
+    const root=byId.get(repayment.repaymentForEventId);
+    if(!root||root.kind!=='lending'||root.sharedPurchaseGroupId!==root.id||repayment.kind!=='repayment'||repayment.sharedPurchaseGroupId||
+      ids.get(repayment.id)!==1||!isValidDateOnly(repayment.date)||repayment.date<root.date||!root.person?.trim()||root.person.trim()!==repayment.person?.trim()||
+      !isPositiveCentExactMoneyValue(repayment.amount)||repayment.receivableDelta!==-repayment.amount||!repayment.accountId||repayment.accountId==='credit-card'||
+      repayment.fromAccountId||repayment.toAccountId||repayment.cardId||repayment.statementId||repayment.loanId||repayment.recurringId||repayment.feeForEventId||
+      repayment.funding!==undefined||repayment.parts!==undefined||repayment.installmentCount!==undefined||repayment.expectedReturnDate||repayment.savingSource||
+      Number(repayment.savingAmount??0)!==0||Number(repayment.creditDelta??0)!==0||
+      repayment.legs.length!==1||repayment.legs[0]?.accountId!==repayment.accountId||repayment.legs[0]?.amount!==repayment.amount)
+      return 'Invalid explicit advance repayment.';
+    const total=(linkedTotals.get(root.id)??0)+moneyToCents(repayment.amount);
+    if(!Number.isSafeInteger(total)||total>moneyToCents(root.amount))return 'Linked repayments exceed the original advance.';
+    linkedTotals.set(root.id,total);
+  }
   for(const [id,members] of groups){
     const root=members.find(event=>event.id===id);
     if(!root||members.length>2||!['transfer','lending'].includes(root.kind))return 'Invalid shared purchase root.';
@@ -33,7 +50,7 @@ export function sharedPurchaseGroupsError(events:readonly FinanceEvent[]):string
     for(const event of members){
       if(ids.get(event.id)!==1||!isValidDateOnly(event.date)||!isValidDateStamp(event.updatedAt)||!isPositiveCentExactMoneyValue(event.amount)||
         event.legs.some(leg=>!isPositiveCentExactMoneyValue(Math.abs(leg.amount)))||
-        event.funding!==undefined||event.parts!==undefined||event.feeForEventId||
+        event.funding!==undefined||event.parts!==undefined||event.feeForEventId||event.repaymentForEventId!==undefined||
         event.cardId||event.statementId||event.loanId||event.recurringId||event.installmentCount!==undefined||
         event.savingSource||Number(event.savingAmount??0)!==0||Number(event.creditDelta??0)!==0)
         return 'Invalid shared purchase member.';
@@ -73,6 +90,8 @@ export function sharedPurchaseTransitionError(previous:readonly FinanceEvent[],n
   const after=new Map(next.map(event=>[event.id,event]));
   for(const old of previous){
     const current=after.get(old.id);
+    if(current&&current.repaymentForEventId!==old.repaymentForEventId)
+      return 'Advance repayment attribution cannot be changed by an individual event edit.';
     if(current&&current.sharedPurchaseGroupId!==old.sharedPurchaseGroupId)
       return 'Shared purchase membership cannot be changed by an individual event edit.';
     const id=old.sharedPurchaseGroupId;

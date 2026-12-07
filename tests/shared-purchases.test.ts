@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {migrateData,createEvent,accountBalances,monthlyFlow,netWorth,categoryTotals} from '../src/lib/domain.js';
 import {lendingRows,lendingHistory,lendingOutstandingFor} from '../src/lib/lending.js';
-import {replaceSharedPurchase,removeSharedPurchase} from '../src/lib/sharedPurchases.js';
+import {replaceSharedPurchase,removeSharedPurchase,linkSharedAdvanceRepayment,sharedAdvanceRepaymentOptions} from '../src/lib/sharedPurchases.js';
 import {sharedPurchaseGroupsError,sharedPurchaseTransitionError} from '../src/lib/sharedPurchaseContract.js';
 import {validateCompleteFinanceSemantics,validateMutableReceivableChronology} from '../server/financeSemanticValidation.js';
 import type {FinanceData} from '../src/types.js';
@@ -59,6 +59,19 @@ describe('explicit shared purchase accounting (#649 M1)',()=>{
     expect(accountBalances(data,'2026-10-12')).toMatchObject({cash:75,bank:108});
     const root=data.state.events![0]!;
     expect(()=>validateMutableReceivableChronology(removeSharedPurchase(data,root.id),data)).toThrow(/exceeds outstanding/);
+  });
+  it('allows explicit partial repayments only within the selected dated advance and rejects excess or orphan links',()=>{
+    const data=replaceSharedPurchase(fixture(),{...draft,mode:'advance',grossAmount:25,thirdPartyAmount:20,reimbursementAccountId:undefined});
+    const root=data.state.events![0]!;
+    const event=createEvent({kind:'repayment',date:'2026-10-12',amount:8,note:'',person:'QA friend',accountId:'bank'});
+    expect(sharedAdvanceRepaymentOptions(data,'QA friend','2026-10-09')).toEqual([]);
+    const repayment=linkSharedAdvanceRepayment(data,event,root.id);
+    data.state.events!.push(repayment);
+    expect(sharedAdvanceRepaymentOptions(data,'QA friend','2026-10-12')[0]?.available).toBe(12);
+    expect(()=>linkSharedAdvanceRepayment(data,{...event,id:'excess',amount:13,receivableDelta:-13,legs:[{accountId:'bank',amount:13}]},root.id)).toThrow();
+    expect(()=>linkSharedAdvanceRepayment(data,{...event,id:'wrong-person',person:'Other'},root.id)).toThrow();
+    expect(sharedPurchaseGroupsError(removeSharedPurchase(data,root.id).state.events!)).toMatch(/repayment/);
+    expect(sharedPurchaseTransitionError(data.state.events!,data.state.events!.map(row=>row.id===repayment.id?{...row,repaymentForEventId:undefined}:row))).toMatch(/attribution/);
   });
   it('rejects partial deletion or stripped grouping while allowing a deliberate atomic edit and group removal',()=>{
     const data=replaceSharedPurchase(fixture(),draft);

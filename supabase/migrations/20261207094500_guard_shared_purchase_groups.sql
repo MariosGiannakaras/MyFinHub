@@ -17,6 +17,7 @@ declare
   v_source text;
   v_target text;
   v_amount numeric;
+  v_repayment jsonb;
 begin
   if exists(
     select 1 from jsonb_array_elements(v_events) e(value)
@@ -36,6 +37,7 @@ begin
     select 1 from jsonb_array_elements(v_old) o(value)
     join jsonb_array_elements(v_events) n(value) on n.value->>'id'=o.value->>'id'
     where o.value->'sharedPurchaseGroupId' is distinct from n.value->'sharedPurchaseGroupId'
+       or o.value->'repaymentForEventId' is distinct from n.value->'repaymentForEventId'
   ) or exists(
     select 1 from jsonb_array_elements(v_old) o(value)
     join jsonb_array_elements(v_old) previous_root(value)
@@ -46,6 +48,38 @@ begin
       and next_root.value->>'updatedAt' is not distinct from previous_root.value->>'updatedAt'
       and not exists(select 1 from jsonb_array_elements(v_events) n(value) where n.value->>'id'=o.value->>'id')
   ) then raise exception using errcode='22023',message='INVALID_SHARED_PURCHASE_TRANSITION'; end if;
+
+  -- Explicit repayment attribution is independent of the grouped purchase
+  -- itself, but may never exceed or predate its real advance.
+  for v_repayment in select value from jsonb_array_elements(v_events) where value ? 'repaymentForEventId'
+  loop
+    select value into v_root from jsonb_array_elements(v_events) where value->>'id'=v_repayment->>'repaymentForEventId';
+    if jsonb_typeof(v_repayment->'repaymentForEventId') is distinct from 'string' or v_root is null or
+       v_root->>'kind' is distinct from 'lending' or v_root->>'sharedPurchaseGroupId' is distinct from v_root->>'id' or
+       v_repayment->>'kind' is distinct from 'repayment' or v_repayment ? 'sharedPurchaseGroupId' or
+       btrim(v_repayment->>'person') is distinct from btrim(v_root->>'person') or
+       nullif(v_repayment->>'date','') is null or (v_repayment->>'date')::date<(v_root->>'date')::date or
+       nullif(btrim(v_repayment->>'accountId'),'') is null or v_repayment->>'accountId'='credit-card' or
+       nullif(v_repayment->>'fromAccountId','') is not null or nullif(v_repayment->>'toAccountId','') is not null or
+       nullif(v_repayment->>'cardId','') is not null or nullif(v_repayment->>'statementId','') is not null or
+       nullif(v_repayment->>'loanId','') is not null or nullif(v_repayment->>'recurringId','') is not null or
+       nullif(v_repayment->>'feeForEventId','') is not null or nullif(v_repayment->>'expectedReturnDate','') is not null or
+       nullif(v_repayment->>'savingSource','') is not null or v_repayment ? 'funding' or v_repayment ? 'parts' or v_repayment ? 'installmentCount' or
+       coalesce((v_repayment->>'savingAmount')::numeric,0)<>0 or coalesce((v_repayment->>'creditDelta')::numeric,0)<>0 or
+       jsonb_typeof(v_repayment->'legs') is distinct from 'array' or jsonb_array_length(v_repayment->'legs')<>1 or
+       v_repayment#>>'{legs,0,accountId}' is distinct from v_repayment->>'accountId' or
+       (v_repayment#>>'{legs,0,amount}')::numeric is distinct from (v_repayment->>'amount')::numeric or
+       (v_repayment->>'receivableDelta')::numeric is distinct from -(v_repayment->>'amount')::numeric
+    then raise exception using errcode='22023',message='INVALID_SHARED_ADVANCE_REPAYMENT'; end if;
+    perform private.rheomiq_require_changed_money_cents(v_repayment->'amount');
+    if (v_repayment->>'amount')::numeric<=0 then raise exception using errcode='22023',message='INVALID_SHARED_ADVANCE_REPAYMENT'; end if;
+  end loop;
+  if exists(
+    select 1 from jsonb_array_elements(v_events) r(value)
+    join jsonb_array_elements(v_events) a(value) on a.value->>'id'=r.value->>'repaymentForEventId'
+    group by a.value->>'id',a.value->>'amount'
+    having sum((r.value->>'amount')::numeric)>(a.value->>'amount')::numeric
+  ) then raise exception using errcode='22023',message='INVALID_SHARED_ADVANCE_REPAYMENT_TOTAL'; end if;
 
   for v_group in
     select e.value->>'sharedPurchaseGroupId' id,jsonb_agg(e.value) members
@@ -68,7 +102,7 @@ begin
         nullif(btrim(v_member->>'updatedAt'),'') is null or
         jsonb_typeof(v_member->'amount') is distinct from 'number' or
         jsonb_typeof(v_member->'legs') is distinct from 'array' or
-        v_member ? 'funding' or v_member ? 'parts' or v_member ? 'installmentCount' or
+        v_member ? 'funding' or v_member ? 'parts' or v_member ? 'installmentCount' or v_member ? 'repaymentForEventId' or
         nullif(v_member->>'feeForEventId','') is not null or
         nullif(v_member->>'cardId','') is not null or nullif(v_member->>'statementId','') is not null or
         nullif(v_member->>'loanId','') is not null or nullif(v_member->>'recurringId','') is not null or

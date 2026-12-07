@@ -18,7 +18,7 @@ import { manualReconciliationPreview, manualReconciliationDraftError } from '../
 // Only load the linked fee builder for a confirmed paid transfer.
 import {parseMoneyInputAmount,sumValidMoneyInputAmounts} from '../lib/moneyInput';
 import { centsToMoney, moneyToCents } from '../lib/money';
-import { replaceSharedPurchase, sharedPurchaseViews, type SharedPurchaseDraft } from '../lib/sharedPurchases';
+import { linkSharedAdvanceRepayment, replaceSharedPurchase, sharedPurchaseViews, type SharedPurchaseDraft } from '../lib/sharedPurchases';
 import { isSavingsAccount, isSavingContributionSource } from '../lib/accountSelection';
 import { ENTRY_INTENTS, structuredPresetFromFrequent, type EntryIntent } from '../lib/entryIntents';
 import { entryDefaults, entryDraftError } from '../lib/inputSemantics';
@@ -324,7 +324,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
         event.counterpartyId=counterpartyId;
       }else delete event.counterpartyId;
       if(kind!=='split')event.subcategory=subcategory||undefined;
-      if(initial){event.id=initial.id;event.createdAt=initial.createdAt;event.updatedAt=new Date().toISOString();preserveLoanPaymentLink(event,initial);preserveRecurringPaymentLink(event,initial);preserveCreditEventEditLink(event,initial);preserveEntryEditProvenance(event,initial)}
+      if(initial){event.id=initial.id;event.createdAt=initial.createdAt;event.updatedAt=new Date().toISOString();preserveLoanPaymentLink(event,initial);preserveRecurringPaymentLink(event,initial);preserveCreditEventEditLink(event,initial);preserveEntryEditProvenance(event,initial);if(initial.repaymentForEventId)event=linkSharedAdvanceRepayment(data,event,initial.repaymentForEventId,initial.id)}
       // Validation that occurs before finance dispatch stays an ordinary
       // actionable error. In particular, a stale cross-tab local receipt
       // must not set the 'write may already have committed' guard.
