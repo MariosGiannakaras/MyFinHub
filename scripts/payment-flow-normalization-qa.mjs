@@ -115,5 +115,34 @@ try{
     }
     await assertNetwork('explicit external loan '+width);
   }
+  console.log('Payment Flow QA: confirmed principal re-verification');
+  for(const [width,height] of [[1440,1000],[375,812]]){
+    await navigate('loans',width,height,{state:'loans-liability'});
+    const opened=await c.call("function(){const row=document.querySelector('[data-command-loan-id=qa-external-liability]');const button=[...row.querySelectorAll('button')].find(item=>item.textContent.includes('Επεξεργασία'));button?.click();return Boolean(button)}");
+    assert(opened,'external loan editor action');
+    await waitFor("function(){return Boolean(document.querySelector('.loan-editor-dialog'))}",'external loan editor');
+    await clickByText('.loan-editor-dialog button','Επανεπιβεβαίωση κεφαλαίου');
+    const fillEditor=async(label,value)=>{
+      const filled=await c.call("function(label,value){const input=[...document.querySelectorAll('.loan-editor-dialog input')].find(item=>item.getAttribute('aria-label')===label);const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;if(!input||!setter)return false;setter.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));return true}",[label,value]);
+      assert(filled,'missing principal evidence field '+label);await sleep(80);
+    };
+    await fillEditor('Επιβεβαιωμένο κεφάλαιο','98');
+    await fillEditor('Λόγος επανεπιβεβαίωσης','Synthetic corrected lender statement');
+    await c.call("function(){document.querySelector('.loan-editor-dialog input[aria-label=\"Λόγος επανεπιβεβαίωσης\"]')?.scrollIntoView({block:'center',behavior:'instant'})}");await sleep(100);
+    await noOverflow('principal evidence editor '+width);await screenshot('payment-flow-principal-reverification-'+width);
+    await clickByText('.loan-editor-dialog .save-button','Εφαρμογή');
+    await waitFor("function(){return Boolean(document.querySelector('#loan-editor-error'))}",'unconfirmed evidence remains editable');
+    const confirmed=await c.call("function(){const label=[...document.querySelectorAll('.loan-editor-dialog label')].find(node=>node.textContent.includes('Επιβεβαιώνω ότι το ποσό'));const input=label?.querySelector('input[type=checkbox]');input?.click();return input?.checked===true}");
+    assert(confirmed,'explicit principal confirmation');
+    await clickByText('.loan-editor-dialog .save-button','Εφαρμογή');
+    await waitFor("function(){return !document.querySelector('.loan-editor-dialog')}",'verified metadata receipt');
+    await waitFor("function(){return (document.querySelector('[data-command-loan-id=qa-external-liability] [data-loan-principal]')?.textContent||'').includes('98,00')}",'updated principal visible');
+    await c.call("function(){const row=document.querySelector('[data-command-loan-id=qa-external-liability]');[...row.querySelectorAll('button')].find(item=>item.textContent.includes('Επεξεργασία'))?.click()}");
+    await waitFor("function(){return Boolean(document.querySelector('.loan-editor-dialog details'))}",'prior evidence retained');
+    await c.call("function(){const details=document.querySelector('.loan-editor-dialog details');details.open=true;details.scrollIntoView({block:'center',behavior:'instant'})}");await sleep(100);
+    assert(await c.call("function(){return document.querySelector('.loan-editor-dialog details')?.textContent.includes('Synthetic corrected lender statement')}"),'re-verification reason retained');
+    await screenshot('payment-flow-principal-prior-evidence-'+width);
+    await assertNetwork('principal re-verification '+width);
+  }
   c.close();console.log('Normalized payment flows rendered QA passed.');
 }finally{child.kill('SIGTERM')}
