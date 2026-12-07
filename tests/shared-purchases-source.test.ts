@@ -22,5 +22,9 @@ describe('shared purchase lifecycle source guards',()=>{
     expect(details).toContain('Άμεση επιστροφή (όχι έσοδο)');
     expect(details).toContain('accountDisplayName(data,root.toAccountId)');
     expect(details).toContain('aria-expanded={open}');
+    const dashboard=read('src/pages/DashboardPage.tsx'),search=read('src/lib/commandSearch.ts');
+    expect(dashboard).toContain('amount:group.grossAmount');
+    expect(dashboard).toContain('Συνολική πληρωμή');
+    expect(search).toContain('groups.has(event.sharedPurchaseGroupId)');
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { qaFinanceData } from '../src/qaFixture.js';
 import { createEvent } from '../src/lib/domain.js';
+import { replaceSharedPurchase, sharedPurchaseViews } from '../src/lib/sharedPurchases.js';
 import { buildCommandSearchIndex, normalizeCommandText, searchCommandItems } from '../src/lib/commandSearch.js';
 import type { FinanceData, Loan, PaymentCard } from '../src/types.js';
 
@@ -8,6 +9,16 @@ const clone=()=>structuredClone(qaFinanceData()) as FinanceData;
 const stamp='2026-08-17T12:00:00.000Z';
 
 describe('unified command search',()=>{
+  it('indexes an immediate settlement as one operation without hiding its personal expense identity',()=>{
+    const data=replaceSharedPurchase(clone(),{mode:'immediate',date:'2026-08-17',grossAmount:5,thirdPartyAmount:2.5,paymentAccountId:'piraeus-payroll',reimbursementAccountId:'piraeus-payroll',category:'Φαγητό',note:''});
+    const group=[...sharedPurchaseViews(data).values()][0];
+    const index=buildCommandSearchIndex(data);
+    const row=index.find(row=>row.id===`event:${group.root.id}`);
+    expect(row?.title).toBe('Άμεση εξυπηρέτηση');
+    expect(row?.keywords).toContain(group.own?.id);
+    expect(row?.keywords).toContain('Φαγητό');
+    expect(index.some(row=>row.id===`event:${group.own?.id}`)).toBe(false);
+  });
   it('normalizes Greek accents and ranks deterministic exact/prefix matches before fuzzy matches',()=>{
     const data=clone();
     expect(normalizeCommandText('Μεταφορά')).toBe('μεταφορα');
