@@ -5,6 +5,7 @@ import type {
   FinanceEvent,
   FlowImpact,
   LegacyTransaction,
+  LoanPaymentAllocation,
   ReviewDecision,
   SplitPart,
 } from '../types.js';
@@ -12,6 +13,8 @@ import { calendarMonthRange, isValidDateOnly } from './dateOnly.js';
 import { legacyLendingSnapshot } from './lending.js';
 import { isPositiveCentExactMoneyValue, isSafeMoneyValue, moneyToCents } from './money.js';
 import { isSavingsAccount } from './accountSemantics.js';
+import { loanLiabilityEventError, loanPaymentAllocationCents } from './loanLiabilityContract.js';
+import { centsToMoney } from './money.js';
 
 const CREDIT_ACCOUNT: Account = {
   id: 'credit-card',
@@ -153,6 +156,11 @@ export function flowImpactEvent(event: FinanceEvent): FlowImpact {
     case 'income': return { income: event.amount, expense: 0, saving: 0, refund: 0 };
     case 'expense':
     case 'card_purchase': return { income: 0, expense: event.amount, saving: 0, refund: 0 };
+    case 'loan_payment': {
+      const allocation=loanPaymentAllocationCents(event.amount,event.loanAllocation);
+      if(!allocation)throw new Error('Invalid loan payment allocation.');
+      return {income:0,expense:centsToMoney(allocation.spending),saving:0,refund:0};
+    }
     case 'split': return { income: 0, expense: (event.parts ?? []).reduce((s, p) => s + p.amount, 0), saving: 0, refund: 0 };
     case 'saving_cash_offset': return { income: 0, expense: 0, saving: event.savingAmount ?? event.amount, refund: 0 };
     case 'refund': return { income: 0, expense: -event.amount, saving: 0, refund: event.amount };
@@ -174,12 +182,15 @@ export function createEvent(args: {
   cardId?: string;
   recurringId?: string;
   loanId?: string;
+  loanAllocation?: LoanPaymentAllocation;
+  installmentCount?: number;
   parts?: SplitPart[];
   actualBalance?: number;
   currentBalance?: number;
   /** Explicit immediate pass-through, not an ordinary account transfer. */
   immediateSettlement?: boolean;
 }): FinanceEvent {
+  if(args.loanAllocation!==undefined&&args.kind!=='loan_payment')throw new Error('Η κατανομή δανείου απαιτεί πληρωμή δανείου.');
   if(args.immediateSettlement&&args.kind!=='transfer')throw new Error('Η άμεση εξυπηρέτηση χρειάζεται ουδέτερη κίνηση.');
   if (!isValidDateOnly(args.date)) throw new Error('Διάλεξε έγκυρη ημερομηνία.');
   if (args.expectedReturnDate && !isValidDateOnly(args.expectedReturnDate)) throw new Error('Διάλεξε έγκυρη αναμενόμενη ημερομηνία επιστροφής.');
@@ -209,6 +220,7 @@ export function createEvent(args: {
   };
 
   switch (args.kind) {
+    case 'loan_payment':
     case 'expense': legs.push({ accountId: requireAccount(args.accountId), amount: -amount }); break;
     case 'income': legs.push({ accountId: requireAccount(args.accountId), amount }); break;
     case 'transfer':
@@ -269,7 +281,7 @@ export function createEvent(args: {
     }
   }
 
-  return {
+  const event:FinanceEvent = {
     id,
     date: args.date,
     kind: args.kind,
@@ -292,8 +304,12 @@ export function createEvent(args: {
     cardId: args.cardId,
     recurringId: args.recurringId,
     loanId: args.loanId,
+    ...(args.kind==='loan_payment'?{loanAllocation:args.loanAllocation,installmentCount:args.installmentCount}:{}),
     ...(args.immediateSettlement?{sharedPurchaseGroupId:id}:{}),
   };
+  const liabilityError=loanLiabilityEventError(event);
+  if(liabilityError)throw new Error(liabilityError);
+  return event;
 }
 
 export function monthRange(month: string) {

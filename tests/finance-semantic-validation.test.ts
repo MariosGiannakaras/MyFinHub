@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createEvent } from '../src/lib/domain.js';
+import { accountBalances, createEvent, flowImpactEvent, monthlyFlow } from '../src/lib/domain.js';
+import { evidencedLoanPrincipal, loanPaidCount, loanOutstanding } from '../src/lib/loans.js';
+import { expenseAllocations } from '../src/lib/financeProjections.js';
 import type { FinanceData, FinanceEvent } from '../src/types.js';
 import { validateCompleteFinanceData } from '../server/financeDataValidation.js';
 import { validateChangedFinanceDraftCents, validateChangedFinanceEventCents, validateCompleteFinanceSemantics, validateFinanceStateSemantics, validateImportedReviewAllocations } from '../server/financeSemanticValidation.js';
@@ -373,5 +375,72 @@ describe('generic liability safety',()=>{
     const changed=structuredClone(next);changed.state.events![0]!.note='Edited';
     expect(()=>validateChangedFinanceEventCents(changed,next)).toThrow(/principal and interest/);
     expect(()=>validateChangedFinanceEventCents(before,next)).not.toThrow();
+  });
+});
+
+
+describe('explicit non-card loan liability payments (#649 M4b)',()=>{
+  const fixture=()=>{
+    const data=baseData();
+    data.state.customLoans=[{id:'external-loan',name:'External loan',total:120,installment:30,installments:4,accountingMode:'liability-repayment',principalBaseline:{date:'2026-11-30',principal:100}}];
+    const event=createEvent({kind:'loan_payment',loanId:'external-loan',accountId:'bank',date:'2026-12-01',amount:25.37,category:'Άλλο',note:'',
+      loanAllocation:{principal:20.1,interest:4.27,fee:1},installmentCount:0});
+    return {data,event,loan:data.state.customLoans[0]};
+  };
+  it('uses a single cash outflow, exact interest/fee spending, and a distinct principal balance',()=>{
+    const {data,event,loan}=fixture();data.state.events=[event];
+    expect(()=>validateCompleteFinanceData(data)).not.toThrow();
+    expect(event.legs).toEqual([{accountId:'bank',amount:-25.37}]);
+    expect(accountBalances(data,'2026-12-01').bank).toBe(-25.37);
+    expect(accountBalances(data,'2026-12-01')['credit-card']).toBe(0);
+    expect(flowImpactEvent(event).expense).toBe(5.27);
+    expect(monthlyFlow(data,'2026-12').expense).toBe(5.27);
+    expect(expenseAllocations(data,'2026-12').map(row=>row.cents)).toEqual([527]);
+    expect(loanPaidCount(data,loan)).toBe(0);
+    expect(loanOutstanding(data,loan)).toBeCloseTo(94.63);
+    expect(evidencedLoanPrincipal(data,loan,'2026-12-01')).toEqual({status:'known',principal:79.9});
+    expect(evidencedLoanPrincipal(data,loan,'2026-11-30')).toEqual({status:'known',principal:100});
+  });
+  it('rejects wrong domain, missing allocation, duplicate cash legs, and excess principal',()=>{
+    const {data,event,loan}=fixture();
+    for(const bad of [
+      {...event,loanId:'missing'},
+      {...event,loanAllocation:undefined},
+      {...event,loanAllocation:{principal:25.38,interest:0,fee:0}},
+      {...event,cardId:'card'},
+      {...event,legs:[...event.legs,{accountId:'credit-card',amount:event.amount}]},
+      {...event,kind:'expense' as const},
+      {...event,installmentCount:-1},
+      {...event,installmentCount:undefined},
+    ]){
+      data.state.events=[bad];
+      expect(()=>validateCompleteFinanceData(data)).toThrow();
+    }
+    data.state.events=[event];data.state.customLoans=[{...loan,principalBaseline:{date:'2026-11-30',principal:20}}];
+    expect(()=>validateCompleteFinanceData(data)).toThrow();
+    data.state.customLoans=[{...loan,kind:'self-loan'}];expect(()=>validateCompleteFinanceData(data)).toThrow();
+    data.state.customLoans=[{...loan,accountingMode:'expense-per-installment'}];expect(()=>validateCompleteFinanceData(data)).toThrow();
+  });
+  it('retains unknown historical allocations instead of fabricating principal',()=>{
+    const {data,event,loan}=fixture();
+    const historical=createEvent({kind:'expense',date:'2026-12-02',amount:5,note:'Historical',accountId:'bank',loanId:loan.id});
+    data.state.events=[event,historical];
+    expect(()=>validateCompleteFinanceData(data)).not.toThrow();
+    expect(evidencedLoanPrincipal(data,loan,'2026-12-02')).toEqual({status:'unknown',reason:'unallocated-payment'});
+  });
+  it('blocks allocation stripping, anchor stripping and edits affecting verified closing-day evidence',()=>{
+    const {data,event,loan}=fixture();
+    data.state.events=[event];
+    const changed=structuredClone(data);
+    changed.state.events=[{...event,kind:'expense',loanAllocation:undefined}];
+    expect(()=>validateChangedFinanceEventCents(changed,data)).toThrow();
+    changed.state.events=[event];changed.state.customLoans=[{...loan,principalBaseline:undefined}];
+    expect(()=>validateChangedFinanceEventCents(changed,data)).toThrow();
+    changed.state.customLoans=[loan];changed.state.events=[{...event,date:loan.principalBaseline!.date}];
+    expect(()=>validateChangedFinanceEventCents(changed,data)).toThrow();
+    changed.state.events=[{...event,note:'Explicit note correction'}];
+    expect(()=>validateChangedFinanceEventCents(changed,data)).not.toThrow();
+    changed.state.events=[];
+    expect(()=>validateChangedFinanceEventCents(changed,data)).not.toThrow();
   });
 });

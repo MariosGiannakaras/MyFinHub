@@ -89,6 +89,7 @@ export function financeIconSpec(input:FinanceIconInput):FinanceIconSpec{
   if(kind==='refund')return {key:'refund',tone:'slate'};
   if(kind==='reconciliation'||kind==='adjustment')return {key:'reconciliation',tone:'amber'};
   if(kind==='lending'||kind==='repayment'||kind==='shared advance')return {key:'lending',tone:'violet'};
+  if(kind==='loan payment')return {key:'installment',tone:'violet'};
   if(kind==='card payment'||kind==='card_payment')return {key:'card',tone:'blue'};
 
   const note=normalize(input.note);

@@ -1,4 +1,5 @@
 import type { FinanceData, FinanceEvent, Loan } from '../types.js';
+import { isLoanPrincipalBaseline, loanLiabilityEventError, loanPrincipalAtDate } from './loanLiabilityContract.js';
 
 type LoanInstallmentPaymentPlan={count:number;firstInstallment:number;lastInstallment:number;amount:number};
 type LongTermLoanObligation={loan:Loan;outstanding:number;remainingInstallments:number;nextAmount:number;typicalDay:number|null;lastPayment:FinanceEvent|null};
@@ -13,11 +14,12 @@ export function loanPaymentEvents(data:FinanceData,loan:Loan,asOf?:string){
 
 export function loanPaymentInstallmentCount(event:FinanceEvent){
   const raw=Number(event.installmentCount??1);
+  if(event.kind==='loan_payment')return Number.isInteger(event.installmentCount)&&raw>=0?raw:0;
   return Number.isInteger(raw)&&raw>0?raw:1;
 }
 
 export function setLoanPaymentInstallmentCount(event:FinanceEvent,count:number){
-  event.installmentCount=Math.max(1,Math.floor(Number(count)||1));
+  event.installmentCount=event.kind==='loan_payment'?Math.max(0,Math.floor(Number(count)||0)):Math.max(1,Math.floor(Number(count)||1));
   return event;
 }
 
@@ -97,4 +99,83 @@ export function preserveLoanPaymentLink(next: FinanceEvent, previous?: FinanceEv
   const previousCount=previous?loanPaymentInstallmentCount(previous):1;
   if(previous&&previous.installmentCount!==undefined&&next.installmentCount===undefined)next.installmentCount=previousCount;
   return next;
+}
+
+/** Principal is independent of the existing gross installment balance. */
+export function evidencedLoanPrincipal(data:FinanceData,loan:Loan,asOf:string){
+  return loanPrincipalAtDate(loan.principalBaseline,loanPaymentEvents(data,loan).map(event=>({
+    id:event.id,date:event.date,amount:event.amount,
+    allocation:event.kind==='loan_payment'?event.loanAllocation:undefined,
+  })),asOf);
+}
+
+function effectiveLiabilityLoans(data:FinanceData){
+  const loans=new Map<string,Loan>();
+  for(const loan of data.seed.loans??[])loans.set(loan.id,data.state.loanOverrides?.[loan.id]??loan);
+  for(const loan of data.state.customLoans??[])loans.set(loan.id,loan);
+  return loans;
+}
+
+function externalLiability(loan:Loan|undefined):loan is Loan{
+  return Boolean(loan&&loan.accountingMode==='liability-repayment'&&!isSelfLoan(loan));
+}
+
+/** Full document guard for new typed evidence; historical unallocated rows remain readable. */
+export function loanLiabilityStateError(data:FinanceData):string|null{
+  const loans=effectiveLiabilityLoans(data);
+  const eventMap=new Map<string,FinanceEvent[]>();
+  for(const event of data.state.events??[]){
+    const error=loanLiabilityEventError(event);
+    if(error)return error;
+    if(event.kind==='loan_payment'&&!externalLiability(loans.get(event.loanId??'')))return 'Loan payment requires an existing external liability.';
+    if(event.loanId){
+      const linked=eventMap.get(event.loanId)??[];
+      linked.push(event);eventMap.set(event.loanId,linked);
+    }
+  }
+  for(const loan of loans.values()){
+    const baseline=loan.principalBaseline;
+    if(baseline===undefined)continue;
+    if(!externalLiability(loan)||!isLoanPrincipalBaseline(baseline))return 'Invalid loan principal baseline.';
+    const payments=(eventMap.get(loan.id)??[]).map(event=>({id:event.id,date:event.date,amount:event.amount,allocation:event.kind==='loan_payment'?event.loanAllocation:undefined}));
+    const lastDate=payments.reduce((date,payment)=>payment.date>date?payment.date:date,baseline.date);
+    if(loanPrincipalAtDate(baseline,payments,lastDate).status==='invalid')return 'Invalid loan principal history.';
+  }
+  return null;
+}
+
+function anchoredPaymentEvidence(event:FinanceEvent){
+  return JSON.stringify([event.kind,event.loanId,event.date,event.amount,event.accountId,event.fromAccountId,event.toAccountId,event.legs,
+    event.loanAllocation?.principal,event.loanAllocation?.interest,event.loanAllocation?.fee,event.installmentCount]);
+}
+
+/** Ordinary mutable saves must not strip or repurpose explicit allocations, or
+ * silently invalidate a previously verified closing-day principal anchor.
+ * A dedicated re-verification workflow can later support anchor correction;
+ * the existing revisioned history/import boundaries are not ordinary edits. */
+export function loanLiabilityTransitionError(previous:FinanceData,next:FinanceData):string|null{
+  const beforeLoans=effectiveLiabilityLoans(previous);
+  const afterLoans=effectiveLiabilityLoans(next);
+  const before=new Map((previous.state.events??[]).map(event=>[event.id,event]));
+  const after=new Map((next.state.events??[]).map(event=>[event.id,event]));
+  for(const [id,loan] of beforeLoans){
+    if(loan.principalBaseline===undefined)continue;
+    const updated=afterLoans.get(id)?.principalBaseline;
+    if(!updated||updated.date!==loan.principalBaseline.date||updated.principal!==loan.principalBaseline.principal)
+      return 'Verified principal baseline requires explicit re-verification.';
+  }
+  for(const id of new Set([...before.keys(),...after.keys()])){
+    const old=before.get(id),current=after.get(id);
+    if(old&&current&&(old.kind==='loan_payment'||current.kind==='loan_payment')&&
+       (old.kind!==current.kind||old.loanId!==current.loanId))
+      return 'Explicit loan payment kind and liability identity cannot be changed by an ordinary edit.';
+    const anchor=(event:FinanceEvent|undefined)=>{
+      if(!event?.loanId)return false;
+      const baseline=beforeLoans.get(event.loanId)?.principalBaseline;
+      return Boolean(baseline&&event.date<=baseline.date);
+    };
+    if((anchor(old)||anchor(current))&&(!old||!current||anchoredPaymentEvidence(old)!==anchoredPaymentEvidence(current)))
+      return 'Payment changes before or on a verified principal baseline require re-verification.';
+  }
+  return null;
 }

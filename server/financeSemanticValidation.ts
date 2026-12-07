@@ -4,6 +4,8 @@ import { isValidDateOnly } from '../src/lib/dateOnly.js';
 import { lendingOutstandingFor } from '../src/lib/lending.js';
 import { effectiveLegacySemantics, effectiveLegacyTransactions } from '../src/lib/domain.js';
 import { sharedPurchaseGroupsError, sharedPurchaseTransitionError } from '../src/lib/sharedPurchaseContract.js';
+import { loanLiabilityEventError } from '../src/lib/loanLiabilityContract.js';
+import { loanLiabilityStateError, loanLiabilityTransitionError } from '../src/lib/loans.js';
 import { ApiError } from './http.js';
 
 const CREDIT_ACCOUNT_ID='credit-card';
@@ -91,10 +93,17 @@ function validateFundedExpense(event:FinanceEvent,amount:number){
 }
 
 function validateEvent(event:FinanceEvent){
+  const liabilityError=loanLiabilityEventError(event);
+  if(liabilityError)invalid(liabilityError);
   const amount=requirePositiveAmount(event);
   if(event.funding&&event.kind!=='expense')invalid(`Invalid funding kind for ${event.id}.`);
   let fundedCredit=0;
   switch(event.kind){
+    case 'loan_payment':{
+      if(!event.accountId)invalid(`Missing loan payment account for event ${event.id}.`);
+      assertLegs(event,[[event.accountId,-amount]]);
+      break;
+    }
     case 'expense':{
       if(!event.accountId)invalid(`Missing account for event ${event.id}.`);
       if(event.funding)fundedCredit=validateFundedExpense(event,amount);
@@ -362,6 +371,8 @@ export function validateMutableReceivableChronology(next:FinanceData,previous:Fi
  * continues to validate event/leg relationships on the entire document.
  */
 export function validateChangedFinanceEventCents(next:FinanceData,previous:FinanceData){
+  const liabilityTransitionError=loanLiabilityTransitionError(previous,next);
+  if(liabilityTransitionError)invalid(liabilityTransitionError);
   const transitionError=sharedPurchaseTransitionError(previous.state.events??[],next.state.events??[]);
   if(transitionError)invalid(transitionError);
   const prior=new Map((previous.state.events??[]).map(event=>[event.id,event]));
@@ -468,6 +479,8 @@ export function validateImportedReviewAllocations(data:FinanceData,previous?:Fin
 
 export function validateCompleteFinanceSemantics(data:FinanceData){
   validateFinanceStateSemantics(data.state);
+  const liabilityError=loanLiabilityStateError(data);
+  if(liabilityError)invalid(liabilityError);
   validateWriteoffOutstanding(data);
   const ids=accountIds(data);
   validateSettingsAccounts(data,ids);
