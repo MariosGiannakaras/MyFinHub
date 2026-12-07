@@ -33,8 +33,10 @@ describe('Transactions scanability source contracts',()=>{
     const filtered=page.slice(page.indexOf('const rows=useMemo'),page.indexOf('const firstComment='));
     for(const token of ['effectiveLegacyTransactions(data)','id:t.id,date:t.date','id:e.id,date:e.date',
       'accountIds:[t.accountId,t.fromAccountId,t.toAccountId].filter(Boolean)',
-      "accountIds:[...new Set(e.legs.map(l=>l.accountId).filter(id=>id!=='credit-card'))]",
-      "!['card_purchase','card_payment'].includes(e.kind)",'return [...legacy,...events]'])expect(source).toContain(token);
+      "accountIds:[...new Set(e.legs.map(l=>l.accountId))]",
+      "const creditHistory=e.kind==='card_purchase'||e.kind==='card_payment'",'return [...legacy,...events]'])expect(source).toContain(token);
+    expect(page).toContain('row.creditHistory?creditAction(row)');
+    expect(page).toContain('selected.creditHistory?creditAction(selected)');
     expect(filtered).toContain("(account==='all'||r.accountIds.includes(account))");
     expect(filtered).toContain('sourceRows.filter(r=>');
     expect(page).toContain('<tr key={r.id}');

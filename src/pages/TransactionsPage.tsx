@@ -16,6 +16,7 @@ import { Tooltip } from '../components/Tooltip';
 import { TransactionSplitDetails } from '../components/TransactionSplitDetails';
 import { SharedPurchaseDetails } from '../components/SharedPurchaseDetails';
 import { sharedPurchaseViews } from '../lib/sharedPurchases';
+import { creditCards, legacyCreditOwnerId } from '../lib/cards';
 import { categoryPath, categoryTree } from '../lib/categories';
 import { allAccounts, effectiveLegacySemantics, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, monthRange } from '../lib/domain';
 import { cleanNote, money, shortDate } from '../lib/format';
@@ -29,6 +30,7 @@ import '../styles/transactions-approved.css';
 
 type TransactionRow={
   id:string;date:string;note:string;category:string;subcategory?:string;counterpartyName?:string;accountIds:string[];kind:string;amount:number;
+  creditHistory?:boolean;creditOwnerId?:string;creditOwnerName?:string;
   sharedPurchase?:ReturnType<typeof sharedPurchaseViews> extends Map<string,infer T>?T:never;
   impact:{income:number;expense:number;saving:number;refund:number};source:'legacy'|'event';parts:SplitPart[];legacy?:LegacyTransaction;overridden?:boolean;
 };
@@ -42,12 +44,13 @@ const LEDGER_RENDER_BATCH=28;
 const LEDGER_INITIAL_ROWS=20;
 
 export function TransactionsPage({
-  data,month,commandFocusKey,dashboardAccountId,dashboardAccountFocusKey,onEditEvent,onDeleteEvent,onEditLegacy,onDeleteLegacy,
+  data,month,commandFocusKey,dashboardAccountId,dashboardAccountFocusKey,onEditEvent,onDeleteEvent,onEditLegacy,onDeleteLegacy,onOpenCreditCard,
 }:{
   data:FinanceData;month:string;commandFocusKey?:number;
   dashboardAccountId?:string|null;dashboardAccountFocusKey?:number;
   onEditEvent:(id:string)=>void;onDeleteEvent:(id:string)=>Promise<void>;
   onEditLegacy:(transaction:LegacyTransaction)=>Promise<void>;onDeleteLegacy:(id:string)=>Promise<void>;
+  onOpenCreditCard?:(id:string)=>void;
 }){
   const range=monthRange(month);
   const [query,setQuery]=useState('');
@@ -69,7 +72,7 @@ export function TransactionsPage({
   const [deleteBusy,setDeleteBusy]=useState(false);
   const [deleteError,setDeleteError]=useState('');
   const deferred=useDeferredValue(query.toLocaleLowerCase('el-GR'));
-  const accounts=allAccounts(data).filter(item=>item.kind!=='credit');
+  const accounts=allAccounts(data);
 
   useEffect(()=>{const next=monthRange(month);setDateStart(next.start);setDateEnd(next.end);setRenderLimit(LEDGER_INITIAL_ROWS);setSelectedId(null)},[month]);
   // Account-card navigation is explicit app state, not a synthetic URL/one-shot query.
@@ -105,7 +108,9 @@ export function TransactionsPage({
     });
     const counterparties=new Map((data.state.counterparties??[]).map(item=>[item.id,item.displayName]));
     const groups=sharedPurchaseViews(data);
-    const events=(data.state.events??[]).filter(e=>e.date.startsWith(month)&&!['card_purchase','card_payment'].includes(e.kind)&&(!e.sharedPurchaseGroupId||e.id===e.sharedPurchaseGroupId||!groups.has(e.sharedPurchaseGroupId))).map(e=>{
+    const creditById=new Map(creditCards(data,{includeArchived:true}).map(card=>[card.id,card]));
+    const legacyOwner=legacyCreditOwnerId(data);
+    const events=(data.state.events??[]).filter(e=>e.date.startsWith(month)&&(!e.sharedPurchaseGroupId||e.id===e.sharedPurchaseGroupId||!groups.has(e.sharedPurchaseGroupId))).map(e=>{
       const sharedPurchase=groups.get(e.id);
       if(sharedPurchase){
         const {root,own,grossAmount}=sharedPurchase;
@@ -117,10 +122,17 @@ export function TransactionsPage({
           impact:own?flowImpactEvent(own):flowImpactEvent(root),source:'event' as const,parts:[],sharedPurchase,
         };
       }
+      const creditHistory=e.kind==='card_purchase'||e.kind==='card_payment';
+      // Card-only postings are shown once in this ledger. Mutation remains in
+      // the credit workspace; an old loan posted as card payment is not treated
+      // as a verified card identity here.
+      const creditOwner=creditHistory&&!e.loanId?creditById.get(e.cardId??legacyOwner??''):undefined;
       return {
+      creditHistory,creditOwnerId:creditOwner?.active!==false?creditOwner?.id:undefined,
+      creditOwnerName:creditHistory?(e.loanId?'Ιστορική πληρωμή δανείου (παλιά καταχώριση)':creditOwner?.nickname||'Ιστορική πιστωτική'):undefined,
       id:e.id,date:e.date,note:e.note,category:e.kind==='split'?'Διαχωρισμός':(e.category||e.kind),subcategory:e.subcategory,
       counterpartyName:e.counterpartyId?counterparties.get(e.counterpartyId):undefined,
-      accountIds:[...new Set(e.legs.map(l=>l.accountId).filter(id=>id!=='credit-card'))],kind:e.kind,amount:e.amount,
+      accountIds:[...new Set(e.legs.map(l=>l.accountId))],kind:e.kind,amount:e.amount,
       impact:flowImpactEvent(e),source:'event' as const,parts:e.kind==='split'?(e.parts??[]):[],
       };
     });
@@ -179,7 +191,7 @@ export function TransactionsPage({
       (category==='all'||categoryLabels(r).includes(category))&&
       (type==='all'||r.kind===type)&&
       (!dateStart||r.date>=dateStart)&&(!dateEnd||r.date<=dateEnd)&&
-      (!deferred||`${transactionNoteParts(r).title} ${r.note} ${r.category} ${r.subcategory||''} ${r.kind} ${eventKindLabel(r.kind)} ${r.sharedPurchase?.root.person||''} ${r.parts.map(part=>`${part.label} ${part.category} ${part.subcategory||''}`).join(' ')}`.toLocaleLowerCase('el-GR').includes(deferred))
+      (!deferred||`${transactionNoteParts(r).title} ${r.note} ${r.category} ${r.subcategory||''} ${r.kind} ${eventKindLabel(r.kind)} ${r.sharedPurchase?.root.person||''} ${r.creditOwnerName||''} ${r.parts.map(part=>`${part.label} ${part.category} ${part.subcategory||''}`).join(' ')}`.toLocaleLowerCase('el-GR').includes(deferred))
     ).sort((a,b)=>direction*(a.date.localeCompare(b.date)||a.id.localeCompare(b.id)));
   },[sourceRows,account,category,type,dateStart,dateEnd,deferred,sortDirection]);
   const firstComment=rows.map(row=>transactionNoteParts(row).comment).find(Boolean)||'';
@@ -187,7 +199,7 @@ export function TransactionsPage({
   const resetFilters=()=>{setQuery('');setAccount('all');setCategory('all');setType('all');setDateStart(range.start);setDateEnd(range.end);setRenderLimit(LEDGER_INITIAL_ROWS)};
 
   const flow=selectMonthlyFlow(data,month);const previousMonth=shiftReportingMonth(month,-1);const previousFlow=selectMonthlyFlow(data,previousMonth);
-  const transactionCountFor=(targetMonth:string)=>effectiveLegacyTransactions(data).filter(t=>t.date.startsWith(targetMonth)).length+(data.state.events??[]).filter(e=>e.date.startsWith(targetMonth)&&!['card_purchase','card_payment'].includes(e.kind)&&(!e.sharedPurchaseGroupId||e.sharedPurchaseGroupId===e.id)).length;
+  const transactionCountFor=(targetMonth:string)=>effectiveLegacyTransactions(data).filter(t=>t.date.startsWith(targetMonth)).length+(data.state.events??[]).filter(e=>e.date.startsWith(targetMonth)&&(!e.sharedPurchaseGroupId||e.sharedPurchaseGroupId===e.id)).length;
   const previousCount=transactionCountFor(previousMonth);
   const incomeDelta=monthComparisonPercent(flow.income,previousFlow.income);const expenseDelta=monthComparisonPercent(flow.expense,previousFlow.expense);const netDelta=monthComparisonPercent(flow.net,previousFlow.net);const countDelta=sourceRows.length-previousCount;
   const trendText=(value:number|null)=>monthComparisonLabel(value,'προηγ. μήνα');
@@ -280,7 +292,8 @@ export function TransactionsPage({
     await onEditLegacy(transaction);
     setMessage('Η διόρθωση της ιστορικής κίνησης αποθηκεύτηκε.');
   };
-  const rowActions=(row:TransactionRow,title:string,compact=false)=><div className={compact?'mobile-row-actions':'row-actions'}>
+  const creditAction=(row:TransactionRow)=>row.creditOwnerId&&onOpenCreditCard?<Button type="button" variant="secondary" onClick={event=>{event.stopPropagation();onOpenCreditCard(row.creditOwnerId!)}}>Στην πιστωτική</Button>:<small>Ιστορικό · μόνο ανάγνωση</small>;
+  const rowActions=(row:TransactionRow,title:string,compact=false)=>row.creditHistory?creditAction(row):<div className={compact?'mobile-row-actions':'row-actions'}>
     {compact?<Button type="button" variant="ghost" className="transaction-mobile-action" aria-label={`Επεξεργασία ${title}`} onClick={()=>edit(row)}><Pencil size={15}/> Επεξεργασία</Button>:<Tooltip label={`Επεξεργασία: ${title}`} side="left"><IconButton type="button" aria-label={`Επεξεργασία ${title}`} onClick={()=>edit(row)}><Pencil/></IconButton></Tooltip>}
     {compact?<Button type="button" variant="ghost" className="danger-text transaction-mobile-action" aria-label={`Διαγραφή ${title}`} onClick={()=>askDelete(row)}><Trash2 size={15}/> Διαγραφή</Button>:<Tooltip label={`Διαγραφή: ${title}`} side="left"><IconButton type="button" aria-label={`Διαγραφή ${title}`} className="danger" onClick={()=>askDelete(row)}><Trash2/></IconButton></Tooltip>}
   </div>;
@@ -318,7 +331,7 @@ export function TransactionsPage({
             <footer ref={desktopLoadRef} className="transactions-ledger-footer"><span>Εμφανίζονται {visibleRows.length} από {rows.length} συναλλαγές</span>{hasMore?<Button type="button" variant="secondary" className="transactions-load-more" onClick={appendRows}>Φόρτωση περισσότερων</Button>:null}</footer>
           </article>
 
-          {detailOpen&&selected?<aside className="transactions-detail-panel" aria-label="Λεπτομέρειες συναλλαγής"><header className="transactions-detail-head"><strong>Λεπτομέρειες συναλλαγής</strong><IconButton type="button" aria-label="Κλείσιμο λεπτομερειών" onClick={()=>setDetailOpen(false)}><X size={16}/></IconButton></header><div className="transactions-detail-content"><div className="transactions-detail-hero"><FinanceIcon className="transactions-detail-icon" settings={data.state.settings} kind={selected.kind} category={selected.category} subcategory={selected.subcategory} note={selected.note} size={26}/><div><b>{transactionNoteParts(selected).title}</b><strong className={`transactions-detail-amount ${amountClass(selected)}`}>{amountPrefix(selected)}{money.format(selected.amount)}</strong><small>{shortDate(selected.date)}</small></div></div><div className="transactions-detail-actions"><Button type="button" variant="secondary" className="edit" onClick={()=>edit(selected)}><Pencil size={18}/> Επεξεργασία</Button><Button type="button" variant="danger" className="delete" onClick={()=>askDelete(selected)}><Trash2 size={18}/> Διαγραφή</Button></div><div className="transactions-detail-list"><div className="transactions-detail-row"><span>Λογαριασμός</span><b className="detail-account"><WalletCards size={16}/><span>{accountText(selected.accountIds)}</span></b></div><div className="transactions-detail-row"><span>Κατηγορία</span><b>{categoryLabel(selected)}</b></div><div className="transactions-detail-row"><span>Περιγραφή</span><b>{transactionNoteParts(selected).title}</b></div>{transactionNoteParts(selected).comment?<div className="transactions-detail-row transactions-detail-comment-row"><span>Σχόλιο</span><b>{transactionNoteParts(selected).comment}</b></div>:null}<div className="transactions-detail-row"><span>Ημερομηνία</span><b>{shortDate(selected.date)}</b></div><div className="transactions-detail-row"><span title="Για τον πρώτο λογαριασμό της κίνησης">Υπόλοιπο τέλους ημέρας</span><b>{rowBalance(selected)===null?'—':money.format(rowBalance(selected) as number)}</b></div>{selected.sharedPurchase?<div className="transactions-detail-row"><span>Ανάλυση</span><SharedPurchaseDetails data={data} group={selected.sharedPurchase}/></div>:selected.kind==='split'?<div className="transactions-detail-row"><span>Ανάλυση</span><TransactionSplitDetails parts={selected.parts}/></div>:null}</div></div></aside>:null}
+          {detailOpen&&selected?<aside className="transactions-detail-panel" aria-label="Λεπτομέρειες συναλλαγής"><header className="transactions-detail-head"><strong>Λεπτομέρειες συναλλαγής</strong><IconButton type="button" aria-label="Κλείσιμο λεπτομερειών" onClick={()=>setDetailOpen(false)}><X size={16}/></IconButton></header><div className="transactions-detail-content"><div className="transactions-detail-hero"><FinanceIcon className="transactions-detail-icon" settings={data.state.settings} kind={selected.kind} category={selected.category} subcategory={selected.subcategory} note={selected.note} size={26}/><div><b>{transactionNoteParts(selected).title}</b><strong className={`transactions-detail-amount ${amountClass(selected)}`}>{amountPrefix(selected)}{money.format(selected.amount)}</strong><small>{shortDate(selected.date)}</small></div></div><div className="transactions-detail-actions">{selected.creditHistory?creditAction(selected):<><Button type="button" variant="secondary" className="edit" onClick={()=>edit(selected)}><Pencil size={18}/> Επεξεργασία</Button><Button type="button" variant="danger" className="delete" onClick={()=>askDelete(selected)}><Trash2 size={18}/> Διαγραφή</Button></>}</div><div className="transactions-detail-list"><div className="transactions-detail-row"><span>Λογαριασμός</span><b className="detail-account"><WalletCards size={16}/><span>{accountText(selected.accountIds)}</span></b></div>{selected.creditOwnerName?<div className="transactions-detail-row"><span>Πιστωτικό ιστορικό</span><b>{selected.creditOwnerName}</b></div>:null}<div className="transactions-detail-row"><span>Κατηγορία</span><b>{categoryLabel(selected)}</b></div><div className="transactions-detail-row"><span>Περιγραφή</span><b>{transactionNoteParts(selected).title}</b></div>{transactionNoteParts(selected).comment?<div className="transactions-detail-row transactions-detail-comment-row"><span>Σχόλιο</span><b>{transactionNoteParts(selected).comment}</b></div>:null}<div className="transactions-detail-row"><span>Ημερομηνία</span><b>{shortDate(selected.date)}</b></div><div className="transactions-detail-row"><span title="Για τον πρώτο λογαριασμό της κίνησης">Υπόλοιπο τέλους ημέρας</span><b>{rowBalance(selected)===null?'—':money.format(rowBalance(selected) as number)}</b></div>{selected.sharedPurchase?<div className="transactions-detail-row"><span>Ανάλυση</span><SharedPurchaseDetails data={data} group={selected.sharedPurchase}/></div>:selected.kind==='split'?<div className="transactions-detail-row"><span>Ανάλυση</span><TransactionSplitDetails parts={selected.parts}/></div>:null}</div></div></aside>:null}
         </div>
 
         <div className="mobile-transaction-list" data-content-entrance="list" role="list" aria-label={`Κινήσεις για ${month}`}>{visibleRows.map(r=>{const note=transactionNoteParts(r);return <article key={r.id} role="listitem" tabIndex={-1} className={`mobile-transaction-row kind-${r.kind}`} data-mobile-transaction-kind={r.kind} data-transaction-id={r.id} data-transaction-source={r.source} data-legacy-override={r.overridden?'true':undefined}><div className="mobile-transaction-main"><div className="mobile-transaction-identity"><FinanceIcon settings={data.state.settings} kind={r.kind} category={r.category} subcategory={r.subcategory} note={r.note} size={17}/><div><b>{note.title}</b><small>{categoryLabel(r)}</small></div></div><strong className={amountClass(r)}>{amountPrefix(r)}{money.format(r.amount)}</strong></div>{note.comment?<div className="mobile-transaction-comment" title={note.comment}><MessageSquareText size={13} aria-hidden="true"/><span>{note.comment}</span></div>:null}{r.sharedPurchase?<SharedPurchaseDetails data={data} group={r.sharedPurchase}/>:r.kind==='split'?<TransactionSplitDetails parts={r.parts}/>:null}<div className="mobile-transaction-meta"><span>{shortDate(r.date)}</span><em className={`flow-pill ${r.kind}`}>{eventKindLabel(r.kind)}</em><span className="mobile-account-path">{accountText(r.accountIds)}</span></div>{rowActions(r,note.title,true)}{r.source==='legacy'?<small className="mobile-history-label">{r.overridden?'Ιστορικό · διορθωμένο':'Ιστορικό εισαγωγής'}</small>:null}</article>})}</div><div ref={mobileLoadRef} className="mobile-transaction-progress"><span>Εμφανίζονται {visibleRows.length} από {rows.length} συναλλαγές</span>{hasMore?<Button type="button" variant="secondary" onClick={appendRows}>Φόρτωση περισσότερων</Button>:null}</div>

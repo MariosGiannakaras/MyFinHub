@@ -69,7 +69,6 @@ export function buildCommandSearchIndex(data:FinanceData,asOf?:string):CommandSe
  }
  const groups=sharedPurchaseViews(data);
  for(const event of data.state.events??[]){
-  if(event.kind==='card_purchase'||event.kind==='card_payment')continue;
   if(event.sharedPurchaseGroupId&&event.sharedPurchaseGroupId!==event.id&&groups.has(event.sharedPurchaseGroupId))continue;
   const group=groups.get(event.id);
   const kind=group?(event.kind==='transfer'?'shared_settlement':'shared_advance'):event.kind;

@@ -134,7 +134,7 @@ describe('unified command search',()=>{
     credit.id='credit-only-search';
     data.state.events=[...(data.state.events??[]),expense,credit];
     expect(buildCommandSearchIndex(data).find(row=>row.id==='event:crossmonth-search')?.action).toEqual({type:'transaction_focus',id:'crossmonth-search',source:'event',date:'2026-07-15'});
-    expect(buildCommandSearchIndex(data).some(row=>row.id==='event:credit-only-search')).toBe(false);
+    expect(buildCommandSearchIndex(data).find(row=>row.id==='event:credit-only-search')?.action).toEqual({type:'transaction_focus',id:'credit-only-search',source:'event',date:'2026-07-16'});
     const legacy=buildCommandSearchIndex(data).find(row=>row.id.startsWith('legacy:'));
     expect(legacy?.action).toMatchObject({type:'transaction_focus',source:'legacy'});
     expect(searchCommandItems(data,'Crossmonth lookup').some(row=>row.id==='event:crossmonth-search')).toBe(true);
