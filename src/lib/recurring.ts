@@ -1,7 +1,7 @@
 import type { FinanceData, FinanceEvent, RecurringItem, RecurringStatus } from '../types.js';
 import { allAccounts, effectiveLegacySemantics, effectiveLegacyTransactions } from './domain.js';
 import { centsToMoney, isPositiveCentExactMoneyValue, moneyToCents } from './money.js';
-import { addRecurringInterval, advanceRecurringDate, recurringCadence, recurringMonthlyEquivalent, validRecurringAnchor } from './recurringCadence.js';
+import { addRecurringInterval, recurringCadence, recurringMonthlyEquivalent, validRecurringAnchor } from './recurringCadence.js';
 
 export function recurringStatus(item:RecurringItem):RecurringStatus{
   if(!item.active)return item.status==='paused'?'paused':'stopped';
@@ -91,21 +91,41 @@ function monthlyNextDate(data:FinanceData,item:RecurringItem,asOf:string){
   return due.toISOString().slice(0,10);
 }
 
+/** Nonmonthly cadence: preserve the configured anchor and the established
+ * missed-cycle policy. An explicitly linked charge in a due month settles
+ * that cycle even before its due day; it cannot also settle the prior cycle.
+ * Outside the due month retain the existing late-payment window, not a
+ * guessed identity from merchant, amount or unlinked transaction text. */
+export function nonmonthlyRecurringCycle(data:FinanceData,item:RecurringItem,asOf:string){
+  const payments=recurringPayments(data,item.id,asOf);
+  const anchor=validRecurringAnchor(item.firstExpectedDate);
+  let next=anchor??(payments[0]?addRecurringInterval(payments[0].date,item):null);
+  if(!next)return null;
+  let previous:string|null=null,cycleStart:string|null=anchor?null:payments[0]?.date??null;
+  let guard=0;
+  while(next<=asOf&&guard++<240){
+    cycleStart=previous??cycleStart;previous=next;
+    const advanced=addRecurringInterval(next,item);
+    if(!advanced||advanced<=next)return null;
+    next=advanced;
+  }
+  if(next<=asOf)return null;
+  const nextMonth=next.slice(0,7);
+  const nextPaid=payments.some(payment=>payment.date.slice(0,7)===nextMonth);
+  const previousPaid=Boolean(previous)&&payments.some(payment=>
+    payment.date.slice(0,7)<nextMonth&&
+    (!cycleStart||payment.date.slice(0,7)>cycleStart.slice(0,7)));
+  const upcoming=nextPaid?addRecurringInterval(next,item):next;
+  // A charge due today remains a possible forecast until actually paid.
+  return {previous,previousPaid,next:upcoming,forecast:previous===asOf&&!previousPaid?previous:upcoming};
+}
+
 export function nextRecurringDate(data:FinanceData,item:RecurringItem,asOf:string):string|null{
   if(recurringStatus(item)!=='active')return null;
   const cadence=recurringCadence(item);
   if(cadence.months===1)return monthlyNextDate(data,item,asOf);
 
-  const explicitAnchor=validRecurringAnchor(item.firstExpectedDate);
-  if(explicitAnchor)return advanceRecurringDate(explicitAnchor,item,asOf);
-
-  const lastPayment=recurringPayments(data,item.id,asOf)[0]?.date;
-  if(lastPayment){
-    const firstAfterPayment=addRecurringInterval(lastPayment,item);
-    return firstAfterPayment?advanceRecurringDate(firstAfterPayment,item,asOf):null;
-  }
-
-  return null;
+  return nonmonthlyRecurringCycle(data,item,asOf)?.forecast??null;
 }
 
 export function recurringMonthlyTotal(data:FinanceData){return activeRecurringItems(data).reduce((sum,item)=>sum+recurringMonthlyEquivalent(item),0)}

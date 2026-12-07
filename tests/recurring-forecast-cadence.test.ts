@@ -22,6 +22,24 @@ function dataWith(item: CadencedRecurring): FinanceData {
 }
 
 describe('recurring cadence forecast', () => {
+  it('settles an explicitly linked early nonmonthly renewal once without inventing a charge or using a future booking',()=>{
+    for(const [unit,interval,next] of [['year',1,'2027-09-20'],['month',3,'2026-12-20']] as const){
+      const item:CadencedRecurring={id:'explicit-renewal',name:'QA plan',amount:120,firstExpectedDate:'2026-09-20',day:20,accountId:'bank',category:'Συνδρομές',active:true,recurrenceUnit:unit,recurrenceInterval:interval};
+      const data=dataWith(item);
+      const booked={...createEvent({kind:'expense',date:'2026-09-10',amount:120,note:'QA',accountId:'bank'}),recurringId:item.id};
+      const unlinked=createEvent({kind:'expense',date:'2026-09-05',amount:120,note:'QA',accountId:'bank'});
+      data.state.events=[booked,unlinked];
+      expect(nextRecurringDate(data,item,'2026-09-09')).toBe('2026-09-20');
+      expect(nextRecurringDate(data,item,'2026-09-15')).toBe(next);
+      expect(recurringDue(data,item,'2026-09-15')).toBeNull();
+      expect(recurringDue(data,item,'2026-09-21')).toBeNull();
+      expect(nextRecurringDate(data,item,'2026-09-20')).toBe(next);
+      expect(cashFlowForecast(data,'2026-09-15',30).movements.filter(row=>row.source==='recurring')).toEqual([]);
+      expect(monthlyFlow(data,'2026-09').expense).toBe(240);
+      expect(data.state.events).toEqual([booked,unlinked]);
+    }
+  });
+
   it('does not repeat an annual renewal every month', () => {
     const item: CadencedRecurring = { id: 'annual', name: 'Annual plan', amount: 120, firstExpectedDate: '2023-09-03', day: 3, accountId: 'bank', category: 'Συνδρομές', active: true, status: 'active', recurrenceUnit: 'year', recurrenceInterval: 1 };
     const forecast = cashFlowForecast(dataWith(item), '2026-08-25', 90);
