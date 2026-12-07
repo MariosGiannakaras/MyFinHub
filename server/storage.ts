@@ -5,7 +5,7 @@ import { ApiError } from './http.js';
 import { fetchUpstream } from './upstream.js';
 import { validateFinanceState } from './stateValidation.js';
 import { validateCompleteFinanceData } from './financeDataValidation.js';
-import { validateChangedFinanceDraftCents, validateChangedFinanceEventCents, validateMutableReceivableChronology } from './financeSemanticValidation.js';
+import { validateChangedFinanceDraftCents, validateChangedFinanceEventCents, validateImportedReviewAllocations, validateMutableReceivableChronology } from './financeSemanticValidation.js';
 
 export const DATA_SOURCE = 'Supabase/PostgreSQL';
 
@@ -235,6 +235,7 @@ export async function writeMutableState(
   validateCompleteFinanceData(candidate);
   validateChangedFinanceEventCents(candidate,snapshot.data);
   validateChangedFinanceDraftCents(candidate,snapshot.data);
+  validateImportedReviewAllocations(candidate,snapshot.data);
   validateMutableReceivableChronology(candidate,snapshot.data);
 
   const row = first(await supabase<MutableStateRow[] | MutableStateRow>('rpc/rheomiq_save_mutable_state_history', {
@@ -274,6 +275,7 @@ export async function writeStore(data: FinanceData, expectedRevision?: string, f
   validateCompleteFinanceData(data);
   const next = migrateProductData({ ...data, app: 'RheomIQ', updatedAt: new Date().toISOString() });
   validateCompleteFinanceData(next);
+  if(force)validateImportedReviewAllocations(next);
 
   // The checked import RPC locks and compares the revision atomically with
   // the replacement; preserve the legacy no-header RPC for native clients.

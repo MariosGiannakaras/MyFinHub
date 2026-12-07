@@ -6,10 +6,8 @@ import type {
   FlowImpact,
   LegacyTransaction,
   ReviewDecision,
-  ReviewSuggestion,
   SplitPart,
 } from '../types.js';
-import { cleanNote } from './format.js';
 import { calendarMonthRange, isValidDateOnly } from './dateOnly.js';
 import { legacyLendingSnapshot } from './lending.js';
 import { isPositiveCentExactMoneyValue, isSafeMoneyValue, moneyToCents } from './money.js';
@@ -104,25 +102,50 @@ export function reviewDecision(data: FinanceData, txId: string): ReviewDecision 
   return data.state.reviewDecisions?.[txId];
 }
 
-export function flowImpactLegacy(data: FinanceData, tx: LegacyTransaction): FlowImpact {
-  const decision = reviewDecision(data, tx.id);
-  if (decision?.status === 'confirmed' && decision.semanticKind) {
-    switch (decision.semanticKind) {
-      case 'saving_cash_offset': return { income: 0, expense: 0, saving: tx.amount, refund: 0 };
-      case 'withdrawal':
-      case 'transfer':
-      case 'card_payment':
-      case 'reconciliation': return { income: 0, expense: 0, saving: 0, refund: 0 };
-      case 'refund': return { income: 0, expense: -tx.amount, saving: 0, refund: tx.amount };
-      case 'split': {
-        return (decision.parts ?? []).reduce<FlowImpact>((acc,p)=>{const kind=p.kind||'expense';if(kind==='income')acc.income+=p.amount;else if(kind==='refund'){acc.expense-=p.amount;acc.refund+=p.amount}else if(kind==='saving')acc.saving+=p.amount;else if(kind==='expense')acc.expense+=p.amount;return acc},{income:0,expense:0,saving:0,refund:0});
-      }
-      default: break;
-    }
+/** Identify the Pay & Save mechanism for already classified savings history.
+ * A free-text match is not permission to change a legacy posting. */
+export function isLegacyPayAndSave(tx:LegacyTransaction){
+  return /\bpay\s*(?:&\s*)?save\b/i.test(`${tx.note||''} ${tx.category||''}`);
+}
+
+/** Confirmed legacy semantics are shared by finance calculations and the ledger UI.
+ * Unsupported historical review values must not assert a new posting kind that
+ * the legacy engine does not actually implement. Kept/snoozed rows stay original. */
+export function effectiveLegacySemantics(data:FinanceData,tx:LegacyTransaction){
+  const decision=reviewDecision(data,tx.id);
+  const confirmed=decision?.status==='confirmed'?decision:undefined;
+  const semantic=confirmed?.semanticKind;
+  // An explicitly stored legacy mechanism category is existing classification;
+  // a note-only review suggestion must never change reports before confirmation.
+  const explicitPayAndSaveCategory=/^pay\s*(?:&\s*)?save$/i.test((tx.category||'').trim());
+  let kind:EventKind|LegacyTransaction['type']=!decision&&explicitPayAndSaveCategory?'saving_cash_offset':tx.type;
+  switch(semantic){
+    case 'saving_cash_offset':case 'withdrawal':case 'transfer':
+    case 'card_payment':case 'reconciliation':case 'refund':case 'split':
+      kind=semantic;break;
   }
-  if (tx.type === 'income') return { income: tx.amount, expense: 0, saving: 0, refund: 0 };
-  if (tx.type === 'expense') return { income: 0, expense: tx.amount, saving: 0, refund: 0 };
-  return { income: 0, expense: 0, saving: 0, refund: 0 };
+  const category=confirmed?.category||tx.category||'Άλλο';
+  const subcategory=confirmed?.category&&confirmed.category!==tx.category?undefined:tx.subcategory;
+  return {kind,category,subcategory,parts:kind==='split'?(confirmed?.parts??[]):[]};
+}
+
+export function flowImpactLegacy(data: FinanceData, tx: LegacyTransaction): FlowImpact {
+  const {kind,parts}=effectiveLegacySemantics(data,tx);
+  switch(kind){
+    case 'saving_cash_offset':return {income:0,expense:0,saving:tx.amount,refund:0};
+    case 'refund':return {income:0,expense:-tx.amount,saving:0,refund:tx.amount};
+    case 'split':return parts.reduce<FlowImpact>((acc,p)=>{
+      const partKind=p.kind??'expense';
+      if(partKind==='income')acc.income+=p.amount;
+      else if(partKind==='refund'){acc.expense-=p.amount;acc.refund+=p.amount}
+      else if(partKind==='saving')acc.saving+=p.amount;
+      else if(partKind==='expense')acc.expense+=p.amount;
+      return acc;
+    },{income:0,expense:0,saving:0,refund:0});
+    case 'income':return {income:tx.amount,expense:0,saving:0,refund:0};
+    case 'expense':return {income:0,expense:tx.amount,saving:0,refund:0};
+    default:return {income:0,expense:0,saving:0,refund:0};
+  }
 }
 
 export function flowImpactEvent(event: FinanceEvent): FlowImpact {
@@ -154,7 +177,10 @@ export function createEvent(args: {
   parts?: SplitPart[];
   actualBalance?: number;
   currentBalance?: number;
+  /** Explicit immediate pass-through, not an ordinary account transfer. */
+  immediateSettlement?: boolean;
 }): FinanceEvent {
+  if(args.immediateSettlement&&args.kind!=='transfer')throw new Error('Η άμεση εξυπηρέτηση χρειάζεται ουδέτερη κίνηση.');
   if (!isValidDateOnly(args.date)) throw new Error('Διάλεξε έγκυρη ημερομηνία.');
   if (args.expectedReturnDate && !isValidDateOnly(args.expectedReturnDate)) throw new Error('Διάλεξε έγκυρη αναμενόμενη ημερομηνία επιστροφής.');
   const amount = Number(args.amount);
@@ -187,7 +213,7 @@ export function createEvent(args: {
     case 'income': legs.push({ accountId: requireAccount(args.accountId), amount }); break;
     case 'transfer':
     case 'withdrawal':
-      if (!args.fromAccountId || !args.toAccountId || args.fromAccountId === args.toAccountId) throw new Error('Η μεταφορά χρειάζεται δύο διαφορετικούς λογαριασμούς.');
+      if (!args.fromAccountId || !args.toAccountId || (args.fromAccountId === args.toAccountId && !args.immediateSettlement)) throw new Error('Η μεταφορά χρειάζεται δύο διαφορετικούς λογαριασμούς.');
       legs.push({ accountId: args.fromAccountId, amount: -amount }, { accountId: args.toAccountId, amount });
       break;
     case 'saving_cash_offset':
@@ -266,6 +292,7 @@ export function createEvent(args: {
     cardId: args.cardId,
     recurringId: args.recurringId,
     loanId: args.loanId,
+    ...(args.immediateSettlement?{sharedPurchaseGroupId:id}:{}),
   };
 }
 
@@ -354,99 +381,6 @@ export function availableMoney(data: FinanceData, asOf: string) {
     .reduce((sum, a) => sum + (balances[a.id] ?? 0), 0);
 }
 
-export function categoryTotals(data: FinanceData, month: string, asOf?: string) {
-  const range=monthRange(month),start=range.start;
-  const end=asOf&&month===asOf.slice(0,7)?asOf:range.end;
-  const totals = new Map<string, number>();
-  const add = (cat: string, amount: number) => totals.set(cat || 'Άλλο', (totals.get(cat || 'Άλλο') ?? 0) + amount);
-  for (const tx of effectiveLegacyTransactions(data)) {
-    if (tx.date < start || tx.date > end) continue;
-    const decision = reviewDecision(data, tx.id);
-    if (decision?.status === 'confirmed' && decision.semanticKind === 'split' && decision.parts?.length) {
-      decision.parts.forEach((p) => { const kind=p.kind||'expense'; if(kind==='expense')add(p.category,p.amount); else if(kind==='refund')add(p.category,-p.amount); });
-      continue;
-    }
-    const impact = flowImpactLegacy(data, tx);
-    if (impact.expense !== 0) add(decision?.category || tx.category || 'Άλλο', impact.expense);
-  }
-  for (const event of data.state.events ?? []) {
-    if (event.date < start || event.date > end) continue;
-    if (event.kind === 'split') (event.parts ?? []).forEach((p) => add(p.category, p.amount));
-    else {
-      const impact = flowImpactEvent(event);
-      if (impact.expense !== 0) add(event.category || 'Άλλο', impact.expense);
-    }
-  }
-  return [...totals.entries()].map(([name, value]) => ({ name, value: Math.max(0, value) })).filter((x) => x.value > 0.005).sort((a, b) => b.value - a.value);
-}
-
-const amountRegex = /(?:^|[^\d])(\d{1,4}(?:[.,]\d{1,2})?)\s*€/g;
-function moneyMentions(note: string) {
-  return [...note.matchAll(amountRegex)].map((m) => Number(m[1].replace(',', '.'))).filter(Number.isFinite);
-}
-
-export function suggestSplitParts(noteInput: string, fallbackCategory = 'Άλλο'): SplitPart[] {
-  const note = cleanNote(noteInput);
-  const parts: SplitPart[] = [];
-  for (const rawLine of note.split(/\n+/)) {
-    const line = rawLine.trim(); if (!line) continue;
-    const values = [...line.matchAll(/(\d{1,5}(?:[.,]\d{1,2})?)\s*€/g)].map(m=>Number(m[1].replace(',','.'))).filter(v=>v>0);
-    if (!values.length) continue;
-    const amount = values.reduce((s,v)=>s+v,0);
-    const upper=line.toLocaleUpperCase('el-GR');
-    const kind: SplitPart['kind'] = /ΕΠΙΣΤΡΟΦ/.test(upper)?'refund':/(ΜΙΣΘ|ΕΠΙΔΟΜ|ΔΩΡΟ)/.test(upper)?'income':/ΑΠΟΤΑΜΙΕΥΣ|PAY&SAVE/.test(upper)?'saving':/ΔΙ[ΟΌ]ΡΘΩΣ/.test(upper)?'reconciliation':/ΜΕΤΑΦΟΡ|ΑΝΑΛΗΨ/.test(upper)?'transfer':'expense';
-    const label=line.replace(/\s*[:=]?\s*\d[\d.,]*(?:\s*€)?[\s\S]*$/,'').trim()||line.slice(0,40);
-    parts.push({id:`sp-${parts.length}-${Math.random().toString(36).slice(2,6)}`,label,category:fallbackCategory,amount:Number(amount.toFixed(2)),kind});
-  }
-  return parts;
-}
-
-export function reviewSuggestions(data: FinanceData): ReviewSuggestion[] {
-  const decisions = data.state.reviewDecisions ?? {};
-  const suggestions: ReviewSuggestion[] = [];
-  for (const tx of effectiveLegacyTransactions(data)) {
-    const existingDecision=decisions[tx.id];
-    if(existingDecision?.status==='confirmed'||existingDecision?.status==='kept') continue;
-    if(existingDecision?.status==='snoozed'&&existingDecision.snoozedUntil&&existingDecision.snoozedUntil>new Date().toISOString()) continue;
-    const note = cleanNote(tx.note);
-    const upper = note.toLocaleUpperCase('el-GR');
-    const mentions = moneyMentions(note);
-    const mixed = mentions.length >= 2 || /\n\s*\+|\n.+:/m.test(note);
-    if (/PAY&SAVE/.test(upper)) suggestions.push({ transaction: tx, semanticKind: 'saving_cash_offset', confidence: 'high', reason: 'Το Pay&Save είναι αποταμίευση/εσωτερική κίνηση, όχι νέο εισόδημα ή έξοδο.' });
-    else if (/ΑΠΟΤΑΜΙΕΥΣ/.test(upper)) suggestions.push({ transaction: tx, semanticKind: mixed ? 'split_required' : 'saving_cash_offset', confidence: mixed ? 'medium' : 'high', reason: mixed ? 'Το σχόλιο περιέχει αποταμίευση μαζί με άλλο οικονομικό γεγονός και χρειάζεται split.' : 'Η κίνηση περιγράφεται ρητά ως αποταμίευση.' });
-    else if (/ΑΝΑΛΗΨΗ ΑΠΟ/.test(upper)) suggestions.push({ transaction: tx, semanticKind: mixed ? 'split_required' : 'withdrawal', confidence: mixed ? 'medium' : 'high', reason: mixed ? 'Ανάληψη και πραγματικά έξοδα εμφανίζονται στην ίδια εγγραφή.' : 'Η ανάληψη είναι μεταφορά τραπεζικού υπολοίπου σε μετρητά, όχι expense.' });
-    else if (/ΠΛΗΡΩΜΗ ΠΙΣΤΩΤΙΚΗΣ/.test(upper)) suggestions.push({ transaction: tx, semanticKind: 'card_payment', confidence: 'medium', reason: 'Η εξόφληση πιστωτικής συνήθως είναι liability transfer. Απαιτεί έλεγχο επειδή το legacy ιστορικό ίσως περιέχει τις αγορές μέσα στο ίδιο σχόλιο.' });
-    else if (/ΔΙ[ΟΌ]ΡΘΩΣ/.test(upper)) suggestions.push({ transaction: tx, semanticKind: mixed ? 'split_required' : 'reconciliation', confidence: mixed ? 'medium' : 'high', reason: mixed ? 'Η διόρθωση είναι αναμεμειγμένη με πραγματική αγορά.' : 'Η καθαρή διόρθωση υπολοίπου πρέπει να εξαιρεθεί από spending.' });
-    else if (/ΕΠΙΣΤΡΟΦ/.test(upper)) suggestions.push({ transaction: tx, semanticKind: mixed ? 'split_required' : 'refund', confidence: mixed ? 'medium' : 'medium', reason: mixed ? 'Η επιστροφή είναι μαζί με άλλο έσοδο/έξοδο.' : 'Η επιστροφή αγοράς πρέπει να μειώνει spending αντί να εμφανίζεται ως κανονικό income.' });
-    else if (/IRIS/.test(upper)) suggestions.push({ transaction: tx, semanticKind: 'iris_context', confidence: 'low', reason: 'Το IRIS μπορεί να είναι πληρωμή, επιστροφή, δανεικό ή ανταλλαγή μετρητών και χρειάζεται ανθρώπινη επιβεβαίωση.' });
-  }
-  return suggestions.sort((a, b) => ({ high: 0, medium: 1, low: 2 }[a.confidence] - { high: 0, medium: 1, low: 2 }[b.confidence]));
-}
-
-export function frequentDescriptions(data: FinanceData, type: 'expense' | 'income' = 'expense', limit = 12) {
-  const map = new Map<string, { label: string; count: number; category: string; accountId?: string; lastAmount: number; lastDate: string }>();
-  for (const tx of effectiveLegacyTransactions(data)) {
-    if (tx.type !== type) continue;
-    const label = cleanNote(tx.note).split('\n')[0].replace(/:\s*[-+]?\d.*$/, '').trim().slice(0, 42);
-    if (!label || label.length < 2) continue;
-    const prev = map.get(label) ?? { label, count: 0, category: tx.category || '', accountId: tx.accountId, lastAmount: tx.amount, lastDate: tx.date };
-    prev.count += 1;
-    if (tx.date >= prev.lastDate) { prev.lastDate = tx.date; prev.lastAmount = tx.amount; prev.category = tx.category || prev.category; prev.accountId = tx.accountId || prev.accountId; }
-    map.set(label, prev);
-  }
-  return [...map.values()].sort((a, b) => b.count - a.count).slice(0, limit);
-}
-
-export function dailyExpenseSeries(data: FinanceData, month: string) {
-  const { start, end } = monthRange(month);
-  const map = new Map<string, number>();
-  for (const tx of effectiveLegacyTransactions(data)) {
-    if (tx.date < start || tx.date > end) continue;
-    const f = flowImpactLegacy(data, tx); map.set(tx.date, (map.get(tx.date) ?? 0) + f.expense);
-  }
-  for (const event of data.state.events ?? []) {
-    if (event.date < start || event.date > end) continue;
-    const f = flowImpactEvent(event); map.set(event.date, (map.get(event.date) ?? 0) + f.expense);
-  }
-  return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date: date.slice(-2), value: Math.max(0, value) }));
-}
+/** Signed expense allocations from canonical actual postings. Confirmed legacy
+ * splits own their categories; the parent is never counted again. Keep raw
+ * signed cents here and let each presentation decide whether to floor negatives. */

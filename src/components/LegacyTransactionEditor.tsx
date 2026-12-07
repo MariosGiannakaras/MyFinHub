@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { allAccounts } from '../lib/domain';
+import { allRecurringItems, recurringStatus } from '../lib/recurring';
 import { normalizeLegacyOverride } from '../lib/legacyTransactions';
 import { parseMoneyInputAmount } from '../lib/moneyInput';
 import { accountDisplayName } from '../lib/ui';
@@ -31,6 +32,8 @@ export function LegacyTransactionEditor({ data, transaction, onSave, onClose }: 
 }) {
   const accounts = useMemo(() => allAccounts(data).filter((account) => account.kind !== 'credit'), [data]);
   const [type, setType] = useState<LegacyTransaction['type']>(transaction.type);
+  const [recurringId,setRecurringId]=useState(transaction.recurringId||'');
+  const recurringItems=useMemo(()=>allRecurringItems(data),[data]);
   const [date, setDate] = useState(transaction.date);
   const [amount, setAmount] = useState(String(transaction.amount));
   const [note, setNote] = useState(transaction.note);
@@ -50,6 +53,7 @@ export function LegacyTransactionEditor({ data, transaction, onSave, onClose }: 
 
   const changeType = (next: LegacyTransaction['type']) => {
     setType(next);
+    if(next!=='expense')setRecurringId('');
     setError('');
     if (next === 'transfer') {
       const from = fromAccountId || accountId || accounts[0]?.id || '';
@@ -64,9 +68,11 @@ export function LegacyTransactionEditor({ data, transaction, onSave, onClose }: 
     if(saving)return;
     try {
       if (numeric === null || amountInvalid) throw new Error('Συμπλήρωσε έγκυρο ποσό με έως δύο δεκαδικά ψηφία.');
+      if(recurringId&&(type!=='expense'||!recurringItems.some(item=>item.id===recurringId)))throw new Error('Το επιλεγμένο πάγιο δεν είναι διαθέσιμο.');
       const normalized = normalizeLegacyOverride(data, {
         ...transaction,
         type,
+        recurringId:recurringId||undefined,
         date,
         amount: numeric,
         note,
@@ -106,6 +112,7 @@ export function LegacyTransactionEditor({ data, transaction, onSave, onClose }: 
         <label><span>Προς λογαριασμό</span><AppSelectInput aria-label="Λογαριασμός προορισμού ιστορικής μεταφοράς" value={toAccountId} onChange={(event) => setToAccountId(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label>
       </> : <label><span>Λογαριασμός</span><AppSelectInput aria-label="Λογαριασμός ιστορικής κίνησης" value={accountId} onChange={(event) => setAccountId(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label>}
       <label><span>Κατηγορία / υποκατηγορία</span><CategorySelectInput settings={data.state.settings} kind={categoryKind} category={category} subcategory={subcategory} allowEmpty emptyLabel="Χωρίς κατηγορία" aria-label="Κατηγορία ή υποκατηγορία ιστορικής κίνησης" onChange={(selection) => { setCategory(selection.category); setSubcategory(selection.subcategory); }}/></label>
+      {type==='expense'&&recurringItems.length?<label className="full"><span>Επιβεβαιωμένη πληρωμή παγίου (προαιρετικό)</span><AppSelectInput value={recurringId} onChange={event=>setRecurringId(event.target.value)}><option value="">Χωρίς σύνδεση</option>{recurringId&&!recurringItems.some(item=>item.id===recurringId)?<option value={recurringId} disabled>Μη διαθέσιμο πάγιο</option>:null}{recurringItems.map(item=><option key={item.id} value={item.id}>{item.name}{recurringStatus(item)!=='active'?' · ανενεργό':''}</option>)}</AppSelectInput><small>Σύνδεσε μόνο την ήδη πραγματοποιημένη πληρωμή. Δεν δημιουργείται νέα χρέωση.</small></label>:null}
       <label className="full"><span>Περιγραφή / σχόλιο</span><AppTextarea aria-label="Περιγραφή ιστορικής κίνησης" value={note} onChange={(event) => setNote(event.target.value)} rows={4}/></label>
     </div>
     {error ? <FormError id="legacy-transaction-edit-error">{error}</FormError> : null}

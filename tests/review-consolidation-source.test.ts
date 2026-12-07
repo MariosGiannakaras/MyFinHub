@@ -32,7 +32,9 @@ describe('Review consolidation into Έλεγχος',()=>{
     expect(confirmation).toContain('Κράτα ως είναι');
     expect(confirmation).toContain('Αργότερα');
     expect(confirmation).toContain("semanticKind:'split'");
-    expect(confirmation).toContain("Math.abs(splitSum-(active?.transaction.amount??0))<.01");
+    expect(confirmation).toContain('isPositiveCentExactMoneyValue(active?.transaction.amount??0)');
+    expect(confirmation).toContain('parts.every(part=>isPositiveCentExactMoneyValue(part.amount))');
+    expect(confirmation).toContain('parts.reduce((sum,part)=>sum+moneyToCents(part.amount),0)===moneyToCents(active?.transaction.amount??0)');
   });
 
   it('keeps the approved action-center hierarchy primary and makes legacy review secondary',()=>{

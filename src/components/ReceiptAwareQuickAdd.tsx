@@ -7,6 +7,7 @@ import { receiptSplitParts } from '../lib/receiptItemReview';
 import { saveFinanceThenCleanupReceipt } from '../lib/receiptPostSave';
 import type { FinanceData, FinanceEvent, EventKind } from '../types';
 import { QuickAdd, type QuickPrefill } from './QuickAdd';
+import type { SharedPurchaseDraft } from '../lib/sharedPurchases';
 import { ConfirmDialog } from './ConfirmDialog';
 const ReceiptInbox=lazy(async()=>({default:(await import('./ReceiptInbox')).ReceiptInbox}));
 
@@ -21,6 +22,7 @@ export function ReceiptAwareQuickAdd({
   onClose,
   onCreate,
   onCreateLinkedTransfer,
+  onCreateSharedPurchase,
   onReceiptCleanupFailure,
   currentBalance,
 }: {
@@ -34,6 +36,7 @@ export function ReceiptAwareQuickAdd({
   onClose: () => void;
   onCreate: (event: FinanceEvent) => Promise<void>;
   onCreateLinkedTransfer?: (principal: FinanceEvent, fee: FinanceEvent | null) => Promise<void>;
+  onCreateSharedPurchase?: (draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>;
   onReceiptCleanupFailure?: (draftId: string) => void;
   currentBalance: (accountId: string) => number;
 }) {
@@ -146,6 +149,7 @@ export function ReceiptAwareQuickAdd({
         onClose={onClose}
         onCreate={create}
         onCreateLinkedTransfer={createLinked}
+        onCreateSharedPurchase={onCreateSharedPurchase?(draft,rootId,expectedUpdatedAt)=>completeWithReceipt(()=>onCreateSharedPurchase(draft,rootId,expectedUpdatedAt)):undefined}
         onBeforeFinanceWrite={verifyReceiptBeforeFinance}
         currentBalance={currentBalance}
       />

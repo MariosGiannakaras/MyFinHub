@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { accountBalances, availableMoney, categoryTotals, createEvent, dailyExpenseSeries, monthlyFlow, netWorth } from '../src/lib/domain.js';
+import { accountBalances, availableMoney, createEvent, monthlyFlow, netWorth } from '../src/lib/domain.js';
+import { categoryTotals, dailyExpenseSeries } from '../src/lib/financeProjections.js';
 import { selectAccountBalances, selectAvailableMoney, selectCategoryTotals, selectDailyExpenseSeries, selectMonthlyFlow, selectNetWorth } from '../src/lib/selectors.js';
 import type { FinanceData } from '../src/types.js';
 

@@ -1,11 +1,12 @@
 import { allCards, cardBanks, cardKindLabel } from './cards.js';
-import { allAccounts, effectiveLegacyTransactions } from './domain.js';
+import { allAccounts, effectiveLegacySemantics, effectiveLegacyTransactions } from './domain.js';
 import { isSavingsAccount } from './accountSemantics.js';
 import { lendingRows } from './lending.js';
 import { loanRemainingInstallments } from './loans.js';
-import { accountDisplayName } from './ui.js';
+import { accountDisplayName, eventKindLabel, transactionNoteParts } from './ui.js';
+import { sharedPurchaseViews } from './sharedPurchases.js';
 import { allRecurringItems, recurringStatus } from './recurring.js';
-import type { FinanceData, FinanceEvent, Loan } from '../types.js';
+import type { FinanceData, Loan } from '../types.js';
 
 type CommandPage='dashboard'|'transactions'|'savings'|'cards'|'credit'|'loans'|'lending'|'recurring'|'planning'|'attention'|'reports'|'settings';
 type CommandResultKind='command'|'transaction'|'account'|'card'|'loan'|'lending'|'recurring'|'scheduled'|'budget';
@@ -48,7 +49,6 @@ function clean(value:string|undefined){return value?.trim()||''}
 function accountName(data:FinanceData,id:string|undefined){return id?accountDisplayName(data,id):''}
 function effectiveLoans(data:FinanceData):Loan[]{const seeded=(data.seed.loans??[]).map(loan=>data.state.loanOverrides?.[loan.id]??loan);return [...seeded,...(data.state.customLoans??[])]}
 function item(value:CommandSearchItem){return value}
-function eventKindLabel(event:FinanceEvent){return event.kind==='income'?'Έσοδο':event.kind==='transfer'?'Μεταφορά':event.kind==='refund'?'Επιστροφή':event.kind==='split'?'Split αγορά':event.kind==='card_purchase'?'Αγορά κάρτας':event.kind==='card_payment'?'Πληρωμή κάρτας':'Κίνηση'}
 
 export function buildCommandSearchIndex(data:FinanceData,asOf?:string):CommandSearchItem[]{
  const rows:CommandSearchItem[]=[
@@ -64,11 +64,16 @@ export function buildCommandSearchIndex(data:FinanceData,asOf?:string):CommandSe
   rows.push(item({id:`action:manage-account:${account.id}`,kind:'command',title:`Διαχείριση · ${title}`,subtitle:'Προβολή συγκεκριμένου λογαριασμού στις Ρυθμίσεις',keywords:[title,account.id,account.kind,'διαχείριση','ρυθμίσεις','λογαριασμός'],action:{type:'account_focus',accountId:account.id},priority:62}));
  }
  for(const tx of effectiveLegacyTransactions(data)){
-  rows.push(item({id:`legacy:${tx.id}`,kind:'transaction',title:clean(tx.note)||'Κίνηση χωρίς περιγραφή',subtitle:`${tx.date} · ${tx.type==='income'?'Έσοδο':tx.type==='transfer'?'Μεταφορά':tx.type==='adjustment'?'Διόρθωση':'Έξοδο'}`,keywords:[tx.note,tx.category??'',tx.subcategory??'',accountName(data,tx.accountId??tx.fromAccountId),tx.date,tx.id],action:{type:'transaction_focus',id:tx.id,source:'legacy',date:tx.date},priority:90}));
+  const {kind,category,subcategory,parts}=effectiveLegacySemantics(data,tx);
+  rows.push(item({id:`legacy:${tx.id}`,kind:'transaction',title:transactionNoteParts({note:tx.note,kind,category,subcategory}).title,subtitle:`${tx.date} · ${eventKindLabel(kind)}`,keywords:[tx.note,category,subcategory??'',...parts.flatMap(part=>[part.category??'',part.subcategory??'']),accountName(data,tx.accountId??tx.fromAccountId),tx.date,tx.id],action:{type:'transaction_focus',id:tx.id,source:'legacy',date:tx.date},priority:90}));
  }
+ const groups=sharedPurchaseViews(data);
  for(const event of data.state.events??[]){
-  if(event.kind==='card_purchase'||event.kind==='card_payment')continue; // Credit activity belongs to the credit-specific ledger.
-  rows.push(item({id:`event:${event.id}`,kind:'transaction',title:clean(event.note)||'Κίνηση χωρίς περιγραφή',subtitle:`${event.date} · ${eventKindLabel(event)}`,keywords:[event.note,event.category??'',event.subcategory??'',event.person??'',accountName(data,event.accountId??event.fromAccountId),event.date,event.id],action:{type:'transaction_focus',id:event.id,source:'event',date:event.date},priority:88}));
+  if(event.sharedPurchaseGroupId&&event.sharedPurchaseGroupId!==event.id&&groups.has(event.sharedPurchaseGroupId))continue;
+  const group=groups.get(event.id);
+  const kind=group?(event.kind==='transfer'?'shared_settlement':'shared_advance'):event.kind;
+  const own=group?.own;
+  rows.push(item({id:`event:${event.id}`,kind:'transaction',title:transactionNoteParts({...event,kind}).title,subtitle:`${event.date} · ${eventKindLabel(kind)}`,keywords:[event.note,own?.category??event.category??'',own?.subcategory??event.subcategory??'',event.person??'',accountName(data,event.accountId??event.fromAccountId),accountName(data,event.toAccountId),event.date,event.id,own?.id??''],action:{type:'transaction_focus',id:event.id,source:'event',date:event.date},priority:88}));
  }
  const banks=new Map(cardBanks(data).map(bank=>[bank.id,bank.name]));
  for(const card of allCards(data).filter(card=>card.active!==false)){

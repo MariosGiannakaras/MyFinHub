@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { categoryPath } from '../lib/categories';
 import { money } from '../lib/format';
+import { eventKindLabel } from '../lib/ui';
 import type { SplitPart } from '../types';
 import { Button } from './Button';
 
@@ -17,7 +18,7 @@ export function TransactionSplitDetails({parts}:{parts:SplitPart[]}){
     {open?<div id={contentId} className="transaction-split-details" aria-label="Ανάλυση διαχωρισμένης αγοράς">
       {parts.map((part,index)=><span className="transaction-split-part" key={part.id||`${part.category}-${index}`}>
         <span>{part.label?.trim()||categoryPath(part.category,part.subcategory)}</span>
-        <small>{categoryPath(part.category,part.subcategory)}</small>
+        <small>{categoryPath(part.category,part.subcategory)}{part.kind&&part.kind!=='expense'? ` · ${eventKindLabel(part.kind==='saving'?'saving_cash_offset':part.kind)}`:''}</small>
         <b>{money.format(part.amount)}</b>
       </span>)}
     </div>:null}

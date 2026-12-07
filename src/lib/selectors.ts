@@ -1,11 +1,5 @@
-import {
-  accountBalances,
-  availableMoney,
-  categoryTotals,
-  dailyExpenseSeries,
-  frequentDescriptions,
-  netWorth,
-} from './domain.js';
+import { accountBalances, availableMoney, netWorth } from './domain.js';
+import { categoryTotals, dailyExpenseSeries, frequentDescriptions } from './financeProjections.js';
 import { operationalMonthlyFlow } from './savings.js';
 import type { FinanceData } from '../types.js';
 

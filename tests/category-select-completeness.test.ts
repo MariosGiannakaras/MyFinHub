@@ -53,7 +53,9 @@ describe('all category/subcategory options follow revisioned finance settings',(
     expect(credit).toContain('subcategory={subcategory}');
     expect(inbox).toContain("subcategory={reviewed.subcategory??''}");
     expect(ledger).toContain("categoryTree(data.state.settings,kind as 'expense'|'income')");
-    expect(ledger).toContain('...sourceRows.map(row=>categoryLabel(row))');
+    expect(ledger).toContain('...sourceRows.flatMap(row=>categoryLabels(row)).filter(Boolean)');
+    expect(ledger).toContain('...row.parts.flatMap(part=>[part.category,categoryPath(part.category,part.subcategory)])');
+    expect(ledger).toContain("category==='all'||categoryLabels(r).includes(category)");
     const selector=read('src/components/CategorySelectInput.tsx');
     expect(selector).toContain('categoryTree(settings,kind)');
     expect(selector).toContain('item.subcategories.map');

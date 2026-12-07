@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createEvent } from '../src/lib/domain.js';
+import { createEvent, monthlyFlow } from '../src/lib/domain.js';
+import { categoryTotals, expenseAllocations } from '../src/lib/financeProjections.js';
 import { SAVING_SOURCE_LABELS, operationalMonthlyFlow, savingsBreakdown, savingsHistoryPresentation } from '../src/lib/savings.js';
 import type { FinanceData } from '../src/types.js';
 
@@ -10,8 +11,27 @@ describe('savings semantics',()=>{
     const data=fixture();
     expect(operationalMonthlyFlow(data,'2026-08')).toMatchObject({expense:0,saving:0.75});
     expect(savingsBreakdown(data,'2026-08').bySource.pay_and_save).toBe(0.75);
+    expect(monthlyFlow(data,'2026-08').expense).toBe(0);
+    expect(categoryTotals(data,'2026-08')).toEqual([]);
+    expect(expenseAllocations(data,'2026-08')).toEqual([]);
+    data.state.reviewDecisions={'pay-save-1':{status:'kept',decidedAt:'2026-08-05T00:00:00Z'}};
+    expect(operationalMonthlyFlow(data,'2026-08')).toMatchObject({expense:.75,saving:0});
+    expect(savingsBreakdown(data,'2026-08').total).toBe(0);
   });
 
+  it('identifies an already classified savings mechanism without ambiguous whitespace repetition',()=>{
+    const data=fixture();
+    data.state.events=[
+      createEvent({kind:'saving_cash_offset',date:'2026-08-05',amount:1,note:'Pay'+' '.repeat(40000)+'not-save',fromAccountId:'piraeus-payroll',toAccountId:'piraeus-savings'}),
+      createEvent({kind:'saving_cash_offset',date:'2026-08-06',amount:2,note:'Pay'+' '.repeat(40000)+'Save',fromAccountId:'piraeus-payroll',toAccountId:'piraeus-savings'}),
+    ];
+    // Exercise mechanism fallback on old canonical events without explicit savingSource.
+    for(const event of data.state.events)delete event.savingSource;
+    const result=savingsBreakdown(data,'2026-08');
+    expect(result.bySource.pay_and_save).toBe(2.75);
+    expect(result.bySource.cash_offset).toBe(1);
+    expect(result.total).toBe(3.75);
+  });
   it('keeps dedicated savings sources separate while all count as savings',()=>{
     const data=fixture();
     const manual=createEvent({kind:'saving_cash_offset',date:'2026-08-05',amount:50,note:'Μεταφορά στην αποταμίευση',fromAccountId:'piraeus-payroll',toAccountId:'piraeus-savings'});manual.savingSource='manual_transfer';

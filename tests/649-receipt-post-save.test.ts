@@ -25,9 +25,12 @@ describe('#649 receipt post-save second-store boundary',()=>{
     expect(handoff).toContain('onBeforeFinanceWrite={verifyReceiptBeforeFinance}');
     const quick=readFileSync('src/components/QuickAdd.tsx','utf8');
     expect(quick).toContain('await onBeforeFinanceWrite?.();');
-    expect(quick.split('await onBeforeFinanceWrite?.();').length-1).toBe(2);
-    expect(quick.indexOf('await onBeforeFinanceWrite?.();'))
-      .toBeLessThan(quick.indexOf('financeDispatched=true;'));
+    expect(quick.split('await onBeforeFinanceWrite?.();').length-1).toBe(3);
+    for(const write of ['onCreateSharedPurchase','onCreateLinkedTransfer','onCreate']){
+      const dispatch=quick.indexOf(`await ${write}(`);
+      expect(dispatch).toBeGreaterThan(0);
+      expect(quick.slice(0,dispatch)).toMatch(/await onBeforeFinanceWrite\?\.\(\);\s*financeDispatched=true;\s*$/);
+    }
     expect(handoff).not.toContain('if(handledId)await assertReceiptDraftUnposted(handledId)');
     const drafts=readFileSync('src/lib/receiptDrafts.ts','utf8');
     expect(drafts).toContain("export async function assertReceiptDraftUnposted(id: string)");

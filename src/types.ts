@@ -116,6 +116,8 @@ export interface LegacyTransaction {
   cell?: string;
   sheet?: string;
   formula?: string | null;
+  /** Owner-confirmed historical recurring payment identity. */
+  recurringId?: string;
 }
 
 export type EventKind =
@@ -151,6 +153,8 @@ export interface SplitPart {
   subcategory?: string;
   amount: number;
   kind?: 'expense' | 'income' | 'refund' | 'saving' | 'transfer' | 'reconciliation';
+  /** Only a confirmed legacy expense component may carry this historical link. */
+  recurringId?: string;
 }
 
 /** Owner-created, immutable identity; the display label may be renamed without rewriting history. */
@@ -196,6 +200,11 @@ export interface FinanceEvent {
   funding?: PurchaseFundingLeg[];
   /** Separate expense fee linked to one non-spending principal operation. */
   feeForEventId?: string;
+  /** Explicit shared purchase: the neutral settlement or advance is the root.
+   * The optional personal expense has its own posting ID and the same group ID. */
+  sharedPurchaseGroupId?: string;
+  /** Optional owner-confirmed attribution to a specific advance, not a second payment. */
+  repaymentForEventId?: string;
 }
 
 export interface ScheduledTransaction {

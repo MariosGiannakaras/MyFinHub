@@ -55,7 +55,7 @@ try{
 
   console.log('Transactions QA: desktop baseline hierarchy');
   await navigate(`${baseUrl}?page=transactions`,1280,900);
-  const baseline=await c.call("function(){const workspace=document.querySelector('.transactions-workspace');const rows=[...document.querySelectorAll('.transaction-semantic-table tbody .transaction-row')];const headers=[...document.querySelectorAll('.transaction-semantic-table thead th')];const controls=[...document.querySelectorAll('.desktop-finance-table.transaction-filter-controls input[role=combobox]')].filter(item=>item.getClientRects().length>0);const legacy=rows.find(row=>row.getAttribute('data-transaction-source')==='legacy');const event=rows.find(row=>row.getAttribute('data-transaction-source')==='event');return {rows:rows.length,headers:headers.map(node=>(node.textContent||'').trim()),headerComboboxes:document.querySelectorAll('.transaction-semantic-table thead [role=combobox]').length,controls:controls.length,hasInternalProvenance:(workspace?.textContent||'').includes('MyFinHub'),hasInternalKind:(workspace?.textContent||'').includes('saving_cash_offset'),legacyActions:legacy?.querySelectorAll('.row-actions button').length||0,eventActions:event?.querySelectorAll('.row-actions button').length||0,hasDescriptions:rows.every(row=>Boolean(row.querySelector('.transaction-description-cell b'))),hasAmounts:rows.every(row=>Boolean(row.querySelector('td.amount'))),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");
+  const baseline=await c.call("function(){const workspace=document.querySelector('.transactions-workspace');const rows=[...document.querySelectorAll('.transaction-semantic-table tbody .transaction-row')];const headers=[...document.querySelectorAll('.transaction-semantic-table thead th')];const controls=[...document.querySelectorAll('.desktop-finance-table.transaction-filter-controls input[role=combobox]')].filter(item=>item.getClientRects().length>0);const legacy=rows.find(row=>row.getAttribute('data-transaction-source')==='legacy');const event=rows.find(row=>row.getAttribute('data-transaction-source')==='event'&&!['card_purchase','card_payment'].includes(row.getAttribute('data-transaction-kind')));return {rows:rows.length,headers:headers.map(node=>(node.textContent||'').trim()),headerComboboxes:document.querySelectorAll('.transaction-semantic-table thead [role=combobox]').length,controls:controls.length,hasInternalProvenance:(workspace?.textContent||'').includes('MyFinHub'),hasInternalKind:(workspace?.textContent||'').includes('saving_cash_offset'),legacyActions:legacy?.querySelectorAll('.row-actions button').length||0,eventActions:event?.querySelectorAll('.row-actions button').length||0,hasDescriptions:rows.every(row=>Boolean(row.querySelector('.transaction-description-cell b'))),hasAmounts:rows.every(row=>Boolean(row.querySelector('td.amount'))),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");
   assert(baseline.rows>=5,'baseline transaction rows render');assert(baseline.controls===2,'desktop type/account filters share one compact surface');assert(baseline.headerComboboxes===0,'desktop table headers contain no filter widgets');assert(baseline.headers.length===6&&baseline.headers.includes('Περιγραφή')&&baseline.headers.includes('Λογαριασμός')&&baseline.headers.includes('Ποσό'),'desktop semantic headers remain concise');assert(!baseline.hasInternalProvenance&&!baseline.hasInternalKind,'internal provenance and raw event-kind labels are absent');assert(baseline.legacyActions===2&&baseline.eventActions===2,'legacy and new rows expose consistent edit/delete actions');assert(baseline.hasDescriptions&&baseline.hasAmounts,'primary description and amount hierarchy is present');assert(!baseline.overflow,'desktop baseline has no page overflow');
   const dateControlState=()=>c.call("function(){const range=document.querySelector('.transactions-approved-filters .transactions-approved-date');const shells=[...document.querySelectorAll('.transactions-approved-filters .transactions-approved-date .owned-date-shell')];const separator=[...document.querySelectorAll('.transactions-approved-filters .transactions-approved-date>span')].find(node=>!node.classList.contains('owned-date-shell'));const rect=node=>node?.getBoundingClientRect()||null;const first=rect(shells[0]),second=rect(shells[1]),middle=rect(separator);return {rangeWidth:range?.getBoundingClientRect().width||0,shellWidths:shells.map(node=>node.getBoundingClientRect().width),ordered:Boolean(first&&middle&&second&&first.right<=middle.left+1&&middle.right<=second.left+1),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");
   let dateControls=await dateControlState();assert(dateControls.rangeWidth>=229.5&&dateControls.shellWidths.length===2&&dateControls.shellWidths.every(width=>width>=104)&&dateControls.ordered&&!dateControls.overflow,'desktop date range keeps both full date controls separated and readable');
@@ -121,15 +121,20 @@ try{
     await waitFor("function(name){return Boolean([...document.querySelectorAll('.owned-date-popover')].find(node=>node.getAttribute('aria-label')===name))}",label+' calendar opens',[label]);
     assert(await c.call("function(name,value){const popup=[...document.querySelectorAll('.owned-date-popover')].find(node=>node.getAttribute('aria-label')===name);const cell=[...(popup?.querySelectorAll('[data-date]')||[])].find(node=>node.getAttribute('data-date')===value);if(!cell||cell.disabled)return false;cell.click();return true}",[label,iso]),label+' permits '+iso);
   };
+  // The canonical ledger now includes the neutral card-payment posting that
+  // previously affected balances but was excluded from transaction history.
+  const expectedRangeIds=['approved-24-dei','approved-25-salary','approved-payroll-payment-24'].sort();
+  const assertRangeIds=(ids,label)=>assert(JSON.stringify([...ids].sort())===JSON.stringify(expectedRangeIds),label+': '+JSON.stringify(ids));
   // August 1 contains many historical fixtures, so an end-date-only filter
   // would correctly remain capped at 20 visible rows and prove no total change.
   await selectDate('Από ημερομηνία','2026-08-24');
   await selectDate('Έως ημερομηνία','2026-08-25');
   await waitFor("function(){const rows=[...document.querySelectorAll('.transactions-approved-table tbody .transaction-row')];return rows.length>0&&rows.every(row=>{const day=Number((row.cells[4]?.textContent||'').match(/[0-9]+/)?.[0]||0);return day>=24&&day<=25})}",'end-date filtered transactions');
-  const dated=await c.call("function(){const count=document.querySelectorAll('.transactions-approved-table tbody .transaction-row').length;return {count,semantic:document.querySelectorAll('.transaction-semantic-table tbody .transaction-row').length,footer:document.querySelector('.transactions-ledger-footer')?.textContent||'',overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");
+  const dated=await c.call("function(){const count=document.querySelectorAll('.transactions-approved-table tbody .transaction-row').length;return {count,ids:[...document.querySelectorAll('.transactions-approved-table tbody .transaction-row')].map(row=>row.dataset.transactionId),semantic:document.querySelectorAll('.transaction-semantic-table tbody .transaction-row').length,footer:document.querySelector('.transactions-ledger-footer')?.textContent||'',overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");
   assert(dated.count>0&&dated.count<baselineCount&&dated.semantic===dated.count
     &&dated.footer.includes('Εμφανίζονται '+dated.count+' από '+dated.count+' συναλλαγές')&&!dated.overflow,
     'end-date filter preserves exact filtered/semantic rows, truthful count and viewport containment');
+  assertRangeIds(dated.ids,'desktop dated ledger retains all three exact fixture records');
   await shot('transactions-date-range-filter-desktop');
   await selectDate('Έως ημερομηνία','2026-08-31');
   await selectDate('Από ημερομηνία','2026-08-01');
@@ -176,9 +181,9 @@ try{
   await waitFor("function(){return document.querySelectorAll('.mobile-transaction-row').length>=10&&document.querySelectorAll('.mobile-transaction-filter-reset button').length===0}",'mobile category reset restores full period');
   await selectDate('Από ημερομηνία','2026-08-24');
   await selectDate('Έως ημερομηνία','2026-08-25');
-  await waitFor("function(){const rows=[...document.querySelectorAll('.mobile-transaction-row')];return rows.length===2&&rows.some(node=>node.textContent.includes('Μισθοδοσία Αυγούστου'))&&rows.some(node=>node.textContent.includes('ΔΕΗ'))}",'mobile date range keeps two exact existing records');
+  await waitFor("function(ids){const rows=[...document.querySelectorAll('.mobile-transaction-row')];return JSON.stringify(rows.map(row=>row.dataset.transactionId).sort())===JSON.stringify(ids)&&rows.some(node=>node.dataset.transactionId==='approved-25-salary'&&node.textContent.includes('Μισθοδοσία Αυγούστου'))&&rows.some(node=>node.dataset.transactionId==='approved-24-dei'&&node.textContent.includes('ΔΕΗ'))&&rows.some(node=>node.dataset.transactionId==='approved-payroll-payment-24'&&node.dataset.mobileTransactionKind==='card_payment'&&node.textContent.includes('μόνο ανάγνωση'))}",'mobile date range keeps three exact existing records',[expectedRangeIds]);
   const mobileDate=await c.call("function(){const dates=[...document.querySelectorAll('.mobile-transaction-date .owned-date-shell')].map(el=>el.getBoundingClientRect().width);const labels=[...document.querySelectorAll('.mobile-transaction-date .owned-input')].map(el=>el.value);const foot=document.querySelector('.mobile-transaction-progress')?.textContent||'';return {dates,labels,foot,fonts:[...document.querySelectorAll('.mobile-transaction-date .owned-input')].map(el=>parseFloat(getComputedStyle(el).fontSize)),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");
-  assert(mobileDate.dates.length===2&&mobileDate.dates.every(width=>width>=110)&&mobileDate.fonts.length===2&&mobileDate.fonts.every(size=>size>=15.9)&&mobileDate.labels.join('|')==='24/8/2026|25/8/2026'&&mobileDate.foot.includes('Εμφανίζονται 2 από 2 συναλλαγές')&&!mobileDate.overflow,'375px mobile date filter is truthful and contained');
+  assert(mobileDate.dates.length===2&&mobileDate.dates.every(width=>width>=110)&&mobileDate.fonts.length===2&&mobileDate.fonts.every(size=>size>=15.9)&&mobileDate.labels.join('|')==='24/8/2026|25/8/2026'&&mobileDate.foot.includes('Εμφανίζονται 3 από 3 συναλλαγές')&&!mobileDate.overflow,'375px mobile date filter is truthful and contained');
   await shot('transactions-mobile-date-filter-375');
   await viewport(320,760);await sleep(180);
   const narrowMobile=await c.call("function(){const dates=[...document.querySelectorAll('.mobile-transaction-date .owned-date-shell')].map(el=>el.getBoundingClientRect());return {dates:dates.map(rect=>rect.width),controls:[...document.querySelectorAll('.mobile-transaction-date .owned-input')].map(el=>{const style=getComputedStyle(el),ctx=document.createElement('canvas').getContext('2d');if(ctx)ctx.font=style.font;return {label:el.value,font:parseFloat(style.fontSize),fits:!!ctx&&ctx.measureText(el.value).width<=el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)+1}}),fonts:[...document.querySelectorAll('.mobile-transaction-date .owned-input')].map(el=>parseFloat(getComputedStyle(el).fontSize)),within:dates.every(rect=>rect.left>=-1&&rect.right<=innerWidth+1),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");
@@ -327,5 +332,80 @@ try{
   await navigate(`${baseUrl}?page=transactions&state=empty`,1280,900);
   const empty=await c.call("function(){return {state:(document.querySelector('.transaction-empty-state')?.textContent||'').trim(),desktopRows:document.querySelectorAll('.transaction-semantic-table tbody .transaction-row').length,mobileRows:document.querySelectorAll('.mobile-transaction-row').length,expense:document.querySelector('.transactions-summary-card.expense strong')?.textContent?.trim()||'',net:document.querySelector('.transactions-summary-card.net strong')?.textContent?.trim()||'',expenseNeutral:document.querySelector('.transactions-summary-card.expense strong')?.classList.contains('neutral'),netNeutral:document.querySelector('.transactions-summary-card.net strong')?.classList.contains('neutral')}}");assert(empty.state.includes('Δεν υπάρχουν συναλλαγές σε αυτή την περίοδο')&&empty.desktopRows===0&&empty.mobileRows===0,'empty state replaces empty transaction structures');assert(empty.expense.startsWith('0,00')&&empty.net.startsWith('0,00')&&empty.expenseNeutral&&empty.netNeutral,'empty EUR finance summary displays neutral zero instead of false debit/credit sign');await shot('transactions-empty-desktop');
 
+  console.log('Transactions QA: explicit grouped purchase and credit history');
+  await clickAria('Γρήγορη προσθήκη');
+  await waitFor("function(){return Boolean(document.querySelector('.quick-modal'))}",'group Quick Entry');
+  await setInput('.quick-modal input[data-autofocus="true"]','5');
+  await chooseOwned('Πλήρωσα για άλλον','Άμεση εξυπηρέτηση');
+  await setAriaInput('Ποσό για άλλον','2.50');
+  assert(await c.call("function(){return [...document.querySelectorAll('.quick-modal [role=status]')].some(node=>(node.textContent||'').includes('2,50')&&(node.textContent||'').includes('δεν δημιουργεί οφειλή'))}"),'shared purchase preview separates own expense and pass-through');
+  await waitFor("function(){const modal=document.querySelector('.generic-quick-modal');return Boolean(modal&&Number(getComputedStyle(modal).opacity)>=.999&&Number(getComputedStyle(modal.closest('.modal-backdrop')).opacity)>=.999)}",'settled grouped Quick Entry');
+  await shot('transactions-shared-purchase-entry-desktop');
+  for(const [width,height,name] of [[834,1112,'tablet'],[375,812,'mobile'],[320,780,'narrow']]){
+    await viewport(width,height);
+    await sleep(180);
+    await scrollTo('.quick-modal .logic-note[role=status]');
+    assert(await c.call("function(){const modal=document.querySelector('.quick-modal'),preview=modal?.querySelector('.logic-note[role=status]');const fields=[...(modal?.querySelectorAll('input[aria-label=\"Ποσό για άλλον\"],input[aria-label=\"Λογαριασμός άμεσης επιστροφής\"],input[aria-label=\"Πλήρωσα για άλλον\"]')||[])];return Boolean(modal&&preview&&fields.length===3&&modal.scrollWidth<=modal.clientWidth+2&&preview.scrollWidth<=preview.clientWidth+1&&fields.every(input=>{const rect=input.getBoundingClientRect();return rect.width>0&&rect.left>=-1&&rect.right<=innerWidth+1})&&preview.textContent.includes('2,50')&&preview.textContent.includes('δεν δημιουργεί οφειλή'))}"),name+' grouped entry controls and personal-share preview are contained');
+    await shot('transactions-shared-purchase-entry-'+name);
+  }
+  await viewport(1280,900);await sleep(180);
+  await clickText('.quick-modal footer button','Καταχώριση');
+  await waitFor("function(){return !document.querySelector('.quick-modal')&&document.querySelectorAll('.transactions-approved-table tr[data-transaction-kind=shared_settlement]').length===1}",'group saved once');
+  const groupSelector='.transactions-approved-table tr[data-transaction-kind=shared_settlement]';
+  const inspectGroup=()=>c.call("function(selector){const row=document.querySelector(selector);return {count:document.querySelectorAll('.transactions-approved-table tbody tr').length,id:row?.getAttribute('data-transaction-id'),amount:row?.querySelector('td.amount')?.textContent||'',text:row?.textContent||'',parts:row?.querySelectorAll('.transaction-split-part').length||0,expense:document.querySelector('.transactions-summary-card.expense strong')?.textContent||''}}",[groupSelector]);
+  const firstGroup=await inspectGroup();
+  assert(firstGroup.count===1&&firstGroup.amount.includes('5,00')&&firstGroup.expense.includes('2,50'),'gross and personal spending remain independent');
+  const selectGroup=async()=>{
+    assert(await c.call("function(selector){const row=document.querySelector(selector);if(!row||!row.getClientRects().length)return false;row.click();return true}",[groupSelector]),'group details reachable through visible row');
+    await waitFor("function(){const panel=document.querySelector('.transactions-detail-actions');return Boolean(panel&&panel.getClientRects().length&&panel.querySelector('button.edit'))}",'visible group detail actions');
+  };
+  const desktopDetails='.transactions-detail-panel [data-shared-purchase-details]';
+  const inspectGroupLayout=async(selector,label)=>{
+    await waitFor("function(selector){const root=document.querySelector(selector);if(!root||root.querySelectorAll('.transaction-split-part').length!==4)return false;let opacity=1;for(let n=root;n;n=n.parentElement)opacity*=Number(getComputedStyle(n).opacity);return root.getClientRects().length>0&&opacity>=.98}",'settled four grouped audit details',[selector]);
+    const layout=await c.call("function(selector){const root=document.querySelector(selector),parts=[...root.querySelectorAll('.transaction-split-part')];return {labels:parts.map(part=>part.firstElementChild.textContent),clear:parts.every(part=>{const [label,context,amount]=part.children,a=label.getBoundingClientRect(),b=context.getBoundingClientRect(),c=amount.getBoundingClientRect();return a.width>0&&b.width>0&&a.right<=c.left+1&&b.top>=Math.max(a.bottom,c.bottom)-1&&[label,context,amount].every(node=>node.scrollWidth<=node.clientWidth+1&&node.scrollHeight<=node.clientHeight+1)}),contained:root.scrollWidth<=root.clientWidth+1&&document.documentElement.scrollWidth<=document.documentElement.clientWidth+2}}",[selector]);
+    assert(layout.labels.join('|')==='Συνολική πληρωμή|Προσωπικό έξοδο|Πληρωμή για άλλον|Άμεση επιστροφή (όχι έσοδο)'&&layout.clear&&layout.contained,label+' grouped audit labels and context are fully readable: '+JSON.stringify(layout));
+  };
+  assert(firstGroup.text.includes('Δικό μου:')&&firstGroup.parts===0,'desktop ledger remains compact with personal share');
+  await selectGroup();
+  await inspectGroupLayout(desktopDetails,'desktop');
+  await shotElement('transactions-shared-purchase-desktop',desktopDetails);
+  await viewport(834,1112);await sleep(180);
+  await inspectGroupLayout(desktopDetails,'tablet');
+  await shotElement('transactions-shared-purchase-tablet',desktopDetails);
+  await viewport(375,812);await sleep(180);
+  assert(await c.call("function(){const toggle=document.querySelector('[data-mobile-transaction-kind=shared_settlement] .transaction-split-toggle');if(!toggle)return false;if(toggle.getAttribute('aria-expanded')!=='true')toggle.click();return true}"),'mobile group disclosure reachable');
+  const mobileGroup='[data-mobile-transaction-kind=shared_settlement]';
+  await inspectGroupLayout(mobileGroup,'375px mobile');
+  await shotElement('transactions-shared-purchase-mobile',mobileGroup);
+  await viewport(320,780);await sleep(180);
+  await inspectGroupLayout(mobileGroup,'320px mobile');
+  await shotElement('transactions-shared-purchase-narrow',mobileGroup);
+  await viewport(1280,900);await sleep(180);
+  await selectGroup();
+  await clickText('.transactions-detail-actions button.edit','Επεξεργασία');
+  await waitFor(`function(){return Boolean(document.querySelector('.quick-modal input[aria-label="Ποσό για άλλον"]'))}`,'group edit mode');
+  await setInput('.quick-modal input[data-autofocus="true"]','6');
+  await setAriaInput('Ποσό για άλλον','3');
+  await clickText('.quick-modal footer button','Εφαρμογή αλλαγών');
+  await waitFor("function(){return !document.querySelector('.quick-modal')}",'group edit receipt');
+  const edited=await inspectGroup();
+  assert(edited.id===firstGroup.id&&edited.count===1&&edited.amount.includes('6,00')&&edited.expense.includes('3,00'),'group edit preserves identity and changes only its own share');
+  await selectGroup();
+  await clickText('.transactions-detail-actions button.delete','Διαγραφή');
+  await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'group deletion confirmation');
+  await clickText('.app-confirm-dialog[role=alertdialog] button','Διαγραφή');
+  await waitFor("function(selector){return !document.querySelector(selector)}",'group deletion',[groupSelector]);
+  await clickAria('Αναίρεση τελευταίας αλλαγής');
+  await waitFor("function(selector){return Boolean(document.querySelector(selector))}",'group undo',[groupSelector]);
+  assert((await inspectGroup()).id===firstGroup.id,'undo restores exact grouped identity');
+  await clickAria('Επαναφορά τελευταίας αναιρεμένης αλλαγής');
+  await waitFor("function(selector){return !document.querySelector(selector)}",'group redo',[groupSelector]);
+  await navigate(`${baseUrl}?page=transactions`,1280,900);
+  await setInput('.transaction-searchbar input','Ακουστικά');
+  await waitFor("function(){return document.querySelectorAll('.transactions-approved-table tr[data-transaction-id=evt-card]').length===1}",'canonical credit purchase searchable');
+  assert(await c.call("function(){const row=document.querySelector('.transactions-approved-table tr[data-transaction-id=evt-card]');if(!row)return false;row.click();return true}"),'credit history detail opens');
+  await waitFor("function(){return document.querySelector('.transactions-detail-hero b')?.textContent==='Ακουστικά'}",'exact card purchase selected');
+  assert(await c.call("function(){const actions=document.querySelector('.transactions-detail-actions');return Boolean(actions&&[...actions.querySelectorAll('button')].some(button=>button.getClientRects().length&&button.textContent.includes('Στην πιστωτική'))&&!actions.querySelector('button.edit,button.delete'))}"),'card mutation remains in its credit workspace');
+  await shot('transactions-credit-history-desktop');
   console.log('Transactions scanability rendered QA passed.');
 }finally{c?.close();child.kill('SIGTERM')}

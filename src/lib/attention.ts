@@ -6,8 +6,8 @@ import { accountBalances, allAccounts, effectiveLegacyTransactions } from './dom
 import { addDays, cashFlowForecast, LOW_BALANCE_THRESHOLD } from './forecast.js';
 import { lendingOutstandingFor } from './lending.js';
 import { isSelfLoan, loanPaymentEvents, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
-import { activeRecurringItems, recurringPayments, typicalPaymentDay } from './recurring.js';
-import { addRecurringInterval, recurringCadence, validRecurringAnchor } from './recurringCadence.js';
+import { activeRecurringItems, nonmonthlyRecurringCycle, recurringPayments, typicalPaymentDay } from './recurring.js';
+import { recurringCadence, validRecurringAnchor } from './recurringCadence.js';
 import { pendingScheduled, scheduledLifecycle } from './scheduled.js';
 import type { AttentionDecision, FinanceData, FinanceEvent, Loan, RecurringItem } from '../types.js';
 
@@ -75,36 +75,20 @@ function effectiveLoans(data:FinanceData):Loan[]{
 
 export function recurringDue(data:FinanceData,item:RecurringItem,asOf:string){
   if(recurringCadence(item).months>1){
-    const payments=recurringPayments(data,item.id);
-    let next=validRecurringAnchor(item.firstExpectedDate);
-    let cycleStart:string|null=null;
-    if(!next&&payments.length){
-      cycleStart=payments[0].date;
-      next=addRecurringInterval(cycleStart,item);
-    }
-    if(!next)return null;
-    let previous:string|null=null,guard=0;
-    while(next<=asOf&&guard++<240){
-      cycleStart=previous??cycleStart;
-      previous=next;
-      const advanced=addRecurringInterval(next,item);
-      if(!advanced||advanced<=next)return null;
-      next=advanced;
-    }
-    if(next<=asOf)return null;
-    const paidForPrevious=payments.some(event=>event.date<=asOf&&(!cycleStart||event.date>cycleStart));
-    if(previous&&!paidForPrevious)return {date:previous,severity:'danger' as const,overdue:true};
-    if(daysBetween(asOf,next)<=UPCOMING_DAYS)return {date:next,severity:'warning' as const,overdue:false};
+    const cycle=nonmonthlyRecurringCycle(data,item,asOf);
+    if(!cycle)return null;
+    if(cycle.previous&&!cycle.previousPaid)return {date:cycle.previous,severity:'danger' as const,overdue:true};
+    if(cycle.next&&daysBetween(asOf,cycle.next)<=UPCOMING_DAYS)return {date:cycle.next,severity:'warning' as const,overdue:false};
     return null;
   }
   const first=validRecurringAnchor(item.firstExpectedDate);
-  const paidThisMonth=recurringPayments(data,item.id).some(event=>event.date>=monthStart(asOf)&&event.date<=asOf);
+  const paidThisMonth=recurringPayments(data,item.id,asOf).some(event=>event.date>=monthStart(asOf)&&event.date<=asOf);
   // A first payment booked early in the very same month settles that cycle.
   // A future first date in a later month is still authoritative.
   if(first&&first>asOf&&!(paidThisMonth&&first.slice(0,7)===asOf.slice(0,7))){
     return daysBetween(asOf,first)<=UPCOMING_DAYS?{date:first,severity:'warning' as const,overdue:false}:null;
   }
-  const day=typicalPaymentDay(data,item);if(!day)return null;
+  const day=typicalPaymentDay(data,item,asOf);if(!day)return null;
   const current=monthDate(asOf,day);
   if(current<=asOf&&!paidThisMonth)return {date:current,severity:'danger' as const,overdue:true};
   if(current>asOf&&!paidThisMonth&&daysBetween(asOf,current)<=UPCOMING_DAYS)return {date:current,severity:'warning' as const,overdue:false};
