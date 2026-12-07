@@ -70,7 +70,8 @@ describe('explicit shared purchase accounting (#649 M1)',()=>{
     expect(sharedAdvanceRepaymentOptions(data,'QA friend','2026-10-12')[0]?.available).toBe(12);
     expect(()=>linkSharedAdvanceRepayment(data,{...event,id:'excess',amount:13,receivableDelta:-13,legs:[{accountId:'bank',amount:13}]},root.id)).toThrow();
     expect(()=>linkSharedAdvanceRepayment(data,{...event,id:'wrong-person',person:'Other'},root.id)).toThrow();
-    expect(sharedPurchaseGroupsError(removeSharedPurchase(data,root.id).state.events!)).toMatch(/repayment/);
+    expect(()=>removeSharedPurchase(data,root.id)).toThrow(/συνδεδεμένες επιστροφές/);
+    expect(linkSharedAdvanceRepayment(data,{...repayment,amount:10,receivableDelta:-10,legs:[{accountId:'bank',amount:10}]},root.id,repayment.id).amount).toBe(10);
     expect(sharedPurchaseTransitionError(data.state.events!,data.state.events!.map(row=>row.id===repayment.id?{...row,repaymentForEventId:undefined}:row))).toMatch(/attribution/);
   });
   it('rejects partial deletion or stripped grouping while allowing a deliberate atomic edit and group removal',()=>{

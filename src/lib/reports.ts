@@ -38,11 +38,11 @@ export function categoryMomentum(data:FinanceData,month:string,limit=10,asOf?:st
   return current.slice(0,limit).map(row=>{const previousValue=previous.get(row.name)??0;return {...row,previous:previousValue,change:relativeChange(row.value,previousValue)}});
 }
 
-type ReportExpenseCounterparty={title:string;category:string;amount:number;share:number|null;count:number;lastDate:string};
+type ReportExpenseCounterparty={key:string;title:string;category:string;amount:number;share:number|null;count:number;lastDate:string};
 
 export function reportExpenseCounterparties(data:FinanceData,month:string,limit=5,asOf?:string):ReportExpenseCounterparty[]{
   const directory=new Map((data.state.counterparties??[]).map(item=>[item.id,item.displayName]));
-  const grouped=new Map<string,{title:string;category:string;cents:number;sources:Set<string>;lastDate:string}>();
+  const grouped=new Map<string,{key:string;title:string;category:string;cents:number;sources:Set<string>;lastDate:string}>();
   for(const row of expenseAllocations(data,month,asOf)){
     // Only positive purchase allocations belong in this deliberately gross
     // ranking. Refunds remain signed in the net category/budget reports.
@@ -50,15 +50,15 @@ export function reportExpenseCounterparties(data:FinanceData,month:string,limit=
     const category=categoryPath(row.category,row.subcategory);
     const identity=row.counterpartyId?directory.get(row.counterpartyId):undefined;
     const title=identity||transactionNoteParts({note:row.note,kind:'expense',category:row.category,subcategory:row.subcategory}).title;
-    const key=JSON.stringify([row.counterpartyId||title.toLocaleLowerCase('el-GR'),categoryKey(category)]);
-    const current=grouped.get(key)??{title,category,cents:0,sources:new Set<string>(),lastDate:row.date};
+    const key=JSON.stringify([row.counterpartyId?'id':'description',row.counterpartyId||title.toLocaleLowerCase('el-GR'),categoryKey(category)]);
+    const current=grouped.get(key)??{key,title,category,cents:0,sources:new Set<string>(),lastDate:row.date};
     current.cents+=row.cents;current.sources.add(row.sourceId);
     if(row.date>current.lastDate)current.lastDate=row.date;
     grouped.set(key,current);
   }
   const rows=[...grouped.values()].sort((a,b)=>b.cents-a.cents||b.lastDate.localeCompare(a.lastDate)||a.title.localeCompare(b.title,'el'));
   const gross=rows.reduce((sum,row)=>sum+row.cents,0);
-  return rows.slice(0,Math.max(0,limit)).map(row=>({title:row.title,category:row.category,amount:centsToMoney(row.cents),count:row.sources.size,lastDate:row.lastDate,share:gross>0?row.cents/gross:null}));
+  return rows.slice(0,Math.max(0,limit)).map(row=>({key:row.key,title:row.title,category:row.category,amount:centsToMoney(row.cents),count:row.sources.size,lastDate:row.lastDate,share:gross>0?row.cents/gross:null}));
 }
 
 export function reportLoanBurden(data:FinanceData,asOf?:string){

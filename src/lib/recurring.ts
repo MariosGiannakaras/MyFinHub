@@ -1,5 +1,5 @@
 import type { FinanceData, FinanceEvent, RecurringItem, RecurringStatus } from '../types.js';
-import { effectiveLegacySemantics, effectiveLegacyTransactions } from './domain.js';
+import { allAccounts, effectiveLegacySemantics, effectiveLegacyTransactions } from './domain.js';
 import { centsToMoney, isPositiveCentExactMoneyValue, moneyToCents } from './money.js';
 import { addRecurringInterval, advanceRecurringDate, recurringCadence, recurringMonthlyEquivalent, validRecurringAnchor } from './recurringCadence.js';
 
@@ -42,8 +42,10 @@ export function recurringPayments(data:FinanceData,itemId:string,asOf?:string):(
   const events=(data.state.events??[]).filter(event=>event.kind==='expense'&&event.recurringId===itemId&&(!asOf||event.date<=asOf));
   const historical:HistoricalRecurringPayment[]=[];
   if(allRecurringItems(data).some(item=>item.id===itemId)){
+    const accounts=new Set(allAccounts(data).filter(account=>account.kind!=='credit').map(account=>account.id));
     for(const tx of effectiveLegacyTransactions(data)){
-      if(tx.type!=='expense'||!tx.accountId||(asOf&&tx.date>asOf))continue;
+      if(tx.type!=='expense'||!tx.accountId||!accounts.has(tx.accountId)||(asOf&&tx.date>asOf))continue;
+      if(tx.recurringId!==itemId&&!data.state.reviewDecisions?.[tx.id]?.parts?.some(part=>part.recurringId===itemId))continue;
       const semantic=effectiveLegacySemantics(data,tx);
       let cents=0;
       if(semantic.kind==='expense'&&tx.recurringId===itemId&&isPositiveCentExactMoneyValue(tx.amount))

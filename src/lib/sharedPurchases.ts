@@ -108,6 +108,8 @@ export function removeSharedPurchase(data:FinanceData,rootId:string):FinanceData
   const members=groupMembers(data,rootId);
   if(!members.some(event=>event.id===rootId)||sharedPurchaseGroupsError(members))
     throw new Error('Η σύνθετη κίνηση δεν είναι πλέον διαθέσιμη.');
+  if((data.state.events??[]).some(event=>event.repaymentForEventId===rootId))
+    throw new Error('Η προκαταβολή έχει συνδεδεμένες επιστροφές. Διόρθωσε πρώτα αυτές τις κινήσεις.');
   return {...data,state:{...data.state,events:(data.state.events??[]).filter(event=>event.sharedPurchaseGroupId!==rootId)}};
 }
 
@@ -129,7 +131,11 @@ export function sharedAdvanceRepaymentOptions(data:FinanceData,person:string,dat
 export function linkSharedAdvanceRepayment(data:FinanceData,event:FinanceEvent,rootId:string,editingId?:string){
   const original=data.state.events??[];
   const candidate={...event,repaymentForEventId:rootId};
-  const events=[...original.filter(row=>row.id!==editingId),candidate];
+  const retained=original.filter(row=>row.id!==editingId);
+  const before={...data,state:{...data.state,events:retained}};
+  if(moneyToCents(candidate.amount)>moneyToCents(lendingRepaymentLimit(before,candidate.person??'',candidate.date)))
+    throw new Error('Η επιστροφή ξεπερνά το διαθέσιμο υπόλοιπο της απαίτησης κατά την ημερομηνία της.');
+  const events=[...retained,candidate];
   const error=sharedPurchaseGroupsError(events);
   if(error)throw new Error('Η επιστροφή δεν συμφωνεί με τη συγκεκριμένη προκαταβολή (ποσό, πρόσωπο ή ημερομηνία).');
   return candidate;

@@ -181,7 +181,9 @@ function ContextModal({data,asOf,context,onClose,onCreate,onCreateLinkedTransfer
           const savings=savingsTargets[0]?.id;if(!savings)throw new Error('Δεν υπάρχει αποταμιευτικός λογαριασμός για την επιστροφή της ΒΟΗΘΕΙΑΣ.');
           event=createEvent({kind:'transfer',date,amount:numeric,note:note.trim()||`ΕΠΙΣΤΡΟΦΗ: ${loan.name}`,fromAccountId:accountId,toAccountId:savings});
         }else if((loan.accountingMode??'expense-per-installment')==='liability-repayment'){
-          event=createEvent({kind:'card_payment',date,amount:numeric,note:note.trim()||`Δόση: ${loan.name}`,fromAccountId:accountId});
+          // A generic liability is not a credit-card liability. Until its own
+          // principal/interest contract exists, do not credit the card ledger.
+          throw new Error('Η εξόφληση κεφαλαίου γενικού δανείου δεν έχει ακόμη ασφαλή λογιστική καταχώριση. Δεν έγινε καμία κίνηση.');
         }else{
           const purpose=installmentExpensePurpose(loan);
           event=createEvent({kind:'expense',date,amount:numeric,note:note.trim()||`Δόση: ${loan.name}`,category:purpose.category,accountId});

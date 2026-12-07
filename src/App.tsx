@@ -234,6 +234,8 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
   };
   const withoutEventGroup=(current:FinanceData,id:string):FinanceData=>{
     const groupId=(current.state.events??[]).find(event=>event.id===id)?.sharedPurchaseGroupId;
+    if(groupId&&(current.state.events??[]).some(event=>event.repaymentForEventId===groupId))
+      throw new Error('Η προκαταβολή έχει συνδεδεμένες επιστροφές. Διόρθωσε πρώτα αυτές τις κινήσεις.');
     return {...current,state:{...current.state,
       events:(current.state.events??[]).filter(event=>event.id!==id&&event.feeForEventId!==id&&(!groupId||event.sharedPurchaseGroupId!==groupId))
     }};

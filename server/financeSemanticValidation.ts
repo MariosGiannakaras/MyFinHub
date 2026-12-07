@@ -1,9 +1,8 @@
 import type { FinanceData, FinanceEvent, SplitPart } from '../src/types.js';
-import { moneyToCents } from '../src/lib/money.js';
+import { isPositiveCentExactMoneyValue, moneyToCents } from '../src/lib/money.js';
 import { isValidDateOnly } from '../src/lib/dateOnly.js';
 import { lendingOutstandingFor } from '../src/lib/lending.js';
 import { effectiveLegacySemantics, effectiveLegacyTransactions } from '../src/lib/domain.js';
-import { isPositiveCentExactMoneyValue } from '../src/lib/money.js';
 import { sharedPurchaseGroupsError, sharedPurchaseTransitionError } from '../src/lib/sharedPurchaseContract.js';
 import { ApiError } from './http.js';
 

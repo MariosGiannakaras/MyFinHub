@@ -21,17 +21,21 @@ export function setLoanPaymentInstallmentCount(event:FinanceEvent,count:number){
   return event;
 }
 
+/** Imported paid-count/amount baselines are undated evidence, not dated cash movements. */
+export function loanUndatedPaidBaseline(data:FinanceData,loan:Loan){
+  const count=Math.min(loan.installments,Number(loan.paidCount||0)+Number(data.state.loanExtra?.[loan.id]||0));
+  return {count,amount:loan.legacyPaidAmount??Math.round(count*Number(loan.installment||0)*100)/100};
+}
+
 export function loanPaidCount(data: FinanceData, loan: Loan,asOf?:string) {
-  const baseline = Number(loan.paidCount || 0);
-  const legacyExtra = Number(data.state.loanExtra?.[loan.id] || 0);
+  const baseline = loanUndatedPaidBaseline(data,loan).count;
   const linkedInstallments = loanPaymentEvents(data,loan,asOf).reduce((sum,event)=>sum+loanPaymentInstallmentCount(event),0);
-  return Math.min(loan.installments, baseline + legacyExtra + linkedInstallments);
+  return Math.min(loan.installments, baseline + linkedInstallments);
 }
 
 export function loanPaidAmount(data:FinanceData,loan:Loan,asOf?:string){
-  const legacyCount=Math.min(loan.installments,Number(loan.paidCount||0)+Number(data.state.loanExtra?.[loan.id]||0));
   // A new preset cannot change the amount of historical imported installments.
-  const baseline=loan.legacyPaidAmount??Math.round(legacyCount*Number(loan.installment||0)*100)/100;
+  const baseline=loanUndatedPaidBaseline(data,loan).amount;
   const linked=loanPaymentEvents(data,loan,asOf).reduce((sum,event)=>sum+Math.max(0,Number(event.amount||0)),0);
   return Math.round((baseline+linked)*100)/100;
 }
