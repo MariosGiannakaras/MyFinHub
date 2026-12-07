@@ -5,7 +5,7 @@ import { creditStatementViews } from './creditStatements.js';
 import { accountBalances, allAccounts, effectiveLegacyTransactions } from './domain.js';
 import { addDays, cashFlowForecast, LOW_BALANCE_THRESHOLD } from './forecast.js';
 import { lendingOutstandingFor } from './lending.js';
-import { isSelfLoan, loanPaymentEvents, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
+import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { activeRecurringItems, nonmonthlyRecurringCycle, recurringPayments, typicalPaymentDay } from './recurring.js';
 import { recurringCadence, validRecurringAnchor } from './recurringCadence.js';
 import { pendingScheduled, scheduledLifecycle } from './scheduled.js';
@@ -97,7 +97,7 @@ export function recurringDue(data:FinanceData,item:RecurringItem,asOf:string){
 }
 
 function loanDue(data:FinanceData,loan:Loan,asOf:string){
-  if(isSelfLoan(loan)||loanRemainingInstallments(data,loan,asOf)<=0||Number(loan.installment||0)<=0)return null;
+  if(isSelfLoan(loan)||loanRemainingInstallments(data,loan,asOf)<=0||Number(loan.installment||0)<=0||(isExternalLoanLiability(loan)&&loanOutstanding(data,loan,asOf)<=.005))return null;
   const first=loan.firstExpectedDate;
   // The forecast respects a future first installment; Attention must not
   // invent overdue monthly payments before that financing obligation begins.
@@ -106,7 +106,7 @@ function loanDue(data:FinanceData,loan:Loan,asOf:string){
   }
   const day=typicalLoanPaymentDay(data,loan,asOf);if(!day)return null;
   const current=first&&first.slice(0,7)===asOf.slice(0,7)?first:monthDate(asOf,day);
-  const paidThisMonth=loanPaymentEvents(data,loan,asOf).some(event=>event.date>=monthStart(asOf)&&event.date<=asOf);
+  const paidThisMonth=loanPaymentEvents(data,loan,asOf).some(event=>loanPaymentInstallmentCount(event)>0&&event.date>=monthStart(asOf)&&event.date<=asOf);
   if(current<=asOf&&!paidThisMonth)return {date:current,severity:'danger' as const,overdue:true};
   if(current>asOf&&!paidThisMonth&&daysBetween(asOf,current)<=UPCOMING_DAYS)return {date:current,severity:'warning' as const,overdue:false};
   if(paidThisMonth){const next=monthDate(asOf,day,1);if(daysBetween(asOf,next)<=UPCOMING_DAYS)return {date:next,severity:'warning' as const,overdue:false}}
@@ -138,7 +138,7 @@ function recurringExpiryAttention(data:FinanceData,asOf:string):AttentionItem[]{
 }
 
 function loanAttention(data:FinanceData,asOf:string):AttentionItem[]{
-  return effectiveLoans(data).flatMap(loan=>{const due=loanDue(data,loan,asOf);if(!due)return [];return [make({id:`loan:${loan.id}`,kind:'loan',severity:due.severity,title:loan.name,reason:due.overdue?'Δεν υπάρχει συνδεδεμένη πληρωμή για τη δόση μέσα στον τρέχοντα μήνα και η γνωστή ημέρα έχει περάσει.':'Η επόμενη γνωστή δόση πλησιάζει.',dueDate:due.date,amount:Number(loan.installment||0),accountId:loan.defaultAccountId||data.state.settings.defaultLoanAccount,loanId:loan.id,action:'pay_loan'})]});
+  return effectiveLoans(data).flatMap(loan=>{const due=loanDue(data,loan,asOf);if(!due)return [];return [make({id:`loan:${loan.id}`,kind:'loan',severity:due.severity,title:loan.name,reason:due.overdue?'Δεν υπάρχει επιβεβαιωμένη ολοκλήρωση δόσης μέσα στον τρέχοντα μήνα και η γνωστή ημέρα έχει περάσει.':'Η επόμενη γνωστή δόση πλησιάζει.',dueDate:due.date,amount:isExternalLoanLiability(loan)?Math.min(loanOutstanding(data,loan,asOf),Number(loan.installment||0)):Number(loan.installment||0),accountId:loan.defaultAccountId||data.state.settings.defaultLoanAccount,loanId:loan.id,action:'pay_loan'})]});
 }
 
 function creditAttention(data:FinanceData,asOf:string):AttentionItem[]{

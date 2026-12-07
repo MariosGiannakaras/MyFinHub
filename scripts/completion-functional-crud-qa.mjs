@@ -275,6 +275,18 @@ try{
   await waitFor("function(){return [...document.querySelectorAll('.loan-list-row')].some(row=>(row.textContent||'').includes('QA Audit Loan Updated'))}",'updated loan');
   await shot('loan-updated');
 
+  // The Transactions route defers its search query and animates the new rows.
+  // Wait for the actual filtered ledger to settle before reading any count.
+  // Do not wait for the expected count or transfer kind: those remain assertions.
+  const waitForSelfLoanLedger=async name=>{
+    try{
+      await waitFor(`function(name){const visible=${visible},entered=${entered};const search=[...document.querySelectorAll('input[aria-label="Αναζήτηση συναλλαγών"]')].find(visible);const rows=[...document.querySelectorAll('.transactions-approved-table tbody tr[data-transaction-source]')];return Boolean(search?.value===name&&rows.length&&rows.every(row=>visible(row)&&entered(row)&&(row.textContent||'').includes(name)))}`,'settled filtered self-loan ledger',[name]);
+    }catch(error){
+      await shot('self-loan-filter-failure');
+      throw error;
+    }
+  };
+
   console.log('Completion functional QA: self-loan create, partial return and forgiveness');
   await clickText('.page-heading button,.page-header button','ΒΟΗΘΕΙΑ');
   await waitFor("function(){return Boolean(document.querySelector('#loan-editor-title'))}",'self-loan editor');
@@ -287,8 +299,10 @@ try{
   await clickText('.sidebar nav button','Συναλλαγές');
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').trim()==='Συναλλαγές'}",'transactions after self-loan create');
   await setByLabel('Αναζήτηση συναλλαγών','QA Audit Self Loan');
+  await waitForSelfLoanLedger('QA Audit Self Loan');
   const selfCreateTransfer=await c.call(`function(){const visible=${visible};const rows=[...document.querySelectorAll('[data-transaction-kind=transfer][data-transaction-source=event]')].filter(node=>visible(node)&&(node.textContent||'').includes('ΒΟΗΘΕΙΑ: QA Audit Self Loan'));return rows.map(row=>(row.textContent||'').replace(/\\s+/g,' ').trim())}`);
-  assert(selfCreateTransfer.length===1&&selfCreateTransfer[0].includes('↔'),'self-loan creation produces exactly one neutral savings-to-current transfer');
+  await shot('self-loan-create-ledger');
+  assert(selfCreateTransfer.length===1&&selfCreateTransfer[0].includes('↔'),'self-loan creation produces exactly one neutral savings-to-current transfer: '+JSON.stringify(selfCreateTransfer));
   await clickText('.sidebar nav button','Δόσεις & Δάνεια');
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δόσεις & Δάνεια')}",'Loans after self-loan transfer check');
   await clickVisibleRowAction('.loan-list-row.self-loan[data-loan-lifecycle=active]','QA Audit Self Loan','.pay','self-loan exposes return action');
@@ -306,8 +320,10 @@ try{
   await clickText('.sidebar nav button','Συναλλαγές');
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').trim()==='Συναλλαγές'}",'transactions after self-loan lifecycle');
   await setByLabel('Αναζήτηση συναλλαγών','QA Audit Self Loan');
+  await waitForSelfLoanLedger('QA Audit Self Loan');
   const selfTransfers=await c.call(`function(){const visible=${visible};return [...document.querySelectorAll('[data-transaction-kind=transfer][data-transaction-source=event]')].filter(node=>visible(node)&&(node.textContent||'').includes('QA Audit Self Loan')).map(row=>(row.textContent||'').replace(/\\s+/g,' ').trim())}`);
-  assert(selfTransfers.length===2&&selfTransfers.some(row=>row.includes('ΒΟΗΘΕΙΑ: QA Audit Self Loan'))&&selfTransfers.some(row=>row.includes('ΕΠΙΣΤΡΟΦΗ: QA Audit Self Loan')),'self-loan lifecycle creates only the initial and actual-return money transfers; forgiveness creates none');
+  await shot('self-loan-final-ledger');
+  assert(selfTransfers.length===2&&selfTransfers.some(row=>row.includes('ΒΟΗΘΕΙΑ: QA Audit Self Loan'))&&selfTransfers.some(row=>row.includes('ΕΠΙΣΤΡΟΦΗ: QA Audit Self Loan')),'self-loan lifecycle creates only the initial and actual-return money transfers; forgiveness creates none: '+JSON.stringify(selfTransfers));
   await clickText('.sidebar nav button','Δανεικά');
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δανεικά')}",'Lending after self-loan lifecycle');
 

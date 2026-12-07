@@ -249,6 +249,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
     setError('');
     let financeDispatched=false;
     try{
+      if(initial?.kind==='loan_payment'||kind==='loan_payment')throw new Error('Η πληρωμή δανείου απαιτεί τον ειδικό επεξεργαστή δανείου. Δεν έγινε καμία αλλαγή.');
       if(linkedRecurringPayment&&(kind!=='expense'||multiFundingOpen))throw new Error('Η πληρωμή είναι συνδεδεμένη με πάγιο. Διατήρησε τον τύπο και τον έναν λογαριασμό της. Για νέα πληρωμή χρησιμοποίησε τα Πάγια.');
       const draftError=entryDraftError(kind,{amount,person,actualBalance,statementMovement,parts});
       if(draftError) throw new Error(draftError);

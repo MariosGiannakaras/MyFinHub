@@ -36,4 +36,9 @@ sed -n '/^-- BEGIN M5 ISOLATED LOCAL POSTGRES HELPERS/,/^-- END M5 ISOLATED LOCA
   sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" >/dev/null
 sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" \
   -f scripts/recovery-fixtures/confirmed-legacy-allocations-local.sql
-echo "I22.02, M1 and M5 disposable PostgreSQL finance proofs passed."
+sed -n '/^-- BEGIN M4B ISOLATED LOCAL POSTGRES HELPERS/,/^-- END M4B ISOLATED LOCAL POSTGRES HELPERS/p' \
+  supabase/migrations/20261207110000_guard_noncard_loan_payments.sql | \
+  sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" >/dev/null
+sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" \
+  -f scripts/recovery-fixtures/noncard-loan-payments-local.sql
+echo "I22.02, M1, M5 and M4b disposable PostgreSQL finance proofs passed."

@@ -50,7 +50,12 @@ describe('shared primitive adoption',()=>{
     expect(loans).toContain('<AppTextInput data-autofocus="true" value={edit.name}');
     expect(loans).toContain('<AppTextInput type="number" min="1" step="1"');
     expect(loans).toContain('<AppTextInput value={edit.provider||\'\'}');
-    expect(loans.match(/<input\b/g)?.length).toBe(1);
+    // Both native inputs are explicit checkbox confirmations; ordinary text,
+    // money, number, date and selection fields still use shared controls.
+    expect(loans.match(/<input\b/g)?.length).toBe(2);
+    expect(loans).toContain('<input type="checkbox" checked={principalConfirmed}');
+    expect(loans).toContain('<AppDateInput value={principalDate}');
+    expect(loans).toContain('<MoneyInput aria-label="Επιβεβαιωμένο κεφάλαιο"');
     expect(loans).toContain('<input type="checkbox" checked={Boolean(edit.longTermRecurring)}');
   });
 

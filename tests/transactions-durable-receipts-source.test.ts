@@ -10,7 +10,11 @@ const rendered=read('scripts/legacy-transaction-management-qa.mjs');
 
 describe('Transactions exact finance receipt and non-destructive history contract',()=>{
   it('reuses the canonical revisioned finance boundary for legacy override, tombstone, and current event deletion',()=>{
-    expect(app).toContain('const deleteEventDurably=(id:string)=>finance.updateDurably');
+    expect(app).toContain('const deleteEventDurably=async(id:string)=>{');
+    const durableDelete=app.slice(app.indexOf('const deleteEventDurably='),app.indexOf('const editLegacy='));
+    expect(durableDelete).toContain('return finance.updateDurably(current=>{');
+    expect(durableDelete).toContain('const next=withoutEventGroup(current,id);');
+    expect(durableDelete).toContain('if(event.loanId)assertLoanLiabilityMutation(current,next);\n      return next;');
     expect(app).toContain("const editLegacy=async(transaction:LegacyTransaction)=>{const {withLegacyOverride}=await import('./lib/legacyTransactions');return finance.updateDurably");
     expect(app).toContain("const deleteLegacy=async(id:string)=>{const {withLegacyTombstone}=await import('./lib/legacyTransactions');return finance.updateDurably");
     expect(app).toContain('onDeleteEvent={deleteEventDurably}');

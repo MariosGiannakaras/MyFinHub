@@ -87,5 +87,72 @@ try{
 
   console.log('Payment Flow QA: mobile shared modal accessibility and containment');
   await navigate('recurring',375,812);await clickRowAction('.mobile-recurring-row','Internet','.mobile-pay-action');await waitModal('Πληρωμή παγίου');await checkShared('Internet');await noOverflow('mobile recurring payment');await touchTargets('mobile recurring payment');await screenshot('payment-flow-mobile');await pressEscape();await clickRowAction('.long-term-loan-obligation','QA Long Loan','.linked-loan-pay');await waitModal('Πληρωμή δόσης');await checkShared('QA Long Loan');await noOverflow('mobile linked loan payment');await touchTargets('mobile linked loan payment');await screenshot('payment-flow-mobile-linked-loan');await pressEscape();await navigate('loans',320,700);await clickRowAction('.loan-list-row','Laptop','.pay');await waitModal('Πληρωμή δόσης');await noOverflow('narrow loan payment');await touchTargets('narrow loan payment');await assertNetwork('mobile/narrow payment');
+  console.log('Payment Flow QA: explicit external loan allocations at supported widths');
+  const fillLiabilityField=async(label,value)=>{
+    const filled=await c.call("function(label,value){const input=[...document.querySelectorAll('.contextual-quick-modal input')].find(item=>item.getAttribute('aria-label')===label);const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;if(!input||!setter)return false;setter.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));return true}",[label,value]);
+    assert(filled,'missing explicit loan field '+label);await sleep(80);
+  };
+  for(const [width,height] of [[1440,1000],[768,1024],[375,812],[320,700]]){
+    await navigate('loans',width,height,{state:'loans-liability'});
+    await clickRowAction('.loan-list-row','QA External Loan','.pay');await waitModal('Πληρωμή δανείου');
+    await setAmount('25.37');
+    await fillLiabilityField('Κεφάλαιο πληρωμής','20.10');
+    await fillLiabilityField('Τόκοι πληρωμής','4.27');
+    await fillLiabilityField('Έξοδα πληρωμής','1');
+    await waitFor("function(){const text=document.querySelector('.payment-effect-summary')?.textContent||'';return text.includes('25,37')&&text.includes('20,10')&&text.includes('5,27')}",'explicit principal and spending preview');
+    assert(await c.call("function(){return document.querySelector('.contextual-quick-modal input[aria-label=\"Δόσεις που ολοκληρώθηκαν\"]')?.value==='0'}"),'partial payment defaults to zero completed installments');
+    await noOverflow('explicit external loan '+width);if(width<=375)await touchTargets('explicit external loan '+width);
+    await screenshot('payment-flow-noncard-loan-'+width);
+    await c.call("function(){document.querySelector('.payment-effect-summary')?.scrollIntoView({block:'center',behavior:'instant'})}");await sleep(100);
+    await screenshot('payment-flow-noncard-loan-effect-'+width);
+    if(width===1440){
+      await clickByText('.contextual-quick-modal .save-button','Επιβεβαίωση πληρωμής');
+      await waitFor("function(){return !document.querySelector('.contextual-quick-modal')}",'explicit loan durable receipt');
+      await waitFor("function(){const row=document.querySelector('[data-command-loan-id=qa-external-liability]');return (row?.querySelector('[data-loan-principal]')?.textContent||'').includes('79,90')&&row?.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')==='0'}",'partial payment updates principal without completing installment');
+      await clickNav('Συναλλαγές');
+      await waitFor("function(){return Boolean(document.querySelector('.transactions-approved-table [data-transaction-kind=loan_payment]'))}",'external loan ledger row');
+      const selectedLoanPayment=await c.call("function(){const row=[...document.querySelectorAll('.transactions-approved-table [data-transaction-kind=loan_payment]')].find(item=>item.textContent.includes('QA External Loan'));if(!row)return false;row.click();return true}");
+      assert(selectedLoanPayment,'select the actual external loan payment, not the default transaction');
+      await waitFor("function(){const panel=document.querySelector('.transactions-detail-panel');const selected=document.querySelector('.transactions-approved-table [data-transaction-kind=loan_payment][aria-selected=true]');const rows=[...panel?.querySelectorAll('.transactions-detail-row')||[]];return Boolean(selected&&[['Κεφάλαιο','20,10'],['Τόκοι','4,27'],['Έξοδα','1,00']].every(([label,value])=>rows.some(row=>row.querySelector('span')?.textContent===label&&row.querySelector('b')?.textContent.includes(value))))}",'selected loan payment shows all three exact allocation components');
+      await c.call("function(){const panel=document.querySelector('.transactions-detail-panel');const rows=panel.querySelectorAll('.transactions-detail-row');rows[rows.length-1]?.scrollIntoView({block:'end',behavior:'instant'})}");await sleep(180);
+      await screenshot('payment-flow-noncard-loan-ledger');
+    }
+    await assertNetwork('explicit external loan '+width);
+  }
+  console.log('Payment Flow QA: confirmed principal re-verification');
+  for(const [width,height] of [[1440,1000],[375,812]]){
+    await navigate('loans',width,height,{state:'loans-liability'});
+    const opened=await c.call("function(){const row=document.querySelector('[data-command-loan-id=qa-external-liability]');const button=[...row.querySelectorAll('button')].find(item=>item.textContent.includes('Επεξεργασία'));button?.click();return Boolean(button)}");
+    assert(opened,'external loan editor action');
+    await waitFor("function(){return Boolean(document.querySelector('.loan-editor-dialog'))}",'external loan editor');
+    await clickByText('.loan-editor-dialog button','Επανεπιβεβαίωση κεφαλαίου');
+    const fillEditor=async(label,value)=>{
+      const filled=await c.call("function(label,value){const input=[...document.querySelectorAll('.loan-editor-dialog input')].find(item=>item.getAttribute('aria-label')===label);const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;if(!input||!setter)return false;setter.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));return true}",[label,value]);
+      assert(filled,'missing principal evidence field '+label);await sleep(80);
+    };
+    await fillEditor('Επιβεβαιωμένο κεφάλαιο','98');
+    await fillEditor('Λόγος επανεπιβεβαίωσης','Synthetic corrected lender statement');
+    await c.call("function(){document.querySelector('.loan-editor-dialog input[aria-label=\"Λόγος επανεπιβεβαίωσης\"]')?.scrollIntoView({block:'center',behavior:'instant'})}");await sleep(100);
+    await noOverflow('principal evidence editor '+width);
+    const editorGeometry=await c.call("function(width){const dialog=document.querySelector('.loan-editor-dialog');const label=[...dialog.querySelectorAll('label.toggle-label')].find(node=>node.textContent.includes('Επιβεβαιώνω ότι το ποσό'));const input=label?.querySelector('input');const span=label?.querySelector('span');if(!input||!span)return {pass:false,missing:true};const i=input.getBoundingClientRect(),s=span.getBoundingClientRect(),l=label.getBoundingClientRect();const checkbox=i.width>=16&&i.width<=20&&i.height>=16&&i.height<=20&&s.left>=i.right&&s.left-i.right<=10&&l.height>=44;const d=dialog.getBoundingClientRect(),h=dialog.querySelector('.panel-head').getBoundingClientRect(),f=dialog.querySelector('.editor-actions').getBoundingClientRect();const chrome=width>680||dialog.scrollTop>0&&h.top<=d.top+2&&f.bottom>=d.bottom-2;return {pass:checkbox&&chrome,checkboxWidth:i.width,checkboxHeight:i.height,gap:s.left-i.right,labelHeight:l.height,margin:getComputedStyle(input).margin,scrollTop:dialog.scrollTop,headerInset:h.top-d.top,footerInset:d.bottom-f.bottom}}",[width]);
+    await screenshot('payment-flow-principal-reverification-'+width);
+    assert(editorGeometry.pass,'adjacent checkbox with full-label touch target and sealed sticky editor chrome at '+width+': '+JSON.stringify(editorGeometry));
+    await clickByText('.loan-editor-dialog .save-button','Εφαρμογή');
+    await waitFor("function(){return Boolean(document.querySelector('#loan-editor-error'))}",'unconfirmed evidence remains editable');
+    const confirmed=await c.call("function(){const label=[...document.querySelectorAll('.loan-editor-dialog label')].find(node=>node.textContent.includes('Επιβεβαιώνω ότι το ποσό'));const input=label?.querySelector('input[type=checkbox]');input?.click();return input?.checked===true}");
+    assert(confirmed,'explicit principal confirmation');
+    await clickByText('.loan-editor-dialog .save-button','Εφαρμογή');
+    await waitFor("function(){return !document.querySelector('.loan-editor-dialog')}",'verified metadata receipt');
+    await waitFor("function(){return (document.querySelector('[data-command-loan-id=qa-external-liability] [data-loan-principal]')?.textContent||'').includes('98,00')}",'updated principal visible');
+    await c.call("function(){const row=document.querySelector('[data-command-loan-id=qa-external-liability]');[...row.querySelectorAll('button')].find(item=>item.textContent.includes('Επεξεργασία'))?.click()}");
+    await waitFor("function(){return Boolean(document.querySelector('.loan-editor-dialog details'))}",'prior evidence retained');
+    await c.call("function(){const details=document.querySelector('.loan-editor-dialog details');details.open=true;details.scrollIntoView({block:'center',behavior:'instant'})}");await sleep(100);
+    assert(await c.call("function(){return document.querySelector('.loan-editor-dialog details')?.textContent.includes('Synthetic corrected lender statement')}"),'re-verification reason retained');
+    const evidenceLayout=await c.call("function(){const dialog=document.querySelector('.loan-editor-dialog');const history=dialog.querySelector('details');const button=[...dialog.querySelectorAll('button')].find(node=>node.textContent.includes('Επανεπιβεβαίωση κεφαλαίου'));if(!history||!button)return false;const range=document.createRange();range.selectNodeContents(button);const bounds=button.getBoundingClientRect();return [...range.getClientRects()].every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1)&&history.getBoundingClientRect().bottom<=bounds.top+1}");
+    await c.call("function(){const button=[...document.querySelectorAll('.loan-editor-dialog button')].find(node=>node.textContent.includes('Επανεπιβεβαίωση κεφαλαίου'));button?.scrollIntoView({block:'center',behavior:'instant'})}");await sleep(100);
+    await screenshot('payment-flow-principal-prior-evidence-'+width);
+    assert(evidenceLayout,'principal evidence history and action remain stacked with complete button label at '+width);
+    await assertNetwork('principal re-verification '+width);
+  }
   c.close();console.log('Normalized payment flows rendered QA passed.');
 }finally{child.kill('SIGTERM')}

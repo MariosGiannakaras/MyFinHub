@@ -219,7 +219,13 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     return {...current,state:{...current.state,creditStatements:prepared.statements,events:exists?events.map(existing=>existing.id===event.id?prepared.event:existing):[...events,prepared.event]}};
   };
   const addEvent=(event:FinanceEvent)=>finance.update(current=>withEvent(current,event));
-  const addEventDurably=(event:FinanceEvent)=>finance.updateDurably(current=>withEvent(current,event));
+  const addEventDurably=async(event:FinanceEvent,expectedUpdatedAt?:string)=>{
+    if(event.kind==='loan_payment'){
+      const {withExplicitLoanPayment}=await import('./lib/loans');
+      return finance.updateDurably(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));
+    }
+    return finance.updateDurably(current=>withEvent(current,event));
+  };
   const saveLendingPlan=async(draft:import('./lib/lendingPlans').LendingSettlementDraft)=>{
     const {withConfirmedLendingPlan}=await import('./lib/lendingPlans');
     await finance.updateDurably(current=>withConfirmedLendingPlan(current,draft,true));
@@ -244,14 +250,20 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
   const editEvent = (id: string) => {
     const event = (data.state.events ?? []).find((item) => item.id === id);
     setEditingEventId(event?.sharedPurchaseGroupId??event?.feeForEventId??id);
-    setQuickContext({ token: quickToken(), mode: 'generic', kind: event?.sharedPurchaseGroupId?'expense':event?.kind || 'expense', prefill: null });
+    setQuickContext(event?.kind==='loan_payment'&&event.loanId?{token:quickToken(),mode:'loan',loanId:event.loanId,editEventId:event.id}:{ token: quickToken(), mode: 'generic', kind: event?.sharedPurchaseGroupId?'expense':event?.kind || 'expense', prefill: null });
     setQuickOpen(true);
   };
   // Transactions lifecycle waits for the exact revision/history receipt.
-  const deleteEventDurably=(id:string)=>finance.updateDurably(current=>{
-    if(!(current.state.events??[]).some(event=>event.id===id))throw new Error('Η κίνηση άλλαξε. Ανανέωσε πριν τη διαγράψεις.');
-    return withoutEventGroup(current,id);
-  });
+  const deleteEventDurably=async(id:string)=>{
+    const {assertLoanLiabilityMutation}=await import('./lib/loans');
+    return finance.updateDurably(current=>{
+      const event=(current.state.events??[]).find(item=>item.id===id);
+      if(!event)throw new Error('Η κίνηση άλλαξε. Ανανέωσε πριν τη διαγράψεις.');
+      const next=withoutEventGroup(current,id);
+      if(event.loanId)assertLoanLiabilityMutation(current,next);
+      return next;
+    });
+  };
   const editLegacy=async(transaction:LegacyTransaction)=>{const {withLegacyOverride}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyOverride(current,transaction))};
   const deleteLegacy=async(id:string)=>{const {withLegacyTombstone}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyTombstone(current,id))};
   const withRecurring=(current:FinanceData,item:RecurringItem):FinanceData=>{
@@ -271,6 +283,10 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     return { ...current, state: { ...current.state, customLoans: exists ? custom.map((existing) => existing.id === loan.id ? loan : existing) : [...custom, loan] } };
   };
   const upsertLoan = (loan: Loan) => finance.update((current) => withLoan(current, loan));
+  const upsertLoanDurably=async(loan:Loan,expected:Loan|null)=>{
+    const {assertExplicitLoanMetadataChange}=await import('./lib/loans');
+    return finance.updateDurably(current=>{const next=withLoan(current,loan);assertExplicitLoanMetadataChange(current,next,loan.id,expected);return next});
+  };
   const createSelfLoan = (loan: Loan, event: FinanceEvent) => finance.update((current) => {
     const next = withLoan(current, loan);
     const events = next.state.events ?? [];
@@ -399,7 +415,7 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     : page === 'savings' ? <SavingsPage data={data} month={month} asOf={today} onCreate={addEventDurably} onQuickAdd={openSpecial} onSavingsTargetChange={updateSavingsTarget} onUpsertGoal={upsertSavingsGoal} onDeleteGoal={deleteSavingsGoal}/>
     : page === 'cards' ? <CardsPage data={data} commandCardId={commandDebitCardId} commandCardKey={commandDebitCardKey} onUpsertBank={upsertBank} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard}/>
     : page === 'credit' ? <CreditCardPage data={data} asOf={today} commandCardId={commandCardId} commandCardKey={commandCardKey} onCreateEvent={addEvent} onEditEvent={editEvent} onDeleteEvent={deleteEvent} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard} onPayCard={(cardId,statementId)=>openSpecial({mode:'credit',action:'payment',cardId,statementId})}/>
-    : page === 'loans' ? <LoansPage data={data} asOf={today} commandLoanId={commandLoanId} commandLoanKey={commandLoanKey} onUpsertLoan={upsertLoan} onCreateSelfLoan={createSelfLoan} onPayLoan={(loanId)=>openSpecial({mode:'loan',loanId})}/>
+    : page === 'loans' ? <LoansPage data={data} asOf={today} commandLoanId={commandLoanId} commandLoanKey={commandLoanKey} onUpsertLoan={upsertLoan} onUpsertLoanDurably={upsertLoanDurably} onCreateSelfLoan={createSelfLoan} onPayLoan={(loanId)=>openSpecial({mode:'loan',loanId})}/>
     : page === 'lending' ? <LendingPage data={data} asOf={today} commandPerson={commandLendingPerson} commandPersonKey={commandLendingKey} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onCreateEvent={addEvent} onQuickAdd={openSpecial} onSaveLendingPlan={saveLendingPlan}/>
     : page === 'recurring' ? <RecurringPage data={data} asOf={today} commandRecurringId={commandRecurringId} commandRecurringKey={commandRecurringKey} financeState={finance} onUpsert={upsertRecurring} onUpsertDurably={upsertRecurringDurably} onOpenLoans={() => navigate('loans')} onPayLoan={(loanId)=>openSpecial({mode:'loan',loanId})} onPayRecurring={(recurringId)=>openSpecial({mode:'recurring',recurringId})}/>
     : page === 'planning' ? <PlanningPage data={data} asOf={today} commandScheduledId={commandScheduledId} commandScheduledKey={commandScheduledKey} onUpsertScheduled={upsertScheduled} onCompleteScheduled={completeScheduled}/>

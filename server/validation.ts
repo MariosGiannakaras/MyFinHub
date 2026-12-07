@@ -1,6 +1,8 @@
 import { Buffer } from 'node:buffer';
 import type { FinanceData } from '../src/types.js';
 import { isValidDateOnly, isValidDateStamp, isValidMonthOnly } from '../src/lib/dateOnly.js';
+import { loanPaymentAllocationCents } from '../src/lib/loanLiabilityContract.js';
+import { isLoanPrincipalBaseline, isLoanPrincipalEvidenceHistory } from '../src/lib/loanPrincipalEvidence.js';
 import { MAX_FINANCE_DOCUMENT_BYTES } from '../src/lib/limits.js';
 import { SUPPORTED_FINANCE_SCHEMA_VERSION } from '../src/lib/schemaVersion.js';
 import { ApiError } from './http.js';
@@ -251,6 +253,8 @@ function validateLoan(value: unknown, name: string) {
   }
   optionalText(value.source, `${name}.source`, 1_000);
   if (value.accountingMode !== undefined) oneOf(value.accountingMode, ['expense-per-installment', 'liability-repayment'], `${name}.accountingMode`);
+  if(value.principalBaseline!==undefined&&(value.accountingMode!=='liability-repayment'||!isLoanPrincipalBaseline(value.principalBaseline)))invalid(`Invalid ${name}.principalBaseline.`);
+  if(value.principalEvidenceHistory!==undefined&&(!value.principalBaseline||!isLoanPrincipalEvidenceHistory(value.principalEvidenceHistory)))invalid(`Invalid ${name}.principalEvidenceHistory.`);
   optionalText(value.expenseCategory, `${name}.expenseCategory`, 1_000);
   optionalText(value.expenseSubcategory, `${name}.expenseSubcategory`, 1_000);
   if (value.kind !== undefined) oneOf(value.kind, ['installment','loan','self-loan'], `${name}.kind`);
@@ -285,7 +289,7 @@ function validateLending(value: unknown, name: string) {
   }
 }
 
-const EVENT_KINDS = ['expense','income','transfer','saving_cash_offset','withdrawal','refund','lending','repayment','lending_writeoff','card_purchase','card_payment','reconciliation','split'] as const;
+const EVENT_KINDS = ['expense','income','transfer','saving_cash_offset','withdrawal','refund','lending','repayment','lending_writeoff','card_purchase','card_payment','loan_payment','reconciliation','split'] as const;
 const PART_KINDS = ['expense','income','refund','saving','transfer','reconciliation'] as const;
 
 function validateSplitPart(value: unknown, name: string) {
@@ -318,13 +322,16 @@ function validateEvent(value: unknown, name: string) {
   optionalDateStamp(value.createdAt, `${name}.createdAt`);
   optionalDateStamp(value.updatedAt, `${name}.updatedAt`);
   optionalText(value.loanId, `${name}.loanId`, 200);
+  if(value.kind==='loan_payment'){
+    if(!loanPaymentAllocationCents(value.amount as number,value.loanAllocation)||typeof value.installmentCount!=='number')invalid(`Invalid ${name}.loanAllocation.`);
+  }else if(value.loanAllocation!==undefined)invalid(`Invalid ${name}.loanAllocation.`);
   optionalText(value.recurringId, `${name}.recurringId`, 200);
   optionalText(value.feeForEventId, `${name}.feeForEventId`, 200);
   optionalText(value.sharedPurchaseGroupId, `${name}.sharedPurchaseGroupId`, 200);
   optionalText(value.repaymentForEventId, `${name}.repaymentForEventId`, 200);
   if (value.installmentCount !== undefined && value.installmentCount !== null) {
     finiteNumber(value.installmentCount, `${name}.installmentCount`, 100_000);
-    if (!Number.isInteger(value.installmentCount) || value.installmentCount <= 0) invalid(`Invalid ${name}.installmentCount.`);
+    if (!Number.isInteger(value.installmentCount) || value.installmentCount < (value.kind==='loan_payment'?0:1)) invalid(`Invalid ${name}.installmentCount.`);
   }
   if (value.savingSource !== undefined) oneOf(value.savingSource, ['pay_and_save','manual_transfer','cash_offset'], `${name}.savingSource`);
   optionalNumber(value.savingAmount, `${name}.savingAmount`);
@@ -355,7 +362,7 @@ function validateEvent(value: unknown, name: string) {
 function validateReviewDecision(value: unknown, name: string) {
   if (!object(value)) invalid(`Invalid ${name}.`);
   oneOf(value.status, ['confirmed','kept','snoozed'], `${name}.status`);
-  if (value.semanticKind !== undefined) oneOf(value.semanticKind, [...EVENT_KINDS, 'split_required'], `${name}.semanticKind`);
+  if (value.semanticKind !== undefined) oneOf(value.semanticKind, [...EVENT_KINDS.filter(kind=>kind!=='loan_payment'), 'split_required'], `${name}.semanticKind`);
   optionalText(value.category, `${name}.category`, 1_000);
   dateStamp(value.decidedAt, `${name}.decidedAt`);
   optionalDateStamp(value.snoozedUntil, `${name}.snoozedUntil`);

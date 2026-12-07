@@ -132,6 +132,7 @@ export type EventKind =
   | 'lending_writeoff'
   | 'card_purchase'
   | 'card_payment'
+  | 'loan_payment'
   | 'reconciliation'
   | 'split';
 
@@ -167,6 +168,24 @@ export interface CounterpartyRecord {
   updatedAt: string;
 }
 
+/** Actual EUR components of one non-card liability payment. */
+export interface LoanPaymentAllocation {
+  principal: number;
+  interest: number;
+  fee: number;
+}
+
+/** Explicit lender-evidenced outstanding principal at end of the given day. */
+export interface LoanPrincipalBaseline {
+  date: string;
+  principal: number;
+}
+
+/** Superseded evidence, retained with the owner's explicit reason. */
+export interface SupersededLoanPrincipalEvidence extends LoanPrincipalBaseline {
+  reason: string;
+}
+
 export interface FinanceEvent {
   id: string;
   date: string;
@@ -192,6 +211,9 @@ export interface FinanceEvent {
   createdAt: string;
   updatedAt: string;
   loanId?: string;
+  /** Present only on an explicit non-card loan_payment. */
+  loanAllocation?: LoanPaymentAllocation;
+  /** Zero is an explicitly partial payment only for loan_payment. */
   installmentCount?: number;
   recurringId?: string;
   cardId?: string;
@@ -432,6 +454,10 @@ export interface Loan {
   legacyPaidAmount?: number;
   source?: string;
   accountingMode?: 'expense-per-installment' | 'liability-repayment';
+  /** Never inferred from total, installment or legacyPaidAmount. */
+  principalBaseline?: LoanPrincipalBaseline;
+  /** Append-only prior anchors; not active principal projections. */
+  principalEvidenceHistory?: SupersededLoanPrincipalEvidence[];
   /** Spending purpose for expense-per-installment, not a second charge on liability payments. */
   expenseCategory?: string;
   expenseSubcategory?: string;

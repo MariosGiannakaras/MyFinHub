@@ -47,6 +47,15 @@ describe('finance projection eager bundle boundary',()=>{
     for(const entry of ['src/pages/DashboardPage.tsx','src/pages/ReportsPage.tsx','src/components/LegacyConfirmationPanel.tsx','src/components/QuickAdd.tsx'])
       expect(eagerModules(entry).has(projection)).toBe(true);
   });
+  it('keeps dated loan principal projection outside bootstrap while preserving canonical event validation',()=>{
+    const eager=eagerModules('src/main.tsx');
+    const principal=resolve(root,'src/lib/loanPrincipalEvidence.ts');
+    expect(eager.has(resolve(root,'src/lib/loanLiabilityContract.ts'))).toBe(true);
+    expect(eager.has(principal)).toBe(false);
+    expect(eagerModules('src/pages/LoansPage.tsx').has(principal)).toBe(true);
+    expect(eagerModules('src/components/ContextualQuickAdd.tsx').has(principal)).toBe(true);
+    expect(eagerModules('server/validation.ts').has(principal)).toBe(true);
+  });
   it('retains the existing hard initial JS ceiling',()=>{
     expect(readFileSync(resolve(root,'scripts/bundle-budget.mjs'),'utf8')).toContain('raw:528*1024,gzip:165*1024');
   });

@@ -103,6 +103,34 @@ describe('recurring cadence forecast', () => {
     expect(movements.some(m=>m.date.startsWith('2026-08'))).toBe(false);
   });
 
+  it('keeps the forecasted installment date after a partial loan payment that completes no installment',()=>{
+    const service:CadencedRecurring={id:'inactive',name:'Inactive',amount:10,day:28,accountId:'bank',category:'Συνδρομές',active:false};
+    const data=dataWith(service);data.seed.recurring=[];
+    data.state.customLoans=[{id:'partial-loan',name:'Loan',total:120,installment:30,installments:4,day:'28',firstExpectedDate:'2026-08-28',defaultAccountId:'bank',accountingMode:'liability-repayment'}];
+    data.state.events=[createEvent({kind:'loan_payment',loanId:'partial-loan',accountId:'bank',date:'2026-08-10',amount:10,note:'',loanAllocation:{principal:10,interest:0,fee:0},installmentCount:0})];
+    expect(cashFlowForecast(data,'2026-08-11',60).movements.filter(m=>m.source==='loan')[0]?.date).toBe('2026-08-28');
+  });
+
+  it('caps unbooked external liability estimates without repeating future dated payments or changing the preset',()=>{
+    const service:CadencedRecurring={id:'inactive',name:'Inactive',amount:10,day:28,accountId:'bank',category:'Συνδρομές',active:false};
+    const data=dataWith(service);data.seed.recurring=[];
+    const loan={id:'partial-loan',name:'Loan',total:120,installment:30,installments:4,day:'28',firstExpectedDate:'2026-08-28',defaultAccountId:'bank',accountingMode:'liability-repayment' as const};
+    data.state.customLoans=[loan];
+    const payment=(date:string,amount:number,installmentCount:number)=>createEvent({kind:'loan_payment',loanId:loan.id,accountId:'bank',date,amount,note:'',loanAllocation:{principal:amount,interest:0,fee:0},installmentCount});
+    data.state.events=[payment('2026-08-10',35,0),payment('2026-09-10',30,1)];
+    const original=JSON.stringify(data);
+    const forecast=cashFlowForecast(data,'2026-08-11',90);
+    const estimated=forecast.movements.filter(m=>m.source==='loan');
+    expect(estimated.map(m=>[m.date,m.legs[0].amount])).toEqual([['2026-08-28',-30],['2026-10-28',-25]]);
+    expect(forecast.movements.filter(m=>m.source==='dated_event').map(m=>m.legs[0].amount)).toEqual([-30]);
+    expect(forecast.omitted.some(message=>message.includes(loan.name))).toBe(true);
+    expect(JSON.stringify(data)).toBe(original);
+    data.state.events=[payment('2026-08-10',120,0)];
+    const exhausted=cashFlowForecast(data,'2026-08-11',90);
+    expect(exhausted.movements.filter(m=>m.source==='loan')).toEqual([]);
+    expect(exhausted.omitted.some(message=>message.includes(loan.name))).toBe(true);
+  });
+
   it('keeps missed recurring cycles in Attention and excludes them from the future forecast across established cadences',()=>{
     const asOf='2026-08-11';
     for(const [unit,interval,expected] of [['month',1,'2026-09-10'],['month',2,'2026-10-10'],['year',1,'2027-08-10'],['year',2,'2028-08-10']] as const){
