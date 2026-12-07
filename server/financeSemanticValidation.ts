@@ -377,6 +377,10 @@ export function validateChangedFinanceEventCents(next:FinanceData,previous:Finan
   };
   for(const event of next.state.events??[]){
     const old=prior.get(event.id);
+    // Historical liability-as-card records are readable, but new or edited
+    // generic loan settlements must not credit the synthetic card liability.
+    if(event.kind==='card_payment'&&event.loanId&&!event.cardId&&JSON.stringify(old)!==JSON.stringify(event))
+      invalid('Generic loan liability payments require an explicit principal and interest contract.');
     const oldFields=old&&old.kind===event.kind?moneyFields(old):null;
     for(const [name,value] of moneyFields(event)){
       if(oldFields?.has(name)&&Object.is(oldFields.get(name),value))continue;
@@ -444,8 +448,10 @@ export function validateImportedReviewAllocations(data:FinanceData,previous?:Fin
     const oldDecision=previous?.state.reviewDecisions?.[id],oldTx=oldTransactions.get(id);
     // Keep imported anomalies readable and allow unrelated saves. Changing a
     // confirmed allocation or its parent amount requires complete validation.
-    if(previous&&oldDecision&&JSON.stringify(oldDecision)===JSON.stringify(decision)&&oldTx?.amount===tx?.amount)continue;
+    if(previous&&oldDecision&&JSON.stringify(oldDecision)===JSON.stringify(decision)&&JSON.stringify(oldTx)===JSON.stringify(tx))continue;
     if(!tx||tx.id!==id)invalid('Confirmed allocation has no matching historical transaction.');
+    const ids=accountIds(data);
+    for(const accountId of [tx.accountId,tx.fromAccountId,tx.toAccountId])requireAccount(ids,accountId,'confirmed allocation',{allowCredit:true});
     const parent=cents(Math.abs(tx.amount),'import split parent amount');
     if(parent<=0||Math.abs(Math.abs(tx.amount)*100-parent)>1e-6)invalid('Invalid cent-exact import split parent.');
     validateSplitParts(decision.parts,parent,'confirmed import split');

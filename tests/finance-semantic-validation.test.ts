@@ -353,5 +353,22 @@ describe('changed confirmed legacy allocations',()=>{
     expect(()=>validateImportedReviewAllocations(balanced,before)).not.toThrow();
     const altered=structuredClone(balanced);altered.state.overrides={'review-a':{...altered.seed.transactions[0]!,amount:11}};
     expect(()=>validateImportedReviewAllocations(altered,balanced)).toThrow(/balance/);
+    const wrongAccount=structuredClone(balanced);wrongAccount.state.overrides={'review-a':{...wrongAccount.seed.transactions[0]!,accountId:'missing'}};
+    expect(()=>validateImportedReviewAllocations(wrongAccount,balanced)).toThrow(/account reference/);
+    expect(()=>validateImportedReviewAllocations(wrongAccount,wrongAccount)).not.toThrow();
+  });
+});
+
+describe('generic liability safety',()=>{
+  it('rejects new ambiguous loan-as-card writes without rewriting old imported records',()=>{
+    const before=baseData(),next=structuredClone(before);
+    const payment=createEvent({kind:'card_payment',date:'2026-10-01',amount:10,note:'QA legacy liability',fromAccountId:'bank'});
+    payment.loanId='legacy-loan';next.state.events=[payment];
+    expect(()=>validateChangedFinanceEventCents(next,before)).toThrow(/principal and interest/);
+    expect(()=>validateCompleteFinanceSemantics(next)).not.toThrow();
+    expect(()=>validateChangedFinanceEventCents(next,next)).not.toThrow();
+    const changed=structuredClone(next);changed.state.events![0]!.note='Edited';
+    expect(()=>validateChangedFinanceEventCents(changed,next)).toThrow(/principal and interest/);
+    expect(()=>validateChangedFinanceEventCents(before,next)).not.toThrow();
   });
 });
