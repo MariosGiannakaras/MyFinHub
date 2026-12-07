@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {migrateData,createEvent,accountBalances,monthlyFlow,netWorth,categoryTotals} from '../src/lib/domain.js';
 import {lendingRows,lendingHistory,lendingOutstandingFor} from '../src/lib/lending.js';
 import {replaceSharedPurchase,removeSharedPurchase} from '../src/lib/sharedPurchases.js';
-import {sharedPurchaseGroupsError} from '../src/lib/sharedPurchaseContract.js';
+import {sharedPurchaseGroupsError,sharedPurchaseTransitionError} from '../src/lib/sharedPurchaseContract.js';
 import {validateCompleteFinanceSemantics,validateMutableReceivableChronology} from '../server/financeSemanticValidation.js';
 import type {FinanceData} from '../src/types.js';
 
@@ -22,7 +22,7 @@ describe('explicit shared purchase accounting (#649 M1)',()=>{
     const data=replaceSharedPurchase(before,draft);
     expect(before.state.events).toEqual([]);
     expect(data.state.events).toHaveLength(2);
-    const [root,own]=data.state.events!;
+    const root=data.state.events![0]!,own=data.state.events![1]!;
     expect(root).toMatchObject({kind:'transfer',amount:2.5,sharedPurchaseGroupId:root.id,legs:[{accountId:'cash',amount:-2.5},{accountId:'bank',amount:2.5}],receivableDelta:0});
     expect(own).toMatchObject({kind:'expense',amount:2.5,sharedPurchaseGroupId:root.id,legs:[{accountId:'cash',amount:-2.5}]});
     expect(accountBalances(data,day)).toMatchObject({cash:95,bank:102.5});
@@ -60,9 +60,21 @@ describe('explicit shared purchase accounting (#649 M1)',()=>{
     const root=data.state.events![0]!;
     expect(()=>validateMutableReceivableChronology(removeSharedPurchase(data,root.id),data)).toThrow(/exceeds outstanding/);
   });
+  it('rejects partial deletion or stripped grouping while allowing a deliberate atomic edit and group removal',()=>{
+    const data=replaceSharedPurchase(fixture(),draft);
+    const root=data.state.events![0]!,own=data.state.events![1]!;
+    expect(sharedPurchaseTransitionError(data.state.events!,[root])).toMatch(/shared purchase editor/);
+    expect(sharedPurchaseTransitionError(data.state.events!,[{...root,sharedPurchaseGroupId:undefined},{...own,sharedPurchaseGroupId:undefined}])).toMatch(/membership/);
+    expect(sharedPurchaseGroupsError([root,{...own,updatedAt:'2026-10-10T12:00:00Z'}])).toMatch(/personal expense/);
+    const changed=replaceSharedPurchase(data,{...draft,grossAmount:2.5},root.id,root.updatedAt);
+    expect(changed.state.events).toHaveLength(1);
+    expect(sharedPurchaseTransitionError(data.state.events!,changed.state.events!)).toBeNull();
+    expect(sharedPurchaseTransitionError(data.state.events!,[])).toBeNull();
+    expect(()=>replaceSharedPurchase(data,draft,root.id,'2026-01-01T00:00:00Z')).toThrow();
+  });
   it('keeps stable group and posting IDs on edit, removes only selected group, rejects orphan and invalid money',()=>{
     const data=replaceSharedPurchase(fixture(),draft);
-    const [root,own]=data.state.events!;
+    const root=data.state.events![0]!,own=data.state.events![1]!;
     const independent=createEvent({kind:'expense',date:day,amount:4,note:'',accountId:'cash'});
     data.state.events!.push(independent);
     const edited=replaceSharedPurchase(data,{...draft,grossAmount:6,thirdPartyAmount:3},root.id);

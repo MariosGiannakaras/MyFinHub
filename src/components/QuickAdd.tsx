@@ -206,7 +206,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
       setParts(initialKind==='split'&&prefill?.parts?.length?prefill.parts:freshParts());
     }
     setError('');setDirty(false);
-  },[open,initial,initialKind,prefill,asOf,editingShared,transferDefaults.from,transferDefaults.to,savingDefaults.from,savingDefaults.to,withdrawal.from,withdrawal.to]);
+  },[open,initial,initialKind,prefill,asOf,transferDefaults.from,transferDefaults.to,savingDefaults.from,savingDefaults.to,withdrawal.from,withdrawal.to]);
 
   const reconciliation=useMemo(()=>{
     if(kind!=='reconciliation')return null;

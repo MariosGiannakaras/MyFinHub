@@ -1,5 +1,6 @@
 import type { FinanceEvent } from '../types.js';
 import { isPositiveCentExactMoneyValue, moneyToCents } from './money.js';
+import { isValidDateOnly, isValidDateStamp } from './dateOnly.js';
 
 /**
  * Stable explicit grouping of actual postings, never inferred from matching
@@ -30,7 +31,7 @@ export function sharedPurchaseGroupsError(events:readonly FinanceEvent[]):string
     if(!root||members.length>2||!['transfer','lending'].includes(root.kind))return 'Invalid shared purchase root.';
     const own=members.find(event=>event!==root);
     for(const event of members){
-      if(ids.get(event.id)!==1||!isPositiveCentExactMoneyValue(event.amount)||
+      if(ids.get(event.id)!==1||!isValidDateOnly(event.date)||!isValidDateStamp(event.updatedAt)||!isPositiveCentExactMoneyValue(event.amount)||
         event.legs.some(leg=>!isPositiveCentExactMoneyValue(Math.abs(leg.amount)))||
         event.funding!==undefined||event.parts!==undefined||event.feeForEventId||
         event.cardId||event.statementId||event.loanId||event.recurringId||event.installmentCount!==undefined||
@@ -38,7 +39,7 @@ export function sharedPurchaseGroupsError(events:readonly FinanceEvent[]):string
         return 'Invalid shared purchase member.';
     }
     const source=root.kind==='transfer'?root.fromAccountId:root.accountId;
-    if(!source||source==='credit-card')return 'Invalid shared purchase payment account.';
+    if(!source||source==='credit-card'||root.counterpartyId)return 'Invalid shared purchase payment account.';
     if(root.kind==='transfer'){
       const target=root.toAccountId;
       if(!target||target==='credit-card'||root.accountId||root.expectedReturnDate||
@@ -49,17 +50,36 @@ export function sharedPurchaseGroupsError(events:readonly FinanceEvent[]):string
         return 'Invalid immediate settlement posting.';
     }else{
       if(!root.person?.trim()||root.fromAccountId||root.toAccountId||
+        (root.expectedReturnDate&&(!isValidDateOnly(root.expectedReturnDate)||root.expectedReturnDate<root.date))||
         root.receivableDelta!==root.amount||root.legs.length!==1||
         root.legs[0]?.accountId!==source||moneyToCents(root.legs[0].amount)!==-moneyToCents(root.amount))
         return 'Invalid shared purchase advance.';
     }
     if(own){
-      if(own.kind!=='expense'||own.date!==root.date||own.accountId!==source||
+      if(own.kind!=='expense'||own.date!==root.date||own.accountId!==source||!own.category?.trim()||own.updatedAt!==root.updatedAt||
         own.fromAccountId||own.toAccountId||own.person||own.expectedReturnDate||
         Number(own.receivableDelta??0)!==0||own.legs.length!==1||
         own.legs[0]?.accountId!==source||moneyToCents(own.legs[0].amount)!==-moneyToCents(own.amount)||
         !Number.isSafeInteger(moneyToCents(own.amount)+moneyToCents(root.amount)))
         return 'Invalid personal expense in shared purchase.';
+    }
+  }
+  return null;
+}
+
+/** Reject partial edits from clients that rebuild individual event JSON. */
+export function sharedPurchaseTransitionError(previous:readonly FinanceEvent[],next:readonly FinanceEvent[]):string|null{
+  const before=new Map(previous.map(event=>[event.id,event]));
+  const after=new Map(next.map(event=>[event.id,event]));
+  for(const old of previous){
+    const current=after.get(old.id);
+    if(current&&current.sharedPurchaseGroupId!==old.sharedPurchaseGroupId)
+      return 'Shared purchase membership cannot be changed by an individual event edit.';
+    const id=old.sharedPurchaseGroupId;
+    if(id&&old.id!==id&&!current){
+      const root=after.get(id);
+      if(root&&root.updatedAt===before.get(id)?.updatedAt)
+        return 'Remove the personal posting through its shared purchase editor.';
     }
   }
   return null;

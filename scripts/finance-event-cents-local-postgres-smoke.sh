@@ -26,4 +26,9 @@ sed -n '/^-- BEGIN I22.02 ISOLATED LOCAL POSTGRES HELPERS/,/^-- END I22.02 ISOLA
   sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" >/dev/null
 sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" \
   -f scripts/recovery-fixtures/finance-event-cents-local.sql
-echo "I22.02 disposable PostgreSQL changed-event cent proofs passed."
+sed -n '/^-- BEGIN M1 ISOLATED LOCAL POSTGRES HELPERS/,/^-- END M1 ISOLATED LOCAL POSTGRES HELPERS/p' \
+  supabase/migrations/20261207094500_guard_shared_purchase_groups.sql | \
+  sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" >/dev/null
+sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" \
+  -f scripts/recovery-fixtures/shared-purchase-groups-local.sql
+echo "I22.02 and M1 disposable PostgreSQL event cents and shared purchase proofs passed."

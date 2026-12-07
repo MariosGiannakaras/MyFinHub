@@ -2,7 +2,7 @@ import type { FinanceData, FinanceEvent, SplitPart } from '../src/types.js';
 import { moneyToCents } from '../src/lib/money.js';
 import { isValidDateOnly } from '../src/lib/dateOnly.js';
 import { lendingOutstandingFor } from '../src/lib/lending.js';
-import { sharedPurchaseGroupsError } from '../src/lib/sharedPurchaseContract.js';
+import { sharedPurchaseGroupsError, sharedPurchaseTransitionError } from '../src/lib/sharedPurchaseContract.js';
 import { ApiError } from './http.js';
 
 const CREDIT_ACCOUNT_ID='credit-card';
@@ -337,6 +337,8 @@ export function validateMutableReceivableChronology(next:FinanceData,previous:Fi
  * continues to validate event/leg relationships on the entire document.
  */
 export function validateChangedFinanceEventCents(next:FinanceData,previous:FinanceData){
+  const transitionError=sharedPurchaseTransitionError(previous.state.events??[],next.state.events??[]);
+  if(transitionError)invalid(transitionError);
   const prior=new Map((previous.state.events??[]).map(event=>[event.id,event]));
   const moneyFields=(event:FinanceEvent)=>{
     const fields=new Map<string,number>([['amount',event.amount]]);

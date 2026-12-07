@@ -83,6 +83,7 @@ export function replaceSharedPurchase(data:FinanceData,draft:SharedPurchaseDraft
   };
   preserve(root,oldRoot);
   root.sharedPurchaseGroupId=root.id;
+  root.updatedAt=new Date(Math.max(Date.now(),oldRoot?Date.parse(oldRoot.updatedAt)+1:0)).toISOString();
   const next=[root];
   if(personal>0){
     const own=createEvent({kind:'expense',date:draft.date,amount:centsToMoney(personal),note,
@@ -91,6 +92,7 @@ export function replaceSharedPurchase(data:FinanceData,draft:SharedPurchaseDraft
     own.counterpartyId=draft.counterpartyId||undefined;
     own.sharedPurchaseGroupId=root.id;
     preserve(own,previous.find(event=>event.id!==root.id));
+    own.updatedAt=root.updatedAt;
     next.push(own);
   }
   const events=[...original.filter(event=>!rootId||event.sharedPurchaseGroupId!==rootId),...next];
