@@ -915,7 +915,7 @@
       "category": "ci-tooling",
       "severity": "high",
       "rootCause": "PR #701 grouped finance changes left reporting and advisory review functions in the eager domain module. Real Stack and Windows builds exceeded the unchanged 528 KiB raw initial JavaScript ceiling; the compressed size remained below its limit.",
-      "prevention": "Keep shared expense allocation, chart and advisory review projections in the route-owned read module. Inspect the static runtime dependency graph before adding eager consumers, run formatting hygiene on generated edits and run the actual unchanged bundle-budget gate; source checks do not certify compiled size.",
+      "prevention": "Keep shared expense allocation, chart and advisory review projections in the route-owned read module. Inspect the static runtime dependency graph before adding eager consumers, run formatting hygiene on generated edits and run the actual unchanged bundle-budget gate; source checks do not certify compiled size. Use the existing shared runtime import parser; TypeScript 7's package no longer exposes the legacy compiler AST API used by the first guard.",
       "paths": [
         "src/lib/domain.ts",
         "src/lib/financeProjections.ts",
@@ -927,7 +927,10 @@
         "src/App.tsx",
         "src/main.tsx",
         "scripts/real-stack-e2e.ts",
-        "scripts/bundle-budget.mjs"
+        "scripts/bundle-budget.mjs",
+        "scripts/runtime-module-specifiers.mjs",
+        "scripts/dependency-cycles.mjs",
+        "tests/finance-projection-chunk-source.test.ts"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/pull/701"

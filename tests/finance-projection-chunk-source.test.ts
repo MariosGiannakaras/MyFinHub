@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import { moduleSpecifiers } from '../scripts/runtime-module-specifiers.mjs';
 import { describe, expect, it } from 'vitest';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -14,16 +14,7 @@ function eagerModules(entry:string){
   const visit=(file:string)=>{
     if(seen.has(file))return;
     seen.add(file);
-    const ast=ts.createSourceFile(file,readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true);
-    for(const node of ast.statements){
-      if(!ts.isImportDeclaration(node)&&!ts.isExportDeclaration(node))continue;
-      if(!node.moduleSpecifier||!ts.isStringLiteral(node.moduleSpecifier))continue;
-      if(ts.isImportDeclaration(node)){
-        const clause=node.importClause;
-        if(clause?.isTypeOnly)continue;
-        if(clause&&!clause.name&&clause.namedBindings&&ts.isNamedImports(clause.namedBindings)&&clause.namedBindings.elements.every(item=>item.isTypeOnly))continue;
-      }else if(node.isTypeOnly||(node.exportClause&&ts.isNamedExports(node.exportClause)&&node.exportClause.elements.every(item=>item.isTypeOnly)))continue;
-      const specifier=node.moduleSpecifier.text;
+    for(const specifier of moduleSpecifiers(readFileSync(file,'utf8'),{includeDynamic:false})){
       if(!specifier.startsWith('.'))continue;
       const stem=resolve(dirname(file),specifier.replace(/\.js$/,''));
       const dependency=[stem+'.ts',stem+'.tsx',resolve(stem,'index.ts'),resolve(stem,'index.tsx')].find(existsSync);
@@ -34,6 +25,21 @@ function eagerModules(entry:string){
 }
 
 describe('finance projection eager bundle boundary',()=>{
+  it('distinguishes lazy and type-only imports from eager runtime edges using the shared cycle parser',()=>{
+    const source=[
+      "import type { A } from './types';",
+      "import { type B } from './types-only';",
+      "import { type C, D } from './mixed';",
+      "import './side-effect';",
+      "export { E } from './re-export';",
+      "export { type F } from './type-export';",
+      "const load=()=>import('./lazy');",
+      "// import Ignored from './comment';",
+    ].join('\n');
+    const staticEdges=['./mixed','./re-export','./side-effect'].sort();
+    expect(moduleSpecifiers(source,{includeDynamic:false}).sort()).toEqual(staticEdges);
+    expect(moduleSpecifiers(source).sort()).toEqual([...staticEdges,'./lazy'].sort());
+  });
   it('keeps canonical finance mutation and migration eager but route-only reporting/review projections lazy',()=>{
     const eager=eagerModules('src/main.tsx');
     expect(eager.has(resolve(root,'src/lib/domain.ts'))).toBe(true);
