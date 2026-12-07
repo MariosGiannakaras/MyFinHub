@@ -1,4 +1,5 @@
 import type { FinanceData, FinanceEvent, Loan } from '../types.js';
+import { moneyToCents } from './money.js';
 import { isLoanPrincipalBaseline, loanLiabilityEventError, loanPrincipalAtDate } from './loanLiabilityContract.js';
 
 type LoanInstallmentPaymentPlan={count:number;firstInstallment:number;lastInstallment:number;amount:number};
@@ -140,10 +141,19 @@ export function loanLiabilityStateError(data:FinanceData):string|null{
     }
   }
   for(const loan of loans.values()){
+    const linked=eventMap.get(loan.id)??[];
+    if(linked.some(event=>event.kind==='loan_payment')){
+      const undated=loanUndatedPaidBaseline(data,loan);
+      const completed=undated.count+linked.reduce((sum,event)=>sum+loanPaymentInstallmentCount(event),0);
+      const gross=moneyToCents(undated.amount+linked.reduce((sum,event)=>sum+Math.max(0,event.amount),0));
+      const available=moneyToCents(loan.total-(loan.forgivenAmount??0));
+      if(!Number.isSafeInteger(completed)||completed>loan.installments||!Number.isSafeInteger(gross)||!Number.isSafeInteger(available)||gross>available)
+        return 'Οι καταχωρισμένες πληρωμές ή ολοκληρωμένες δόσεις υπερβαίνουν τα στοιχεία της υποχρέωσης.';
+    }
     const baseline=loan.principalBaseline;
     if(baseline===undefined)continue;
     if(!isExternalLoanLiability(loan)||loanCounts.get(loan.id)!==1||!isLoanPrincipalBaseline(baseline))return 'Invalid loan principal baseline.';
-    const payments=(eventMap.get(loan.id)??[]).map(event=>({id:event.id,date:event.date,amount:event.amount,allocation:event.kind==='loan_payment'?event.loanAllocation:undefined}));
+    const payments=linked.map(event=>({id:event.id,date:event.date,amount:event.amount,allocation:event.kind==='loan_payment'?event.loanAllocation:undefined}));
     const lastDate=payments.reduce((date,payment)=>payment.date>date?payment.date:date,baseline.date);
     if(loanPrincipalAtDate(baseline,payments,lastDate).status==='invalid')return 'Invalid loan principal history.';
   }
@@ -165,6 +175,11 @@ export function loanLiabilityTransitionError(previous:FinanceData,next:FinanceDa
   const before=new Map((previous.state.events??[]).map(event=>[event.id,event]));
   const after=new Map((next.state.events??[]).map(event=>[event.id,event]));
   for(const [id,loan] of beforeLoans){
+    const updatedLoan=afterLoans.get(id);
+    if(updatedLoan&&(isExternalLoanLiability(loan)||isExternalLoanLiability(updatedLoan))&&
+      (isExternalLoanLiability(loan)!==isExternalLoanLiability(updatedLoan))&&
+      [...before.values()].some(event=>event.loanId===id))
+      return 'Ο τρόπος καταγραφής δεν αλλάζει σε υποχρέωση με καταχωρισμένες πληρωμές.';
     if(loan.principalBaseline===undefined)continue;
     const updated=afterLoans.get(id)?.principalBaseline;
     if(!updated||updated.date!==loan.principalBaseline.date||updated.principal!==loan.principalBaseline.principal)
@@ -175,6 +190,12 @@ export function loanLiabilityTransitionError(previous:FinanceData,next:FinanceDa
     if(old&&current&&(old.kind==='loan_payment'||current.kind==='loan_payment')&&
        (old.kind!==current.kind||old.loanId!==current.loanId))
       return 'Explicit loan payment kind and liability identity cannot be changed by an ordinary edit.';
+    const wasExternal=Boolean(old?.loanId&&isExternalLoanLiability(beforeLoans.get(old.loanId)));
+    const isExternal=Boolean(current?.loanId&&isExternalLoanLiability(afterLoans.get(current.loanId)));
+    if(old&&current&&(wasExternal||isExternal)&&old.loanId!==current.loanId)
+      return 'Η ταυτότητα της συνδεδεμένης πληρωμής δανείου δεν αλλάζει.';
+    if(current&&isExternal&&current.kind!=='loan_payment'&&(!old||anchoredPaymentEvidence(old)!==anchoredPaymentEvidence(current)))
+      return 'Η νέα ή τροποποιημένη πληρωμή εξωτερικού δανείου απαιτεί ρητή κατανομή κεφαλαίου, τόκων και εξόδων.';
     const anchor=(event:FinanceEvent|undefined)=>{
       if(!event?.loanId)return false;
       const baseline=beforeLoans.get(event.loanId)?.principalBaseline;
@@ -217,6 +238,13 @@ export function assertExplicitLoanMetadataChange(previous:FinanceData,next:Finan
   if(!after)throw new Error('Η υποχρέωση δεν είναι διαθέσιμη.');
   if(before&&(before.accountingMode??'expense-per-installment')!==(after.accountingMode??'expense-per-installment')&&loanPaymentEvents(previous,before).length)
     throw new Error('Ο τρόπος καταγραφής δεν αλλάζει σε υποχρέωση με καταχωρισμένες πληρωμές.');
+  const error=loanLiabilityStateError(next)||loanLiabilityTransitionError(previous,next);
+  if(error)throw new Error(error);
+}
+
+/** Check a deletion candidate before dispatching it; anchored payments cannot
+ * be removed by an ordinary ledger delete. Other unchanged history is retained. */
+export function assertLoanLiabilityMutation(previous:FinanceData,next:FinanceData){
   const error=loanLiabilityStateError(next)||loanLiabilityTransitionError(previous,next);
   if(error)throw new Error(error);
 }

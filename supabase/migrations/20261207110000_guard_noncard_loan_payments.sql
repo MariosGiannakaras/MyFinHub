@@ -141,6 +141,7 @@ returns void language plpgsql security invoker set search_path='' as $$
 declare
   v_event jsonb; v_old jsonb; v_loan jsonb; v_anchor jsonb;
   v_count bigint; v_principal numeric; v_total numeric; v_date date; v_row record;
+  v_installments numeric; v_baseline_count numeric; v_baseline_amount numeric; v_completed numeric; v_gross numeric;
 begin
   perform private.rheomiq_guard_loan_event_shape(p_next);
   for v_event in
@@ -161,6 +162,40 @@ begin
       ) accounts where item->>'id'=v_event->>'accountId' and coalesce(item->>'kind','')<>'credit'
     ) then
       raise exception using errcode='22023',message='INVALID_LOAN_PAYMENT_ACCOUNT';
+    end if;
+  end loop;
+  -- The existing gross schedule and confirmed completed-count are independent
+  -- of principal evidence. New typed bookings cannot exceed either preset.
+  -- Unchanged legacy-only loans do not acquire a new historical precision gate.
+  for v_loan in select value from private.rheomiq_effective_liability_loans(p_seed,p_next) loan(value)
+    where exists(select 1 from jsonb_array_elements(coalesce(p_next->'events','[]'::jsonb)) e(value)
+      where e.value->>'kind'='loan_payment' and e.value->>'loanId'=loan.value->>'id')
+  loop
+    if jsonb_typeof(v_loan->'installments') is distinct from 'number'
+       or jsonb_typeof(v_loan->'installment') is distinct from 'number'
+       or jsonb_typeof(v_loan->'total') is distinct from 'number' then
+      raise exception using errcode='22023',message='INVALID_LOAN_PRESET';
+    end if;
+    v_installments:=(v_loan->>'installments')::numeric;
+    if v_installments<1 or v_installments>100000 or v_installments<>trunc(v_installments)
+       or (v_loan->>'installment')::numeric<=0 or (v_loan->>'total')::numeric<=0 then
+      raise exception using errcode='22023',message='INVALID_LOAN_PRESET';
+    end if;
+    v_baseline_count:=least(v_installments,coalesce((v_loan->>'paidCount')::numeric,0)
+      +coalesce((p_next->'loanExtra'->>(v_loan->>'id'))::numeric,0));
+    v_baseline_amount:=coalesce((v_loan->>'legacyPaidAmount')::numeric,
+      round(v_baseline_count*(v_loan->>'installment')::numeric*100)/100);
+    select v_baseline_count+coalesce(sum(case when value->>'kind'='loan_payment'
+        then (value->>'installmentCount')::numeric
+        when jsonb_typeof(value->'installmentCount')='number' and (value->>'installmentCount')::numeric>0
+        then (value->>'installmentCount')::numeric else 1 end),0),
+      round((v_baseline_amount+coalesce(sum(greatest(0,(value->>'amount')::numeric)),0))*100)
+    into v_completed,v_gross
+    from jsonb_array_elements(coalesce(p_next->'events','[]'::jsonb))
+    where value->>'loanId'=v_loan->>'id';
+    if v_completed<0 or v_completed<>trunc(v_completed) or v_completed>v_installments
+       or v_gross>round(((v_loan->>'total')::numeric-coalesce((v_loan->>'forgivenAmount')::numeric,0))*100) then
+      raise exception using errcode='22023',message='LOAN_PRESET_EXCEEDED';
     end if;
   end loop;
   for v_loan in select value from private.rheomiq_effective_liability_loans(p_seed,p_next) loan(value)
@@ -188,6 +223,14 @@ begin
     end if;
   end loop;
   if p_previous is null then return; end if;
+  if exists(
+    select 1 from private.rheomiq_effective_liability_loans(p_seed,p_previous) old_loan(value)
+    join private.rheomiq_effective_liability_loans(p_seed,p_next) new_loan(value)
+      on old_loan.value->>'id'=new_loan.value->>'id'
+    where private.rheomiq_is_external_loan(old_loan.value) is distinct from private.rheomiq_is_external_loan(new_loan.value)
+      and exists(select 1 from jsonb_array_elements(coalesce(p_previous->'events','[]'::jsonb)) e(value)
+        where e.value->>'loanId'=old_loan.value->>'id')
+  ) then raise exception using errcode='22023',message='LOAN_PAYMENT_MODE_CHANGE'; end if;
   for v_loan in select value from private.rheomiq_effective_liability_loans(p_seed,p_previous) loan(value)
     where value ? 'principalBaseline'
   loop
@@ -210,6 +253,19 @@ begin
        and (v_old->>'kind'='loan_payment' or v_event->>'kind'='loan_payment')
        and (v_old->'kind' is distinct from v_event->'kind' or v_old->'loanId' is distinct from v_event->'loanId') then
       raise exception using errcode='22023',message='LOAN_PAYMENT_IDENTITY_CHANGE';
+    end if;
+    if v_old is not null and v_event is not null and v_old->'loanId' is distinct from v_event->'loanId'
+       and (exists(select 1 from private.rheomiq_effective_liability_loans(p_seed,p_previous) loan(value)
+         where loan.value->>'id'=v_old->>'loanId' and private.rheomiq_is_external_loan(loan.value))
+       or exists(select 1 from private.rheomiq_effective_liability_loans(p_seed,p_next) loan(value)
+         where loan.value->>'id'=v_event->>'loanId' and private.rheomiq_is_external_loan(loan.value))) then
+      raise exception using errcode='22023',message='LOAN_PAYMENT_IDENTITY_CHANGE';
+    end if;
+    if v_event is not null and v_event->>'kind'<>'loan_payment'
+       and exists(select 1 from private.rheomiq_effective_liability_loans(p_seed,p_next) loan(value)
+         where loan.value->>'id'=v_event->>'loanId' and private.rheomiq_is_external_loan(loan.value))
+       and (v_old is null or private.rheomiq_loan_anchored_evidence(v_old) is distinct from private.rheomiq_loan_anchored_evidence(v_event)) then
+      raise exception using errcode='22023',message='EXPLICIT_LOAN_ALLOCATION_REQUIRED';
     end if;
     if v_event->>'kind'='card_payment' and nullif(v_event->>'loanId','') is not null
        and nullif(v_event->>'cardId','') is null and v_old is distinct from v_event then

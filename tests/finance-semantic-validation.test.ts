@@ -412,11 +412,13 @@ describe('explicit non-card loan liability payments (#649 M4b)',()=>{
       {...event,legs:[...event.legs,{accountId:'credit-card',amount:event.amount}]},
       {...event,kind:'expense' as const},
       {...event,installmentCount:-1},
+      {...event,installmentCount:5},
       {...event,installmentCount:undefined},
     ]){
       data.state.events=[bad];
       expect(()=>validateCompleteFinanceData(data)).toThrow();
     }
+    data.state.events=[event];data.state.customLoans=[{...loan,total:20}];expect(()=>validateCompleteFinanceData(data)).toThrow();
     data.state.events=[event];data.state.customLoans=[{...loan,principalBaseline:{date:'2026-11-30',principal:20}}];
     expect(()=>validateCompleteFinanceData(data)).toThrow();
     data.state.customLoans=[{...loan,kind:'self-loan'}];expect(()=>validateCompleteFinanceData(data)).toThrow();
@@ -448,8 +450,11 @@ describe('explicit non-card loan liability payments (#649 M4b)',()=>{
   it('retains unknown historical allocations instead of fabricating principal',()=>{
     const {data,event,loan}=fixture();
     const historical=createEvent({kind:'expense',date:'2026-12-02',amount:5,note:'Historical',accountId:'bank',loanId:loan.id});
+    const before={...data,state:{...data.state,events:[event]}};
     data.state.events=[event,historical];
     expect(()=>validateCompleteFinanceData(data)).not.toThrow();
+    expect(()=>validateChangedFinanceEventCents(data,before)).toThrow();
+    expect(()=>validateChangedFinanceEventCents(data,data)).not.toThrow();
     expect(evidencedLoanPrincipal(data,loan,'2026-12-02')).toEqual({status:'unknown',reason:'unallocated-payment'});
   });
   it('blocks allocation stripping, anchor stripping and edits affecting verified closing-day evidence',()=>{

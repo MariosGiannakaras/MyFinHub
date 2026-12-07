@@ -189,6 +189,7 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
         }
       }else if(context.mode==='loan'){
         if(!loan)throw new Error('Η επιλεγμένη δόση ή το δάνειο δεν είναι πλέον διαθέσιμο.');
+        if(context.editEventId&&(!liability||!editingPayment))throw new Error('Η πληρωμή ή ο τύπος του δανείου άλλαξε. Ανανέωσε.');
         const outstanding=loanOutstanding(liability?loanData:data,loan,liability?undefined:asOf);if(outstanding<=0)throw new Error('Η συγκεκριμένη υποχρέωση δεν έχει υπόλοιπο προς πληρωμή.');if(numeric>outstanding+.005)throw new Error(`Η πληρωμή δεν μπορεί να ξεπερνά το υπόλοιπο των ${money.format(outstanding)}.`);
         if(!accounts.some(account=>account.id===accountId))throw new Error('Ο λογαριασμός πληρωμής δεν είναι πλέον διαθέσιμος. Διάλεξε έναν ενεργό λογαριασμό.');
         if(!liability&&!isSelfLoan(loan)&&!loanPaymentPlan)throw new Error('Δεν υπάρχουν διαθέσιμες δόσεις προς πληρωμή.');
@@ -196,7 +197,6 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
           const savings=savingsTargets[0]?.id;if(!savings)throw new Error('Δεν υπάρχει αποταμιευτικός λογαριασμός για την επιστροφή της ΒΟΗΘΕΙΑΣ.');
           event=createEvent({kind:'transfer',date,amount:numeric,note:note.trim()||`ΕΠΙΣΤΡΟΦΗ: ${loan.name}`,fromAccountId:accountId,toAccountId:savings});
         }else if(liability){
-          if(context.editEventId&&!editingPayment)throw new Error('Η πληρωμή δεν είναι πλέον διαθέσιμη. Ανανέωσε.');
           if(date>asOf)throw new Error('Η πραγματική πληρωμή δεν μπορεί να έχει μελλοντική ημερομηνία.');
           if(!allocation||!allocationPreview)throw new Error('Συμπλήρωσε κεφάλαιο, τόκους και έξοδα (0 όπου δεν υπάρχουν). Το άθροισμα πρέπει να ισούται με το πραγματικό ποσό.');
           const completed=Number(completedCount);

@@ -692,11 +692,13 @@ function QaWorkspace(){
     const {replaceSharedPurchase}=await import('./lib/sharedPurchases');
     update(current=>replaceSharedPurchase(current,draft,rootId,expectedUpdatedAt));
   };
-  const deleteEvent=(id:string)=>update(current=>{
+  const deleteEvent=(id:string,guard?:(previous:FinanceData,next:FinanceData)=>void)=>update(current=>{
     const groupId=(current.state.events??[]).find(event=>event.id===id)?.sharedPurchaseGroupId;
     if(groupId&&(current.state.events??[]).some(event=>event.repaymentForEventId===groupId))
       throw new Error('Η προκαταβολή έχει συνδεδεμένες επιστροφές.');
-    return {...current,state:{...current.state,events:(current.state.events??[]).filter(e=>e.id!==id&&e.feeForEventId!==id&&(!groupId||e.sharedPurchaseGroupId!==groupId))}};
+    const next={...current,state:{...current.state,events:(current.state.events??[]).filter(e=>e.id!==id&&e.feeForEventId!==id&&(!groupId||e.sharedPurchaseGroupId!==groupId))}};
+    if((current.state.events??[]).find(event=>event.id===id)?.loanId)guard?.(current,next);
+    return next;
   });
   const editEvent=(id:string)=>{const event=(data.state.events??[]).find(item=>item.id===id);setEditing(event?.sharedPurchaseGroupId??event?.feeForEventId??id);setQuickContext(event?.kind==='loan_payment'&&event.loanId?{token:quickToken(),mode:'loan',loanId:event.loanId,editEventId:event.id}:{token:quickToken(),mode:'generic',kind:event?.sharedPurchaseGroupId?'expense':event?.kind||'expense',prefill:null});setQuickOpen(true)};
   const transactionReceipt=async()=>{
@@ -706,7 +708,7 @@ function QaWorkspace(){
       (globalThis as typeof globalThis & {__myfinhubQaCompleteTransactionReceipt?:()=>void}).__myfinhubQaCompleteTransactionReceipt=resolve;
     });
   };
-  const deleteEventDurably=async(id:string)=>{await transactionReceipt();deleteEvent(id)};
+  const deleteEventDurably=async(id:string)=>{await transactionReceipt();const {assertLoanLiabilityMutation}=await import('./lib/loans');deleteEvent(id,assertLoanLiabilityMutation)};
   const editLegacy=async(transaction:LegacyTransaction)=>{await transactionReceipt();update(current=>withLegacyOverride(current,transaction))};
   const deleteLegacy=async(id:string)=>{await transactionReceipt();update(current=>withLegacyTombstone(current,id))};
   const openGeneric=(kind:EventKind='expense',prefill:QuickPrefill|null=null)=>{setEditing(null);setQuickContext({token:quickToken(),mode:'generic',kind,prefill});setQuickOpen(true)};

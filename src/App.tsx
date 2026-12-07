@@ -254,10 +254,16 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     setQuickOpen(true);
   };
   // Transactions lifecycle waits for the exact revision/history receipt.
-  const deleteEventDurably=(id:string)=>finance.updateDurably(current=>{
-    if(!(current.state.events??[]).some(event=>event.id===id))throw new Error('Η κίνηση άλλαξε. Ανανέωσε πριν τη διαγράψεις.');
-    return withoutEventGroup(current,id);
-  });
+  const deleteEventDurably=async(id:string)=>{
+    const {assertLoanLiabilityMutation}=await import('./lib/loans');
+    return finance.updateDurably(current=>{
+      const event=(current.state.events??[]).find(item=>item.id===id);
+      if(!event)throw new Error('Η κίνηση άλλαξε. Ανανέωσε πριν τη διαγράψεις.');
+      const next=withoutEventGroup(current,id);
+      if(event.loanId)assertLoanLiabilityMutation(current,next);
+      return next;
+    });
+  };
   const editLegacy=async(transaction:LegacyTransaction)=>{const {withLegacyOverride}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyOverride(current,transaction))};
   const deleteLegacy=async(id:string)=>{const {withLegacyTombstone}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyTombstone(current,id))};
   const withRecurring=(current:FinanceData,item:RecurringItem):FinanceData=>{
