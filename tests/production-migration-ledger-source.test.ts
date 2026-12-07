@@ -77,6 +77,7 @@ const releasePending=[
   "20261205210000_android_independent_local_lock.sql",
   "20261207094500_guard_shared_purchase_groups.sql",
   "20261207100000_guard_confirmed_legacy_allocations.sql",
+  "20261207110000_guard_noncard_loan_payments.sql",
 ] as const;
 
 describe('production migration ledger source contract',()=>{

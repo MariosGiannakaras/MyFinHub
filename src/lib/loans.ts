@@ -123,11 +123,17 @@ function externalLiability(loan:Loan|undefined):loan is Loan{
 /** Full document guard for new typed evidence; historical unallocated rows remain readable. */
 export function loanLiabilityStateError(data:FinanceData):string|null{
   const loans=effectiveLiabilityLoans(data);
+  const accountIds=new Set([
+    ...(data.seed.accounts??[]).map(account=>({...account,...data.state.settings.accountOverrides?.[account.id],id:account.id})),
+    ...(data.state.settings.customAccounts??[]),
+  ].filter(account=>account.kind!=='credit').map(account=>account.id));
+  const loanCounts=new Map<string,number>();
+  for(const loan of [...(data.seed.loans??[]),...(data.state.customLoans??[])])loanCounts.set(loan.id,(loanCounts.get(loan.id)??0)+1);
   const eventMap=new Map<string,FinanceEvent[]>();
   for(const event of data.state.events??[]){
     const error=loanLiabilityEventError(event);
     if(error)return error;
-    if(event.kind==='loan_payment'&&!externalLiability(loans.get(event.loanId??'')))return 'Loan payment requires an existing external liability.';
+    if(event.kind==='loan_payment'&&(!externalLiability(loans.get(event.loanId??''))||loanCounts.get(event.loanId??'')!==1||!accountIds.has(event.accountId??'')))return 'Loan payment requires an existing external liability and real account.';
     if(event.loanId){
       const linked=eventMap.get(event.loanId)??[];
       linked.push(event);eventMap.set(event.loanId,linked);
@@ -136,7 +142,7 @@ export function loanLiabilityStateError(data:FinanceData):string|null{
   for(const loan of loans.values()){
     const baseline=loan.principalBaseline;
     if(baseline===undefined)continue;
-    if(!externalLiability(loan)||!isLoanPrincipalBaseline(baseline))return 'Invalid loan principal baseline.';
+    if(!externalLiability(loan)||loanCounts.get(loan.id)!==1||!isLoanPrincipalBaseline(baseline))return 'Invalid loan principal baseline.';
     const payments=(eventMap.get(loan.id)??[]).map(event=>({id:event.id,date:event.date,amount:event.amount,allocation:event.kind==='loan_payment'?event.loanAllocation:undefined}));
     const lastDate=payments.reduce((date,payment)=>payment.date>date?payment.date:date,baseline.date);
     if(loanPrincipalAtDate(baseline,payments,lastDate).status==='invalid')return 'Invalid loan principal history.';
