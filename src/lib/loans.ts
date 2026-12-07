@@ -1,6 +1,7 @@
 import type { FinanceData, FinanceEvent, Loan } from '../types.js';
 import { moneyToCents } from './money.js';
-import { isLoanPrincipalBaseline, loanLiabilityEventError, loanPrincipalAtDate } from './loanLiabilityContract.js';
+import { loanLiabilityEventError } from './loanLiabilityContract.js';
+import { isLoanPrincipalBaseline, loanPrincipalAtDate } from './loanPrincipalEvidence.js';
 
 type LoanInstallmentPaymentPlan={count:number;firstInstallment:number;lastInstallment:number;amount:number};
 type LongTermLoanObligation={loan:Loan;outstanding:number;remainingInstallments:number;nextAmount:number;typicalDay:number|null;lastPayment:FinanceEvent|null};

@@ -1,7 +1,8 @@
 import { Buffer } from 'node:buffer';
 import type { FinanceData } from '../src/types.js';
 import { isValidDateOnly, isValidDateStamp, isValidMonthOnly } from '../src/lib/dateOnly.js';
-import { isLoanPrincipalBaseline, loanPaymentAllocationCents } from '../src/lib/loanLiabilityContract.js';
+import { loanPaymentAllocationCents } from '../src/lib/loanLiabilityContract.js';
+import { isLoanPrincipalBaseline } from '../src/lib/loanPrincipalEvidence.js';
 import { MAX_FINANCE_DOCUMENT_BYTES } from '../src/lib/limits.js';
 import { SUPPORTED_FINANCE_SCHEMA_VERSION } from '../src/lib/schemaVersion.js';
 import { ApiError } from './http.js';

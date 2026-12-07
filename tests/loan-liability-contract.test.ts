@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loanPaymentAllocationCents, loanPrincipalAtDate } from '../src/lib/loanLiabilityContract.js';
+import { loanPaymentAllocationCents } from '../src/lib/loanLiabilityContract.js';
+import { loanPrincipalAtDate } from '../src/lib/loanPrincipalEvidence.js';
 
 const baseline = { date: '2026-11-30', principal: 100 };
 const payment = { id: 'payment-1', date: '2026-12-01', amount: 25.37, allocation: { principal: 20.1, interest: 4.27, fee: 1 } };

@@ -18,7 +18,7 @@ import { isSavingsAccount } from '../lib/accountSelection';
 import { money, shortDate } from '../lib/format';
 import { preserveLoanLegacyBaseline } from '../lib/loanLegacyBaseline';
 import { parseMoneyInputAmount } from '../lib/moneyInput';
-import { isLoanPrincipalBaseline } from '../lib/loanLiabilityContract';
+import { isLoanPrincipalBaseline } from '../lib/loanPrincipalEvidence';
 import { financeWriteDefinitelyRejected, FINANCE_RECEIPT_UNVERIFIED } from '../lib/financeWriteOutcome';
 import { userErrorMessage } from '../lib/userMessage';
 import { assertExplicitLoanMetadataChange, evidencedLoanPrincipal, isExternalLoanLiability, isLongTermLoan, isSelfLoan, loanOutstanding, loanPaidCount, loanUndatedPaidBaseline, loanPaymentEvents, loanRemainingInstallments, loanVisualInstallmentProgress, typicalLoanPaymentDay } from '../lib/loans';
