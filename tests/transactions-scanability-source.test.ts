@@ -10,6 +10,15 @@ const focusedQa=readFileSync(new URL('../scripts/transactions-scanability-qa.mjs
 const coordinator=readFileSync(new URL('../scripts/run-rendered-qa.mjs',import.meta.url),'utf8');
 
 describe('Transactions scanability source contracts',()=>{
+  it('shares the optional-note title projection across desktop, semantic and mobile rows, details, search and action labels (#649 M2a)',()=>{
+    expect(page).not.toContain('Χωρίς περιγραφή');
+    expect(page.match(/const note=transactionNoteParts\(r\)/g)).toHaveLength(3);
+    expect(page).toContain('transactionNoteParts(selected).title');
+    expect(page).toContain('transactionNoteParts(r).title');
+    expect(page).toContain('counterpartyName:e.counterpartyId?counterparties.get(e.counterpartyId):undefined');
+    expect(page).toContain('Επιλογή ${note.title}');
+    expect(page).toContain('rowActions(r,note.title,true)');
+  });
   it('removes routine app provenance and replaces internal kind fallbacks with human labels',()=>{expect(page).not.toContain("'MyFinHub'");expect(page).toContain("row.category===row.kind?eventKindLabel(row.kind):categoryPath");expect(page).toContain("if(row.source!=='legacy')return category");expect(page).toContain("row.overridden?'Ιστορικό · διορθωμένο':'Ιστορικό'")});
   it('preserves row IDs and bank-account links instead of grouping equal merchants (#649 I07.04)',()=>{
     const source=page.slice(page.indexOf('const sourceRows=useMemo'),page.indexOf('useEffect(()=>{',page.indexOf('const sourceRows=useMemo')));

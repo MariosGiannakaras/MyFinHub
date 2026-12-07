@@ -21,6 +21,20 @@ export function eventKindLabel(kind: string) {
   return EVENT_LABELS[kind as EventKind] ?? kind;
 }
 
+/** Derived ledger title; the optional note is never rewritten or synthesized. */
+export function transactionNoteParts(row:{
+  note:string;kind:string;category?:string;subcategory?:string;counterpartyName?:string;
+}){
+  const lines=row.note.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  const classification=['expense','income','refund','card_purchase'].includes(row.kind);
+  const category=row.category?.trim();
+  const fallback=classification
+    ?row.subcategory?.trim()||(category&&category!=='Άλλο'&&category!==row.kind?category:undefined)
+    :undefined;
+  const semantic=row.kind==='adjustment'?eventKindLabel('reconciliation'):eventKindLabel(row.kind);
+  return {title:lines[0]||row.counterpartyName?.trim()||fallback||semantic,comment:lines.slice(1).join('\n')};
+}
+
 const REVIEW_LABELS: Record<ReviewSuggestion['semanticKind'], string> = {
   expense: 'Έξοδο', income: 'Έσοδο', transfer: 'Μεταφορά', saving_cash_offset: 'Αποταμίευση', withdrawal: 'Ανάληψη', refund: 'Επιστροφή χρημάτων', lending: 'Δανεικά προς άλλον', repayment: 'Επιστροφή δανεικών', lending_writeoff: 'Διαγραφή απαίτησης', card_purchase: 'Αγορά με πιστωτική', card_payment: 'Εξόφληση πιστωτικής', reconciliation: 'Διόρθωση υπολοίπου', split: 'Σύνθετη κίνηση', split_required: 'Χρειάζεται διαχωρισμό', iris_context: 'Χρειάζεται χειροκίνητο έλεγχο',
 };
