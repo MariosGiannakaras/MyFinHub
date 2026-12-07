@@ -352,7 +352,7 @@ try{
   await shot('transactions-shared-purchase-mobile');
   await viewport(1280,900);await sleep(180);
   assert(await c.call("function(selector){const button=document.querySelector(selector+' button[aria-label^=Επεξεργασία]');if(!button)return false;button.click();return true}",[groupSelector]),'group edit reachable');
-  await waitFor("function(){return Boolean(document.querySelector('.quick-modal input[aria-label=\\"Ποσό για άλλον\\"]'))}",'group edit mode');
+  await waitFor(`function(){return Boolean(document.querySelector('.quick-modal input[aria-label="Ποσό για άλλον"]'))}`,'group edit mode');
   await setInput('.quick-modal input[data-autofocus="true"]','6');
   await setAriaInput('Ποσό για άλλον','3');
   await clickText('.quick-modal footer button','Εφαρμογή αλλαγών');

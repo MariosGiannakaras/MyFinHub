@@ -122,7 +122,7 @@ begin
 
   if exists(
     select 1 from jsonb_array_elements(coalesce(p_next->'events','[]'::jsonb)) e
-    cross join lateral jsonb_array_elements(coalesce(e->'parts','[]'::jsonb)) p where p ? 'recurringId'
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(e->'parts')='array' then e->'parts' else '[]'::jsonb end) p where p ? 'recurringId'
   ) then raise exception using errcode='22023',message='INVALID_HISTORICAL_RECURRING_LINK'; end if;
   -- Mutable writes, unlike historical replacement/restore, cannot introduce
   -- or edit an unsupported generic loan settlement on the card ledger.

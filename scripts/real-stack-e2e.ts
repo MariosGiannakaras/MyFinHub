@@ -1824,7 +1824,7 @@ async function main(){
     const saveGroup=async(candidate:FinanceData,revision:string,generation:string,label:string)=>primary.request('/api/data',{method:'PUT',headers:{'if-match':revision,'x-rheomiq-history-generation':generation},body:{state:candidate.state,updatedAt:new Date().toISOString(),historyLabel:label}});
     const groupSaved=await saveGroup(grouped,String(groupBase.body.revision),String(groupHistory.body.generation),'Synthetic grouped operations');
     expect(groupSaved,200,undefined,'shared-group-save');
-    const groupReload=await restored.request('/api/data');
+    const groupReload=await primary.request('/api/data');
     expect(groupReload,200,undefined,'shared-group-reload');
     const persistedGroups=groupReload.body.data as FinanceData;
     const ids=createdGroups.map(group=>group.root.id);
