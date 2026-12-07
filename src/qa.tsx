@@ -658,7 +658,7 @@ function QaWorkspace(){
     const {withConfirmedLendingPlan}=await import('./lib/lendingPlans');
     update(current=>withConfirmedLendingPlan(current,draft,true));
   };
-  const addEventDurably=async(event:FinanceEvent)=>{
+  const addEventDurably=async(event:FinanceEvent,expectedUpdatedAt?:string)=>{
     document.documentElement.dataset.qaQuickEventAttempts=String(Number(document.documentElement.dataset.qaQuickEventAttempts||0)+1);
     const params=new URLSearchParams(location.search);
     if(params.get('quick-event-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση κίνησης απέτυχε.');
@@ -666,7 +666,10 @@ function QaWorkspace(){
     if(params.get('quick-event-save-pending')==='1')await new Promise<void>(resolve=>{
       (globalThis as typeof globalThis & {__myfinhubQaCompleteQuickEventReceipt?:()=>void}).__myfinhubQaCompleteQuickEventReceipt=resolve;
     });
-    addEvent(event);
+    if(event.kind==='loan_payment'){
+      const {withExplicitLoanPayment}=await import('./lib/loans');
+      update(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));
+    }else addEvent(event);
     if(params.get('receipt-persist-posted-qa')==='1'){
       try{sessionStorage.setItem('myfinhub:qa-receipt-confirmed-event',JSON.stringify(event))}
       catch{/* QA-only session may be unavailable; browser read-back will fail closed. */}
@@ -695,7 +698,7 @@ function QaWorkspace(){
       throw new Error('Η προκαταβολή έχει συνδεδεμένες επιστροφές.');
     return {...current,state:{...current.state,events:(current.state.events??[]).filter(e=>e.id!==id&&e.feeForEventId!==id&&(!groupId||e.sharedPurchaseGroupId!==groupId))}};
   });
-  const editEvent=(id:string)=>{const event=(data.state.events??[]).find(item=>item.id===id);setEditing(event?.sharedPurchaseGroupId??event?.feeForEventId??id);setQuickContext({token:quickToken(),mode:'generic',kind:event?.sharedPurchaseGroupId?'expense':event?.kind||'expense',prefill:null});setQuickOpen(true)};
+  const editEvent=(id:string)=>{const event=(data.state.events??[]).find(item=>item.id===id);setEditing(event?.sharedPurchaseGroupId??event?.feeForEventId??id);setQuickContext(event?.kind==='loan_payment'&&event.loanId?{token:quickToken(),mode:'loan',loanId:event.loanId,editEventId:event.id}:{token:quickToken(),mode:'generic',kind:event?.sharedPurchaseGroupId?'expense':event?.kind||'expense',prefill:null});setQuickOpen(true)};
   const transactionReceipt=async()=>{
     const params=new URLSearchParams(location.search);
     if(params.get('transaction-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση συναλλαγής απέτυχε.');

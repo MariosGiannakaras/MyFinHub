@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { accountBalances, createEvent, flowImpactEvent, monthlyFlow } from '../src/lib/domain.js';
-import { evidencedLoanPrincipal, loanPaidCount, loanOutstanding } from '../src/lib/loans.js';
+import { evidencedLoanPrincipal, loanPaidCount, loanOutstanding, withExplicitLoanPayment } from '../src/lib/loans.js';
 import { expenseAllocations } from '../src/lib/financeProjections.js';
 import type { FinanceData, FinanceEvent } from '../src/types.js';
 import { validateCompleteFinanceData } from '../server/financeDataValidation.js';
@@ -421,6 +421,19 @@ describe('explicit non-card loan liability payments (#649 M4b)',()=>{
     expect(()=>validateCompleteFinanceData(data)).toThrow();
     data.state.customLoans=[{...loan,kind:'self-loan'}];expect(()=>validateCompleteFinanceData(data)).toThrow();
     data.state.customLoans=[{...loan,accountingMode:'expense-per-installment'}];expect(()=>validateCompleteFinanceData(data)).toThrow();
+  });
+  it('creates and edits one durable event without duplicated cash or fabricated completed installments',()=>{
+    const {data,event,loan}=fixture();
+    const added=withExplicitLoanPayment(data,event);
+    expect(data.state.events).toEqual([]);
+    const revised={...event,amount:20,loanAllocation:{principal:18,interest:1,fee:1},legs:[{accountId:'bank',amount:-20}],updatedAt:'2026-12-01T10:00:00Z'};
+    const edited=withExplicitLoanPayment(added,revised,event.updatedAt);
+    expect(edited.state.events).toEqual([revised]);
+    expect(accountBalances(edited,'2026-12-01').bank).toBe(-20);
+    expect(evidencedLoanPrincipal(edited,loan,'2026-12-01')).toEqual({status:'known',principal:82});
+    expect(()=>withExplicitLoanPayment(edited,revised,event.updatedAt)).toThrow();
+    expect(()=>withExplicitLoanPayment(edited,revised)).toThrow();
+    expect(()=>withExplicitLoanPayment(data,{...event,installmentCount:5})).toThrow();
   });
   it('retains unknown historical allocations instead of fabricating principal',()=>{
     const {data,event,loan}=fixture();

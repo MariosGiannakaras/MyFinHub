@@ -116,7 +116,7 @@ function effectiveLiabilityLoans(data:FinanceData){
   return loans;
 }
 
-function externalLiability(loan:Loan|undefined):loan is Loan{
+export function isExternalLoanLiability(loan:Loan|undefined):loan is Loan{
   return Boolean(loan&&loan.accountingMode==='liability-repayment'&&!isSelfLoan(loan));
 }
 
@@ -133,7 +133,7 @@ export function loanLiabilityStateError(data:FinanceData):string|null{
   for(const event of data.state.events??[]){
     const error=loanLiabilityEventError(event);
     if(error)return error;
-    if(event.kind==='loan_payment'&&(!externalLiability(loans.get(event.loanId??''))||loanCounts.get(event.loanId??'')!==1||!accountIds.has(event.accountId??'')))return 'Loan payment requires an existing external liability and real account.';
+    if(event.kind==='loan_payment'&&(!isExternalLoanLiability(loans.get(event.loanId??''))||loanCounts.get(event.loanId??'')!==1||!accountIds.has(event.accountId??'')))return 'Loan payment requires an existing external liability and real account.';
     if(event.loanId){
       const linked=eventMap.get(event.loanId)??[];
       linked.push(event);eventMap.set(event.loanId,linked);
@@ -142,7 +142,7 @@ export function loanLiabilityStateError(data:FinanceData):string|null{
   for(const loan of loans.values()){
     const baseline=loan.principalBaseline;
     if(baseline===undefined)continue;
-    if(!externalLiability(loan)||loanCounts.get(loan.id)!==1||!isLoanPrincipalBaseline(baseline))return 'Invalid loan principal baseline.';
+    if(!isExternalLoanLiability(loan)||loanCounts.get(loan.id)!==1||!isLoanPrincipalBaseline(baseline))return 'Invalid loan principal baseline.';
     const payments=(eventMap.get(loan.id)??[]).map(event=>({id:event.id,date:event.date,amount:event.amount,allocation:event.kind==='loan_payment'?event.loanAllocation:undefined}));
     const lastDate=payments.reduce((date,payment)=>payment.date>date?payment.date:date,baseline.date);
     if(loanPrincipalAtDate(baseline,payments,lastDate).status==='invalid')return 'Invalid loan principal history.';
@@ -184,4 +184,25 @@ export function loanLiabilityTransitionError(previous:FinanceData,next:FinanceDa
       return 'Payment changes before or on a verified principal baseline require re-verification.';
   }
   return null;
+}
+
+
+/** Replace the exact canonical payment in a single revision. The caller must
+ * supply the timestamp captured on opening an edit, never a freshly read one. */
+export function withExplicitLoanPayment(data:FinanceData,event:FinanceEvent,expectedUpdatedAt?:string):FinanceData{
+  if(event.kind!=='loan_payment')throw new Error('Η κίνηση δεν είναι πληρωμή εξωτερικού δανείου.');
+  const loan=effectiveLiabilityLoans(data).get(event.loanId??'');
+  if(!isExternalLoanLiability(loan))throw new Error('Το δάνειο δεν είναι διαθέσιμο.');
+  const events=data.state.events??[];
+  const previous=events.find(item=>item.id===event.id);
+  if(expectedUpdatedAt!==undefined
+    ?(!previous||previous.updatedAt!==expectedUpdatedAt||previous.kind!=='loan_payment'||previous.loanId!==event.loanId||previous.createdAt!==event.createdAt)
+    :Boolean(previous))throw new Error('Η πληρωμή άλλαξε. Ανανέωσε πριν την αποθηκεύσεις.');
+  const excluding={...data,state:{...data.state,events:events.filter(item=>item.id!==event.id)}};
+  if(event.amount>loanOutstanding(excluding,loan)+.005)throw new Error('Το ποσό υπερβαίνει τη συνολική υπολειπόμενη υποχρέωση. Έλεγξε πρώτα τα στοιχεία του δανείου.');
+  if((event.installmentCount??0)>loanRemainingInstallments(excluding,loan))throw new Error('Οι ολοκληρωμένες δόσεις υπερβαίνουν όσες απομένουν.');
+  const next={...data,state:{...data.state,events:previous?events.map(item=>item.id===event.id?event:item):[...events,event]}};
+  const error=loanLiabilityStateError(next)||loanLiabilityTransitionError(data,next);
+  if(error)throw new Error(error);
+  return next;
 }

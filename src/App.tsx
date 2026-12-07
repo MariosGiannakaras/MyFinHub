@@ -219,7 +219,13 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     return {...current,state:{...current.state,creditStatements:prepared.statements,events:exists?events.map(existing=>existing.id===event.id?prepared.event:existing):[...events,prepared.event]}};
   };
   const addEvent=(event:FinanceEvent)=>finance.update(current=>withEvent(current,event));
-  const addEventDurably=(event:FinanceEvent)=>finance.updateDurably(current=>withEvent(current,event));
+  const addEventDurably=async(event:FinanceEvent,expectedUpdatedAt?:string)=>{
+    if(event.kind==='loan_payment'){
+      const {withExplicitLoanPayment}=await import('./lib/loans');
+      return finance.updateDurably(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));
+    }
+    return finance.updateDurably(current=>withEvent(current,event));
+  };
   const saveLendingPlan=async(draft:import('./lib/lendingPlans').LendingSettlementDraft)=>{
     const {withConfirmedLendingPlan}=await import('./lib/lendingPlans');
     await finance.updateDurably(current=>withConfirmedLendingPlan(current,draft,true));
@@ -244,7 +250,7 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
   const editEvent = (id: string) => {
     const event = (data.state.events ?? []).find((item) => item.id === id);
     setEditingEventId(event?.sharedPurchaseGroupId??event?.feeForEventId??id);
-    setQuickContext({ token: quickToken(), mode: 'generic', kind: event?.sharedPurchaseGroupId?'expense':event?.kind || 'expense', prefill: null });
+    setQuickContext(event?.kind==='loan_payment'&&event.loanId?{token:quickToken(),mode:'loan',loanId:event.loanId,editEventId:event.id}:{ token: quickToken(), mode: 'generic', kind: event?.sharedPurchaseGroupId?'expense':event?.kind || 'expense', prefill: null });
     setQuickOpen(true);
   };
   // Transactions lifecycle waits for the exact revision/history receipt.
