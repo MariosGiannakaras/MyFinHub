@@ -26,5 +26,12 @@ describe('shared purchase lifecycle source guards',()=>{
     expect(dashboard).toContain('amount:group.grossAmount');
     expect(dashboard).toContain('Συνολική πληρωμή');
     expect(search).toContain('groups.has(event.sharedPurchaseGroupId)');
+    const qa=read('src/qa.tsx'),browser=read('scripts/transactions-scanability-qa.mjs'),real=read('scripts/real-stack-e2e.ts');
+    expect(qa).toContain('onCreateSharedPurchase={addSharedPurchaseDurably}');
+    expect(browser).toContain('transactions-shared-purchase-mobile');
+    expect(browser).toContain('transactions-shared-purchase-tablet');
+    expect(real).toContain('shared-purchase-relational-lifecycle');
+    expect(real).toContain('shared-group-undo');
+    expect(real).toContain('shared-group-redo');
   });
 });

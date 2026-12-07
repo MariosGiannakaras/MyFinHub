@@ -2,7 +2,11 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { validateCompleteFinanceData } from '../server/financeDataValidation.js';
-import { createEvent } from '../src/lib/domain.js';
+import { accountBalances, createEvent, monthlyFlow } from '../src/lib/domain.js';
+import { linkSharedAdvanceRepayment, removeSharedPurchase, replaceSharedPurchase, sharedPurchaseViews } from '../src/lib/sharedPurchases.js';
+import { lendingOutstandingFor } from '../src/lib/lending.js';
+import { moneyToCents } from '../src/lib/money.js';
+import type { FinanceData } from '../src/types.js';
 import { runRealStackBrowserProof } from './real-stack-browser-e2e.js';
 import { realStackFinanceData } from './real-stack-fixture.js';
 import { runAndroidBiometricRpcProof } from './real-stack-android-biometric-rpc.js';
@@ -1800,6 +1804,60 @@ async function main(){
     const providerHealth=await upstreamJson(local.apiUrl+'/rest/v1/rpc/rheomiq_database_health',local.serviceRole,{method:'POST',body:'{}'}) as any;
     assert(providerHealth?.ok===true,'Database health is not clean after provider Storage mutation.');
 
+    // Isolated synthetic group lifecycle, after the existing browser/asset
+    // proofs, so those fixtures and accepted thresholds do not change.
+    console.log('[real-stack] stage shared-purchase-relational-lifecycle');
+    const groupBase=await primary.request('/api/data');
+    expect(groupBase,200,undefined,'shared-group-baseline');
+    const baseFinance=groupBase.body.data as FinanceData;
+    const groupHistory=await primary.request('/api/history');
+    expect(groupHistory,200,undefined,'shared-group-baseline-history');
+    const draft={mode:'immediate' as const,date:'2026-10-28',grossAmount:5,thirdPartyAmount:2.5,paymentAccountId:'qa-cash',reimbursementAccountId:'qa-bank-account',category:'Synthetic expense',note:'QA grouped settlement'};
+    let grouped=replaceSharedPurchase(baseFinance,draft);
+    grouped=replaceSharedPurchase(grouped,{...draft,reimbursementAccountId:'qa-cash',note:'QA same-account settlement'});
+    grouped=replaceSharedPurchase(grouped,{...draft,mode:'advance',grossAmount:25,thirdPartyAmount:20,reimbursementAccountId:undefined,person:'Synthetic explicit advance',note:'QA genuine advance'});
+    const createdGroups=[...sharedPurchaseViews(grouped).values()].filter(group=>!sharedPurchaseViews(baseFinance).has(group.root.id));
+    assert(createdGroups.length===3,'Shared purchase fixture did not create three independent groups.');
+    const advance=createdGroups.find(group=>group.root.kind==='lending')!;
+    const repayment=linkSharedAdvanceRepayment(grouped,createEvent({kind:'repayment',date:'2026-10-29',amount:8,note:'QA explicit return',person:'Synthetic explicit advance',accountId:'qa-bank-account'}),advance.root.id);
+    grouped={...grouped,state:{...grouped.state,events:[...(grouped.state.events??[]),repayment]}};
+    const saveGroup=async(candidate:FinanceData,revision:string,generation:string,label:string)=>primary.request('/api/data',{method:'PUT',headers:{'if-match':revision,'x-rheomiq-history-generation':generation},body:{state:candidate.state,updatedAt:new Date().toISOString(),historyLabel:label}});
+    const groupSaved=await saveGroup(grouped,String(groupBase.body.revision),String(groupHistory.body.generation),'Synthetic grouped operations');
+    expect(groupSaved,200,undefined,'shared-group-save');
+    const groupReload=await restored.request('/api/data');
+    expect(groupReload,200,undefined,'shared-group-reload');
+    const persistedGroups=groupReload.body.data as FinanceData;
+    const ids=createdGroups.map(group=>group.root.id);
+    assert(ids.every(id=>sharedPurchaseViews(persistedGroups).has(id))&&persistedGroups.state.events?.some(event=>event.id===repayment.id&&event.repaymentForEventId===advance.root.id),'Shared groups and explicit repayment did not survive relational roundtrip.');
+    const beforeBalances=accountBalances(baseFinance,'2026-10-31'),afterBalances=accountBalances(persistedGroups,'2026-10-31');
+    assert(moneyToCents(afterBalances['qa-cash']-beforeBalances['qa-cash'])===-3250&&moneyToCents(afterBalances['qa-bank-account']-beforeBalances['qa-bank-account'])===1050,'Grouped cash legs were lost or counted twice in relational persistence.');
+    const baseFlow=monthlyFlow(baseFinance,'2026-10'),groupFlow=monthlyFlow(persistedGroups,'2026-10');
+    assert(moneyToCents(groupFlow.expense-baseFlow.expense)===1000&&moneyToCents(groupFlow.income-baseFlow.income)===0&&lendingOutstandingFor(persistedGroups,'Synthetic explicit advance','2026-10-29')===12,'Grouped personal spending or genuine receivable is incorrect.');
+    const undoGroup=await primary.request('/api/history',{method:'POST',headers:{'if-match':String(groupSaved.body.revision),'x-rheomiq-history-generation':String(groupSaved.body.history.generation)},body:{action:'undo',updatedAt:new Date().toISOString()}});
+    expect(undoGroup,200,undefined,'shared-group-undo');
+    assert(ids.every(id=>!sharedPurchaseViews(undoGroup.body.data as FinanceData).has(id)),'Undo did not reverse all grouped postings in one revision.');
+    const redoGroup=await primary.request('/api/history',{method:'POST',headers:{'if-match':String(undoGroup.body.revision),'x-rheomiq-history-generation':String(undoGroup.body.history.generation)},body:{action:'redo',updatedAt:new Date().toISOString()}});
+    expect(redoGroup,200,undefined,'shared-group-redo');
+    assert(ids.every(id=>sharedPurchaseViews(redoGroup.body.data as FinanceData).has(id)),'Redo did not restore grouped identities.');
+    const groupRoot=createdGroups[0].root;
+    const changedGroup=replaceSharedPurchase(redoGroup.body.data as FinanceData,{...draft,grossAmount:6,thirdPartyAmount:3},groupRoot.id,groupRoot.updatedAt);
+    const groupEdited=await saveGroup(changedGroup,String(redoGroup.body.revision),String(redoGroup.body.history.generation),'Synthetic grouped edit');
+    expect(groupEdited,200,undefined,'shared-group-edit');
+    const editReload=await primary.request('/api/data');expect(editReload,200,undefined,'shared-group-edit-reload');
+    assert(sharedPurchaseViews(editReload.body.data as FinanceData).get(groupRoot.id)?.grossAmount===6,'Grouped edit did not preserve the root identity.');
+    const stripped=structuredClone(editReload.body.data as FinanceData);
+    for(const event of stripped.state.events??[])if(event.sharedPurchaseGroupId===groupRoot.id)delete event.sharedPurchaseGroupId;
+    const deniedGroup=await saveGroup(stripped,String(groupEdited.body.revision),String(groupEdited.body.history.generation),'Synthetic old-client partial group edit');
+    assert(deniedGroup.status===400,'Stripped group metadata from an old client was accepted.');
+    let removed=editReload.body.data as FinanceData;
+    removed={...removed,state:{...removed.state,events:(removed.state.events??[]).filter(event=>event.id!==repayment.id)}};
+    for(const id of ids)removed=removeSharedPurchase(removed,id);
+    const groupRemoved=await saveGroup(removed,String(groupEdited.body.revision),String(groupEdited.body.history.generation),'Synthetic grouped removal');
+    expect(groupRemoved,200,undefined,'shared-group-delete');
+    const cleanGroups=await primary.request('/api/data');expect(cleanGroups,200,undefined,'shared-group-delete-reload');
+    assert(ids.every(id=>!sharedPurchaseViews(cleanGroups.body.data as FinanceData).has(id)),'Grouped deletion left orphan postings.');
+    console.log('[real-stack] PASS grouped cash, spending and receivables roundtrip, undo/redo, edit and old-client rejection');
+    
     // Run the password mutation proof last: disposable local Auth only, no
     // later finance/browser fixture can depend on the original password.
     console.log('[real-stack] stage native-current-password-proof');

@@ -27,16 +27,16 @@ declare
 begin
   -- Same precedence as the application's explicit seed/override/custom
   -- projection. Tombstoned seed records retain their historical decisions.
-  select coalesce(jsonb_object_agg(id,row order by priority),'{}'::jsonb) into v_rows
+  select coalesce(jsonb_object_agg(id,payload order by priority),'{}'::jsonb) into v_rows
   from (
-    select item->>'id' id,coalesce(p_next#>array['overrides',item->>'id'],item) row,0 priority
+    select item->>'id' id,coalesce(p_next#>array['overrides',item->>'id'],item) payload,0 priority
     from jsonb_array_elements(coalesce(p_seed->'transactions','[]'::jsonb)) item
     union all
     select item->>'id',item,1 from jsonb_array_elements(coalesce(p_next->'customTransactions','[]'::jsonb)) item
   ) t where id is not null;
-  select coalesce(jsonb_object_agg(id,row order by priority),'{}'::jsonb) into v_old_rows
+  select coalesce(jsonb_object_agg(id,payload order by priority),'{}'::jsonb) into v_old_rows
   from (
-    select item->>'id' id,coalesce(p_previous#>array['overrides',item->>'id'],item) row,0 priority
+    select item->>'id' id,coalesce(p_previous#>array['overrides',item->>'id'],item) payload,0 priority
     from jsonb_array_elements(coalesce(p_seed->'transactions','[]'::jsonb)) item
     union all
     select item->>'id',item,1 from jsonb_array_elements(coalesce(p_previous->'customTransactions','[]'::jsonb)) item
