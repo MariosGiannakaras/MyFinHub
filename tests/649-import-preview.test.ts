@@ -36,6 +36,17 @@ describe('#649 I18.04 non-destructive import preview',()=>{
     expect(result?.currentUpdatedAt).toBe(current.updatedAt);
     expect(JSON.stringify([current,incoming])).toBe(before);
   });
+  it('compares effective account fields, not just partial override objects',()=>{
+    const current=qaFinanceData(),incoming=structuredClone(current);
+    const id=current.seed.accounts[0].id;
+    const original=current.seed.accounts[0];
+    current.state.settings.accountOverrides={...(current.state.settings.accountOverrides??{}),[id]:{name:original.name}};
+    incoming.state.settings.accountOverrides={...(incoming.state.settings.accountOverrides??{})};
+    delete incoming.state.settings.accountOverrides[id];
+    expect(previewFinanceImport(incoming,current).comparison?.accounts.changed).toBe(0);
+    incoming.state.settings.accountOverrides[id]={name:'QA changed account'};
+    expect(previewFinanceImport(incoming,current).comparison?.accounts.changed).toBe(1);
+  });
   it('rejects malformed, incomplete and future-version JSON locally without claiming full server validation',()=>{
     const data=qaFinanceData();
     expect(()=>previewFinanceImport(null)).toThrow('βασική δομή');

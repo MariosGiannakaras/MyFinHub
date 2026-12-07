@@ -52,7 +52,21 @@ function comparison(incoming:Record<string,unknown>,current:FinanceData):NonNull
       }
       return result;
     };
-    const accounts=combine(seed.accounts,settings.accountOverrides,settings.customAccounts);
+    // The engine merges account overrides into seeded account records;
+    // a partial override is not the entire account and custom collisions
+    // must not replace the seeded identity.
+    const accounts=new Map<string,Record<string,unknown>>();
+    const accountOverrides=object(settings.accountOverrides);
+    for(const row of records(seed.accounts)){
+      if(typeof row.id!=='string'||!row.id)continue;
+      if(accounts.has(row.id))duplicateIds++;
+      accounts.set(row.id,{...row,...object(accountOverrides[row.id]),id:row.id});
+    }
+    for(const row of records(settings.customAccounts)){
+      if(typeof row.id!=='string'||!row.id)continue;
+      if(accounts.has(row.id)){duplicateIds++;continue}
+      accounts.set(row.id,row);
+    }
     const recurring=combine(seed.recurring,state.recurringOverrides,state.recurringCustom);
     const legacy=combine(seed.transactions,state.overrides,state.customTransactions);
     const deleted=new Set(Array.isArray(state.deleted)?state.deleted:Object.entries(object(state.deleted)).filter(([,flag])=>flag===true).map(([id])=>id));
