@@ -40,11 +40,11 @@ describe('#649 I18.04 non-destructive import preview',()=>{
     const current=qaFinanceData(),incoming=structuredClone(current);
     const id=current.seed.accounts[0].id;
     const original=current.seed.accounts[0];
-    current.state.settings.accountOverrides={...(current.state.settings.accountOverrides??{}),[id]:{name:original.name}};
+    current.state.settings.accountOverrides={...(current.state.settings.accountOverrides??{}),[id]:{name:original.name} as typeof original};
     incoming.state.settings.accountOverrides={...(incoming.state.settings.accountOverrides??{})};
     delete incoming.state.settings.accountOverrides[id];
     expect(previewFinanceImport(incoming,current).comparison?.accounts.changed).toBe(0);
-    incoming.state.settings.accountOverrides[id]={name:'QA changed account'};
+    incoming.state.settings.accountOverrides[id]={name:'QA changed account'} as typeof original;
     expect(previewFinanceImport(incoming,current).comparison?.accounts.changed).toBe(1);
   });
   it('rejects malformed, incomplete and future-version JSON locally without claiming full server validation',()=>{
