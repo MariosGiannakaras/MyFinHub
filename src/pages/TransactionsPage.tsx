@@ -125,7 +125,7 @@ export function TransactionsPage({
       const creditHistory=e.kind==='card_purchase'||e.kind==='card_payment';
       // Card-only postings are shown once in this ledger. Mutation remains in
       // the credit workspace; an old loan posted as card payment is not treated
-      // as a verified card identity here.
+      // as a verified individual card here.
       const creditOwner=creditHistory&&!e.loanId?creditById.get(e.cardId??legacyOwner??''):undefined;
       return {
       creditHistory,creditOwnerId:creditOwner?.active!==false?creditOwner?.id:undefined,

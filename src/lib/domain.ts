@@ -102,8 +102,8 @@ export function reviewDecision(data: FinanceData, txId: string): ReviewDecision 
   return data.state.reviewDecisions?.[txId];
 }
 
-/** Existing Pay & Save compatibility rule, not a generic merchant/IRIS heuristic.
- * Explicit review decisions take precedence over the historical marker. */
+/** Identify the Pay & Save mechanism for already classified savings history.
+ * A free-text match is not permission to change a legacy posting. */
 export function isLegacyPayAndSave(tx:LegacyTransaction){
   return /\bpay\s*&?\s*save\b/i.test(`${tx.note||''} ${tx.category||''}`);
 }
@@ -115,7 +115,10 @@ export function effectiveLegacySemantics(data:FinanceData,tx:LegacyTransaction){
   const decision=reviewDecision(data,tx.id);
   const confirmed=decision?.status==='confirmed'?decision:undefined;
   const semantic=confirmed?.semanticKind;
-  let kind:EventKind|LegacyTransaction['type']=(!decision||decision.status==='snoozed')&&isLegacyPayAndSave(tx)?'saving_cash_offset':tx.type;
+  // An explicitly stored legacy mechanism category is existing classification;
+  // a note-only review suggestion must never change reports before confirmation.
+  const explicitPayAndSaveCategory=/^pay\s*&?\s*save$/i.test((tx.category||'').trim());
+  let kind:EventKind|LegacyTransaction['type']=!decision&&explicitPayAndSaveCategory?'saving_cash_offset':tx.type;
   switch(semantic){
     case 'saving_cash_offset':case 'withdrawal':case 'transfer':
     case 'card_payment':case 'reconciliation':case 'refund':case 'split':

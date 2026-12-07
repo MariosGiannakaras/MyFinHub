@@ -66,6 +66,9 @@ describe('RheomIQ ledger invariants',()=>{
     const undecided=monthlyFlow(d,'2026-08');
     expect(reviewSuggestions(d).some(item=>item.transaction.id===tx.id&&item.semanticKind==='saving_cash_offset')).toBe(true);
     expect(undecided).toMatchObject({income:30,saving:0});
+    const snoozed={...d,state:{...d.state,reviewDecisions:{...d.state.reviewDecisions,[tx.id]:{status:'snoozed' as const,semanticKind:'saving_cash_offset' as const,decidedAt:'2026-08-17T12:00:00Z'}}}};
+    expect(monthlyFlow(snoozed,'2026-08')).toMatchObject({income:30,saving:0});
+    expect(flowImpactLegacy(d,{...tx,type:'expense',category:'Άλλο'})).toMatchObject({expense:30,saving:0});
     const kept={...d,state:{...d.state,reviewDecisions:{...d.state.reviewDecisions,[tx.id]:{status:'kept' as const,decidedAt:'2026-08-17T12:00:00Z'}}}};
     expect(reviewSuggestions(kept).some(item=>item.transaction.id===tx.id)).toBe(false);
     expect(monthlyFlow(kept,'2026-08')).toMatchObject({income:30,saving:0});

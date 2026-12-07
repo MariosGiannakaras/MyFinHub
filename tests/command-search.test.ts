@@ -132,9 +132,12 @@ describe('unified command search',()=>{
     expense.id='crossmonth-search';
     const credit=createEvent({kind:'card_purchase',date:'2026-07-16',amount:50,note:'Credit-only lookup'});
     credit.id='credit-only-search';
-    data.state.events=[...(data.state.events??[]),expense,credit];
+    const payment=createEvent({kind:'card_payment',date:'2026-07-17',amount:20,note:'Credit payment lookup',fromAccountId:'piraeus-payroll'});
+    payment.id='credit-payment-search';
+    data.state.events=[...(data.state.events??[]),expense,credit,payment];
     expect(buildCommandSearchIndex(data).find(row=>row.id==='event:crossmonth-search')?.action).toEqual({type:'transaction_focus',id:'crossmonth-search',source:'event',date:'2026-07-15'});
     expect(buildCommandSearchIndex(data).find(row=>row.id==='event:credit-only-search')?.action).toEqual({type:'transaction_focus',id:'credit-only-search',source:'event',date:'2026-07-16'});
+    expect(buildCommandSearchIndex(data).find(row=>row.id==='event:credit-payment-search')?.action).toEqual({type:'transaction_focus',id:'credit-payment-search',source:'event',date:'2026-07-17'});
     const legacy=buildCommandSearchIndex(data).find(row=>row.id.startsWith('legacy:'));
     expect(legacy?.action).toMatchObject({type:'transaction_focus',source:'legacy'});
     expect(searchCommandItems(data,'Crossmonth lookup').some(row=>row.id==='event:crossmonth-search')).toBe(true);
