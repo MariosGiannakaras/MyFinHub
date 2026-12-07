@@ -12,6 +12,12 @@ begin
   perform private.rheomiq_guard_loan_liability(v_seed,null,v_state);
   perform private.rheomiq_guard_loan_liability(v_seed,v_state,v_base);
   perform private.rheomiq_guard_loan_liability(v_seed,v_state,jsonb_set(v_state,'{events,0,note}','"corrected"'));
+  -- Check that the deliberately malformed array exists before invoking the
+  -- guard: JSON operators share precedence with concatenation in PostgreSQL.
+  v_bad:=jsonb_set(v_state,'{events,0,legs}',(v_payment->'legs')||(v_payment->'legs'));
+  if jsonb_array_length(v_bad#>'{events,0,legs}') is distinct from 2 then
+    raise exception 'M4b extra-leg fixture failed to construct two legs';
+  end if;
   for v_case in select * from (values
     ('missing allocation',v_state #- '{events,0,loanAllocation}'),
     ('wrong kind',jsonb_set(v_state,'{events,0,kind}','"expense"')),
@@ -21,7 +27,7 @@ begin
     ('self loan',jsonb_set(v_state,'{customLoans,0,kind}','"self-loan"')),
     ('wrong mode',jsonb_set(v_state,'{customLoans,0,accountingMode}','"expense-per-installment"')),
     ('wrong cash account',jsonb_set(jsonb_set(v_state,'{events,0,accountId}','"missing"'),'{events,0,legs,0,accountId}','"missing"')),
-    ('extra cash leg',jsonb_set(v_state,'{events,0,legs}',v_payment->'legs'||v_payment->'legs')),
+    ('extra cash leg',v_bad),
     ('synthetic credit delta',jsonb_set(v_state,'{events,0,creditDelta}','25.37')),
     ('null credit delta',jsonb_set(v_state,'{events,0,creditDelta}','null')),
     ('sub-cent credit delta',jsonb_set(v_state,'{events,0,creditDelta}','0.000000001')),
@@ -31,9 +37,27 @@ begin
     ('excess completed installments',jsonb_set(v_state,'{events,0,installmentCount}','5')),
     ('excess gross payment',jsonb_set(v_state,'{customLoans,0,total}','20'))
   ) cases(label,body) loop
+    if v_case.body is null or v_case.body is not distinct from v_state then
+      raise exception 'M4b malformed fixture did not construct a distinct document: %',v_case.label;
+    end if;
     begin
       perform private.rheomiq_guard_loan_liability(v_seed,null,v_case.body);
       raise exception 'M4b malformed state accepted: %',v_case.label;
+    exception when sqlstate '22023' then null;
+    end;
+  end loop;
+  -- Unlike malformed mutation fixtures, these intentionally pass null or
+  -- non-object documents to verify the helper's explicit input boundary.
+  for v_case in select * from (values
+    ('SQL null',null::jsonb),
+    ('JSON null','null'::jsonb),
+    ('array','[]'::jsonb),
+    ('null events','{"events":null}'::jsonb),
+    ('object events','{"events":{}}'::jsonb)
+  ) cases(label,body) loop
+    begin
+      perform private.rheomiq_guard_loan_liability(v_seed,null,v_case.body);
+      raise exception 'M4b invalid document accepted: %',v_case.label;
     exception when sqlstate '22023' then null;
     end;
   end loop;
@@ -41,8 +65,11 @@ begin
     ('stripped baseline',v_state #- '{customLoans,0,principalBaseline}'),
     ('converted event',(jsonb_set(v_state,'{events,0,kind}','"expense"')) #- '{events,0,loanAllocation}'),
     ('backdated payment',jsonb_set(v_state,'{events,0,date}','"2026-11-30"')),
-    ('new unallocated expense',jsonb_set(v_state,'{events}',v_state->'events'||jsonb_build_array((v_payment||'{"id":"unallocated","kind":"expense"}')-'loanAllocation')))
+    ('new unallocated expense',jsonb_set(v_state,'{events}',(v_state->'events')||jsonb_build_array((v_payment||'{"id":"unallocated","kind":"expense"}')-'loanAllocation')))
   ) cases(label,body) loop
+    if v_case.body is null or v_case.body is not distinct from v_state then
+      raise exception 'M4b transition fixture did not construct a distinct document: %',v_case.label;
+    end if;
     begin
       perform private.rheomiq_guard_loan_liability(v_seed,v_state,v_case.body);
       raise exception 'M4b invalid transition accepted: %',v_case.label;

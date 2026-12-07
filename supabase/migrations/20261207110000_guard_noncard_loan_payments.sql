@@ -67,6 +67,10 @@ declare
   v_gross numeric; v_principal numeric; v_interest numeric; v_fee numeric;
   v_count numeric; v_name text;
 begin
+  if jsonb_typeof(p_state) is distinct from 'object'
+     or (p_state ? 'events' and jsonb_typeof(p_state->'events') is distinct from 'array') then
+    raise exception using errcode='22023',message='INVALID_LOAN_PAYMENT_STATE';
+  end if;
   for v_event in
     select value from jsonb_array_elements(coalesce(p_state->'events','[]'::jsonb))
     where value->>'kind'='loan_payment' or value ? 'loanAllocation'
