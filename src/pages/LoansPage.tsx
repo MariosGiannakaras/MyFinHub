@@ -21,7 +21,7 @@ import { parseMoneyInputAmount } from '../lib/moneyInput';
 import { isLoanPrincipalBaseline } from '../lib/loanPrincipalEvidence';
 import { financeWriteDefinitelyRejected, FINANCE_RECEIPT_UNVERIFIED } from '../lib/financeWriteOutcome';
 import { userErrorMessage } from '../lib/userMessage';
-import { assertExplicitLoanMetadataChange, evidencedLoanPrincipal, isExternalLoanLiability, isLongTermLoan, isSelfLoan, loanOutstanding, loanPaidCount, loanUndatedPaidBaseline, loanPaymentEvents, loanRemainingInstallments, loanVisualInstallmentProgress, typicalLoanPaymentDay } from '../lib/loans';
+import { assertExplicitLoanMetadataChange, evidencedLoanPrincipal, isExternalLoanLiability, isLongTermLoan, isSelfLoan, loanOutstanding, loanPaidCount, loanPaidAmount, loanUndatedPaidBaseline, loanPaymentEvents, loanRemainingInstallments, loanVisualInstallmentProgress, typicalLoanPaymentDay } from '../lib/loans';
 import { accountDisplayName } from '../lib/ui';
 import type { FinanceData, FinanceEvent, Loan, LoanKind } from '../types';
 
@@ -157,11 +157,11 @@ export function LoansPage({data,asOf,commandLoanId=null,commandLoanKey=0,onUpser
       <div className="loan-list-main">
         <span className="account-mark">{self?<HandCoins/>:<Landmark/>}</span>
         <div><h3>{loan.name}</h3><small>{loanKindLabel({...loan,kind:loan.kind??(isLongTermLoan(loan)?'loan':'installment')})}{loan.provider?` · ${loan.provider}`:''}{isLongTermLoan(loan)?' · Μακροχρόνιο':''}</small>{historical?<small className="loan-completed-status"><CheckCircle2 size={13}/> {external?'Ολοκληρώθηκαν οι καταγεγραμμένες δόσεις':'Ολοκληρώθηκε'}</small>:null}</div>
-        <div className="loan-money"><b><AnimatedAmount value={outstanding}/></b><small>{external?'υπόλοιπο συνολικών δόσεων':historical?'τελικό υπόλοιπο':'υπόλοιπο'}</small></div>
+        <div className="loan-money"><b><AnimatedAmount value={outstanding}/></b><small>{external?'υπόλοιπο preset δόσεων':historical?'τελικό υπόλοιπο':'υπόλοιπο'}</small></div>
       </div>
       {!self&&visualProgress?<div className="installment-segments" role="progressbar" aria-label={`Πρόοδος δόσεων ${loan.name}`} aria-valuemin={0} aria-valuemax={loan.installments} aria-valuenow={paid} data-visual-segments={visualProgress.segments} data-visual-paid={visualProgress.paidSegments}>{Array.from({length:visualProgress.segments},(_,index)=><i key={index} className={index<visualProgress.paidSegments?'paid':''} title={loan.installments<=60?`Δόση ${index+1}${index<visualProgress.paidSegments?' πληρωμένη':''}`:`Οπτική πρόοδος ${Math.round(((index+1)/visualProgress.segments)*100)}%`}/>)}</div>:<div className="self-loan-progress"><span>Αρχικό <AnimatedAmount value={loan.total}/></span><span>Επιστράφηκαν <AnimatedAmount value={Math.max(0,loan.total-outstanding-Number(loan.forgivenAmount||0))}/></span>{Number(loan.forgivenAmount||0)>0?<span>Χαρίστηκαν <AnimatedAmount value={Number(loan.forgivenAmount)}/></span>:null}</div>}
       <div className="loan-list-meta">
-        {external&&(outstanding<=.005)!==(remaining===0)?<span title="Έλεγξε τα συνολικά στοιχεία της υποχρέωσης και τις ολοκληρωμένες δόσεις.">Ασυμφωνία υποχρέωσης / δόσεων</span>:null}
+        {external&&((outstanding<=.005)!==(remaining===0)||loanPaidAmount(data,loan,asOf)>loan.total-(loan.forgivenAmount??0)+.005||(outstanding<=.005&&principal?.status==='known'&&principal.principal>0))?<span title="Έλεγξε τα συνολικά στοιχεία της υποχρέωσης και τις ολοκληρωμένες δόσεις.">Ασυμφωνία υποχρέωσης / δόσεων</span>:null}
         {external?<span data-loan-principal><b>{principal?.status==='known'?<AnimatedAmount value={principal.principal}/>: 'Άγνωστο'}</b> ανεξόφλητο κεφάλαιο</span>:null}
         <span><b>{self?payments.length:paid}</b> {self?'επιστροφές':`/ ${loan.installments} πληρωμένες`}</span>
         {!historical&&!self?<span><b>{remaining}</b> απομένουν</span>:null}
@@ -172,7 +172,7 @@ export function LoansPage({data,asOf,commandLoanId=null,commandLoanKey=0,onUpser
       </div>
       <div className="loan-list-actions">
         <Button type="button" variant="secondary" onClick={()=>startEdit(loan)}><Pencil size={15}/> Επεξεργασία</Button>
-        {!historical?<Button type="button" variant="primary" className="pay" disabled={external&&outstanding<=.005} onClick={()=>startPay(loan)}><CheckCircle2 size={15}/> {self?'Επιστροφή':external?'Πληρωμή δανείου':'Πληρωμή δόσης'}</Button>:null}
+        {!historical?<Button type="button" variant="primary" className="pay" onClick={()=>startPay(loan)}><CheckCircle2 size={15}/> {self?'Επιστροφή':external?'Πληρωμή δανείου':'Πληρωμή δόσης'}</Button>:null}
         {!historical&&self&&outstanding>.005?<Button type="button" variant="secondary" className="forgive" onClick={()=>requestForgive(loan)}><Scale size={15}/> Χάρισμα υπολοίπου</Button>:null}
       </div>
     </article>;

@@ -1,6 +1,6 @@
 import { accountBalances, allAccounts } from './domain.js';
 import { addCalendarDays } from './dateOnly.js';
-import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
+import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaidAmount, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { centsToMoney, moneyToCents } from './money.js';
 import { activeRecurringItems, nextRecurringDate } from './recurring.js';
 import { addRecurringInterval } from './recurringCadence.js';
@@ -134,7 +134,7 @@ function loanMovements(data: FinanceData, asOf: string, endDate: string, ids: Se
     const remaining = loanRemainingInstallments(data, loan, external ? endDate : asOf);
     let gross = external ? moneyToCents(loanOutstanding(data, loan, endDate)) : Infinity;
     if (external && (remaining <= 0 || gross <= 0)) {
-      if ((remaining > 0) !== (gross > 0))
+      if ((remaining > 0) !== (gross > 0) || loanPaidAmount(data,loan,endDate)>loan.total-(loan.forgivenAmount??0)+.005)
         omitted.push(`Η υποχρέωση «${loan.name}» έχει ασυμφωνία υπολειπόμενων δόσεων και συνολικού ποσού. Χρειάζεται επιβεβαίωση στοιχείων.`);
       continue;
     }

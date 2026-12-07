@@ -12,6 +12,14 @@ begin
   perform private.rheomiq_guard_loan_liability(v_seed,null,v_state);
   perform private.rheomiq_guard_loan_liability(v_seed,v_state,v_base);
   perform private.rheomiq_guard_loan_liability(v_seed,v_state,jsonb_set(v_state,'{events,0,note}','"corrected"'));
+  -- A nominal schedule is not an authoritative maximum for actual cash.
+  perform private.rheomiq_guard_loan_liability(v_seed,null,jsonb_set(v_state,'{customLoans,0,total}','20'));
+  begin
+    perform private.rheomiq_guard_loan_liability(jsonb_set(v_seed,'{accounts,0,kind}','"credit"'),null,
+      v_state||'{"settings":{"customAccounts":[{"id":"bank","kind":"bank"}]}}'::jsonb);
+    raise exception 'M4b shadowed custom account bypassed canonical credit boundary';
+  exception when sqlstate '22023' then null;
+  end;
   v_reverified:=jsonb_set(jsonb_set(v_state,'{customLoans,0,principalBaseline}','{"date":"2026-12-01","principal":81}'),'{customLoans,0,principalEvidenceHistory}','[{"date":"2026-11-30","principal":100,"reason":"Lender statement"}]');
   perform private.rheomiq_guard_loan_liability(v_seed,v_state,v_reverified);
   perform private.rheomiq_guard_loan_liability(v_seed,null,v_reverified);
@@ -56,7 +64,7 @@ begin
     ('excess principal',jsonb_set(v_state,'{customLoans,0,principalBaseline,principal}','20')),
     ('negative completed installments',jsonb_set(v_state,'{events,0,installmentCount}','-1')),
     ('excess completed installments',jsonb_set(v_state,'{events,0,installmentCount}','5')),
-    ('excess gross payment',jsonb_set(v_state,'{customLoans,0,total}','20'))
+    ('negative legacy count',v_state||'{"loanExtra":{"loan":-1}}'::jsonb)
   ) cases(label,body) loop
     if v_case.body is null or v_case.body is not distinct from v_state then
       raise exception 'M4b malformed fixture did not construct a distinct document: %',v_case.label;

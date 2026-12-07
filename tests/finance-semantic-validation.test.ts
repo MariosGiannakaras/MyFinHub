@@ -418,11 +418,34 @@ describe('explicit non-card loan liability payments (#649 M4b)',()=>{
       data.state.events=[bad];
       expect(()=>validateCompleteFinanceData(data)).toThrow();
     }
-    data.state.events=[event];data.state.customLoans=[{...loan,total:20}];expect(()=>validateCompleteFinanceData(data)).toThrow();
+    data.state.events=[event];data.state.loanExtra={[loan.id]:-1};expect(()=>validateCompleteFinanceData(data)).toThrow();data.state.loanExtra={};
     data.state.events=[event];data.state.customLoans=[{...loan,principalBaseline:{date:'2026-11-30',principal:20}}];
     expect(()=>validateCompleteFinanceData(data)).toThrow();
     data.state.customLoans=[{...loan,kind:'self-loan'}];expect(()=>validateCompleteFinanceData(data)).toThrow();
     data.state.customLoans=[{...loan,accountingMode:'expense-per-installment'}];expect(()=>validateCompleteFinanceData(data)).toThrow();
+  });
+  it('accepts evidenced actual cash above the gross schedule without rewriting the preset or inventing principal',()=>{
+    const {data,event,loan}=fixture();
+    data.state.customLoans=[{...loan,total:20}];
+    const next=withExplicitLoanPayment(data,event);
+    expect(()=>validateCompleteFinanceData(next)).not.toThrow();
+    expect(next.state.customLoans).toEqual(data.state.customLoans);
+    expect(loanOutstanding(next,next.state.customLoans![0])).toBe(0);
+    expect(evidencedLoanPrincipal(next,next.state.customLoans![0],'2026-12-01')).toEqual({status:'known',principal:79.9});
+    const additional=createEvent({kind:'loan_payment',loanId:loan.id,accountId:'bank',date:'2026-12-02',amount:2,note:'',category:'Άλλο',loanAllocation:{principal:0,interest:1,fee:1},installmentCount:0});
+    const paid=withExplicitLoanPayment(next,additional);
+    expect(()=>validateCompleteFinanceData(paid)).not.toThrow();
+    expect(accountBalances(paid,'2026-12-02').bank).toBe(-27.37);
+    expect(monthlyFlow(paid,'2026-12').expense).toBe(7.27);
+    expect(paid.state.customLoans).toEqual(data.state.customLoans);
+    expect(loanPaidCount(paid,loan)).toBe(0);
+  });
+  it('does not let a shadowed custom real account bypass the canonical credit-account boundary',()=>{
+    const {data,event}=fixture();
+    data.seed.accounts[0]={...data.seed.accounts[0],kind:'credit'};
+    data.state.settings.customAccounts=[{id:'bank',name:'Ignored duplicate',kind:'bank'}];
+    data.state.events=[event];
+    expect(()=>validateCompleteFinanceData(data)).toThrow();
   });
   it('creates and edits one durable event without duplicated cash or fabricated completed installments',()=>{
     const {data,event,loan}=fixture();

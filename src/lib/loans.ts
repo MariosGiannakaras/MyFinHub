@@ -125,10 +125,11 @@ export function isExternalLoanLiability(loan:Loan|undefined):loan is Loan & {acc
 /** Full document guard for new typed evidence; historical unallocated rows remain readable. */
 export function loanLiabilityStateError(data:FinanceData):string|null{
   const loans=effectiveLiabilityLoans(data);
-  const accountIds=new Set([
-    ...(data.seed.accounts??[]).map(account=>({...account,...data.state.settings.accountOverrides?.[account.id],id:account.id})),
-    ...(data.state.settings.customAccounts??[]),
-  ].filter(account=>account.kind!=='credit').map(account=>account.id));
+  // Match allAccounts: an ignored custom duplicate cannot shadow a seed account.
+  const seededAccounts=(data.seed.accounts??[]).map(account=>({...account,...data.state.settings.accountOverrides?.[account.id],id:account.id}));
+  const seededIds=new Set(seededAccounts.map(account=>account.id));
+  const accountIds=new Set([...seededAccounts,...(data.state.settings.customAccounts??[]).filter(account=>!seededIds.has(account.id))]
+    .filter(account=>account.kind!=='credit').map(account=>account.id));
   const loanCounts=new Map<string,number>();
   for(const loan of [...(data.seed.loans??[]),...(data.state.customLoans??[])])loanCounts.set(loan.id,(loanCounts.get(loan.id)??0)+1);
   const eventMap=new Map<string,FinanceEvent[]>();
@@ -148,8 +149,9 @@ export function loanLiabilityStateError(data:FinanceData):string|null{
       const completed=undated.count+linked.reduce((sum,event)=>sum+loanPaymentInstallmentCount(event),0);
       const gross=moneyToCents(undated.amount+linked.reduce((sum,event)=>sum+Math.max(0,event.amount),0));
       const available=moneyToCents(loan.total-(loan.forgivenAmount??0));
-      if(!Number.isSafeInteger(completed)||completed>loan.installments||!Number.isSafeInteger(gross)||!Number.isSafeInteger(available)||gross>available)
-        return 'Οι καταχωρισμένες πληρωμές ή ολοκληρωμένες δόσεις υπερβαίνουν τα στοιχεία της υποχρέωσης.';
+      // Gross schedule is an estimate, never a ceiling on evidenced cash.
+      if(!Number.isSafeInteger(completed)||completed<0||completed>loan.installments||!Number.isSafeInteger(gross)||!Number.isSafeInteger(available))
+        return 'Μη έγκυρα ποσά ή πλήθος ολοκληρωμένων δόσεων της υποχρέωσης.';
     }
     const baseline=loan.principalBaseline;
     if(loan.principalEvidenceHistory!==undefined&&(!baseline||!isLoanPrincipalEvidenceHistory(loan.principalEvidenceHistory)))
@@ -246,7 +248,6 @@ export function withExplicitLoanPayment(data:FinanceData,event:FinanceEvent,expe
     ?(!previous||previous.updatedAt!==expectedUpdatedAt||previous.kind!=='loan_payment'||previous.loanId!==event.loanId||previous.createdAt!==event.createdAt)
     :Boolean(previous))throw new Error('Η πληρωμή άλλαξε. Ανανέωσε πριν την αποθηκεύσεις.');
   const excluding={...data,state:{...data.state,events:events.filter(item=>item.id!==event.id)}};
-  if(event.amount>loanOutstanding(excluding,loan)+.005)throw new Error('Το ποσό υπερβαίνει τη συνολική υπολειπόμενη υποχρέωση. Έλεγξε πρώτα τα στοιχεία του δανείου.');
   if((event.installmentCount??0)>loanRemainingInstallments(excluding,loan))throw new Error('Οι ολοκληρωμένες δόσεις υπερβαίνουν όσες απομένουν.');
   const next={...data,state:{...data.state,events:previous?events.map(item=>item.id===event.id?event:item):[...events,event]}};
   const error=loanLiabilityStateError(next)||loanLiabilityTransitionError(data,next);
