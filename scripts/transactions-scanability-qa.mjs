@@ -341,26 +341,46 @@ try{
   assert(await c.call("function(){return [...document.querySelectorAll('.quick-modal [role=status]')].some(node=>(node.textContent||'').includes('2,50')&&(node.textContent||'').includes('δεν δημιουργεί οφειλή'))}"),'shared purchase preview separates own expense and pass-through');
   await waitFor("function(){const modal=document.querySelector('.generic-quick-modal');return Boolean(modal&&Number(getComputedStyle(modal).opacity)>=.999&&Number(getComputedStyle(modal.closest('.modal-backdrop')).opacity)>=.999)}",'settled grouped Quick Entry');
   await shot('transactions-shared-purchase-entry-desktop');
+  for(const [width,height,name] of [[834,1112,'tablet'],[375,812,'mobile'],[320,780,'narrow']]){
+    await viewport(width,height);
+    await sleep(180);
+    await scrollTo('.quick-modal .logic-note[role=status]');
+    assert(await c.call("function(){const modal=document.querySelector('.quick-modal'),preview=modal?.querySelector('.logic-note[role=status]');const fields=[...(modal?.querySelectorAll('input[aria-label=\"Ποσό για άλλον\"],input[aria-label=\"Λογαριασμός άμεσης επιστροφής\"],input[aria-label=\"Πλήρωσα για άλλον\"]')||[])];return Boolean(modal&&preview&&fields.length===3&&modal.scrollWidth<=modal.clientWidth+2&&preview.scrollWidth<=preview.clientWidth+1&&fields.every(input=>{const rect=input.getBoundingClientRect();return rect.width>0&&rect.left>=-1&&rect.right<=innerWidth+1})&&preview.textContent.includes('2,50')&&preview.textContent.includes('δεν δημιουργεί οφειλή'))}"),name+' grouped entry controls and personal-share preview are contained');
+    await shot('transactions-shared-purchase-entry-'+name);
+  }
+  await viewport(1280,900);await sleep(180);
   await clickText('.quick-modal footer button','Καταχώριση');
   await waitFor("function(){return !document.querySelector('.quick-modal')&&document.querySelectorAll('.transactions-approved-table tr[data-transaction-kind=shared_settlement]').length===1}",'group saved once');
   const groupSelector='.transactions-approved-table tr[data-transaction-kind=shared_settlement]';
   const inspectGroup=()=>c.call("function(selector){const row=document.querySelector(selector);return {count:document.querySelectorAll('.transactions-approved-table tbody tr').length,id:row?.getAttribute('data-transaction-id'),amount:row?.querySelector('td.amount')?.textContent||'',text:row?.textContent||'',parts:row?.querySelectorAll('.transaction-split-part').length||0,expense:document.querySelector('.transactions-summary-card.expense strong')?.textContent||''}}",[groupSelector]);
   const firstGroup=await inspectGroup();
   assert(firstGroup.count===1&&firstGroup.amount.includes('5,00')&&firstGroup.expense.includes('2,50'),'gross and personal spending remain independent');
-  await clickText(groupSelector+' .transaction-split-toggle','Άμεση εξυπηρέτηση');
-  await waitFor("function(selector){return document.querySelectorAll(selector+' .transaction-split-part').length===4}",'four grouped audit details',[groupSelector]);
-  await shotElement('transactions-shared-purchase-desktop',groupSelector);
-  await viewport(834,1112);await sleep(180);await shotElement('transactions-shared-purchase-tablet',groupSelector);
-  await viewport(375,812);await sleep(180);
-  assert(await c.call("function(){const toggle=document.querySelector('[data-mobile-transaction-kind=shared_settlement] .transaction-split-toggle');if(!toggle)return false;if(toggle.getAttribute('aria-expanded')!=='true')toggle.click();return true}"),'mobile group disclosure reachable');
-  await waitFor("function(){return document.querySelectorAll('[data-mobile-transaction-kind=shared_settlement] .transaction-split-part').length===4}",'mobile grouped audit details');
-  assert(await c.call("function(){return document.documentElement.scrollWidth<=document.documentElement.clientWidth+2}"),'grouped details have no mobile overflow');
-  await shotElement('transactions-shared-purchase-mobile','[data-mobile-transaction-kind=shared_settlement]');
-  await viewport(1280,900);await sleep(180);
   const selectGroup=async()=>{
     assert(await c.call("function(selector){const row=document.querySelector(selector);if(!row||!row.getClientRects().length)return false;row.click();return true}",[groupSelector]),'group details reachable through visible row');
     await waitFor("function(){const panel=document.querySelector('.transactions-detail-actions');return Boolean(panel&&panel.getClientRects().length&&panel.querySelector('button.edit'))}",'visible group detail actions');
   };
+  const desktopDetails='.transactions-detail-panel [data-shared-purchase-details]';
+  const inspectGroupLayout=async(selector,label)=>{
+    await waitFor("function(selector){const root=document.querySelector(selector);if(!root||root.querySelectorAll('.transaction-split-part').length!==4)return false;let opacity=1;for(let n=root;n;n=n.parentElement)opacity*=Number(getComputedStyle(n).opacity);return root.getClientRects().length>0&&opacity>=.98}",'settled four grouped audit details',[selector]);
+    const layout=await c.call("function(selector){const root=document.querySelector(selector),parts=[...root.querySelectorAll('.transaction-split-part')];return {labels:parts.map(part=>part.firstElementChild.textContent),clear:parts.every(part=>{const [label,context,amount]=part.children,a=label.getBoundingClientRect(),b=context.getBoundingClientRect(),c=amount.getBoundingClientRect();return a.width>0&&b.width>0&&a.right<=c.left+1&&b.top>=Math.max(a.bottom,c.bottom)-1&&[label,context,amount].every(node=>node.scrollWidth<=node.clientWidth+1&&node.scrollHeight<=node.clientHeight+1)}),contained:root.scrollWidth<=root.clientWidth+1&&document.documentElement.scrollWidth<=document.documentElement.clientWidth+2}}",[selector]);
+    assert(layout.labels.join('|')==='Συνολική πληρωμή|Προσωπικό έξοδο|Πληρωμή για άλλον|Άμεση επιστροφή (όχι έσοδο)'&&layout.clear&&layout.contained,label+' grouped audit labels and context are fully readable: '+JSON.stringify(layout));
+  };
+  assert(firstGroup.text.includes('Δικό μου:')&&firstGroup.parts===0,'desktop ledger remains compact with personal share');
+  await selectGroup();
+  await inspectGroupLayout(desktopDetails,'desktop');
+  await shotElement('transactions-shared-purchase-desktop',desktopDetails);
+  await viewport(834,1112);await sleep(180);
+  await inspectGroupLayout(desktopDetails,'tablet');
+  await shotElement('transactions-shared-purchase-tablet',desktopDetails);
+  await viewport(375,812);await sleep(180);
+  assert(await c.call("function(){const toggle=document.querySelector('[data-mobile-transaction-kind=shared_settlement] .transaction-split-toggle');if(!toggle)return false;if(toggle.getAttribute('aria-expanded')!=='true')toggle.click();return true}"),'mobile group disclosure reachable');
+  const mobileGroup='[data-mobile-transaction-kind=shared_settlement]';
+  await inspectGroupLayout(mobileGroup,'375px mobile');
+  await shotElement('transactions-shared-purchase-mobile',mobileGroup);
+  await viewport(320,780);await sleep(180);
+  await inspectGroupLayout(mobileGroup,'320px mobile');
+  await shotElement('transactions-shared-purchase-narrow',mobileGroup);
+  await viewport(1280,900);await sleep(180);
   await selectGroup();
   await clickText('.transactions-detail-actions button.edit','Επεξεργασία');
   await waitFor(`function(){return Boolean(document.querySelector('.quick-modal input[aria-label="Ποσό για άλλον"]'))}`,'group edit mode');

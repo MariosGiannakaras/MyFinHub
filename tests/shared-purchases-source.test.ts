@@ -23,6 +23,11 @@ describe('shared purchase lifecycle source guards',()=>{
     expect(ledger).toContain('amount:grossAmount');
     expect(ledger).toContain('row.sharedPurchase?.own?.id===focusId');
     expect(ledger.match(/<SharedPurchaseDetails/g)).toHaveLength(4);
+    expect(ledger.match(/group=\{r\.sharedPurchase\} compact/g)).toHaveLength(2);
+    expect(ledger).toContain('group={selected.sharedPurchase} initiallyOpen');
+    expect(details).toContain("gridTemplateColumns:'minmax(0,1fr) auto'");
+    expect(details).toContain("whiteSpace:'normal',overflowWrap:'anywhere'");
+    expect(details).toContain("gridColumn:'1/-1',gridRow:2");
     expect(details).toContain('Άμεση επιστροφή (όχι έσοδο)');
     expect(details).toContain('accountDisplayName(data,root.toAccountId)');
     expect(details).toContain('aria-expanded={open}');
@@ -34,6 +39,9 @@ describe('shared purchase lifecycle source guards',()=>{
     expect(qa).toContain('onCreateSharedPurchase={addSharedPurchaseDurably}');
     expect(browser).toContain('transactions-shared-purchase-mobile');
     expect(browser).toContain('transactions-shared-purchase-tablet');
+    expect(browser).toContain('grouped audit labels and context are fully readable');
+    expect(browser).toContain('transactions-shared-purchase-narrow');
+    expect(browser).toContain('grouped entry controls and personal-share preview are contained');
     expect(real).toContain('shared-purchase-relational-lifecycle');
     expect(real).toContain('shared-group-undo');
     expect(real).toContain('shared-group-redo');
