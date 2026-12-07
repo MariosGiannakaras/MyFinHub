@@ -243,7 +243,8 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
         await onCreateLinkedTransfer(event,fee);
       }else{
         financeDispatched=true;
-        await onCreate(event,editingPayment?.updatedAt);
+        if(editingPayment)await onCreate(event,editingPayment.updatedAt);
+        else await onCreate(event);
       }
       onClose();
     }catch(reason){

@@ -162,7 +162,11 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
     const lifecycle=readFileSync(new URL('../scripts/legacy-transaction-management-qa.mjs',import.meta.url),'utf8');
     const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
     const synthetic=readFileSync(new URL('../src/qa.tsx',import.meta.url),'utf8');
-    expect(app).toContain('const deleteEventDurably=(id:string)=>finance.updateDurably');
+    expect(app).toContain('const deleteEventDurably=async(id:string)=>{');
+    const durableDelete=app.slice(app.indexOf('const deleteEventDurably='),app.indexOf('const editLegacy='));
+    expect(durableDelete).toContain('return finance.updateDurably(current=>{');
+    expect(durableDelete).toContain('const next=withoutEventGroup(current,id);');
+    expect(durableDelete).toContain('if(event.loanId)assertLoanLiabilityMutation(current,next);\n      return next;');
     expect(app).toContain('withoutEventGroup(current,id)');
     expect(page).toContain("if(target.source==='event')await onDeleteEvent(target.id)");
     expect(page).toContain('else await onDeleteLegacy(target.id)');

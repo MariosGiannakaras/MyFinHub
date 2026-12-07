@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { installmentExpensePurpose, recurringExpensePurpose } from '../src/lib/linkedPaymentPurpose.js';
 import { defaultCategory } from '../src/lib/categories.js';
+import { createEvent, flowImpactEvent } from '../src/lib/domain.js';
+import { expenseAllocations } from '../src/lib/financeProjections.js';
 import { qaFinanceData } from '../src/qaFixture.js';
 
 describe('owner-approved taxonomy linked payment compatibility',()=>{
@@ -23,12 +25,21 @@ describe('owner-approved taxonomy linked payment compatibility',()=>{
     expect(installmentExpensePurpose({expenseCategory:'Όχημα',expenseSubcategory:'Service'})).toEqual({category:'Όχημα',subcategory:'Service'});
     expect(installmentExpensePurpose({})).toEqual({category:'Άλλο'});
   });
-  it('keeps purpose only on actual expense payments, not on liability repayment or self-loan transfers',()=>{
+  it('categorizes actual interest and fees but never principal or self-loan transfers',()=>{
     const source=readFileSync('src/components/ContextualQuickAdd.tsx','utf8');
     expect(source).toContain("if(isSelfLoan(loan))");
     expect(source).toContain("kind:'transfer'");
-    expect(source).toContain("==='liability-repayment'");
-    expect(source).toContain("kind:'card_payment'");
+    expect(source).toContain('const liability=isExternalLoanLiability(loan);');
+    expect(source).toContain("kind:'loan_payment',loanId:loan.id,date,amount:numeric,note:note.trim(),accountId,category:loanCategory,loanAllocation:allocation,installmentCount:completed");
+    expect(source).toContain("if(loanSubcategory)event.subcategory=loanSubcategory;");
+    const data=qaFinanceData();
+    const month='2026-08';
+    data.seed.transactions=[];data.state.customTransactions=[];data.state.events=[];
+    const principal=createEvent({kind:'loan_payment',loanId:'synthetic-loan',date:'2026-08-15',amount:10,accountId:'cash',category:'Άλλο',note:'',loanAllocation:{principal:10,interest:0,fee:0},installmentCount:0});
+    const mixed=createEvent({kind:'loan_payment',loanId:'synthetic-loan',date:'2026-08-16',amount:10,accountId:'cash',category:'Άλλο',note:'',loanAllocation:{principal:7,interest:2,fee:1},installmentCount:0});
+    data.state.events=[principal,mixed];
+    expect(flowImpactEvent(principal).expense).toBe(0);
+    expect(expenseAllocations(data,month).map(row=>row.cents)).toEqual([300]);
     expect(source).toContain("installmentExpensePurpose(loan)");
     expect(source).toContain("recurringExpensePurpose(recurring)");
     expect(source).toContain("if(purpose.subcategory)event.subcategory=purpose.subcategory;");

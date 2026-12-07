@@ -36,7 +36,9 @@ describe('Quick Entry owner-reference contract',()=>{
     const qa=readFileSync('src/qa.tsx','utf8');
     const negative=readFileSync('scripts/budget-rules-qa.mjs','utf8');
     expect(app).toContain('onCreate={addEventDurably}');
-    expect(app).toContain('const addEventDurably=(event:FinanceEvent)=>finance.updateDurably');
+    expect(app).toContain('const addEventDurably=async(event:FinanceEvent,expectedUpdatedAt?:string)=>{');
+    expect(app).toContain('return finance.updateDurably(current=>withEvent(current,event));');
+    expect(app).toContain('return finance.updateDurably(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));');
     expect(quick).toContain('await onCreate(event)');
     expect(quick).toContain('busy={saving}');
     expect(quick).toContain('inert={saving}');
@@ -81,7 +83,9 @@ describe('Quick Entry owner-reference contract',()=>{
     expect(contextual).toContain("event=createEvent({kind:'card_payment',date,amount:numeric");
     expect(app).toContain('const exists=events.some(existing=>existing.id===event.id);');
     expect(app).toContain('events:exists?events.map(existing=>existing.id===event.id?prepared.event:existing):[...events,prepared.event]');
-    expect(app).toContain('const addEventDurably=(event:FinanceEvent)=>finance.updateDurably(current=>withEvent(current,event))');
+    expect(app).toContain('return finance.updateDurably(current=>withEvent(current,event));');
+    expect(app).toContain('return finance.updateDurably(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));');
+    expect(contextual).toContain('if(editingPayment)await onCreate(event,editingPayment.updatedAt);');
     expect(app).toContain('finance.updateDurably(current=>replaceLinkedTransferWithFee(current,principal,fee))');
   });
 
