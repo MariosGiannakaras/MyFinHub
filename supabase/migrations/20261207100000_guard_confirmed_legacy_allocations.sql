@@ -112,7 +112,7 @@ begin
       v_semantic:=v_row->>'type';
       if v_confirmed and v_review->>'semanticKind' in ('saving_cash_offset','withdrawal','transfer','card_payment','reconciliation','refund','split') then
         v_semantic:=v_review->>'semanticKind';
-      elsif (v_review is null or v_review->>'status'='snoozed') and concat_ws(' ',v_row->>'note',v_row->>'category') ~* '\mpay\s*&?\s*save\M' then
+      elsif v_review is null and coalesce(v_row->>'category','') ~* '^\s*pay\s*&?\s*save\s*$' then
         v_semantic:='saving_cash_offset';
       end if;
       if v_row->>'type' is distinct from 'expense' or v_semantic is distinct from 'expense' or

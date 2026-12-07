@@ -31,6 +31,21 @@ begin
     raise exception 'sub-cent part accepted';
   exception when sqlstate '22023' then null;
   end;
+  -- Match effectiveLegacySemantics: note-only suggestions are advisory,
+  -- while an explicitly stored Pay & Save mechanism category is classified.
+  bad:='{"customTransactions":[{"id":"note-only","type":"expense","amount":3,"accountId":"bank","category":"Food","note":"Pay&Save","recurringId":"plan"}]}'::jsonb;
+  perform private.rheomiq_guard_legacy_allocations(seed,'{}',bad);
+  perform private.rheomiq_guard_legacy_allocations(seed,'{}',bad||'{"reviewDecisions":{"note-only":{"status":"snoozed","semanticKind":"saving_cash_offset"}}}'::jsonb);
+  begin
+    perform private.rheomiq_guard_legacy_allocations(seed,'{}',jsonb_set(bad,'{customTransactions,0,category}','"Pay & Save"'));
+    raise exception 'classified savings accepted as recurring expense';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform private.rheomiq_guard_legacy_allocations(seed,'{}',bad||'{"reviewDecisions":{"note-only":{"status":"confirmed","semanticKind":"saving_cash_offset"}}}'::jsonb);
+    raise exception 'confirmed savings accepted as recurring expense';
+  exception when sqlstate '22023' then null;
+  end;
   bad:='{"events":[{"id":"old","kind":"card_payment","loanId":"loan","amount":10}]}'::jsonb;
   perform private.rheomiq_guard_legacy_allocations(seed,bad,bad);
   begin

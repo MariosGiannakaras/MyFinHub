@@ -61,5 +61,5 @@ begin
     raise exception 'excess linked repayment accepted';
   exception when sqlstate '22023' then null;
   end;
-end $;
+end $$;
 reset role;

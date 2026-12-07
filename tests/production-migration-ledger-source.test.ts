@@ -167,6 +167,26 @@ describe('production migration ledger source contract',()=>{
     expect(sql).toContain('revoke all on function private.rheomiq_guard_changed_event_cents(jsonb,jsonb) from public,anon;');
   });
 
+  it('preflights the M1/M5 disposable SQL fixtures and matching advisory semantics',()=>{
+    for(const file of [
+      'scripts/recovery-fixtures/shared-purchase-groups-local.sql',
+      'scripts/recovery-fixtures/confirmed-legacy-allocations-local.sql',
+      'supabase/migrations/20261207094500_guard_shared_purchase_groups.sql',
+      'supabase/migrations/20261207100000_guard_confirmed_legacy_allocations.sql',
+    ]){
+      const sql=readFileSync(file,'utf8');
+      expect(sql.split('\n').filter(line=>/\b(?:do|as)\s+[$](?![$])(?:\s|$)|^\s*(?:end\s+)?[$];\s*$/i.test(line)),file).toEqual([]);
+      expect((sql.match(/[$][$]/g)??[]).length%2,file).toBe(0);
+      if(file.startsWith('scripts/')){
+        expect(sql.match(/\bdo [$][$]/gi),file).toHaveLength(1);
+        expect(sql.match(/^end [$][$];$/gmi),file).toHaveLength(1);
+      }
+    }
+    const allocations=readFileSync('supabase/migrations/20261207100000_guard_confirmed_legacy_allocations.sql','utf8');
+    expect(allocations).toContain("elsif v_review is null and coalesce(v_row->>'category','') ~* '^\\s*pay\\s*&?\\s*save\\s*$' then");
+    expect(allocations).not.toContain("concat_ws(' ',v_row->>'note',v_row->>'category')");
+  });
+
   it('guards legacy provider SELECT policies without mutating finance records or removing owner access',()=>{
     const sql=readFileSync('supabase/migrations/20261122080000_restrict_provider_catalog_to_owner_aal2.sql','utf8');
     const smoke=readFileSync('scripts/app-lock-local-postgres-smoke.sh','utf8');
