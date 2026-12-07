@@ -1,25 +1,9 @@
-# MyFinHub — instruction discovery and precedence
+# MyFinHub — instruction discovery
 
-**Read before changing this repository.**
+Read the entire [AGENTS.md](AGENTS.md) before changing this repository. It contains the canonical execution/safety rules and durable owner/product decisions; read any sections omitted by automatic instruction loading. Historical [#266](https://github.com/MariosGiannakaras/MyFinHub/issues/266) is provenance, not another rules authority.
 
-1. Read the entire `AGENTS.md`, including its execution/safety rules, durable owner/product decisions and Delivery workflow. It is the canonical version-controlled repository instruction contract; if automatic loading truncates the file, read the remainder directly.
-2. Treat [historical issue #266](https://github.com/MariosGiannakaras/MyFinHub/issues/266) only as decision provenance. Its accepted owner/product contract has moved into AGENTS.md; no permanent open rules issue or separate instruction lookup is required.
-3. Inspect live open issues/PRs and CI to determine the active workstream. Remember: `main` is release/production, `develop` is routine integration, and an active task branch may contain newer task state.
-4. Start from `STATUS.md` for the current workstream index, then read the relevant branch-owned repository plan and any linked active issue/PR. The explicit current checkpoint is authoritative for scope, counters and pending work; live GitHub gates supersede dated snapshots.
-5. Read any owner-supplied canonical/reference artifact relevant to the task. Concept images define visual direction, not independent finance/behavior semantics.
-6. Continue from current implementation state; do not restart completed work or wholesale-merge stale overlapping branches.
+Start with [STATUS.md](STATUS.md), live branches/PRs/CI and the relevant active-branch plan. Routine implementation uses `develop`; `main` is production/release-only. Active task checkpoints may be newer than either. Read the relevant owner-approved reference and detailed domain contract; concept images are visual direction, not independent finance specifications. Resume existing work, preserve concurrent changes and trust live gates over dated snapshots.
 
-## Precedence
+**Precedence:** explicit current-task owner instruction → AGENTS.md execution and technical safety → AGENTS.md durable owner/product decisions → task plan/status and linked issue/PR evidence. More-specific safety constraints remain binding unless explicitly superseded.
 
-For repository work, apply instructions in this order:
-
-1. explicit current-task owner instruction;
-2. `AGENTS.md` for repository execution and technical safety rules;
-3. durable owner/product decisions in `AGENTS.md`;
-4. task-specific issue/plan/status documentation.
-
-More-specific safety constraints remain binding unless the owner explicitly supersedes them.
-
-## Source-of-truth discipline
-
-Do not duplicate the full standing instruction set in this pointer or an issue. Keep repository execution mechanics and durable owner/product decisions in `AGENTS.md`, and durable detailed project contracts/runbooks/task scope and changing checkpoints in their existing repository documents and `STATUS.md`. Issues/PRs are live coordination, decision or alert records; prefer linking canonical files to duplicating documentation. Preserve material provenance and necessary open work. Production `main`, integration `develop`, task branches and design references are different evidence layers; never collapse them into one source of truth.
+Keep durable rules in AGENTS.md, detailed contracts in their owning documents and progress in existing plans/STATUS.md. Issues/PRs are live coordination or historical evidence; do not duplicate permanent documentation.

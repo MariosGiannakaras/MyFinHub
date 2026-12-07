@@ -26,7 +26,11 @@ Latest historical provenance: [onboarding candidate and verification boundaries]
 
 ## v1.7.6 finance-semantics release preparation — 2026-12-07
 
-**Implementations 4/6 · Sub-implementations 9/12 completed** (whole #649 follow-up checklist). Accepted #701 integrated into develop `444b3b1aa78725adc89784e777862684b8470fe7`; exact review `f211b91` 2780/2780 tests, all required CI/security/Real Stack/Windows and directly inspected visual evidence accepted. [Post-merge CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47824175741) attempt 1 encountered Chromium CDP context-loss infrastructure failure only; failed-jobs-only attempt 2 passed on identical SHA. Release PR #702 initial CI 47843709600 failed one stale recurring-asset migration-ledger source assertion (2779/2780 tests); standalone CodeQL and Real Stack E2E passed, as did all independent Windows/WebKit/performance jobs. Correct that stale assertion against the already-verified hosted ledger and carry the explicitly requested permanent-file/closeout documentation in the same bounded correction. New exact-head checks and hosted recovery remain required. No production change. Candidate metadata 1.7.6; latest verified public installer remains 1.7.5. Hosted read-only migration ledger 70/72 exact identities; two additive finance guard migrations pending, no existing rows changed. Detailed authoritative [finance checkpoint](docs/audits/ISSUE_649_REAL_DATA_SEMANTICS_STATUS.md) and [#649 integration record](https://github.com/MariosGiannakaras/MyFinHub/issues/649#issuecomment-7482560640). M4b true principal/interest/fee model remains unfinished, native parity Android #638 independent. Do not publish or promote before exact gate and hosted verification.
+**Implementations 4/6 · Sub-implementations 9/12 completed** (whole #649 follow-up checklist). Accepted #701 integrated into develop `444b3b1aa78725adc89784e777862684b8470fe7`; exact review `f211b91` 2780/2780 tests, all required CI/security/Real Stack/Windows and directly inspected visual evidence accepted. [Post-merge CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47824175741) attempt 1 encountered Chromium CDP context-loss infrastructure failure only; failed-jobs-only attempt 2 passed on identical SHA. Release PR #702 initial CI 47843709600 failed one stale recurring-asset migration-ledger source assertion (2779/2780 tests); standalone CodeQL and Real Stack E2E passed, as did all independent Windows/WebKit/performance jobs. Corrected that stale assertion on release `ae7f7a0`; CodeQL 47845603828 and Real Stack 47845603913 passed, CI 47845604005 in progress at documentation review. Keep the release review head frozen; reconcile independent permanent-rule documentation after the current gate. Hosted recovery remains required. No production change. Candidate metadata 1.7.6; latest verified public installer remains 1.7.5. Hosted read-only migration ledger 70/72 exact identities; two additive finance guard migrations pending, no existing rows changed. Detailed authoritative [finance checkpoint](docs/audits/ISSUE_649_REAL_DATA_SEMANTICS_STATUS.md) and [#649 integration record](https://github.com/MariosGiannakaras/MyFinHub/issues/649#issuecomment-7482560640). M4b true principal/interest/fee model remains unfinished, native parity Android #638 independent. Do not publish or promote before exact gate and hosted verification.
+
+## Historical release and implementation checkpoints
+
+The dated sections below are retained evidence, not startup instructions or current release authorization. Read the current index and live branch/CI state above; do not resume obsolete branches, reapply old migrations or treat historical pending states as current.
 
 ## Repository hygiene cleanup — 2026-12-04
 
@@ -250,20 +254,6 @@ No stale implementation PR is an integration authority, and no `audit/476-*` bra
 
 These settings are complete. Active `Protect Develop` targets exactly `refs/heads/develop`, blocks deletion/non-fast-forward updates, requires PR + resolved threads + squash-only, strict `validate`, and CodeQL at the established threshold. The repository homepage is `https://mgfinhub.vercel.app`. Older overlapping #485 is closed as superseded.
 
-## Durable security and finance invariants
+## Current rules and workflow
 
-- MyFinHub remains single-owner.
-- Production authentication is email/password + mandatory TOTP/AAL2.
-- Finance access remains API-authorized and PostgreSQL RLS-backed with active-device/session enforcement.
-- PAN/expiry/CVV remain outside FinanceData/backups and only in the encrypted server card vault.
-- `CARD_VAULT_KEY`, service-role credentials and other privileged secrets are never distributed in browser, Windows or Android clients.
-- Optimistic revisions, backups, audit/history, non-destructive financial history and the single canonical finance/accounting engine remain authoritative.
-- No destructive production database action, release promotion or Android modification is authorized by #490.
-
-## Workflow
-
-Routine changes remain:
-
-**Issue → short-lived branch from current `develop` → coherent validation → PR → squash merge to `develop`.**
-
-`main` remains release-only. Production promotion requires a separate explicit owner decision.
+[AGENTS.md](AGENTS.md) owns the durable security, finance, product and delivery rules, including standing release authorization and its approval boundaries. The previous #490-specific authorization limitation remains historical provenance; this status file grants no new permission. Follow the active plan and protected gates, not historical workflow summaries.
