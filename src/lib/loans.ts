@@ -75,7 +75,7 @@ export function loanInstallmentPaymentPlan(data:FinanceData,loan:Loan,requestedC
 }
 
 export function typicalLoanPaymentDay(data:FinanceData,loan:Loan,asOf?:string):number|null{
-  const events=loanPaymentEvents(data,loan,asOf);
+  const events=loanPaymentEvents(data,loan,asOf).filter(event=>loanPaymentInstallmentCount(event)>0);
   if(events.length){return Math.max(1,Math.min(31,Math.round(events.reduce((sum,event)=>sum+Number(event.date.slice(8,10)),0)/events.length)))}
   if(loan.firstExpectedDate)return Number(loan.firstExpectedDate.slice(8,10))||null;
   const parsed=Number.parseInt(loan.day||'',10);return Number.isInteger(parsed)&&parsed>=1&&parsed<=31?parsed:null;

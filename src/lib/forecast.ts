@@ -1,6 +1,6 @@
 import { accountBalances, allAccounts } from './domain.js';
 import { addCalendarDays } from './dateOnly.js';
-import { isSelfLoan, loanPaymentEvents, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
+import { isSelfLoan, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { activeRecurringItems, nextRecurringDate } from './recurring.js';
 import { addRecurringInterval } from './recurringCadence.js';
 import { pendingScheduled } from './scheduled.js';
@@ -144,7 +144,7 @@ function loanMovements(data: FinanceData, asOf: string, endDate: string, ids: Se
     }
     let date = loan.firstExpectedDate && loan.firstExpectedDate >= asOf ? loan.firstExpectedDate : nextMonthlyDate(asOf, day, true);
     // Do not forecast another installment in a cycle already settled early.
-    if(date.slice(0,7)===asOf.slice(0,7)&&loanPaymentEvents(data,loan,asOf).some(e=>e.date<=asOf&&e.date.slice(0,7)===asOf.slice(0,7)))date=followingMonthlyDate(date,day);
+    if(date.slice(0,7)===asOf.slice(0,7)&&loanPaymentEvents(data,loan,asOf).some(e=>loanPaymentInstallmentCount(e)>0&&e.date<=asOf&&e.date.slice(0,7)===asOf.slice(0,7)))date=followingMonthlyDate(date,day);
     let count = 0;
     while (date <= endDate && count < remaining) {
       pushMovement(result, {

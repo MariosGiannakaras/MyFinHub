@@ -103,6 +103,14 @@ describe('recurring cadence forecast', () => {
     expect(movements.some(m=>m.date.startsWith('2026-08'))).toBe(false);
   });
 
+  it('keeps the forecasted installment date after a partial loan payment that completes no installment',()=>{
+    const service:CadencedRecurring={id:'inactive',name:'Inactive',amount:10,day:28,accountId:'bank',category:'Συνδρομές',active:false};
+    const data=dataWith(service);data.seed.recurring=[];
+    data.state.customLoans=[{id:'partial-loan',name:'Loan',total:120,installment:30,installments:4,day:'28',firstExpectedDate:'2026-08-28',defaultAccountId:'bank',accountingMode:'liability-repayment'}];
+    data.state.events=[createEvent({kind:'loan_payment',loanId:'partial-loan',accountId:'bank',date:'2026-08-10',amount:10,note:'',loanAllocation:{principal:10,interest:0,fee:0},installmentCount:0})];
+    expect(cashFlowForecast(data,'2026-08-11',60).movements.filter(m=>m.source==='loan')[0]?.date).toBe('2026-08-28');
+  });
+
   it('keeps missed recurring cycles in Attention and excludes them from the future forecast across established cadences',()=>{
     const asOf='2026-08-11';
     for(const [unit,interval,expected] of [['month',1,'2026-09-10'],['month',2,'2026-10-10'],['year',1,'2027-08-10'],['year',2,'2028-08-10']] as const){

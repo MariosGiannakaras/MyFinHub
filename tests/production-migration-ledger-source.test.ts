@@ -269,3 +269,27 @@ describe('production migration ledger source contract',()=>{
     expect(health).not.toContain('security definer');
   });
 });
+
+
+describe('M4b non-card liability migration source boundary',()=>{
+  it('adds only the intended guards to the existing protected SQL writers',()=>{
+    const read=(name:string)=>readFileSync('supabase/migrations/'+name,'utf8');
+    const sql=read('20261207110000_guard_noncard_loan_payments.sql');
+    const previous=read('20261207100000_guard_confirmed_legacy_allocations.sql');
+    const writer=read('20261207094500_guard_shared_purchase_groups.sql');
+    const history=read('20261019110000_protect_irreversible_history_boundaries.sql');
+    const from=(text:string,start:string,end:string)=>text.slice(text.indexOf(start),text.lastIndexOf(end)).trim();
+    const publicStart='create or replace function public.rheomiq_save_mutable_state_history(';
+    const historyStart='create or replace function public.rheomiq_move_history(';
+    const writerStart='create or replace function private.rheomiq_ledger_apply_state(';
+    const withoutFullGuard=(text:string)=>text.split('\n').filter(line=>!line.includes('perform private.rheomiq_guard_loan_liability(')).join('\n');
+    expect(withoutFullGuard(from(sql,publicStart,historyStart))).toBe(from(previous,publicStart,'commit;'));
+    expect(from(sql,writerStart,publicStart).replace('  perform private.rheomiq_guard_loan_event_shape(p_state);\n\n','')).toBe(from(writer,writerStart,'commit;'));
+    expect(withoutFullGuard(from(sql,historyStart,'commit;'))).toBe(from(history,historyStart,'create or replace function public.rheomiq_history_payload('));
+    expect(sql.match(/perform private\.rheomiq_guard_loan_liability\(/g)).toHaveLength(4);
+    expect(sql).not.toMatch(/security\s+definer/i);
+    expect(sql).toContain("'card_payment','loan_payment','reconciliation'");
+    expect((sql.match(/[$][$]/g)??[]).length%2).toBe(0);
+    expect(readFileSync('scripts/finance-event-cents-local-postgres-smoke.sh','utf8')).toContain('scripts/recovery-fixtures/noncard-loan-payments-local.sql');
+  });
+});
