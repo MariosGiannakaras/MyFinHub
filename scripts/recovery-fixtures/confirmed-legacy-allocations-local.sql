@@ -46,6 +46,14 @@ begin
     raise exception 'confirmed savings accepted as recurring expense';
   exception when sqlstate '22023' then null;
   end;
+  -- The optional ampersand owns its following whitespace; keep the same
+  -- accepted category language as the non-overlapping application pattern.
+  perform private.rheomiq_guard_legacy_allocations(seed,'{}',jsonb_set(bad,'{customTransactions,0,category}',to_jsonb('Pay'||repeat(' ',1000)||'not-save')));
+  begin
+    perform private.rheomiq_guard_legacy_allocations(seed,'{}',jsonb_set(bad,'{customTransactions,0,category}',to_jsonb('Pay'||repeat(' ',1000)||'Save')));
+    raise exception 'classified savings without ampersand accepted as recurring expense';
+  exception when sqlstate '22023' then null;
+  end;
   bad:='{"events":[{"id":"old","kind":"card_payment","loanId":"loan","amount":10}]}'::jsonb;
   perform private.rheomiq_guard_legacy_allocations(seed,bad,bad);
   begin

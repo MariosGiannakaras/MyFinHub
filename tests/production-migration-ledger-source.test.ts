@@ -183,7 +183,7 @@ describe('production migration ledger source contract',()=>{
       }
     }
     const allocations=readFileSync('supabase/migrations/20261207100000_guard_confirmed_legacy_allocations.sql','utf8');
-    expect(allocations).toContain("elsif v_review is null and coalesce(v_row->>'category','') ~* '^\\s*pay\\s*&?\\s*save\\s*$' then");
+    expect(allocations).toContain("elsif v_review is null and coalesce(v_row->>'category','') ~* '^\\s*pay\\s*(?:&\\s*)?save\\s*$' then");
     expect(allocations).not.toContain("concat_ws(' ',v_row->>'note',v_row->>'category')");
   });
 

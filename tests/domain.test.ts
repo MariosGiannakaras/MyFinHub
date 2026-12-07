@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountBalances, createEvent, effectiveLegacySemantics, flowImpactLegacy, migrateData, monthlyFlow, netWorth } from '../src/lib/domain.js';
+import { accountBalances, createEvent, effectiveLegacySemantics, isLegacyPayAndSave, flowImpactLegacy, migrateData, monthlyFlow, netWorth } from '../src/lib/domain.js';
 import { reviewSuggestions, suggestSplitParts } from '../src/lib/financeProjections.js';
 import type { FinanceData, LegacyTransaction } from '../src/types.js';
 
@@ -79,6 +79,19 @@ describe('RheomIQ ledger invariants',()=>{
       expect(JSON.stringify(next.state.events)).toBe(originalEvents);
       expect(JSON.stringify(next.seed)).toBe(originalSeed);
     }
+  });
+  it('matches Pay & Save without overlapping whitespace repetition and preserves advisory note semantics',()=>{
+    const d=minimal(),tx:LegacyTransaction={id:'pay-save',date:'2026-08-17',type:'expense',accountId:'cash',amount:3,note:'',category:'Άλλο'};
+    for(const category of ['Pay&Save','pay save','PAYSAVE','  PAY  &  SAVE  ','Pay\tSave','Pay\n&\nSave']){
+      expect(effectiveLegacySemantics(d,{...tx,category}).kind).toBe('saving_cash_offset');
+      expect(isLegacyPayAndSave({...tx,note:'prefix '+category+' suffix'})).toBe(true);
+      expect(effectiveLegacySemantics(d,{...tx,note:category}).kind).toBe('expense');
+    }
+    for(const category of ['prefix Pay&Save','Pay&Save suffix','Pay&&Save','Pay'+' '.repeat(40000)+'not-save','prePaySave','PaySaveExtra']){
+      expect(effectiveLegacySemantics(d,{...tx,category}).kind).toBe('expense');
+    }
+    expect(isLegacyPayAndSave({...tx,note:'Pay'+' '.repeat(40000)+'not-save'})).toBe(false);
+    expect(isLegacyPayAndSave({...tx,note:'Pay'+' '.repeat(40000)+'Save'})).toBe(true);
   });
   it('kept review decision preserves original transaction meaning',()=>{const d=minimal();const tx:LegacyTransaction={id:'x',date:'2026-08-17',type:'income',accountId:'cash',amount:30,note:'IRIS',category:'Έσοδα'};d.state.reviewDecisions={x:{status:'kept',decidedAt:new Date().toISOString()}};expect(flowImpactLegacy(d,tx).income).toBe(30)});
   it('parses mixed comments into editable review parts',()=>{const parts=suggestSplitParts('ΕΠΙΔΟΜΑ ΑΔΕΙΑΣ: 450,02€\nΕπιστροφή: 100€');expect(parts).toHaveLength(2);expect(parts[0].kind).toBe('income');expect(parts[1].kind).toBe('refund');expect(parts.reduce((s,p)=>s+p.amount,0)).toBeCloseTo(550.02)});

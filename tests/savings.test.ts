@@ -19,6 +19,19 @@ describe('savings semantics',()=>{
     expect(savingsBreakdown(data,'2026-08').total).toBe(0);
   });
 
+  it('identifies an already classified savings mechanism without ambiguous whitespace repetition',()=>{
+    const data=fixture();
+    data.state.events=[
+      createEvent({kind:'saving_cash_offset',date:'2026-08-05',amount:1,note:'Pay'+' '.repeat(40000)+'not-save',fromAccountId:'piraeus-payroll',toAccountId:'piraeus-savings'}),
+      createEvent({kind:'saving_cash_offset',date:'2026-08-06',amount:2,note:'Pay'+' '.repeat(40000)+'Save',fromAccountId:'piraeus-payroll',toAccountId:'piraeus-savings'}),
+    ];
+    // Exercise mechanism fallback on old canonical events without explicit savingSource.
+    for(const event of data.state.events)delete event.savingSource;
+    const result=savingsBreakdown(data,'2026-08');
+    expect(result.bySource.pay_and_save).toBe(2.75);
+    expect(result.bySource.cash_offset).toBe(1);
+    expect(result.total).toBe(3.75);
+  });
   it('keeps dedicated savings sources separate while all count as savings',()=>{
     const data=fixture();
     const manual=createEvent({kind:'saving_cash_offset',date:'2026-08-05',amount:50,note:'Μεταφορά στην αποταμίευση',fromAccountId:'piraeus-payroll',toAccountId:'piraeus-savings'});manual.savingSource='manual_transfer';

@@ -12,7 +12,7 @@ type SavingsHistoryRow = {
   origin:'legacy'|'event';
 };
 
-const payAndSavePattern=/\bpay\s*&?\s*save\b/i;
+const payAndSavePattern=/\bpay\s*(?:&\s*)?save\b/i;
 
 export const SAVING_SOURCE_LABELS:Record<SavingSource,string>={
   pay_and_save:'Pay & Save',

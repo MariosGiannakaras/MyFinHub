@@ -105,7 +105,7 @@ export function reviewDecision(data: FinanceData, txId: string): ReviewDecision 
 /** Identify the Pay & Save mechanism for already classified savings history.
  * A free-text match is not permission to change a legacy posting. */
 export function isLegacyPayAndSave(tx:LegacyTransaction){
-  return /\bpay\s*&?\s*save\b/i.test(`${tx.note||''} ${tx.category||''}`);
+  return /\bpay\s*(?:&\s*)?save\b/i.test(`${tx.note||''} ${tx.category||''}`);
 }
 
 /** Confirmed legacy semantics are shared by finance calculations and the ledger UI.
@@ -117,7 +117,7 @@ export function effectiveLegacySemantics(data:FinanceData,tx:LegacyTransaction){
   const semantic=confirmed?.semanticKind;
   // An explicitly stored legacy mechanism category is existing classification;
   // a note-only review suggestion must never change reports before confirmation.
-  const explicitPayAndSaveCategory=/^pay\s*&?\s*save$/i.test((tx.category||'').trim());
+  const explicitPayAndSaveCategory=/^pay\s*(?:&\s*)?save$/i.test((tx.category||'').trim());
   let kind:EventKind|LegacyTransaction['type']=!decision&&explicitPayAndSaveCategory?'saving_cash_offset':tx.type;
   switch(semantic){
     case 'saving_cash_offset':case 'withdrawal':case 'transfer':
