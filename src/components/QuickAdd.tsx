@@ -13,7 +13,8 @@ import { useQuickEntryErrorFocus } from '../hooks/useQuickEntryErrorFocus';
 import { IconButton } from './IconButton';
 import { MoneyInput } from './MoneyInput';
 import { categoryTree, defaultCategory } from '../lib/categories';
-import { allAccounts, createEvent, frequentDescriptions } from '../lib/domain';
+import { allAccounts, createEvent } from '../lib/domain';
+import { frequentDescriptions } from '../lib/financeProjections';
 import { manualReconciliationPreview, manualReconciliationDraftError } from '../lib/manualReconciliation';
 // Only load the linked fee builder for a confirmed paid transfer.
 import {parseMoneyInputAmount,sumValidMoneyInputAmounts} from '../lib/moneyInput';

@@ -1,4 +1,5 @@
-import { accountBalances, expenseAllocations } from './domain.js';
+import { accountBalances } from './domain.js';
+import { expenseAllocations } from './financeProjections.js';
 import { calendarMonthRange, parseMonthOnly } from './dateOnly.js';
 import { categoryKey, categoryPath } from './categories.js';
 import { transactionNoteParts } from './ui.js';

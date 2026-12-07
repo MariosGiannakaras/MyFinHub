@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import {migrateData,createEvent,accountBalances,monthlyFlow,netWorth,categoryTotals} from '../src/lib/domain.js';
+import { migrateData, createEvent, accountBalances, monthlyFlow, netWorth } from '../src/lib/domain.js';
+import { categoryTotals } from '../src/lib/financeProjections.js';
 import {lendingRows,lendingHistory,lendingOutstandingFor} from '../src/lib/lending.js';
 import {replaceSharedPurchase,removeSharedPurchase,linkSharedAdvanceRepayment,sharedAdvanceRepaymentOptions} from '../src/lib/sharedPurchases.js';
 import {sharedPurchaseGroupsError,sharedPurchaseTransitionError} from '../src/lib/sharedPurchaseContract.js';

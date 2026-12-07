@@ -1,4 +1,4 @@
-import { expenseAllocations } from './domain.js';
+import { expenseAllocations } from './financeProjections.js';
 import { categoryKey, categoryPath } from './categories.js';
 import { moneyToCents, centsToMoney } from './money.js';
 import { pendingScheduled } from './scheduled.js';

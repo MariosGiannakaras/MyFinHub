@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { accountBalances, createEvent, effectiveLegacySemantics, flowImpactLegacy, migrateData, monthlyFlow, netWorth, reviewSuggestions, suggestSplitParts } from '../src/lib/domain.js';
+import { accountBalances, createEvent, effectiveLegacySemantics, flowImpactLegacy, migrateData, monthlyFlow, netWorth } from '../src/lib/domain.js';
+import { reviewSuggestions, suggestSplitParts } from '../src/lib/financeProjections.js';
 import type { FinanceData, LegacyTransaction } from '../src/types.js';
 
 const minimal = (): FinanceData => migrateData({

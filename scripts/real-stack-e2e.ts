@@ -1857,7 +1857,7 @@ async function main(){
     const cleanGroups=await primary.request('/api/data');expect(cleanGroups,200,undefined,'shared-group-delete-reload');
     assert(ids.every(id=>!sharedPurchaseViews(cleanGroups.body.data as FinanceData).has(id)),'Grouped deletion left orphan postings.');
     console.log('[real-stack] PASS grouped cash, spending and receivables roundtrip, undo/redo, edit and old-client rejection');
-    
+
     // Run the password mutation proof last: disposable local Auth only, no
     // later finance/browser fixture can depend on the original password.
     console.log('[real-stack] stage native-current-password-proof');

@@ -8,7 +8,7 @@ import { IconButton } from './IconButton';
 import { MoneyInput } from './MoneyInput';
 import { Tooltip } from './Tooltip';
 import { useModalFocus } from '../hooks/useModalFocus';
-import { reviewSuggestions, suggestSplitParts } from '../lib/domain';
+import { reviewSuggestions, suggestSplitParts } from '../lib/financeProjections';
 import { allRecurringItems } from '../lib/recurring';
 import { isPositiveCentExactMoneyValue, moneyToCents } from '../lib/money';
 import { cleanNote, money, shortDate } from '../lib/format';

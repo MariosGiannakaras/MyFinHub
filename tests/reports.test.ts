@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { categoryTotals, createEvent, expenseAllocations } from '../src/lib/domain.js';
+import { createEvent } from '../src/lib/domain.js';
+import { categoryTotals, expenseAllocations } from '../src/lib/financeProjections.js';
 import { categoryBudgetSpending, subcategoryBudgetSpending } from '../src/lib/budgets.js';
 import { reportingPeriodEndDate } from '../src/lib/reportingPeriod.js';
 import { categoryMomentum, creditCardSnapshots, operationalReportSnapshot, primaryAccountSeries, reportExpenseCounterparties, reportFlowSeries, reportInsightModel, subcategoryTotals } from '../src/lib/reports.js';
