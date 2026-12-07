@@ -170,7 +170,10 @@ export function createEvent(args: {
   parts?: SplitPart[];
   actualBalance?: number;
   currentBalance?: number;
+  /** Explicit immediate pass-through, not an ordinary account transfer. */
+  immediateSettlement?: boolean;
 }): FinanceEvent {
+  if(args.immediateSettlement&&args.kind!=='transfer')throw new Error('Η άμεση εξυπηρέτηση χρειάζεται ουδέτερη κίνηση.');
   if (!isValidDateOnly(args.date)) throw new Error('Διάλεξε έγκυρη ημερομηνία.');
   if (args.expectedReturnDate && !isValidDateOnly(args.expectedReturnDate)) throw new Error('Διάλεξε έγκυρη αναμενόμενη ημερομηνία επιστροφής.');
   const amount = Number(args.amount);
@@ -203,7 +206,7 @@ export function createEvent(args: {
     case 'income': legs.push({ accountId: requireAccount(args.accountId), amount }); break;
     case 'transfer':
     case 'withdrawal':
-      if (!args.fromAccountId || !args.toAccountId || args.fromAccountId === args.toAccountId) throw new Error('Η μεταφορά χρειάζεται δύο διαφορετικούς λογαριασμούς.');
+      if (!args.fromAccountId || !args.toAccountId || (args.fromAccountId === args.toAccountId && !args.immediateSettlement)) throw new Error('Η μεταφορά χρειάζεται δύο διαφορετικούς λογαριασμούς.');
       legs.push({ accountId: args.fromAccountId, amount: -amount }, { accountId: args.toAccountId, amount });
       break;
     case 'saving_cash_offset':
@@ -282,6 +285,7 @@ export function createEvent(args: {
     cardId: args.cardId,
     recurringId: args.recurringId,
     loanId: args.loanId,
+    ...(args.immediateSettlement?{sharedPurchaseGroupId:id}:{}),
   };
 }
 

@@ -1,0 +1,80 @@
+import {describe,expect,it} from 'vitest';
+import {migrateData,createEvent,accountBalances,monthlyFlow,netWorth,categoryTotals} from '../src/lib/domain.js';
+import {lendingRows,lendingHistory,lendingOutstandingFor} from '../src/lib/lending.js';
+import {replaceSharedPurchase,removeSharedPurchase} from '../src/lib/sharedPurchases.js';
+import {sharedPurchaseGroupsError} from '../src/lib/sharedPurchaseContract.js';
+import {validateCompleteFinanceSemantics,validateMutableReceivableChronology} from '../server/financeSemanticValidation.js';
+import type {FinanceData} from '../src/types.js';
+
+const day='2026-10-10';
+function fixture():FinanceData{
+  return migrateData({
+    app:'RheomIQ',schemaVersion:3,updatedAt:day+'T00:00:00Z',
+    seed:{accounts:[{id:'cash',name:'Cash',kind:'cash'},{id:'bank',name:'Bank',kind:'bank'}],months:['2026-10'],transactions:[],snapshots:[{date:'2026-10-01',balances:{cash:100,bank:100}}],recurring:[],subscriptions:[],loans:[],lending:[],stats:{}},
+    state:{customTransactions:[],overrides:{},deleted:[],recurringCustom:[],recurringOverrides:{},loanExtra:{},loanOverrides:{},customLoans:[],lendingCustom:[],events:[],settings:{excludedFromAvailable:[],accountNames:{},expenseCategories:['Food'],incomeCategories:['Salary'],customPresets:[],pinnedPresets:[],defaultExpenseAccount:'cash',defaultIncomeAccount:'bank',defaultLoanAccount:'bank'}}
+  } as FinanceData);
+}
+const draft={mode:'immediate' as const,date:day,grossAmount:5,thirdPartyAmount:2.5,paymentAccountId:'cash',reimbursementAccountId:'bank',person:'QA friend',category:'Food',note:''};
+
+describe('explicit shared purchase accounting (#649 M1)',()=>{
+  it('records only the personal cost, preserves both accounts and creates no lending balance or history',()=>{
+    const before=fixture();
+    const data=replaceSharedPurchase(before,draft);
+    expect(before.state.events).toEqual([]);
+    expect(data.state.events).toHaveLength(2);
+    const [root,own]=data.state.events!;
+    expect(root).toMatchObject({kind:'transfer',amount:2.5,sharedPurchaseGroupId:root.id,legs:[{accountId:'cash',amount:-2.5},{accountId:'bank',amount:2.5}],receivableDelta:0});
+    expect(own).toMatchObject({kind:'expense',amount:2.5,sharedPurchaseGroupId:root.id,legs:[{accountId:'cash',amount:-2.5}]});
+    expect(accountBalances(data,day)).toMatchObject({cash:95,bank:102.5});
+    expect(monthlyFlow(data,'2026-10')).toMatchObject({income:0,expense:2.5,saving:0,refunds:0});
+    expect(categoryTotals(data,'2026-10')).toEqual([{name:'Food',value:2.5}]);
+    expect(netWorth(data,day)).toBe(197.5);
+    expect(lendingRows(data,day)).toEqual([]);
+    expect(lendingHistory(data,day)).toEqual([]);
+    expect(()=>validateCompleteFinanceSemantics(data)).not.toThrow();
+    const roundtrip=JSON.parse(JSON.stringify(data)) as FinanceData;
+    expect(sharedPurchaseGroupsError(roundtrip.state.events??[])).toBeNull();
+    expect(accountBalances(roundtrip,day)).toEqual(accountBalances(data,day));
+  });
+  it('supports direct same-account reimbursement including a fully third-party purchase',()=>{
+    const data=replaceSharedPurchase(fixture(),{...draft,grossAmount:2.5,reimbursementAccountId:'cash'});
+    const root=data.state.events![0]!;
+    expect(data.state.events).toHaveLength(1);
+    expect(root.legs).toEqual([{accountId:'cash',amount:-2.5},{accountId:'cash',amount:2.5}]);
+    expect(accountBalances(data,day)).toMatchObject({cash:100,bank:100});
+    expect(monthlyFlow(data,'2026-10')).toMatchObject({income:0,expense:0,refunds:0});
+    expect(lendingHistory(data,day)).toEqual([]);
+    expect(()=>validateCompleteFinanceSemantics(data)).not.toThrow();
+    expect(()=>createEvent({kind:'transfer',date:day,amount:2.5,note:'',fromAccountId:'cash',toAccountId:'cash'})).toThrow();
+  });
+  it('keeps an actual advance and subsequent partial repayments separate from personal spending',()=>{
+    const data=replaceSharedPurchase(fixture(),{...draft,mode:'advance',grossAmount:25,thirdPartyAmount:20,reimbursementAccountId:undefined});
+    expect(lendingOutstandingFor(data,'QA friend',day)).toBe(20);
+    const repayment=createEvent({kind:'repayment',date:'2026-10-12',amount:8,note:'',person:'QA friend',accountId:'bank'});
+    data.state.events!.push(repayment);
+    expect(lendingOutstandingFor(data,'QA friend','2026-10-11')).toBe(20);
+    expect(lendingOutstandingFor(data,'QA friend','2026-10-12')).toBe(12);
+    expect(lendingHistory(data,'2026-10-12')).toHaveLength(2);
+    expect(monthlyFlow(data,'2026-10')).toMatchObject({income:0,expense:5,refunds:0});
+    expect(accountBalances(data,'2026-10-12')).toMatchObject({cash:75,bank:108});
+    const root=data.state.events![0]!;
+    expect(()=>validateMutableReceivableChronology(removeSharedPurchase(data,root.id),data)).toThrow(/exceeds outstanding/);
+  });
+  it('keeps stable group and posting IDs on edit, removes only selected group, rejects orphan and invalid money',()=>{
+    const data=replaceSharedPurchase(fixture(),draft);
+    const [root,own]=data.state.events!;
+    const independent=createEvent({kind:'expense',date:day,amount:4,note:'',accountId:'cash'});
+    data.state.events!.push(independent);
+    const edited=replaceSharedPurchase(data,{...draft,grossAmount:6,thirdPartyAmount:3},root.id);
+    expect(edited.state.events!.find(event=>event.id===root.id)?.createdAt).toBe(root.createdAt);
+    expect(edited.state.events!.find(event=>event.id===own.id)?.amount).toBe(3);
+    expect(edited.state.events).toHaveLength(3);
+    expect(removeSharedPurchase(edited,root.id).state.events).toEqual([independent]);
+    expect(()=>replaceSharedPurchase(data,{...draft,mode:'advance',reimbursementAccountId:undefined},root.id)).toThrow();
+    expect(()=>replaceSharedPurchase(data,{...draft,thirdPartyAmount:2.501})).toThrow();
+    expect(()=>replaceSharedPurchase(data,{...draft,thirdPartyAmount:6})).toThrow();
+    expect(()=>validateCompleteFinanceSemantics({...data,state:{...data.state,events:[own]}})).toThrow(/shared purchase root/);
+    const tampered={...root,legs:[{accountId:'cash',amount:-2.501},{accountId:'bank',amount:2.5}]};
+    expect(()=>validateCompleteFinanceSemantics({...data,state:{...data.state,events:[tampered,own]}})).toThrow();
+  });
+});

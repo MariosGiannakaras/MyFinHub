@@ -196,6 +196,9 @@ export interface FinanceEvent {
   funding?: PurchaseFundingLeg[];
   /** Separate expense fee linked to one non-spending principal operation. */
   feeForEventId?: string;
+  /** Explicit shared purchase: the neutral settlement or advance is the root.
+   * The optional personal expense has its own posting ID and the same group ID. */
+  sharedPurchaseGroupId?: string;
 }
 
 export interface ScheduledTransaction {

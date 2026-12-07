@@ -1,0 +1,63 @@
+import type { FinanceEvent } from '../types.js';
+import { isPositiveCentExactMoneyValue, moneyToCents } from './money.js';
+
+/**
+ * Stable explicit grouping of actual postings, never inferred from matching
+ * descriptions or amounts. The root is either a neutral same-operation
+ * settlement (transfer legs) or a genuine advance (lending receivable).
+ * An optional personal expense is a separate canonical posting.
+ *
+ * The contract uses existing event kinds so all financial projections keep
+ * their established accounting semantics. No virtual clearing account,
+ * synthetic refund, income, or transient receivable is created.
+ */
+export function sharedPurchaseGroupsError(events:readonly FinanceEvent[]):string|null{
+  const groups=new Map<string,FinanceEvent[]>();
+  const ids=new Map<string,number>();
+  for(const event of events){
+    ids.set(event.id,(ids.get(event.id)??0)+1);
+    if(event.sharedPurchaseGroupId===undefined)continue;
+    const id=event.sharedPurchaseGroupId;
+    if(typeof id!=='string'||!id.trim())return 'Invalid shared purchase group ID.';
+    const members=groups.get(id)??[];
+    members.push(event);groups.set(id,members);
+  }
+  for(const [id,members] of groups){
+    const root=members.find(event=>event.id===id);
+    if(!root||members.length>2||!['transfer','lending'].includes(root.kind))return 'Invalid shared purchase root.';
+    const own=members.find(event=>event!==root);
+    for(const event of members){
+      if(ids.get(event.id)!==1||!isPositiveCentExactMoneyValue(event.amount)||
+        event.legs.some(leg=>!isPositiveCentExactMoneyValue(Math.abs(leg.amount)))||
+        event.funding!==undefined||event.parts!==undefined||event.feeForEventId||
+        event.cardId||event.statementId||event.loanId||event.recurringId||event.installmentCount!==undefined||
+        event.savingSource||Number(event.savingAmount??0)!==0||Number(event.creditDelta??0)!==0)
+        return 'Invalid shared purchase member.';
+    }
+    const source=root.kind==='transfer'?root.fromAccountId:root.accountId;
+    if(!source||source==='credit-card')return 'Invalid shared purchase payment account.';
+    if(root.kind==='transfer'){
+      const target=root.toAccountId;
+      if(!target||target==='credit-card'||root.accountId||root.expectedReturnDate||
+        Number(root.receivableDelta??0)!==0||
+        root.legs.length!==2||root.legs[0]?.accountId!==source||root.legs[1]?.accountId!==target||
+        moneyToCents(root.legs[0].amount)!==-moneyToCents(root.amount)||
+        moneyToCents(root.legs[1].amount)!==moneyToCents(root.amount))
+        return 'Invalid immediate settlement posting.';
+    }else{
+      if(!root.person?.trim()||root.fromAccountId||root.toAccountId||
+        root.receivableDelta!==root.amount||root.legs.length!==1||
+        root.legs[0]?.accountId!==source||moneyToCents(root.legs[0].amount)!==-moneyToCents(root.amount))
+        return 'Invalid shared purchase advance.';
+    }
+    if(own){
+      if(own.kind!=='expense'||own.date!==root.date||own.accountId!==source||
+        own.fromAccountId||own.toAccountId||own.person||own.expectedReturnDate||
+        Number(own.receivableDelta??0)!==0||own.legs.length!==1||
+        own.legs[0]?.accountId!==source||moneyToCents(own.legs[0].amount)!==-moneyToCents(own.amount)||
+        !Number.isSafeInteger(moneyToCents(own.amount)+moneyToCents(root.amount)))
+        return 'Invalid personal expense in shared purchase.';
+    }
+  }
+  return null;
+}

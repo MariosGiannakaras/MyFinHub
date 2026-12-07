@@ -2,6 +2,7 @@ import type { FinanceData, FinanceEvent, SplitPart } from '../src/types.js';
 import { moneyToCents } from '../src/lib/money.js';
 import { isValidDateOnly } from '../src/lib/dateOnly.js';
 import { lendingOutstandingFor } from '../src/lib/lending.js';
+import { sharedPurchaseGroupsError } from '../src/lib/sharedPurchaseContract.js';
 import { ApiError } from './http.js';
 
 const CREDIT_ACCOUNT_ID='credit-card';
@@ -105,7 +106,20 @@ function validateEvent(event:FinanceEvent){
       assertLegs(event,[[event.accountId,amount]]);
       break;
     }
-    case 'transfer':
+    case 'transfer':{
+      if(event.sharedPurchaseGroupId===event.id){
+        // Ordered outgoing/incoming postings preserve both actual movements
+        // even when the immediately settled share uses the same account.
+        if(!event.fromAccountId||!event.toAccountId||event.legs.length!==2||
+          event.legs[0]?.accountId!==event.fromAccountId||event.legs[1]?.accountId!==event.toAccountId||
+          cents(event.legs[0].amount,'settlement outgoing')!==-amount||cents(event.legs[1].amount,'settlement incoming')!==amount)
+          invalid('Invalid immediate settlement legs.');
+      }else{
+        assertDistinctPair(event.fromAccountId,event.toAccountId,event);
+        assertLegs(event,[[event.fromAccountId!,-amount],[event.toAccountId!,amount]]);
+      }
+      break;
+    }
     case 'withdrawal':
     case 'saving_cash_offset':{
       assertDistinctPair(event.fromAccountId,event.toAccountId,event);
@@ -183,6 +197,8 @@ function validateLinkedFees(events:FinanceEvent[]){
 export function validateFinanceStateSemantics(state:FinanceData['state']){
   for(const event of state.events??[])validateEvent(event);
   validateLinkedFees(state.events??[]);
+  const groupError=sharedPurchaseGroupsError(state.events??[]);
+  if(groupError)invalid(groupError);
 }
 
 function accountIds(data:FinanceData){
