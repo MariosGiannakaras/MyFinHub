@@ -18,7 +18,7 @@ const EVENT_LABELS: Record<EventKind, string> = {
 };
 
 export function eventKindLabel(kind: string) {
-  return EVENT_LABELS[kind as EventKind] ?? kind;
+  return kind==='adjustment'?EVENT_LABELS.reconciliation:EVENT_LABELS[kind as EventKind] ?? kind;
 }
 
 /** Derived ledger title; the optional note is never rewritten or synthesized. */

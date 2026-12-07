@@ -19,6 +19,14 @@ describe('Transactions scanability source contracts',()=>{
     expect(page).toContain('Επιλογή ${note.title}');
     expect(page).toContain('rowActions(r,note.title,true)');
   });
+  it('uses confirmed legacy classifications and component categories without grouping unrelated ledger rows (#649 M2b)',()=>{
+    expect(page).toContain('const semantic=effectiveLegacySemantics(data,t)');
+    expect(page).toContain('kind:semantic.kind,amount:t.amount');
+    expect(page).toContain("parts:semantic.parts,legacy:t");
+    expect(page).toContain('row.parts.flatMap(part=>[part.category,categoryPath(part.category,part.subcategory)])');
+    expect(page).toContain('categoryLabels(r).includes(category)');
+    expect(split).toContain("eventKindLabel(part.kind==='saving'?'saving_cash_offset':part.kind)");
+  });
   it('removes routine app provenance and replaces internal kind fallbacks with human labels',()=>{expect(page).not.toContain("'MyFinHub'");expect(page).toContain("row.category===row.kind?eventKindLabel(row.kind):categoryPath");expect(page).toContain("if(row.source!=='legacy')return category");expect(page).toContain("row.overridden?'Ιστορικό · διορθωμένο':'Ιστορικό'")});
   it('preserves row IDs and bank-account links instead of grouping equal merchants (#649 I07.04)',()=>{
     const source=page.slice(page.indexOf('const sourceRows=useMemo'),page.indexOf('useEffect(()=>{',page.indexOf('const sourceRows=useMemo')));

@@ -104,25 +104,41 @@ export function reviewDecision(data: FinanceData, txId: string): ReviewDecision 
   return data.state.reviewDecisions?.[txId];
 }
 
-export function flowImpactLegacy(data: FinanceData, tx: LegacyTransaction): FlowImpact {
-  const decision = reviewDecision(data, tx.id);
-  if (decision?.status === 'confirmed' && decision.semanticKind) {
-    switch (decision.semanticKind) {
-      case 'saving_cash_offset': return { income: 0, expense: 0, saving: tx.amount, refund: 0 };
-      case 'withdrawal':
-      case 'transfer':
-      case 'card_payment':
-      case 'reconciliation': return { income: 0, expense: 0, saving: 0, refund: 0 };
-      case 'refund': return { income: 0, expense: -tx.amount, saving: 0, refund: tx.amount };
-      case 'split': {
-        return (decision.parts ?? []).reduce<FlowImpact>((acc,p)=>{const kind=p.kind||'expense';if(kind==='income')acc.income+=p.amount;else if(kind==='refund'){acc.expense-=p.amount;acc.refund+=p.amount}else if(kind==='saving')acc.saving+=p.amount;else if(kind==='expense')acc.expense+=p.amount;return acc},{income:0,expense:0,saving:0,refund:0});
-      }
-      default: break;
-    }
+/** Confirmed legacy semantics are shared by finance calculations and the ledger UI.
+ * Unsupported historical review values must not assert a new posting kind that
+ * the legacy engine does not actually implement. Kept/snoozed rows stay original. */
+export function effectiveLegacySemantics(data:FinanceData,tx:LegacyTransaction){
+  const decision=reviewDecision(data,tx.id);
+  const confirmed=decision?.status==='confirmed'?decision:undefined;
+  const semantic=confirmed?.semanticKind;
+  let kind:EventKind|LegacyTransaction['type']=tx.type;
+  switch(semantic){
+    case 'saving_cash_offset':case 'withdrawal':case 'transfer':
+    case 'card_payment':case 'reconciliation':case 'refund':case 'split':
+      kind=semantic;break;
   }
-  if (tx.type === 'income') return { income: tx.amount, expense: 0, saving: 0, refund: 0 };
-  if (tx.type === 'expense') return { income: 0, expense: tx.amount, saving: 0, refund: 0 };
-  return { income: 0, expense: 0, saving: 0, refund: 0 };
+  const category=confirmed?.category||tx.category||'Άλλο';
+  const subcategory=confirmed?.category&&confirmed.category!==tx.category?undefined:tx.subcategory;
+  return {kind,category,subcategory,parts:kind==='split'?(confirmed?.parts??[]):[]};
+}
+
+export function flowImpactLegacy(data: FinanceData, tx: LegacyTransaction): FlowImpact {
+  const {kind,parts}=effectiveLegacySemantics(data,tx);
+  switch(kind){
+    case 'saving_cash_offset':return {income:0,expense:0,saving:tx.amount,refund:0};
+    case 'refund':return {income:0,expense:-tx.amount,saving:0,refund:tx.amount};
+    case 'split':return parts.reduce<FlowImpact>((acc,p)=>{
+      const partKind=p.kind??'expense';
+      if(partKind==='income')acc.income+=p.amount;
+      else if(partKind==='refund'){acc.expense-=p.amount;acc.refund+=p.amount}
+      else if(partKind==='saving')acc.saving+=p.amount;
+      else if(partKind==='expense')acc.expense+=p.amount;
+      return acc;
+    },{income:0,expense:0,saving:0,refund:0});
+    case 'income':return {income:tx.amount,expense:0,saving:0,refund:0};
+    case 'expense':return {income:0,expense:tx.amount,saving:0,refund:0};
+    default:return {income:0,expense:0,saving:0,refund:0};
+  }
 }
 
 export function flowImpactEvent(event: FinanceEvent): FlowImpact {
@@ -357,7 +373,7 @@ export function availableMoney(data: FinanceData, asOf: string) {
 /** Signed expense allocations from canonical actual postings. Confirmed legacy
  * splits own their categories; the parent is never counted again. Keep raw
  * signed cents here and let each presentation decide whether to floor negatives. */
-export interface ExpenseAllocation {
+interface ExpenseAllocation {
   category: string;
   subcategory?: string;
   cents: number;
@@ -374,17 +390,16 @@ export function expenseAllocations(data: FinanceData, month: string, asOf?: stri
   };
   for(const tx of effectiveLegacyTransactions(data)){
     if(!includes(tx.date))continue;
-    const decision=reviewDecision(data,tx.id);
-    if(decision?.status==='confirmed'&&decision.semanticKind==='split'){
-      for(const part of decision.parts??[]){
+    const semantic=effectiveLegacySemantics(data,tx);
+    if(semantic.kind==='split'){
+      for(const part of semantic.parts){
         const kind=part.kind??'expense';
         if(kind==='expense')add(part.category,part.subcategory,part.amount);
         else if(kind==='refund')add(part.category,part.subcategory,-part.amount);
       }
       continue;
     }
-    const category=decision?.status==='confirmed'?decision.category||tx.category:tx.category;
-    add(category,tx.subcategory,flowImpactLegacy(data,tx).expense);
+    add(semantic.category,semantic.subcategory,flowImpactLegacy(data,tx).expense);
   }
   for(const event of data.state.events??[]){
     if(!includes(event.date))continue;

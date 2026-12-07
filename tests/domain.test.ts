@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountBalances, createEvent, flowImpactLegacy, migrateData, monthlyFlow, netWorth, reviewSuggestions, suggestSplitParts } from '../src/lib/domain.js';
+import { accountBalances, createEvent, effectiveLegacySemantics, flowImpactLegacy, migrateData, monthlyFlow, netWorth, reviewSuggestions, suggestSplitParts } from '../src/lib/domain.js';
 import type { FinanceData, LegacyTransaction } from '../src/types.js';
 
 const minimal = (): FinanceData => migrateData({
@@ -9,6 +9,30 @@ const minimal = (): FinanceData => migrateData({
 } as FinanceData);
 
 describe('RheomIQ ledger invariants',()=>{
+  it('uses the same confirmed legacy kind and parts for ledger display and economic impact (#649 M2b)',()=>{
+    const d=minimal(),tx:LegacyTransaction={id:'legacy',date:'2026-08-17',type:'expense',accountId:'cash',amount:10,note:'',category:'Φαγητό',subcategory:'Καφές'};
+    d.seed.transactions=[tx];
+    const decidedAt='2026-08-17T00:00:00Z';
+    d.state.reviewDecisions={legacy:{status:'snoozed',semanticKind:'refund',category:'Άλλο',decidedAt}};
+    expect(effectiveLegacySemantics(d,tx)).toMatchObject({kind:'expense',category:'Φαγητό',subcategory:'Καφές',parts:[]});
+    expect(flowImpactLegacy(d,tx).expense).toBe(10);
+    d.state.reviewDecisions={legacy:{status:'confirmed',semanticKind:'transfer',decidedAt}};
+    expect(effectiveLegacySemantics(d,tx).kind).toBe('transfer');
+    expect(flowImpactLegacy(d,tx)).toEqual({income:0,expense:0,saving:0,refund:0});
+    d.state.reviewDecisions={legacy:{status:'confirmed',semanticKind:'split',decidedAt,parts:[
+      {id:'a',label:'Food',category:'Φαγητό',amount:6,kind:'expense'},
+      {id:'b',label:'Refund',category:'Φαγητό',amount:1,kind:'refund'},
+      {id:'c',label:'Transfer',category:'Άλλο',amount:3,kind:'transfer'},
+    ]}};
+    expect(effectiveLegacySemantics(d,tx)).toMatchObject({kind:'split',parts:d.state.reviewDecisions.legacy.parts});
+    expect(flowImpactLegacy(d,tx)).toEqual({income:0,expense:5,saving:0,refund:1});
+    d.state.reviewDecisions={legacy:{status:'confirmed',semanticKind:'refund',category:'Άλλο',decidedAt}};
+    expect(effectiveLegacySemantics(d,tx)).toMatchObject({kind:'refund',category:'Άλλο',subcategory:undefined});
+    expect(flowImpactLegacy(d,tx).expense).toBe(-10);
+    d.state.reviewDecisions={legacy:{status:'confirmed',semanticKind:'lending',decidedAt}};
+    expect(effectiveLegacySemantics(d,tx).kind).toBe('expense');
+    expect(flowImpactLegacy(d,tx).expense).toBe(10);
+  });
   it('migrates schema v2 without inventing browser storage state',()=>{const d=minimal();expect(d.schemaVersion).toBe(3);expect(d.app).toBe('RheomIQ');expect(d.state.events).toEqual([]);expect(d.state.reviewDecisions).toEqual({})});
   it('derives migration defaults from account metadata without assuming a specific bank id',()=>{
     const migrated=migrateData({

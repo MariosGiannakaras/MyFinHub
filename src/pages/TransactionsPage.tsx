@@ -15,7 +15,7 @@ import { SortDirectionControl, type SortDirection } from '../components/SortDire
 import { Tooltip } from '../components/Tooltip';
 import { TransactionSplitDetails } from '../components/TransactionSplitDetails';
 import { categoryPath, categoryTree } from '../lib/categories';
-import { allAccounts, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, monthRange } from '../lib/domain';
+import { allAccounts, effectiveLegacySemantics, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, monthRange } from '../lib/domain';
 import { cleanNote, money, shortDate } from '../lib/format';
 import { receivableCashDirection } from '../lib/receivableCashDirection';
 import { shiftReportingMonth } from '../lib/reportingPeriod';
@@ -92,11 +92,14 @@ export function TransactionsPage({
   },[data,onEditEvent]);
 
   const sourceRows=useMemo<TransactionRow[]>(()=>{
-    const legacy=effectiveLegacyTransactions(data).filter(t=>t.date.startsWith(month)).map(t=>({
-      id:t.id,date:t.date,note:cleanNote(t.note),category:t.category||'Άλλο',subcategory:t.subcategory,
-      accountIds:[t.accountId,t.fromAccountId,t.toAccountId].filter(Boolean) as string[],kind:t.type,amount:t.amount,
-      impact:flowImpactLegacy(data,t),source:'legacy' as const,parts:[] as SplitPart[],legacy:t,overridden:Boolean(data.state.overrides?.[t.id]),
-    }));
+    const legacy=effectiveLegacyTransactions(data).filter(t=>t.date.startsWith(month)).map(t=>{
+      const semantic=effectiveLegacySemantics(data,t);
+      return {
+        id:t.id,date:t.date,note:cleanNote(t.note),category:semantic.category,subcategory:semantic.subcategory,
+        accountIds:[t.accountId,t.fromAccountId,t.toAccountId].filter(Boolean) as string[],kind:semantic.kind,amount:t.amount,
+        impact:flowImpactLegacy(data,t),source:'legacy' as const,parts:semantic.parts,legacy:t,overridden:Boolean(data.state.overrides?.[t.id]),
+      };
+    });
     const counterparties=new Map((data.state.counterparties??[]).map(item=>[item.id,item.displayName]));
     const events=(data.state.events??[]).filter(e=>e.date.startsWith(month)&&!['card_purchase','card_payment'].includes(e.kind)).map(e=>({
       id:e.id,date:e.date,note:e.note,category:e.kind==='split'?'Διαχωρισμός':(e.category||e.kind),subcategory:e.subcategory,
@@ -138,13 +141,16 @@ export function TransactionsPage({
   },[sourceRows,month,sortDirection,range.start,range.end,commandFocusKey]);
 
   const categoryLabel=(row:TransactionRow)=>row.kind==='split'?'Επιμέρους κατηγορίες':row.category===row.kind?eventKindLabel(row.kind):categoryPath(row.category,row.subcategory);
+  const categoryLabels=(row:TransactionRow)=>row.kind==='split'
+    ?[categoryLabel(row),...row.parts.flatMap(part=>[part.category,categoryPath(part.category,part.subcategory)])]
+    :[categoryLabel(row),row.category===row.kind?eventKindLabel(row.kind):row.category];
   // Available persisted taxonomy plus historic transaction labels: newly added
   // categories can be filtered immediately without hiding retired legacy labels.
   const categories=useMemo(()=>{
     const current=['expense','income'].flatMap(kind=>
       categoryTree(data.state.settings,kind as 'expense'|'income')
         .flatMap(item=>[item.name,...item.subcategories.map(sub=>categoryPath(item.name,sub))]));
-    return [...new Set([...current,...sourceRows.map(row=>categoryLabel(row))])]
+    return [...new Set([...current,...sourceRows.flatMap(row=>categoryLabels(row)).filter(Boolean)])]
       .sort((a,b)=>a.localeCompare(b,'el'));
   },[sourceRows,data.state.settings]);
   const types=useMemo(()=>[...new Set(sourceRows.map(row=>row.kind))].sort((a,b)=>eventKindLabel(a).localeCompare(eventKindLabel(b),'el')),[sourceRows]);
@@ -153,10 +159,10 @@ export function TransactionsPage({
     const direction=sortDirection==='asc'?1:-1;
     return sourceRows.filter(r=>
       (account==='all'||r.accountIds.includes(account))&&
-      (category==='all'||categoryLabel(r)===category)&&
+      (category==='all'||categoryLabels(r).includes(category))&&
       (type==='all'||r.kind===type)&&
       (!dateStart||r.date>=dateStart)&&(!dateEnd||r.date<=dateEnd)&&
-      (!deferred||`${transactionNoteParts(r).title} ${r.note} ${r.category} ${r.subcategory||''} ${r.kind} ${r.parts.map(part=>`${part.label} ${part.category} ${part.subcategory||''}`).join(' ')}`.toLocaleLowerCase('el-GR').includes(deferred))
+      (!deferred||`${transactionNoteParts(r).title} ${r.note} ${r.category} ${r.subcategory||''} ${r.kind} ${eventKindLabel(r.kind)} ${r.parts.map(part=>`${part.label} ${part.category} ${part.subcategory||''}`).join(' ')}`.toLocaleLowerCase('el-GR').includes(deferred))
     ).sort((a,b)=>direction*(a.date.localeCompare(b.date)||a.id.localeCompare(b.id)));
   },[sourceRows,account,category,type,dateStart,dateEnd,deferred,sortDirection]);
   const firstComment=rows.map(row=>transactionNoteParts(row).comment).find(Boolean)||'';
@@ -171,8 +177,8 @@ export function TransactionsPage({
   const trendClass=(value:number|null,betterWhenLower=false)=>value===null?'':(betterWhenLower?value<=0:value>=0)?'positive':'negative';
 
   const accountText=(ids:string[])=>ids.map(id=>accountDisplayName(data,id)).join(' → ')||'—';
-  const amountPrefix=(row:{kind:string;impact:{income:number;expense:number;refund:number}})=>receivableCashDirection(row.kind)<0?'−':receivableCashDirection(row.kind)>0?'+':row.kind==='transfer'?'↔ ':row.impact.income>0||row.impact.refund>0||row.impact.expense<0?'+':row.impact.expense>0?'−':'';
-  const amountClass=(row:TransactionRow)=>receivableCashDirection(row.kind)<0?'negative':receivableCashDirection(row.kind)>0?'positive':row.impact.income>0||row.impact.refund>0||row.impact.expense<0?'positive':row.impact.expense>0?'negative':'neutral';
+  const amountPrefix=(row:TransactionRow)=>row.kind==='split'&&row.legacy?(row.legacy.type==='expense'?'−':row.legacy.type==='income'?'+':''):receivableCashDirection(row.kind)<0?'−':receivableCashDirection(row.kind)>0?'+':row.kind==='transfer'?'↔ ':row.impact.income>0||row.impact.refund>0||row.impact.expense<0?'+':row.impact.expense>0?'−':'';
+  const amountClass=(row:TransactionRow)=>row.kind==='split'&&row.legacy?(row.legacy.type==='expense'?'negative':row.legacy.type==='income'?'positive':'neutral'):receivableCashDirection(row.kind)<0?'negative':receivableCashDirection(row.kind)>0?'positive':row.impact.income>0||row.impact.refund>0||row.impact.expense<0?'positive':row.impact.expense>0?'negative':'neutral';
   const metadata=(row:TransactionRow)=>{const category=categoryLabel(row);if(row.source!=='legacy')return category;return `${category} · ${row.overridden?'Ιστορικό · διορθωμένο':'Ιστορικό'}`};
   // As-of account balances are end-of-day values, not event-by-event running balances.
   // Imported snapshots and same-day multi-leg transactions do not carry an approved

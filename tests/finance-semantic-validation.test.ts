@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createEvent } from '../src/lib/domain.js';
 import type { FinanceData, FinanceEvent } from '../src/types.js';
 import { validateCompleteFinanceData } from '../server/financeDataValidation.js';
-import { validateChangedFinanceDraftCents, validateChangedFinanceEventCents, validateCompleteFinanceSemantics, validateFinanceStateSemantics } from '../server/financeSemanticValidation.js';
+import { validateChangedFinanceDraftCents, validateChangedFinanceEventCents, validateCompleteFinanceSemantics, validateFinanceStateSemantics, validateImportedReviewAllocations } from '../server/financeSemanticValidation.js';
 
 function baseData():FinanceData{
   return {
@@ -80,6 +80,25 @@ function canonicalEvents():FinanceEvent[]{
 }
 
 describe('finance persistence semantic invariants',()=>{
+  it('rejects invalid new import allocations without breaking stored-document read compatibility (#649 M5b)',()=>{
+    const data=baseData();
+    data.seed.transactions=[{id:'legacy',date:'2026-10-01',type:'expense',accountId:'bank',amount:10,note:'',category:'Άλλο'}];
+    const parts=[{id:'a',label:'Own',category:'Άλλο',amount:6.25,kind:'expense' as const},{id:'b',label:'Transfer',category:'Άλλο',amount:3.75,kind:'transfer' as const}];
+    const decision={status:'confirmed' as const,semanticKind:'split' as const,decidedAt:data.updatedAt,parts};
+    data.state.reviewDecisions={legacy:decision};
+    expect(()=>validateImportedReviewAllocations(data)).not.toThrow();
+    data.state.reviewDecisions={legacy:{...decision,parts:[{...parts[0]!,amount:6.251},parts[1]!]}};
+    expect(()=>validateCompleteFinanceData(data)).not.toThrow();
+    expect(()=>validateImportedReviewAllocations(data)).toThrow(/Sub-cent confirmed import split part/);
+    data.state.reviewDecisions={legacy:{...decision,parts:[{...parts[0]!,amount:7},parts[1]!]}};
+    expect(()=>validateImportedReviewAllocations(data)).toThrow(/Split parts do not balance/);
+    data.state.reviewDecisions={legacy:{...decision,parts:[parts[0]!,{...parts[1]!,id:'a'}]}};
+    expect(()=>validateImportedReviewAllocations(data)).toThrow(/Duplicate split part id/);
+    data.state.reviewDecisions={missing:decision};
+    expect(()=>validateImportedReviewAllocations(data)).toThrow(/no matching historical transaction/);
+    data.state.reviewDecisions={legacy:{...decision,status:'kept'}};
+    expect(()=>validateImportedReviewAllocations(data)).not.toThrow();
+  });
   it('accepts the canonical domain event shapes',()=>{
     const data=baseData();
     data.state.events=canonicalEvents();
