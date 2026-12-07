@@ -349,6 +349,7 @@ describe('completion UX contracts',()=>{
     expect(harness).toContain('QA Generic Withdrawal');
     expect(harness).toContain('QA Generic Refund');
     expect(harness).toContain('QA Generic Reconciliation');
+    expect(harness).toContain('.quick-modal [data-reconciliation-form] .reconciliation-confirmation input[type=checkbox]');
   });
 
 

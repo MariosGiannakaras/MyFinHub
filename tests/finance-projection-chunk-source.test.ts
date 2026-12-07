@@ -1,0 +1,53 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { moduleSpecifiers } from '../scripts/runtime-module-specifiers.mjs';
+import { describe, expect, it } from 'vitest';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const projection=resolve(root,'src/lib/financeProjections.ts');
+
+// Follow only static runtime imports/re-exports. Dynamic imports and type-only
+// edges do not put a route module in the initial application dependency graph.
+function eagerModules(entry:string){
+  const seen=new Set<string>();
+  const visit=(file:string)=>{
+    if(seen.has(file))return;
+    seen.add(file);
+    for(const specifier of moduleSpecifiers(readFileSync(file,'utf8'),{includeDynamic:false})){
+      if(!specifier.startsWith('.'))continue;
+      const stem=resolve(dirname(file),specifier.replace(/\.js$/,''));
+      const dependency=[stem+'.ts',stem+'.tsx',resolve(stem,'index.ts'),resolve(stem,'index.tsx')].find(existsSync);
+      if(dependency)visit(dependency);
+    }
+  };
+  visit(resolve(root,entry));return seen;
+}
+
+describe('finance projection eager bundle boundary',()=>{
+  it('distinguishes lazy and type-only imports from eager runtime edges using the shared cycle parser',()=>{
+    const source=[
+      "import type { A } from './types';",
+      "import { type B } from './types-only';",
+      "import { type C, D } from './mixed';",
+      "import './side-effect';",
+      "export { E } from './re-export';",
+      "export { type F } from './type-export';",
+      "const load=()=>import('./lazy');",
+      "// import Ignored from './comment';",
+    ].join('\n');
+    const staticEdges=['./mixed','./re-export','./side-effect'].sort();
+    expect(moduleSpecifiers(source,{includeDynamic:false}).sort()).toEqual(staticEdges);
+    expect(moduleSpecifiers(source).sort()).toEqual([...staticEdges,'./lazy'].sort());
+  });
+  it('keeps canonical finance mutation and migration eager but route-only reporting/review projections lazy',()=>{
+    const eager=eagerModules('src/main.tsx');
+    expect(eager.has(resolve(root,'src/lib/domain.ts'))).toBe(true);
+    expect(eager.has(projection)).toBe(false);
+    for(const entry of ['src/pages/DashboardPage.tsx','src/pages/ReportsPage.tsx','src/components/LegacyConfirmationPanel.tsx','src/components/QuickAdd.tsx'])
+      expect(eagerModules(entry).has(projection)).toBe(true);
+  });
+  it('retains the existing hard initial JS ceiling',()=>{
+    expect(readFileSync(resolve(root,'scripts/bundle-budget.mjs'),'utf8')).toContain('raw:528*1024,gzip:165*1024');
+  });
+});

@@ -9,14 +9,15 @@ import { Surface } from '../components/Surface';
 import { FinanceIcon } from '../components/FinanceIcon';
 import { budgetProgress } from '../lib/budgets';
 import { categoryKey } from '../lib/categories';
-import { accountBalances, allAccounts, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy } from '../lib/domain';
+import { accountBalances, allAccounts, effectiveLegacySemantics, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy } from '../lib/domain';
 import { monthOnlyToUtcDate } from '../lib/dateOnly';
 import { cleanNote, money, shortDate } from '../lib/format';
 import { categoryMomentum, monthEnd, operationalReportSnapshot, primaryAccountSeries, reportExpenseCounterparties, reportFlowSeries, reportInsightModel, reportLoanBurden } from '../lib/reports';
 import { recurringUpcoming } from '../lib/recurring';
 import { reportingPeriodEndDate } from '../lib/reportingPeriod';
 import { SAVING_SOURCE_LABELS } from '../lib/savings';
-import { accountDisplayName, eventKindLabel } from '../lib/ui';
+import { accountDisplayName, eventKindLabel, transactionNoteParts } from '../lib/ui';
+import { sharedPurchaseViews } from '../lib/sharedPurchases';
 import type { FinanceData, MonthlyBudget } from '../types';
 import '../styles/reports-dashboard.css';
 import './ReportsPage.css';
@@ -29,7 +30,7 @@ const comparisonTone=(label:string,value:number|null)=>value===null?'neutral':((
 const CATEGORY_COLORS=['#2f6fed','#ff5068','#7a5af8','#ffb648','#27bfa5','#f59e0b','#8b95ad'];
 const ACCOUNT_COLORS=['#2f6fed','#14a77f','#7a5af8','#f59e0b','#8b95ad'];
 
-type ActivityRow={id:string;date:string;title:string;category:string;subcategory?:string;amount:number;destination?:'credit';cardId?:string};
+type ActivityRow={id:string;date:string;title:string;category:string;subcategory?:string;amount:number;income:number;destination?:'credit';cardId?:string};
 
 export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChange,onUpsertBudget,onDeleteBudget,onOpenRules,onOpenCreditCard}:{data:FinanceData;month:string;asOf:string;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onUpsertBudget:(budget:MonthlyBudget)=>Promise<void>;onDeleteBudget:(id:string)=>Promise<void>;onOpenRules?:()=>void;onOpenCreditCard?:(cardId?:string)=>void}){
  useEffect(()=>{
@@ -117,16 +118,21 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
    for(const tx of effectiveLegacyTransactions(data)){
      if(!tx.date.startsWith(`${month}-`)||(month===asOf.slice(0,7)&&tx.date>asOf))continue;
      const impact=flowImpactLegacy(data,tx);
-     const amount=impact.income+impact.refund-impact.expense-impact.saving;
-     if(Math.abs(amount)<=.005)continue;
-     rows.push({id:`legacy:${tx.id}`,date:tx.date,title:cleanNote(tx.note)||tx.category||'Συναλλαγή',category:tx.category||'Άλλο',subcategory:tx.subcategory,amount});
+     const semantic=effectiveLegacySemantics(data,tx);
+     // Refund is already represented by negative expense. Never add twice.
+     const amount=impact.income-impact.expense-impact.saving;
+     if(Math.abs(amount)<=.005&&impact.income<=.005)continue;
+     rows.push({id:`legacy:${tx.id}`,date:tx.date,title:transactionNoteParts({...semantic,note:cleanNote(tx.note)}).title,category:semantic.category,subcategory:semantic.subcategory,amount,income:impact.income});
    }
+   const groups=sharedPurchaseViews(data);
    for(const event of data.state.events??[]){
      if(!event.date.startsWith(`${month}-`)||(month===asOf.slice(0,7)&&event.date>asOf))continue;
-     const impact=flowImpactEvent(event);
-     const amount=impact.income+impact.refund-impact.expense-impact.saving;
-     if(Math.abs(amount)<=.005)continue;
-     rows.push({id:`event:${event.id}`,date:event.date,title:cleanNote(event.note)||eventKindLabel(event.kind),category:event.category||eventKindLabel(event.kind),subcategory:event.subcategory,amount,...(event.kind==='card_purchase'?{destination:'credit' as const,cardId:event.cardId}:{})});
+     if(event.sharedPurchaseGroupId&&event.id!==event.sharedPurchaseGroupId&&groups.has(event.sharedPurchaseGroupId))continue;
+     const group=groups.get(event.id);
+     const impact=flowImpactEvent(group?.own??event);
+     const amount=impact.income-impact.expense-impact.saving;
+     if(Math.abs(amount)<=.005&&impact.income<=.005)continue;
+     rows.push({id:`event:${event.id}`,date:event.date,title:transactionNoteParts({...event,note:cleanNote(event.note),kind:group?(event.kind==='transfer'?'shared_settlement':'shared_advance'):event.kind}).title,category:group?.own?.category||event.category||eventKindLabel(event.kind),subcategory:group?.own?.subcategory??event.subcategory,amount,income:impact.income,...(event.kind==='card_purchase'?{destination:'credit' as const,cardId:event.cardId}:{})});
    }
    return rows.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
  },[data,month,asOf]);
@@ -148,7 +154,7 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
     history.pushState(history.state,'',url.toString());
     window.dispatchEvent(new PopStateEvent('popstate'));
   };
-  const topIncomeRows=activityRows.filter(row=>row.amount>0).sort((a,b)=>b.amount-a.amount||b.date.localeCompare(a.date)).slice(0,5);
+  const topIncomeRows=activityRows.filter(row=>row.income>0).map(row=>({...row,amount:row.income})).sort((a,b)=>b.amount-a.amount||b.date.localeCompare(a.date)).slice(0,5);
  const periodEndDate=reportingPeriodEndDate(month,asOf);
  const periodBalances=useMemo(()=>accountBalances(data,periodEndDate),[data,periodEndDate]);
  const accountDistribution=useMemo(()=>accounts.map(account=>({id:account.id,name:accountDisplayName(data,account.id),balance:periodBalances[account.id]||0})).filter(row=>row.balance>.005).sort((a,b)=>b.balance-a.balance).slice(0,5),[accounts,data,periodBalances]);
@@ -230,13 +236,13 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
 
    <article className="panel surface-raised report-account-distribution"><div className="panel-head"><div><span>Μεγαλύτερα θετικά υπόλοιπα</span><small>{month===asOf.slice(0,7)?'Θετικά υπόλοιπα έως σήμερα · έως 5 μη πιστωτικοί λογαριασμοί, όχι καθαρή περιουσία.':'Θετικά υπόλοιπα στο τέλος της περιόδου · έως 5 μη πιστωτικοί λογαριασμοί, όχι καθαρή περιουσία.'}</small></div></div>{accountDistribution.length?<div className="report-account-distribution-list" data-content-entrance="list">{accountDistribution.map((row,index)=><div key={row.id}><span><i style={{background:ACCOUNT_COLORS[index%ACCOUNT_COLORS.length]}}/><b>{row.name}</b></span><div className="report-account-bar"><i style={{width:`${accountDistributionTotal>0?Math.max(4,row.balance/accountDistributionTotal*100):0}%`,background:ACCOUNT_COLORS[index%ACCOUNT_COLORS.length]}}/></div><strong>{money.format(row.balance)}</strong></div>)}</div>:<div className="empty-state">Δεν υπάρχουν θετικά υπόλοιπα για κατανομή.</div>}</article>
 
-   <article className="panel surface-raised report-counterparties"><div className="panel-head"><div><span>Μεγαλύτερες δαπάνες / έμποροι</span><small>Top 5 έμποροι / περιγραφές της περιόδου.</small></div></div>{counterparties.length?<div className="report-counterparty-list">{counterparties.map((row,index)=>{const [category,subcategory]=row.category.split(' › ');return <div key={`${row.title}-${row.category}`}><span className="report-counterparty-rank">{index+1}</span><FinanceIcon settings={data.state.settings} kind="expense" category={category} subcategory={subcategory} size={18}/><span className="report-entry-copy"><b>{row.title}</b><small>{row.category} · {row.count===1?'1 κίνηση':`${row.count} κινήσεις`}</small></span><strong>{money.format(row.amount)}<small>{percent(row.share,1)}</small></strong></div>})}</div>:<div className="empty-state">Δεν υπάρχουν καταγεγραμμένες χρεώσεις.</div>}</article>
+   <article className="panel surface-raised report-counterparties"><div className="panel-head"><div><span>Μεγαλύτερες δαπάνες / έμποροι</span><small>Top 5 χρεώσεις ανά έμπορο / κατηγορία, πριν από επιστροφές.</small></div></div>{counterparties.length?<div className="report-counterparty-list">{counterparties.map((row,index)=>{const [category,subcategory]=row.category.split(' › ');return <div key={row.key}><span className="report-counterparty-rank">{index+1}</span><FinanceIcon settings={data.state.settings} kind="expense" category={category} subcategory={subcategory} size={18}/><span className="report-entry-copy"><b>{row.title}</b><small>{row.category} · {row.count===1?'1 κίνηση':`${row.count} κινήσεις`}</small></span><strong>{money.format(row.amount)}<small>{percent(row.share,1)}</small></strong></div>})}</div>:<div className="empty-state">Δεν υπάρχουν καταγεγραμμένες χρεώσεις.</div>}</article>
 
    <article className="panel surface-raised report-upcoming-card" id="report-obligations"><div className="panel-head"><div><span>{month<asOf.slice(0,7)?'Υποχρεώσεις περιόδου':'Επερχόμενες υποχρεώσεις'}</span><small>{month<asOf.slice(0,7)?'Πάγια & δόσεις της επιλεγμένης ιστορικής περιόδου.':'Πάγια & δόσεις με μελλοντικές ημερομηνίες.'}</small></div><CalendarClock aria-hidden="true"/></div>{upcomingObligations.length?<div className="report-upcoming-list">{upcomingObligations.map(row=><div key={row.id}>{row.kind==='loan'?<Landmark size={17}/>:<FinanceIcon settings={data.state.settings} kind="expense" category={row.category} note={row.name} size={17}/>}<span><b>{row.name}</b><small>{row.date?shortDate(row.date):'Επόμενη δόση'} · {row.category}</small><a href={row.kind==='loan'?'#/loans':'#/recurring'} aria-label={`Άνοιγμα ${row.kind==='loan'?'δανείου':'παγίου'} ${row.name} στην αντίστοιχη οθόνη`}>Στην οθόνη {row.kind==='loan'?'Δάνεια':'Πάγια'}</a></span><strong>{money.format(row.amount)}</strong></div>)}</div>:<div className="empty-state">Δεν υπάρχουν επερχόμενες υποχρεώσεις.</div>}<div className="report-operations-grid report-credit-portfolio"><article className={`report-credit-portfolio-card ${creditPercent!==null&&creditPercent>1?'over-limit':''}`}><CreditCard size={16}/><div><span>Χρήση πιστωτικών</span><b>{creditPercent===null?'Χωρίς όριο':`${Math.round(creditPercent*100)}%`}</b><small>{money.format(snapshot.creditDebt)} οφειλή · {money.format(snapshot.creditAvailable)} διαθέσιμο</small></div></article></div>{snapshot.creditCardRows.length?<details className="credit-report-drilldown"><summary>Ανάλυση πιστωτικών καρτών</summary><div className="credit-report-list">{snapshot.creditCardRows.map(card=><div key={card.id}><span><b>{card.nickname}</b><small>{card.active?'Ενεργή':'Αρχειοθετημένη'}</small></span><span>Οφειλή <b>{money.format(card.debt)}</b></span><span>{card.limit>0?`Χρήση ${Math.round(card.usage*100)}% · Όριο ${money.format(card.limit)}`:'Χωρίς ενεργό όριο'}</span></div>)}</div></details>:null}</article>
   </section>
 
   <section className="report-lower-grid report-lower-grid-dense">
-   <article className="panel surface-raised report-income-card"><div className="panel-head"><div><span>Μεγαλύτερα έσοδα</span><small>Οι μεγαλύτερες θετικές κινήσεις της περιόδου.</small></div></div>{topIncomeRows.length?<div className="report-income-list" data-content-entrance="list">{topIncomeRows.map((row,index)=><div key={row.id}><span className="report-counterparty-rank">{index+1}</span><FinanceIcon settings={data.state.settings} kind="income" category={row.category} subcategory={row.subcategory} note={row.title} size={17}/><span className="report-entry-copy"><b>{row.title}</b><small>{shortDate(row.date)} · {row.category}</small></span><strong>+{money.format(row.amount)}</strong></div>)}</div>:<div className="empty-state">Δεν υπάρχουν έσοδα για την περίοδο.</div>}</article>
+   <article className="panel surface-raised report-income-card"><div className="panel-head"><div><span>Μεγαλύτερα έσοδα</span><small>Πραγματικά έσοδα της περιόδου, χωρίς επιστροφές αγορών.</small></div></div>{topIncomeRows.length?<div className="report-income-list" data-content-entrance="list">{topIncomeRows.map((row,index)=><div key={row.id}><span className="report-counterparty-rank">{index+1}</span><FinanceIcon settings={data.state.settings} kind="income" category={row.category} subcategory={row.subcategory} note={row.title} size={17}/><span className="report-entry-copy"><b>{row.title}</b><small>{shortDate(row.date)} · {row.category}</small></span><strong>+{money.format(row.amount)}</strong></div>)}</div>:<div className="empty-state">Δεν υπάρχουν έσοδα για την περίοδο.</div>}</article>
 
    <article className="panel surface-raised report-comparison-panel" id="report-comparisons"><div className="panel-head"><div><span>Σύγκριση μηνών</span><small>{monthLabel} έναντι προηγούμενου μήνα.</small></div></div><div className="report-comparison-table" role="table"><div className="report-comparison-head" role="row"><span role="columnheader">Δείκτης</span><span role="columnheader">Τρέχων</span><span role="columnheader">Προηγ.</span><span role="columnheader">Μεταβολή</span></div>{comparisonRows.map(row=>{const tone=comparisonTone(row.label==='Καθαρή ροή'?'Έσοδα':row.label,row.value);const delta=row.kind==='rate'?(row.value===null?'—':`${row.value>=0?'+':''}${(row.value*100).toLocaleString('el-GR',{minimumFractionDigits:1,maximumFractionDigits:1})} π.μ.`):changeLabel(row.value);return <div className="report-comparison-row" role="row" key={row.label}><b role="cell">{row.label}</b><span role="cell">{comparisonValue(row.current,row.kind)}</span><span role="cell">{comparisonValue(row.previous,row.kind)}</span><span role="cell" className={tone}>{delta}</span></div>})}</div></article>
 

@@ -16,7 +16,7 @@ import { useModalFocus } from '../hooks/useModalFocus';
 import { allAccounts, createEvent } from '../lib/domain';
 import { isSavingsAccount } from '../lib/accountSelection';
 import { money, shortDate } from '../lib/format';
-import { isLongTermLoan, isSelfLoan, loanOutstanding, loanPaidCount, loanPaymentEvents, loanRemainingInstallments, loanVisualInstallmentProgress, typicalLoanPaymentDay } from '../lib/loans';
+import { isLongTermLoan, isSelfLoan, loanOutstanding, loanPaidCount, loanUndatedPaidBaseline, loanPaymentEvents, loanRemainingInstallments, loanVisualInstallmentProgress, typicalLoanPaymentDay } from '../lib/loans';
 import { accountDisplayName } from '../lib/ui';
 import type { FinanceData, FinanceEvent, Loan, LoanKind } from '../types';
 
@@ -95,6 +95,7 @@ export function LoansPage({data,asOf,commandLoanId=null,commandLoanKey=0,onUpser
   const forgiveAmount=forgiveTarget?loanOutstanding(data,loans.find(loan=>loan.id===forgiveTarget.id)??forgiveTarget,asOf):0;
   const renderLoan=(loan:Loan,historical=false)=>{
     const paid=loanPaidCount(data,loan,asOf);
+    const undated=loanUndatedPaidBaseline(data,loan);
     const remaining=loanRemainingInstallments(data,loan,asOf);
     const outstanding=loanOutstanding(data,loan,asOf);
     const self=isSelfLoan(loan);
@@ -113,7 +114,8 @@ export function LoansPage({data,asOf,commandLoanId=null,commandLoanKey=0,onUpser
         {!historical&&!self?<span><b>{remaining}</b> απομένουν</span>:null}
         {!historical?<span><b><AnimatedAmount value={loan.installment}/></b> προκαθορισμένο</span>:<span><b><AnimatedAmount value={loan.total}/></b> αρχικό ποσό</span>}
         {!historical?<span><b>{typical??'—'}</b> μέση ημέρα</span>:null}
-        {payments[0]?<span><b>{shortDate(payments[0].date)}</b> τελευταία</span>:null}
+        {payments[0]?<span><b>{shortDate(payments[0].date)}</b> τελευταία καταχωρισμένη</span>:null}
+        {undated.count>0||undated.amount>0?<span title="Η εισαγόμενη αρχική πρόοδος δεν έχει επιβεβαιωμένες ημερομηνίες πληρωμής."><b><AnimatedAmount value={undated.amount}/></b> αρχική πρόοδος χωρίς ημερομηνίες</span>:null}
       </div>
       <div className="loan-list-actions">
         <Button type="button" variant="secondary" onClick={()=>startEdit(loan)}><Pencil size={15}/> Επεξεργασία</Button>

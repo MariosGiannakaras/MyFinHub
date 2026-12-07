@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import {accountBalances,categoryTotals,migrateData,monthlyFlow,netWorth} from '../src/lib/domain.js';
+import { accountBalances, migrateData, monthlyFlow, netWorth } from '../src/lib/domain.js';
+import { categoryTotals } from '../src/lib/financeProjections.js';
 import {createMultiSourcePurchaseEvent} from '../src/lib/multiFunding.js';
 import {creditDebtForCard} from '../src/lib/cards.js';
 import {creditStatementViews,prepareCreditStatementEvent} from '../src/lib/creditStatements.js';

@@ -71,8 +71,11 @@ describe('Attention post-v1.4 remediation contracts',()=>{
     expect(review).toContain("onDecision(id,{status,semanticKind,decidedAt:now.toISOString(),snoozedUntil});");
     expect(review).toContain("onClick={()=>act(s.transaction.id,'kept')}");
     expect(review).toContain("disabled={s.semanticKind==='iris_context'}");
-    expect(domain).toContain("if (decision?.status === 'confirmed' && decision.semanticKind)");
-    expect(domain).toContain("existingDecision?.status==='kept'");
+    expect(domain).toContain("const confirmed=decision?.status==='confirmed'?decision:undefined");
+    expect(domain).toContain('!decision&&explicitPayAndSaveCategory');
+    expect(domain).toContain('const semantic=confirmed?.semanticKind');
+    const projections=readFileSync(new URL('../src/lib/financeProjections.ts',import.meta.url),'utf8');
+    expect(projections).toContain("existingDecision?.status==='confirmed'||existingDecision?.status==='kept'");
     expect(app).toContain('reviewDecisions: { ...(current.state.reviewDecisions ?? {}), [id]: decision }');
   });
 

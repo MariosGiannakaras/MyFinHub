@@ -1,5 +1,9 @@
 # MyFinHub status
 
+## v1.7.6 finance-semantics release preparation — 2026-12-07
+
+**Implementations 4/6 · Sub-implementations 9/12 completed** (whole #649 follow-up checklist). Accepted #701 integrated into develop `444b3b1aa78725adc89784e777862684b8470fe7`; exact review `f211b91` 2780/2780 tests, all required CI/security/Real Stack/Windows and directly inspected visual evidence accepted. [Post-merge CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47824175741) attempt 1 encountered Chromium CDP context-loss infrastructure failure only; failed-jobs-only attempt 2 pending on identical SHA. No production change. Candidate metadata 1.7.6; latest verified public installer remains 1.7.5. Hosted read-only migration ledger 70/72 exact identities; two additive finance guard migrations pending, no existing rows changed. Detailed authoritative [finance checkpoint](docs/audits/ISSUE_649_REAL_DATA_SEMANTICS_STATUS.md) and [#649 integration record](https://github.com/MariosGiannakaras/MyFinHub/issues/649#issuecomment-7482560640). M4b true principal/interest/fee model remains unfinished, native parity Android #638 independent. Do not publish or promote before exact gate and hosted verification.
+
 ## Repository hygiene cleanup — 2026-12-04
 
 **Implementations 1/1 completed · Sub-implementations 3/3 completed** (source/guard status; CI and integration pending).

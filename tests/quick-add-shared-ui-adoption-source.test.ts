@@ -53,7 +53,8 @@ describe('QuickAdd shared action primitive ownership',()=>{
     expect(quickAdd).toContain("document.getElementById('quick-add-title')?.closest<HTMLElement>('[role=\"dialog\"]')");
     expect(quickAdd).toContain('await onCreate(event);');
     expect(quickAdd).toContain('reset();onClose();');
-    expect(quickAdd.indexOf('await onCreate(event);')).toBeLessThan(quickAdd.indexOf('reset();onClose();'));
+    expect(quickAdd).toMatch(/await onCreateSharedPurchase\([^\n]+\);\s*reset\(\);onClose\(\);return;/);
+    expect(quickAdd).toMatch(/await onCreateLinkedTransfer\(event,fee\);\s*}else\{\s*await onBeforeFinanceWrite\?\.\(\);\s*financeDispatched=true;\s*await onCreate\(event\);\s*}\s*reset\(\);onClose\(\);/);
     expect(quickAdd).toContain('if(saving||submitInFlight.current||receiptUnverifiedRef.current)return;');
     expect(quickAdd).toContain('financeDispatched&&!financeWriteDefinitelyRejected(e)');
     expect(quickAdd).toContain('submitInFlight.current=true;setSaving(true);');

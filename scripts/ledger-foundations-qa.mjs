@@ -63,8 +63,42 @@ try{
   await setLabelInput('Επαληθευμένο υπόλοιπο','943.21');
   await clickText('.quick-modal footer button','Καταχώριση');
   await waitFor("function(){return (document.querySelector('.quick-modal .form-error')?.textContent||'').includes('Επιβεβαίωσε')}",'unconfirmed reconciliation rejected');
-  const reconDesktop=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
-  writeFileSync(`${evidenceDir}/ledger-manual-reconciliation-review.png`,Buffer.from(reconDesktop.data,'base64'));
+  // A full-width candidate panel, persistent labels and a separate consent
+  // row prevent the previous multi-column evidence/checkbox collisions.
+  const reconciliationGeometry=()=>c.call(`function(){
+    const form=document.querySelector('[data-reconciliation-form]');
+    const candidates=form?.querySelector('[data-reconciliation-candidates]');
+    const summary=form?.querySelector('[data-reconciliation-summary]');
+    const consent=form?.querySelector('.reconciliation-confirmation');
+    if(!form||!candidates||!summary||!consent)return null;
+    const rect=node=>node.getBoundingClientRect();
+    const f=rect(form),p=rect(candidates),s=rect(summary);
+    const list=candidates.querySelector('ul');
+    const box=consent.querySelector('input'),copy=consent.querySelector('span');
+    const fields=[...form.querySelectorAll('.reconciliation-field')];
+    const labelsClear=fields.length===4&&fields.every(field=>{
+      const label=field.firstElementChild,control=field.lastElementChild;
+      return label&&control&&rect(label).bottom<=rect(control).top+1&&label.scrollWidth<=label.clientWidth+1;
+    });
+    return {labelsClear,fullPanels:p.width>=f.width-2&&s.width>=f.width-2,
+      listClear:!list||(rect(list).width>=p.width-36&&list.scrollWidth<=list.clientWidth+1),
+      consentClear:rect(box).right<=rect(copy).left+1&&rect(copy).width>0,
+      contained:form.scrollWidth<=form.clientWidth+1&&candidates.scrollWidth<=candidates.clientWidth+1,
+      width:innerWidth};
+  }`);
+  for(const [width,height,name] of [[1440,1000,'desktop'],[768,1024,'tablet'],[375,812,'mobile'],[320,780,'narrow']]){
+    await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<681});
+    await waitFor("function(width){return innerWidth===width&&Boolean(document.querySelector('[data-reconciliation-candidates]'))}",'reconciliation layout viewport',[width]);
+    await sleep(180);
+    const layout=await reconciliationGeometry();
+    assert(layout&&layout.labelsClear&&layout.fullPanels&&layout.listClear&&layout.consentClear&&layout.contained,`reconciliation ${name} readable evidence and separated controls: ${JSON.stringify(layout)}`);
+    if(name!=='desktop')await c.call("function(){document.querySelector('[data-reconciliation-candidates]')?.scrollIntoView({block:'center',behavior:'instant'})}");
+    const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+    const file=name==='desktop'?'ledger-manual-reconciliation-review.png':`ledger-manual-reconciliation-${name}.png`;
+    writeFileSync(`${evidenceDir}/${file}`,Buffer.from(shot.data,'base64'));
+  }
+  await c.send('Emulation.clearDeviceMetricsOverride');
+  await sleep(180);
   const consent=await c.call("function(){const box=document.querySelector('.quick-modal input[type=checkbox]');box?.click();return Boolean(box?.checked)}");
   assert(consent,'owner deliberately confirms reconciliation');
   await clickText('.quick-modal footer button','Καταχώριση');

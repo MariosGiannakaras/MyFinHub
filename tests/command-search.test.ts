@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { qaFinanceData } from '../src/qaFixture.js';
 import { createEvent } from '../src/lib/domain.js';
+import { replaceSharedPurchase, sharedPurchaseViews } from '../src/lib/sharedPurchases.js';
 import { buildCommandSearchIndex, normalizeCommandText, searchCommandItems } from '../src/lib/commandSearch.js';
 import type { FinanceData, Loan, PaymentCard } from '../src/types.js';
 
@@ -8,6 +9,16 @@ const clone=()=>structuredClone(qaFinanceData()) as FinanceData;
 const stamp='2026-08-17T12:00:00.000Z';
 
 describe('unified command search',()=>{
+  it('indexes an immediate settlement as one operation without hiding its personal expense identity',()=>{
+    const data=replaceSharedPurchase(clone(),{mode:'immediate',date:'2026-08-17',grossAmount:5,thirdPartyAmount:2.5,paymentAccountId:'piraeus-payroll',reimbursementAccountId:'piraeus-payroll',category:'Φαγητό',note:''});
+    const group=[...sharedPurchaseViews(data).values()][0];
+    const index=buildCommandSearchIndex(data);
+    const row=index.find(row=>row.id===`event:${group.root.id}`);
+    expect(row?.title).toBe('Άμεση εξυπηρέτηση');
+    expect(row?.keywords).toContain(group.own?.id);
+    expect(row?.keywords).toContain('Φαγητό');
+    expect(index.some(row=>row.id===`event:${group.own?.id}`)).toBe(false);
+  });
   it('normalizes Greek accents and ranks deterministic exact/prefix matches before fuzzy matches',()=>{
     const data=clone();
     expect(normalizeCommandText('Μεταφορά')).toBe('μεταφορα');
@@ -121,9 +132,12 @@ describe('unified command search',()=>{
     expense.id='crossmonth-search';
     const credit=createEvent({kind:'card_purchase',date:'2026-07-16',amount:50,note:'Credit-only lookup'});
     credit.id='credit-only-search';
-    data.state.events=[...(data.state.events??[]),expense,credit];
+    const payment=createEvent({kind:'card_payment',date:'2026-07-17',amount:20,note:'Credit payment lookup',fromAccountId:'piraeus-payroll'});
+    payment.id='credit-payment-search';
+    data.state.events=[...(data.state.events??[]),expense,credit,payment];
     expect(buildCommandSearchIndex(data).find(row=>row.id==='event:crossmonth-search')?.action).toEqual({type:'transaction_focus',id:'crossmonth-search',source:'event',date:'2026-07-15'});
-    expect(buildCommandSearchIndex(data).some(row=>row.id==='event:credit-only-search')).toBe(false);
+    expect(buildCommandSearchIndex(data).find(row=>row.id==='event:credit-only-search')?.action).toEqual({type:'transaction_focus',id:'credit-only-search',source:'event',date:'2026-07-16'});
+    expect(buildCommandSearchIndex(data).find(row=>row.id==='event:credit-payment-search')?.action).toEqual({type:'transaction_focus',id:'credit-payment-search',source:'event',date:'2026-07-17'});
     const legacy=buildCommandSearchIndex(data).find(row=>row.id.startsWith('legacy:'));
     expect(legacy?.action).toMatchObject({type:'transaction_focus',source:'legacy'});
     expect(searchCommandItems(data,'Crossmonth lookup').some(row=>row.id==='event:crossmonth-search')).toBe(true);

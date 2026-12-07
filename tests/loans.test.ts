@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEvent } from '../src/lib/domain.js';
-import { loanInstallmentPaymentPlan, loanOutstanding, loanPaidAmount, loanPaidCount, loanPaymentEvents, loanRemainingInstallments, loanPaymentInstallmentCount, loanVisualInstallmentProgress, preserveLoanPaymentLink, setLoanPaymentInstallmentCount } from '../src/lib/loans.js';
+import { loanInstallmentPaymentPlan, loanOutstanding, loanPaidAmount, loanPaidCount, loanUndatedPaidBaseline, loanPaymentEvents, loanRemainingInstallments, loanPaymentInstallmentCount, loanVisualInstallmentProgress, preserveLoanPaymentLink, setLoanPaymentInstallmentCount } from '../src/lib/loans.js';
 import { preserveLoanLegacyBaseline } from '../src/lib/loanLegacyBaseline.js';
 import type { FinanceData, FinanceEvent, Loan } from '../src/types.js';
 
@@ -27,6 +27,7 @@ describe('loan payment linkage', () => {
     future.loanId=loan.id;data.state.events=[future];
     expect(loanPaymentEvents(data,loan,'2026-08-17')).toHaveLength(0);
     expect(loanPaidCount(data,loan,'2026-08-17')).toBe(3);
+    expect(loanUndatedPaidBaseline(data,loan)).toEqual({count:3,amount:75});
     expect(loanPaidAmount(data,loan,'2026-08-17')).toBe(75);
     expect(loanRemainingInstallments(data,loan,'2026-08-17')).toBe(3);
     expect(loanOutstanding(data,loan,'2026-08-17')).toBe(75);

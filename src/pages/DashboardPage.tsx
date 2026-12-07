@@ -9,7 +9,7 @@ import { FinanceIcon } from '../components/FinanceIcon';
 import type { QuickPrefill } from '../components/QuickAdd';
 import { budgetProgress } from '../lib/budgets';
 import { visibleAttentionItems } from '../lib/attention';
-import { effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, monthRange } from '../lib/domain';
+import { effectiveLegacySemantics, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, monthRange } from '../lib/domain';
 import { financeAccountChoices } from '../lib/accountSelection';
 import { isSavingsAccount } from '../lib/accountSemantics';
 import { dashboardAccountHistory, dashboardBalanceChange, dashboardHistoryStart, dashboardPreviousMonthValues, dashboardSavingsGoal, type DashboardAccountPoint } from '../lib/dashboardAccounts';
@@ -21,7 +21,8 @@ import { receivableCashDirection } from '../lib/receivableCashDirection';
 import { upcomingPaymentGroup } from '../lib/forecastPresentation';
 import { reportingPeriodEndDate, shiftReportingMonth } from '../lib/reportingPeriod';
 import { selectAccountBalances, selectCategoryTotals, selectMonthlyFlow } from '../lib/selectors';
-import { accountDisplayName, expenseMoneyLabel, monthComparisonLabel, monthComparisonPercent } from '../lib/ui';
+import { accountDisplayName, eventKindLabel, expenseMoneyLabel, monthComparisonLabel, monthComparisonPercent, transactionNoteParts } from '../lib/ui';
+import { sharedPurchaseViews } from '../lib/sharedPurchases';
 import type { Account, FinanceData, FinanceEvent, LegacyTransaction } from '../types';
 import './DashboardCompletion.css';
 
@@ -41,7 +42,7 @@ function formatRange(month:string){const {start,end}=monthRange(month);return `$
 function compactAccountLabel(account:Account,data:FinanceData){return accountDisplayName(data,account.id)||account.name||account.short||account.id}
 function signedMoney(value:number){return `${value<0?'−':''}${money.format(Math.abs(value))}`}
 function safePercent(value:number){return Number.isFinite(value)?Math.round(value):0}
-function movementAmountLabel(item:DashboardMovement){const cashDirection=receivableCashDirection(item.kind);if(cashDirection)return `${cashDirection<0?'−':'+'}${money.format(Math.abs(item.amount))}`;if(item.neutral)return `↔ ${money.format(Math.abs(item.amount))}`;if(item.expense)return `−${money.format(Math.abs(item.amount))}`;return item.amount>0?`+${money.format(Math.abs(item.amount))}`:money.format(0)}
+function movementAmountLabel(item:DashboardMovement){const cashDirection=receivableCashDirection(item.kind);if(cashDirection)return `${cashDirection<0?'−':'+'}${money.format(Math.abs(item.amount))}`;if(item.kind==='shared_settlement'||item.kind==='shared_advance')return `−${money.format(Math.abs(item.amount))}`;if(item.neutral)return `↔ ${money.format(Math.abs(item.amount))}`;if(item.expense)return `−${money.format(Math.abs(item.amount))}`;return item.amount>0?`+${money.format(Math.abs(item.amount))}`:money.format(0)}
 
 function Sparkline({values,tone='blue',target,comparison}: {values:number[];tone?:'blue'|'green'|'red'|'purple';target?:number[];comparison?:number[]}){
   const width=150,height=42,pad=3;
@@ -90,11 +91,12 @@ function AccountBalanceChart({series,comparison=[],tone,currentMonth,target,labe
 
 function movementFromLegacy(data:FinanceData,tx:LegacyTransaction):DashboardMovement{
   const impact=flowImpactLegacy(data,tx);const expense=impact.expense>0;const neutral=impact.income===0&&impact.expense===0;const amount=impact.income>0?impact.income:expense?-impact.expense:impact.refund>0?impact.refund:tx.amount;
-  return {id:`legacy:${tx.id}`,date:tx.date,note:tx.note,category:tx.category||'Άλλο',kind:tx.type,amount,accountId:tx.accountId||tx.fromAccountId,expense,neutral};
+  const {kind,category,subcategory}=effectiveLegacySemantics(data,tx);
+  return {id:`legacy:${tx.id}`,date:tx.date,note:transactionNoteParts({note:tx.note,kind,category,subcategory}).title,category,kind,amount,accountId:tx.accountId||tx.fromAccountId,expense,neutral};
 }
 function movementFromEvent(event:FinanceEvent):DashboardMovement{
   const impact=flowImpactEvent(event);const expense=impact.expense>0;const neutral=impact.income===0&&impact.expense===0;const amount=impact.income>0?impact.income:expense?-impact.expense:impact.refund>0?impact.refund:event.amount;
-  return {id:`event:${event.id}`,date:event.date,note:event.note,category:event.category||'Άλλο',kind:event.kind,amount,accountId:event.accountId||event.fromAccountId,expense,neutral};
+  return {id:`event:${event.id}`,date:event.date,note:transactionNoteParts(event).title,category:event.category||'Άλλο',kind:event.kind,amount,accountId:event.accountId||event.fromAccountId,expense,neutral};
 }
 
 export function DashboardPage({ data, month, asOf, motionMode='system', privacyVisible, onPrivacyVisibleChange, onQuickAdd: _onQuickAdd, onAccountQuickAdd, onTransactions, onPlanning, onAttention, onReports }: {data:FinanceData;month:string;asOf:string;motionMode?:'system'|'reduced'|'full';privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onQuickAdd:(prefill?:QuickPrefill)=>void;onAccountQuickAdd:(accountId:string,kind:string)=>void;onTransactions:(accountId?:string)=>void;onPlanning:()=>void;onAttention:()=>void;onReports:()=>void}) {
@@ -114,15 +116,26 @@ export function DashboardPage({ data, month, asOf, motionMode='system', privacyV
   const previousMonth=shiftReportingMonth(month,-1);const previousRange=monthRange(previousMonth);const previousMonthLabel=formatMonthLabel(previousMonth);const previousFlow=selectMonthlyFlow(data,previousMonth);
   const balanceMonth=month;
 
-  const movements=useMemo(()=>[
-    ...effectiveLegacyTransactions(data).filter(tx=>tx.date>=range.start&&tx.date<=periodEndDate).map(tx=>movementFromLegacy(data,tx)),
-    ...(data.state.events??[]).filter(event=>event.date>=range.start&&event.date<=periodEndDate).map(movementFromEvent),
-  ].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)),[data,range.start,periodEndDate]);
+  const movements=useMemo(()=>{
+    const groups=sharedPurchaseViews(data);
+    const events=(data.state.events??[]).filter(event=>event.date>=range.start&&event.date<=periodEndDate)
+      .filter(event=>!event.sharedPurchaseGroupId||event.sharedPurchaseGroupId===event.id||!groups.has(event.sharedPurchaseGroupId))
+      .map((event):DashboardMovement=>{
+        const group=groups.get(event.id);
+        if(!group)return movementFromEvent(event);
+        const kind=event.kind==='transfer'?'shared_settlement':'shared_advance';
+        return {id:`event:${event.id}`,date:event.date,note:transactionNoteParts({note:event.note,kind}).title,
+          category:eventKindLabel(kind)+' · Συνολική πληρωμή',kind,amount:group.grossAmount,
+          accountId:event.fromAccountId||event.accountId,expense:false,neutral:true};
+      });
+    return [...effectiveLegacyTransactions(data).filter(tx=>tx.date>=range.start&&tx.date<=periodEndDate).map(tx=>movementFromLegacy(data,tx)),...events]
+      .sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  },[data,range.start,periodEndDate]);
 
   const dailyFlow=useMemo<DailyFlow[]>(()=>{const days=Number(range.end.slice(-2));const rows=Array.from({length:days},(_,index)=>({day:index+1,income:0,expense:0}));
-    for(const tx of effectiveLegacyTransactions(data)){if(tx.date<range.start||tx.date>periodEndDate)continue;const impact=flowImpactLegacy(data,tx);const row=rows[Number(tx.date.slice(-2))-1];if(row){row.income+=impact.income;row.expense+=Math.max(0,impact.expense)}}
-    for(const event of data.state.events??[]){if(event.date<range.start||event.date>periodEndDate)continue;const impact=flowImpactEvent(event);const row=rows[Number(event.date.slice(-2))-1];if(row){row.income+=impact.income;row.expense+=Math.max(0,impact.expense)}}
-    return rows;
+    for(const tx of effectiveLegacyTransactions(data)){if(tx.date<range.start||tx.date>periodEndDate)continue;const impact=flowImpactLegacy(data,tx);const row=rows[Number(tx.date.slice(-2))-1];if(row){row.income+=impact.income;row.expense+=impact.expense}}
+    for(const event of data.state.events??[]){if(event.date<range.start||event.date>periodEndDate)continue;const impact=flowImpactEvent(event);const row=rows[Number(event.date.slice(-2))-1];if(row){row.income+=impact.income;row.expense+=impact.expense}}
+    return rows.map(row=>({...row,expense:Math.max(0,row.expense)}));
   },[data,range.start,periodEndDate]);
 
   const primaryAccountKey=primary.map(account=>account.id).join('|');const accountHistoryStart=dashboardHistoryStart(balanceMonth);

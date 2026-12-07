@@ -4,6 +4,14 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
+### v1.7.6 release candidate — finance semantics (#649 / #701)
+
+- Explicit shared purchase: personal expense and immediate neutral settlement (same or different reimbursement account), or a genuine advance with independently dated repayments. One grouped history item with gross, personal share and actual legs; atomic revisioned lifecycle and old-client partial-edit guards.
+- Canonical transaction titles, confirmed legacy semantics, component search/filter, credit history once with correct ownership and read-only archived identities; consistent signed spending, refunds, historical taxonomy aliases and explicit merchant identity across finance views.
+- Explicit recurring attribution and anchored annual/quarterly paid cycles; richer replacement preview and changed-record cent/reference/identity validation. Preserve undated legacy loan baselines; block unsupported generic loan-as-card writes, leaving genuine non-card principal/interest/fee accounting unfinished.
+- Candidate forward-only migrations `20261207094500` and `20261207100000` add private guards at established revision-locked RPC boundaries. No new posting kind, privilege expansion or historical rewrite. Prior 70 migrations verified as applied; the two candidate migrations are not yet production-applied. Android parity tracked separately in Android #638.
+- Accepted review head `f211b91` passed 2780 tests, all required CI, isolated database/Real Stack, security and Windows gates; all 14 affected captures directly reviewed. Integrated develop `444b3b1`. Post-merge CI retry, exact release candidate checks, hosted migration verification, deployment and immutable installer publication are pending. Do not treat a candidate as a released artifact.
+
 ## [1.7.5] — 2026-12-04 (Web production and Windows desktop)
 
 - **Desktop-first UI/UX (#649, #691):** consolidate finance badge geometry and theme ownership, shared input and quiet action controls, Dashboard hierarchy and IBAN copy, category labels, Planning account names, transaction filters, Attention surfaces and card editor presentation. Preserve responsive/accessibility, finance and security contracts. Accepted in develop.

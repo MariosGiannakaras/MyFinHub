@@ -79,6 +79,35 @@ describe('#588 enhanced budgets: subcategory, rollover, nonposting commitments',
     accountId:'bank',category:'Φαγητό',subcategory:'Μάρκετ',note:'Before rename'})];
   expect(budgetProgress(d,'2026-08')[0]).toMatchObject({used:12.5});
  });
+ it('preserves historical parent attribution after a child moves, including retired aliases and signed refunds',()=>{
+  const d=fixture();
+  // Retired labels survive as identity evidence even when absent from the active tree.
+  d.state.settings.categoryIdentities={
+    old:{id:'old',kind:'expense',label:'Old parent',aliases:['Former parent']},
+    next:{id:'next',kind:'expense',label:'New parent',aliases:[]},
+    child:{id:'child',kind:'expense',label:'Child',aliases:['Former child'],parentId:'next',parentAliases:['old']}
+  };
+  d.state.events=[
+    classifiedEvent({kind:'expense',date:'2026-08-01',amount:12.51,accountId:'bank',note:'',category:'Former parent',subcategory:'Former child'}),
+    classifiedEvent({kind:'refund',date:'2026-08-02',amount:2.01,accountId:'bank',note:'',category:'Old parent',subcategory:'Child'}),
+    classifiedEvent({kind:'expense',date:'2026-08-03',amount:3.33,accountId:'bank',note:'',category:'New parent',subcategory:'Child'}),
+    classifiedEvent({kind:'expense',date:'2026-08-20',amount:5,accountId:'bank',note:'',category:'New parent',subcategory:'Child'})
+  ];
+  d.state.budgets=[
+    {...budget('2026-08','subcategory',50,'Old parent','Child'),categoryIdentityId:'old',subcategoryIdentityId:'child'},
+    {...budget('2026-08','subcategory',50,'New parent','Child'),categoryIdentityId:'next',subcategoryIdentityId:'child'},
+    budget('2026-08','overall',100)
+  ];
+  const before=JSON.stringify(d),asOf='2026-08-17';
+  expect(categoryBudgetSpending(d,'2026-08',asOf)).toEqual(new Map([['Old parent',10.5],['New parent',3.33]]));
+  expect(subcategoryBudgetSpending(d,'2026-08',asOf)).toEqual(new Map([['Old parent › Child',10.5],['New parent › Child',3.33]]));
+  const rows=budgetProgress(d,'2026-08',asOf);
+  expect(rows.find(row=>row.category==='Old parent')?.rawUsed).toBe(10.5);
+  expect(rows.find(row=>row.category==='New parent')?.rawUsed).toBe(3.33);
+  expect(rows.find(row=>row.scope==='overall')?.rawUsed).toBe(13.83);
+  expect(categoryBudgetSpending(d,'2026-08').get('New parent')).toBe(8.33);
+  expect(JSON.stringify(d)).toBe(before);
+ });
  it('projects known due scheduled expense once without booking it or counting future cash as actual',()=>{
   const d=fixture();
   d.state.events=[classifiedEvent({kind:'expense',date:'2026-08-05',amount:20,accountId:'bank',
