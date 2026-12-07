@@ -1,4 +1,4 @@
-import type { LoanPaymentAllocation, LoanPrincipalBaseline } from '../types.js';
+import type { LoanPaymentAllocation, LoanPrincipalBaseline, SupersededLoanPrincipalEvidence } from '../types.js';
 import { isValidDateOnly } from './dateOnly.js';
 import { centsToMoney } from './money.js';
 import { loanPaymentAllocationCents, nonnegativeCents } from './loanLiabilityContract.js';
@@ -21,6 +21,15 @@ export function isLoanPrincipalBaseline(value: unknown): value is LoanPrincipalB
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const fields = value as Record<string, unknown>;
   return Object.keys(fields).length === 2 && isValidDateOnly(fields.date) && nonnegativeCents(fields.principal) !== null;
+}
+
+/** Validate durable superseded evidence independently of the current anchor. */
+export function isLoanPrincipalEvidenceHistory(value: unknown): value is SupersededLoanPrincipalEvidence[] {
+  return Array.isArray(value) && value.length <= 1000 && value.every(item =>
+    item && typeof item === 'object' && !Array.isArray(item) &&
+    Object.keys(item).length === 3 &&
+    isLoanPrincipalBaseline({date:item.date,principal:item.principal}) &&
+    typeof item.reason === 'string' && /\S/u.test(item.reason) && Array.from(item.reason).length <= 500);
 }
 
 /** Project principal from a single verified closing-day baseline and the

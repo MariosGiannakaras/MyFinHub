@@ -447,6 +447,32 @@ describe('explicit non-card loan liability payments (#649 M4b)',()=>{
     next.state.customLoans=[{...loan,principalBaseline:undefined}];
     expect(()=>assertExplicitLoanMetadataChange(data,next,loan.id,loan)).toThrow();
   });
+  it('reverifies principal in a separate revision, preserving the exact prior anchor and reason',()=>{
+    const {data,event,loan}=fixture();data.state.events=[event];
+    const next=structuredClone(data);
+    const revised={...loan,principalBaseline:{date:'2026-12-01',principal:81},principalEvidenceHistory:[{...loan.principalBaseline!,reason:'Lender statement'}]};
+    next.state.customLoans=[revised];
+    expect(()=>validateCompleteFinanceData(next)).not.toThrow();
+    expect(()=>validateChangedFinanceEventCents(next,data)).not.toThrow();
+    expect(()=>assertExplicitLoanMetadataChange(data,next,loan.id,loan)).not.toThrow();
+    expect(evidencedLoanPrincipal(next,revised,'2026-12-01')).toEqual({status:'known',principal:81});
+    expect(evidencedLoanPrincipal(next,revised,'2026-11-30')).toEqual({status:'unknown',reason:'before-baseline'});
+    expect(next.state.events).toEqual(data.state.events);
+    for(const bad of [
+      {...revised,principalEvidenceHistory:undefined},
+      {...revised,principalEvidenceHistory:[{...loan.principalBaseline!,principal:99,reason:'Wrong prior anchor'}]},
+      {...revised,principalEvidenceHistory:[{...loan.principalBaseline!,reason:'   '}]},
+    ]){
+      const changed={...next,state:{...next.state,customLoans:[bad]}};
+      expect(()=>validateChangedFinanceEventCents(changed,data)).toThrow();
+    }
+    const mixed={...next,state:{...next.state,events:[]}};
+    expect(()=>validateChangedFinanceEventCents(mixed,data)).toThrow();
+    const tampered={...next,state:{...next.state,customLoans:[{...revised,principalEvidenceHistory:[{...revised.principalEvidenceHistory[0],reason:'Changed'}]}]}};
+    expect(()=>validateChangedFinanceEventCents(tampered,next)).toThrow();
+    const second={...revised,principalBaseline:{date:'2026-12-01',principal:82},principalEvidenceHistory:[...revised.principalEvidenceHistory,{...revised.principalBaseline,reason:'Corrected statement'}]};
+    expect(()=>validateChangedFinanceEventCents({...next,state:{...next.state,customLoans:[second]}},next)).not.toThrow();
+  });
   it('retains unknown historical allocations instead of fabricating principal',()=>{
     const {data,event,loan}=fixture();
     const historical=createEvent({kind:'expense',date:'2026-12-02',amount:5,note:'Historical',accountId:'bank',loanId:loan.id});

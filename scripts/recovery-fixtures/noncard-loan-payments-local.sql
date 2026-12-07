@@ -5,13 +5,34 @@ declare
   v_seed jsonb:='{"accounts":[{"id":"bank","kind":"bank"}],"loans":[]}';
   v_base jsonb:='{"customLoans":[{"id":"loan","name":"Bank loan","total":120,"installment":30,"installments":4,"accountingMode":"liability-repayment","principalBaseline":{"date":"2026-11-30","principal":100}}],"events":[]}';
   v_payment jsonb:='{"id":"pay","kind":"loan_payment","date":"2026-12-01","loanId":"loan","accountId":"bank","amount":25.37,"loanAllocation":{"principal":20.1,"interest":4.27,"fee":1},"installmentCount":0,"category":"Fees","legs":[{"accountId":"bank","amount":-25.37}]}';
-  v_state jsonb; v_bad jsonb; v_case record;
+  v_state jsonb; v_bad jsonb; v_reverified jsonb; v_case record;
 begin
   v_state:=jsonb_set(v_base,'{events}',jsonb_build_array(v_payment));
   perform private.rheomiq_guard_loan_liability(v_seed,v_base,v_state);
   perform private.rheomiq_guard_loan_liability(v_seed,null,v_state);
   perform private.rheomiq_guard_loan_liability(v_seed,v_state,v_base);
   perform private.rheomiq_guard_loan_liability(v_seed,v_state,jsonb_set(v_state,'{events,0,note}','"corrected"'));
+  v_reverified:=jsonb_set(jsonb_set(v_state,'{customLoans,0,principalBaseline}','{"date":"2026-12-01","principal":81}'),'{customLoans,0,principalEvidenceHistory}','[{"date":"2026-11-30","principal":100,"reason":"Lender statement"}]');
+  perform private.rheomiq_guard_loan_liability(v_seed,v_state,v_reverified);
+  perform private.rheomiq_guard_loan_liability(v_seed,null,v_reverified);
+  perform private.rheomiq_guard_loan_liability(v_seed,v_reverified,v_reverified);
+  for v_case in select * from (values
+    ('no prior evidence',v_state,v_reverified #- '{customLoans,0,principalEvidenceHistory}'),
+    ('wrong prior amount',v_state,jsonb_set(v_reverified,'{customLoans,0,principalEvidenceHistory,0,principal}','99')),
+    ('missing reason',v_state,jsonb_set(v_reverified,'{customLoans,0,principalEvidenceHistory,0,reason}','"   "')),
+    ('same-revision deletion',v_state,jsonb_set(v_reverified,'{events}','[]')),
+    ('tampered prior reason',v_reverified,jsonb_set(v_reverified,'{customLoans,0,principalEvidenceHistory,0,reason}','"Edited"')),
+    ('removed prior history',v_reverified,v_reverified #- '{customLoans,0,principalEvidenceHistory}')
+  ) cases(label,prior,body) loop
+    if v_case.body is null or v_case.body is not distinct from v_case.prior then
+      raise exception 'M4b invalid re-verification fixture: %',v_case.label;
+    end if;
+    begin
+      perform private.rheomiq_guard_loan_liability(v_seed,v_case.prior,v_case.body);
+      raise exception 'M4b invalid re-verification accepted: %',v_case.label;
+    exception when sqlstate '22023' then null;
+    end;
+  end loop;
   -- Check that the deliberately malformed array exists before invoking the
   -- guard: JSON operators share precedence with concatenation in PostgreSQL.
   v_bad:=jsonb_set(v_state,'{events,0,legs}',(v_payment->'legs')||(v_payment->'legs'));

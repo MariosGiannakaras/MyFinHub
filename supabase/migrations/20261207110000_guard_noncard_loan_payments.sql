@@ -145,6 +145,7 @@ returns void language plpgsql security invoker set search_path='' as $$
 declare
   v_event jsonb; v_old jsonb; v_loan jsonb; v_anchor jsonb;
   v_count bigint; v_principal numeric; v_total numeric; v_date date; v_row record;
+  v_history jsonb; v_next_history jsonb; v_entry jsonb; v_new_loan jsonb; v_reverified text[]:='{}';
   v_installments numeric; v_baseline_count numeric; v_baseline_amount numeric; v_completed numeric; v_gross numeric;
 begin
   perform private.rheomiq_guard_loan_event_shape(p_next);
@@ -203,9 +204,32 @@ begin
     end if;
   end loop;
   for v_loan in select value from private.rheomiq_effective_liability_loans(p_seed,p_next) loan(value)
-    where value ? 'principalBaseline'
+    where value ? 'principalBaseline' or value ? 'principalEvidenceHistory'
   loop
     v_anchor:=v_loan->'principalBaseline';
+    if v_loan ? 'principalEvidenceHistory' then
+      v_history:=v_loan->'principalEvidenceHistory';
+      if jsonb_typeof(v_history) is distinct from 'array' then
+        raise exception using errcode='22023',message='INVALID_LOAN_PRINCIPAL_HISTORY';
+      end if;
+      if jsonb_array_length(v_history)>1000 then
+        raise exception using errcode='22023',message='INVALID_LOAN_PRINCIPAL_HISTORY';
+      end if;
+      for v_entry in select value from jsonb_array_elements(v_history) loop
+        if jsonb_typeof(v_entry) is distinct from 'object' then
+          raise exception using errcode='22023',message='INVALID_LOAN_PRINCIPAL_HISTORY';
+        end if;
+        if (select count(*) from jsonb_object_keys(v_entry))<>3
+           or not (v_entry ?& array['date','principal','reason'])
+           or jsonb_typeof(v_entry->'reason') is distinct from 'string'
+           or (v_entry->>'reason') !~ '[^[:space:]]'
+           or char_length(v_entry->>'reason')>500
+           or private.rheomiq_loan_cents(v_entry->'principal')<0 then
+          raise exception using errcode='22023',message='INVALID_LOAN_PRINCIPAL_HISTORY';
+        end if;
+        perform private.rheomiq_loan_date(v_entry->'date');
+      end loop;
+    end if;
     if not private.rheomiq_is_external_loan(v_loan)
        or jsonb_typeof(v_anchor) is distinct from 'object'
        or nullif(btrim(v_loan->>'id'),'') is null
@@ -235,12 +259,33 @@ begin
       and exists(select 1 from jsonb_array_elements(coalesce(p_previous->'events','[]'::jsonb)) e(value)
         where e.value->>'loanId'=old_loan.value->>'id')
   ) then raise exception using errcode='22023',message='LOAN_PAYMENT_MODE_CHANGE'; end if;
+  if exists(select 1 from private.rheomiq_effective_liability_loans(p_seed,p_next) loan(value)
+    where jsonb_array_length(coalesce(loan.value->'principalEvidenceHistory','[]'::jsonb))>0
+      and not exists(select 1 from private.rheomiq_effective_liability_loans(p_seed,p_previous) old(value)
+        where old.value->>'id'=loan.value->>'id' and old.value ? 'principalBaseline')) then
+    raise exception using errcode='22023',message='LOAN_PRINCIPAL_REVERIFICATION_REQUIRED';
+  end if;
   for v_loan in select value from private.rheomiq_effective_liability_loans(p_seed,p_previous) loan(value)
     where value ? 'principalBaseline'
   loop
-    if not exists(select 1 from private.rheomiq_effective_liability_loans(p_seed,p_next) loan(value)
-      where loan.value->>'id'=v_loan->>'id' and loan.value->'principalBaseline'=v_loan->'principalBaseline') then
+    select value into v_new_loan from private.rheomiq_effective_liability_loans(p_seed,p_next) loan(value)
+      where loan.value->>'id'=v_loan->>'id';
+    v_history:=coalesce(v_loan->'principalEvidenceHistory','[]'::jsonb);
+    v_next_history:=coalesce(v_new_loan->'principalEvidenceHistory','[]'::jsonb);
+    if v_new_loan is null or not (v_new_loan ? 'principalBaseline') then
       raise exception using errcode='22023',message='LOAN_PRINCIPAL_REVERIFICATION_REQUIRED';
+    end if;
+    if v_new_loan->'principalBaseline'=v_loan->'principalBaseline' then
+      if v_history is distinct from v_next_history then
+        raise exception using errcode='22023',message='LOAN_PRINCIPAL_REVERIFICATION_REQUIRED';
+      end if;
+    else
+      if jsonb_array_length(v_next_history)<>jsonb_array_length(v_history)+1
+        or (v_next_history - (jsonb_array_length(v_next_history)-1)) is distinct from v_history
+        or ((v_next_history->(-1))-'reason') is distinct from (v_loan->'principalBaseline') then
+        raise exception using errcode='22023',message='LOAN_PRINCIPAL_REVERIFICATION_REQUIRED';
+      end if;
+      v_reverified:=array_append(v_reverified,v_loan->>'id');
     end if;
   end loop;
   for v_row in
@@ -253,6 +298,11 @@ begin
   loop
     v_old:=v_row.previous_event;
     v_event:=v_row.next_event;
+    if ((v_old->>'loanId')=any(v_reverified) or (v_event->>'loanId')=any(v_reverified))
+      and (v_old is null or v_event is null or
+        private.rheomiq_loan_anchored_evidence(v_old) is distinct from private.rheomiq_loan_anchored_evidence(v_event)) then
+      raise exception using errcode='22023',message='LOAN_PRINCIPAL_REVERIFICATION_SEPARATE_PAYMENT';
+    end if;
     if v_old is not null and v_event is not null
        and (v_old->>'kind'='loan_payment' or v_event->>'kind'='loan_payment')
        and (v_old->'kind' is distinct from v_event->'kind' or v_old->'loanId' is distinct from v_event->'loanId') then

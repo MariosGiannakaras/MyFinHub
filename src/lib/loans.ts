@@ -1,7 +1,7 @@
 import type { FinanceData, FinanceEvent, Loan } from '../types.js';
 import { moneyToCents } from './money.js';
 import { loanLiabilityEventError } from './loanLiabilityContract.js';
-import { isLoanPrincipalBaseline, loanPrincipalAtDate } from './loanPrincipalEvidence.js';
+import { isLoanPrincipalBaseline, isLoanPrincipalEvidenceHistory, loanPrincipalAtDate } from './loanPrincipalEvidence.js';
 
 type LoanInstallmentPaymentPlan={count:number;firstInstallment:number;lastInstallment:number;amount:number};
 type LongTermLoanObligation={loan:Loan;outstanding:number;remainingInstallments:number;nextAmount:number;typicalDay:number|null;lastPayment:FinanceEvent|null};
@@ -152,6 +152,8 @@ export function loanLiabilityStateError(data:FinanceData):string|null{
         return 'Οι καταχωρισμένες πληρωμές ή ολοκληρωμένες δόσεις υπερβαίνουν τα στοιχεία της υποχρέωσης.';
     }
     const baseline=loan.principalBaseline;
+    if(loan.principalEvidenceHistory!==undefined&&(!baseline||!isLoanPrincipalEvidenceHistory(loan.principalEvidenceHistory)))
+      return 'Invalid superseded principal evidence.';
     if(baseline===undefined)continue;
     if(!isExternalLoanLiability(loan)||loanCounts.get(loan.id)!==1||!isLoanPrincipalBaseline(baseline))return 'Invalid loan principal baseline.';
     const payments=linked.map(event=>({id:event.id,date:event.date,amount:event.amount,allocation:event.kind==='loan_payment'?event.loanAllocation:undefined}));
@@ -166,15 +168,26 @@ function anchoredPaymentEvidence(event:FinanceEvent){
     event.loanAllocation?.principal,event.loanAllocation?.interest,event.loanAllocation?.fee,event.installmentCount]);
 }
 
-/** Ordinary mutable saves must not strip or repurpose explicit allocations, or
- * silently invalidate a previously verified closing-day principal anchor.
- * A dedicated re-verification workflow can later support anchor correction;
- * the existing revisioned history/import boundaries are not ordinary edits. */
+function samePrincipalAnchor(a:Loan['principalBaseline'],b:Loan['principalBaseline']){
+  return a?.date===b?.date&&a?.principal===b?.principal;
+}
+function samePriorEvidence(a:NonNullable<Loan['principalEvidenceHistory']>[number],b:NonNullable<Loan['principalEvidenceHistory']>[number]){
+  return samePrincipalAnchor(a,b)&&a.reason===b.reason;
+}
+
+/** Revisioned saves preserve all previous evidence. Re-verification is a
+ * separate metadata-only operation: append the exact superseded anchor and
+ * the owner's reason; never alter payments in that same revision. */
 export function loanLiabilityTransitionError(previous:FinanceData,next:FinanceData):string|null{
   const beforeLoans=effectiveLiabilityLoans(previous);
   const afterLoans=effectiveLiabilityLoans(next);
   const before=new Map((previous.state.events??[]).map(event=>[event.id,event]));
   const after=new Map((next.state.events??[]).map(event=>[event.id,event]));
+  const reverified=new Set<string>();
+  for(const [id,loan] of afterLoans){
+    if((loan.principalEvidenceHistory?.length??0)>0&&!beforeLoans.get(id)?.principalBaseline)
+      return 'Superseded principal evidence requires an existing verified baseline.';
+  }
   for(const [id,loan] of beforeLoans){
     const updatedLoan=afterLoans.get(id);
     if(updatedLoan&&(isExternalLoanLiability(loan)||isExternalLoanLiability(updatedLoan))&&
@@ -182,12 +195,24 @@ export function loanLiabilityTransitionError(previous:FinanceData,next:FinanceDa
       [...before.values()].some(event=>event.loanId===id))
       return 'Ο τρόπος καταγραφής δεν αλλάζει σε υποχρέωση με καταχωρισμένες πληρωμές.';
     if(loan.principalBaseline===undefined)continue;
-    const updated=afterLoans.get(id)?.principalBaseline;
-    if(!updated||updated.date!==loan.principalBaseline.date||updated.principal!==loan.principalBaseline.principal)
+    const updated=updatedLoan?.principalBaseline;
+    const history=loan.principalEvidenceHistory??[];
+    const nextHistory=updatedLoan?.principalEvidenceHistory??[];
+    if(!updated||!isLoanPrincipalEvidenceHistory(nextHistory)||history.some((entry,index)=>!nextHistory[index]||!samePriorEvidence(entry,nextHistory[index])))
       return 'Verified principal baseline requires explicit re-verification.';
+    if(samePrincipalAnchor(updated,loan.principalBaseline)){
+      if(nextHistory.length!==history.length)return 'Superseded principal evidence cannot change without re-verification.';
+    }else{
+      if(nextHistory.length!==history.length+1||!samePrincipalAnchor(nextHistory[nextHistory.length-1],loan.principalBaseline))
+        return 'Verified principal baseline requires explicit re-verification.';
+      reverified.add(id);
+    }
   }
   for(const id of new Set([...before.keys(),...after.keys()])){
     const old=before.get(id),current=after.get(id);
+    if((old?.loanId&&reverified.has(old.loanId)||current?.loanId&&reverified.has(current.loanId))&&
+      (!old||!current||anchoredPaymentEvidence(old)!==anchoredPaymentEvidence(current)))
+      return 'Η επανεπιβεβαίωση κεφαλαίου αποθηκεύεται χωριστά από αλλαγές πληρωμών.';
     if(old&&current&&(old.kind==='loan_payment'||current.kind==='loan_payment')&&
        (old.kind!==current.kind||old.loanId!==current.loanId))
       return 'Explicit loan payment kind and liability identity cannot be changed by an ordinary edit.';
@@ -231,7 +256,7 @@ export function withExplicitLoanPayment(data:FinanceData,event:FinanceEvent,expe
 
 /** Confirm external-liability metadata against the originally opened loan.
  * No ordinary metadata edit can silently reinterpret existing payments or
- * replace a verified end-of-day anchor. */
+ * replace a verified end-of-day anchor without retained prior evidence. */
 export function assertExplicitLoanMetadataChange(previous:FinanceData,next:FinanceData,loanId:string,expected:Loan|null){
   const before=effectiveLiabilityLoans(previous).get(loanId);
   const after=effectiveLiabilityLoans(next).get(loanId);

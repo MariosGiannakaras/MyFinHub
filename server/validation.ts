@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 import type { FinanceData } from '../src/types.js';
 import { isValidDateOnly, isValidDateStamp, isValidMonthOnly } from '../src/lib/dateOnly.js';
 import { loanPaymentAllocationCents } from '../src/lib/loanLiabilityContract.js';
-import { isLoanPrincipalBaseline } from '../src/lib/loanPrincipalEvidence.js';
+import { isLoanPrincipalBaseline, isLoanPrincipalEvidenceHistory } from '../src/lib/loanPrincipalEvidence.js';
 import { MAX_FINANCE_DOCUMENT_BYTES } from '../src/lib/limits.js';
 import { SUPPORTED_FINANCE_SCHEMA_VERSION } from '../src/lib/schemaVersion.js';
 import { ApiError } from './http.js';
@@ -254,6 +254,7 @@ function validateLoan(value: unknown, name: string) {
   optionalText(value.source, `${name}.source`, 1_000);
   if (value.accountingMode !== undefined) oneOf(value.accountingMode, ['expense-per-installment', 'liability-repayment'], `${name}.accountingMode`);
   if(value.principalBaseline!==undefined&&(value.accountingMode!=='liability-repayment'||!isLoanPrincipalBaseline(value.principalBaseline)))invalid(`Invalid ${name}.principalBaseline.`);
+  if(value.principalEvidenceHistory!==undefined&&(!value.principalBaseline||!isLoanPrincipalEvidenceHistory(value.principalEvidenceHistory)))invalid(`Invalid ${name}.principalEvidenceHistory.`);
   optionalText(value.expenseCategory, `${name}.expenseCategory`, 1_000);
   optionalText(value.expenseSubcategory, `${name}.expenseSubcategory`, 1_000);
   if (value.kind !== undefined) oneOf(value.kind, ['installment','loan','self-loan'], `${name}.kind`);

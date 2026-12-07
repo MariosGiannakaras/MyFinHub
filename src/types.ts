@@ -181,6 +181,11 @@ export interface LoanPrincipalBaseline {
   principal: number;
 }
 
+/** Superseded evidence, retained with the owner's explicit reason. */
+export interface SupersededLoanPrincipalEvidence extends LoanPrincipalBaseline {
+  reason: string;
+}
+
 export interface FinanceEvent {
   id: string;
   date: string;
@@ -451,6 +456,8 @@ export interface Loan {
   accountingMode?: 'expense-per-installment' | 'liability-repayment';
   /** Never inferred from total, installment or legacyPaidAmount. */
   principalBaseline?: LoanPrincipalBaseline;
+  /** Append-only prior anchors; not active principal projections. */
+  principalEvidenceHistory?: SupersededLoanPrincipalEvidence[];
   /** Spending purpose for expense-per-installment, not a second charge on liability payments. */
   expenseCategory?: string;
   expenseSubcategory?: string;
