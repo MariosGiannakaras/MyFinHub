@@ -133,7 +133,10 @@ try{
     await fillEditor('Επιβεβαιωμένο κεφάλαιο','98');
     await fillEditor('Λόγος επανεπιβεβαίωσης','Synthetic corrected lender statement');
     await c.call("function(){document.querySelector('.loan-editor-dialog input[aria-label=\"Λόγος επανεπιβεβαίωσης\"]')?.scrollIntoView({block:'center',behavior:'instant'})}");await sleep(100);
-    await noOverflow('principal evidence editor '+width);await screenshot('payment-flow-principal-reverification-'+width);
+    await noOverflow('principal evidence editor '+width);
+    const editorGeometry=await c.call("function(width){const dialog=document.querySelector('.loan-editor-dialog');const label=[...dialog.querySelectorAll('label.toggle-label')].find(node=>node.textContent.includes('Επιβεβαιώνω ότι το ποσό'));const input=label?.querySelector('input');const span=label?.querySelector('span');if(!input||!span)return false;const i=input.getBoundingClientRect(),s=span.getBoundingClientRect(),l=label.getBoundingClientRect();const checkbox=i.width>=16&&i.width<=20&&i.height>=16&&i.height<=20&&s.left>=i.right&&s.left-i.right<=10&&l.height>=44;if(width>680)return checkbox;const d=dialog.getBoundingClientRect(),h=dialog.querySelector('.panel-head').getBoundingClientRect(),f=dialog.querySelector('.editor-actions').getBoundingClientRect();return checkbox&&dialog.scrollTop>0&&h.top<=d.top+2&&f.bottom>=d.bottom-2}",[width]);
+    assert(editorGeometry,'adjacent checkbox with full-label touch target and sealed sticky editor chrome at '+width);
+    await screenshot('payment-flow-principal-reverification-'+width);
     await clickByText('.loan-editor-dialog .save-button','Εφαρμογή');
     await waitFor("function(){return Boolean(document.querySelector('#loan-editor-error'))}",'unconfirmed evidence remains editable');
     const confirmed=await c.call("function(){const label=[...document.querySelectorAll('.loan-editor-dialog label')].find(node=>node.textContent.includes('Επιβεβαιώνω ότι το ποσό'));const input=label?.querySelector('input[type=checkbox]');input?.click();return input?.checked===true}");
@@ -147,6 +150,7 @@ try{
     assert(await c.call("function(){return document.querySelector('.loan-editor-dialog details')?.textContent.includes('Synthetic corrected lender statement')}"),'re-verification reason retained');
     const evidenceLayout=await c.call("function(){const dialog=document.querySelector('.loan-editor-dialog');const history=dialog.querySelector('details');const button=[...dialog.querySelectorAll('button')].find(node=>node.textContent.includes('Επανεπιβεβαίωση κεφαλαίου'));if(!history||!button)return false;const range=document.createRange();range.selectNodeContents(button);const bounds=button.getBoundingClientRect();return [...range.getClientRects()].every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1)&&history.getBoundingClientRect().bottom<=bounds.top+1}");
     assert(evidenceLayout,'principal evidence history and action remain stacked with complete button label at '+width);
+    await c.call("function(){const button=[...document.querySelectorAll('.loan-editor-dialog button')].find(node=>node.textContent.includes('Επανεπιβεβαίωση κεφαλαίου'));button?.scrollIntoView({block:'center',behavior:'instant'})}");await sleep(100);
     await screenshot('payment-flow-principal-prior-evidence-'+width);
     await assertNetwork('principal re-verification '+width);
   }
