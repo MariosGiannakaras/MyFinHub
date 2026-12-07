@@ -7,6 +7,10 @@ describe('shared purchase lifecycle source guards',()=>{
     const quick=read('src/components/QuickAdd.tsx'),receipt=read('src/components/ReceiptAwareQuickAdd.tsx'),app=read('src/App.tsx');
     expect(quick).toContain('Άμεση εξυπηρέτηση — τα χρήματα επιστράφηκαν');
     expect(quick).toContain('Προκαταβολή — περιμένω επιστροφή');
+    expect(quick).toContain('data-filled="true"><span>Πλήρωσα για άλλον');
+    expect(quick).toContain('data-filled={filled(thirdPartyAmount)}><span>Ποσό για άλλον');
+    expect(quick).toContain('data-filled="true"><span>Λογαριασμός άμεσης επιστροφής');
+    expect(quick).toContain('data-filled={filled(person)}><span>Πρόσωπο {sharedMode');
     expect(quick).toContain('await onCreateSharedPurchase(draft,editingShared?.root.id,editingShared?.root.updatedAt)');
     expect(receipt).toContain('completeWithReceipt(()=>onCreateSharedPurchase(draft,rootId,expectedUpdatedAt))');
     expect(app).toContain('finance.updateDurably(current=>replaceSharedPurchase(current,draft,rootId,expectedUpdatedAt))');
