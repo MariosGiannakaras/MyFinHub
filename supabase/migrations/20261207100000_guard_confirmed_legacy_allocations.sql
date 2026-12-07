@@ -69,6 +69,10 @@ begin
         else false end)
     );
     v_parts:=case when v_split then v_review->'parts' else '[]'::jsonb end;
+    if v_split and exists(select 1 from jsonb_array_elements(coalesce(p_seed->'transactions','[]'::jsonb)) t where t->>'id'=v_id)
+      and exists(select 1 from jsonb_array_elements(coalesce(p_next->'customTransactions','[]'::jsonb)) t where t->>'id'=v_id)
+      and (v_validate or not exists(select 1 from jsonb_array_elements(coalesce(p_previous->'customTransactions','[]'::jsonb)) t where t->>'id'=v_id))
+    then raise exception using errcode='22023',message='AMBIGUOUS_HISTORICAL_TRANSACTION_ID'; end if;
     if v_split and (v_validate or (v_active and exists(
       select 1 from jsonb_array_elements(case when jsonb_typeof(v_parts)='array' then v_parts else '[]'::jsonb end) p where p ? 'recurringId'
     ))) then

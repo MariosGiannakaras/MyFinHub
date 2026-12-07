@@ -351,6 +351,9 @@ describe('changed confirmed legacy allocations',()=>{
     const balanced=structuredClone(changed);
     balanced.state.reviewDecisions!['review-a']!.parts![1]!.amount=6;
     expect(()=>validateImportedReviewAllocations(balanced,before)).not.toThrow();
+    const duplicate=structuredClone(balanced);duplicate.state.customTransactions=[{...duplicate.seed.transactions[0]!}];
+    expect(()=>validateImportedReviewAllocations(duplicate,balanced)).toThrow(/Ambiguous historical transaction identity/);
+    expect(()=>validateImportedReviewAllocations(duplicate)).toThrow(/Ambiguous historical transaction identity/);
     const altered=structuredClone(balanced);altered.state.overrides={'review-a':{...altered.seed.transactions[0]!,amount:11}};
     expect(()=>validateImportedReviewAllocations(altered,balanced)).toThrow(/balance/);
     const wrongAccount=structuredClone(balanced);wrongAccount.state.overrides={'review-a':{...wrongAccount.seed.transactions[0]!,accountId:'missing'}};

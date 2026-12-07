@@ -7,6 +7,11 @@ declare
   bad jsonb;
 begin
   perform private.rheomiq_guard_legacy_allocations(seed,null,valid);
+  begin
+    perform private.rheomiq_guard_legacy_allocations(seed,valid,valid||jsonb_build_object('customTransactions',seed->'transactions'));
+    raise exception 'ambiguous transaction identity accepted';
+  exception when sqlstate '22023' then null;
+  end;
   bad:=jsonb_set(valid,'{reviewDecisions,legacy,parts,1,amount}','5');
   begin
     perform private.rheomiq_guard_legacy_allocations(seed,null,bad);

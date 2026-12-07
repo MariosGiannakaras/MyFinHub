@@ -438,6 +438,8 @@ export function validateChangedFinanceDraftCents(next:FinanceData,previous:Finan
  * unrelated edits remain compatible with historical anomalies; a new replacement
  * document must not introduce an unbalanced or fractional-cent confirmed split. */
 export function validateImportedReviewAllocations(data:FinanceData,previous?:FinanceData){
+  const seededIds=new Set((data.seed.transactions??[]).map(tx=>tx.id));
+  const customIds=new Set((data.state.customTransactions??[]).map(tx=>tx.id));
   const transactions=new Map((data.seed.transactions??[]).map(tx=>[tx.id,data.state.overrides?.[tx.id]??tx]));
   for(const tx of data.state.customTransactions??[])transactions.set(tx.id,tx);
   const oldTransactions=new Map((previous?.seed.transactions??[]).map(tx=>[tx.id,previous?.state.overrides?.[tx.id]??tx]));
@@ -448,8 +450,10 @@ export function validateImportedReviewAllocations(data:FinanceData,previous?:Fin
     const oldDecision=previous?.state.reviewDecisions?.[id],oldTx=oldTransactions.get(id);
     // Keep imported anomalies readable and allow unrelated saves. Changing a
     // confirmed allocation or its parent amount requires complete validation.
-    if(previous&&oldDecision&&JSON.stringify(oldDecision)===JSON.stringify(decision)&&JSON.stringify(oldTx)===JSON.stringify(tx))continue;
+    if(previous&&oldDecision&&JSON.stringify(oldDecision)===JSON.stringify(decision)&&JSON.stringify(oldTx)===JSON.stringify(tx)&&
+       (seededIds.has(id)&&customIds.has(id))===((previous.seed.transactions??[]).some(row=>row.id===id)&&(previous.state.customTransactions??[]).some(row=>row.id===id)))continue;
     if(!tx||tx.id!==id)invalid('Confirmed allocation has no matching historical transaction.');
+    if(seededIds.has(id)&&customIds.has(id))invalid('Ambiguous historical transaction identity for confirmed allocation.');
     const ids=accountIds(data);
     for(const accountId of [tx.accountId,tx.fromAccountId,tx.toAccountId])requireAccount(ids,accountId,'confirmed allocation',{allowCredit:true});
     const parent=cents(Math.abs(tx.amount),'import split parent amount');
