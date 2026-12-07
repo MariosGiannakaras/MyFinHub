@@ -11,10 +11,9 @@ import type {
 } from '../types.js';
 import { calendarMonthRange, isValidDateOnly } from './dateOnly.js';
 import { legacyLendingSnapshot } from './lending.js';
-import { isPositiveCentExactMoneyValue, isSafeMoneyValue, moneyToCents } from './money.js';
+import { centsToMoney, isPositiveCentExactMoneyValue, isSafeMoneyValue, moneyToCents } from './money.js';
 import { isSavingsAccount } from './accountSemantics.js';
 import { loanLiabilityEventError, loanPaymentAllocationCents } from './loanLiabilityContract.js';
-import { centsToMoney } from './money.js';
 
 const CREDIT_ACCOUNT: Account = {
   id: 'credit-card',

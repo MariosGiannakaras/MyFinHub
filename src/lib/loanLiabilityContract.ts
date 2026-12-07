@@ -59,8 +59,8 @@ export function loanLiabilityEventError(event: FinanceEvent): string | null {
       event.counterpartyId !== undefined || event.expectedReturnDate !== undefined ||
       event.funding !== undefined || event.parts !== undefined || event.feeForEventId !== undefined ||
       event.sharedPurchaseGroupId !== undefined || event.repaymentForEventId !== undefined ||
-      event.savingSource !== undefined || Number(event.savingAmount ?? 0) !== 0 ||
-      Number(event.receivableDelta ?? 0) !== 0 || Number(event.creditDelta ?? 0) !== 0 ||
+      event.savingSource !== undefined || (event.savingAmount !== undefined && event.savingAmount !== 0) ||
+      (event.receivableDelta !== undefined && event.receivableDelta !== 0) || (event.creditDelta !== undefined && event.creditDelta !== 0) ||
       event.legs.length !== 1 || event.legs[0]?.accountId !== event.accountId ||
       !isPositiveCentExactMoneyValue(-event.legs[0].amount) ||
       moneyToCents(event.legs[0].amount) !== -allocation.gross) return 'Invalid loan payment ledger or cross-domain metadata.';

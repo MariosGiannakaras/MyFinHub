@@ -408,6 +408,7 @@ describe('explicit non-card loan liability payments (#649 M4b)',()=>{
       {...event,loanAllocation:undefined},
       {...event,loanAllocation:{principal:25.38,interest:0,fee:0}},
       {...event,cardId:'card'},
+      {...event,creditDelta:0.000000001},
       {...event,legs:[...event.legs,{accountId:'credit-card',amount:event.amount}]},
       {...event,kind:'expense' as const},
       {...event,installmentCount:-1},

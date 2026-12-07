@@ -23,6 +23,8 @@ begin
     ('wrong cash account',jsonb_set(jsonb_set(v_state,'{events,0,accountId}','"missing"'),'{events,0,legs,0,accountId}','"missing"')),
     ('extra cash leg',jsonb_set(v_state,'{events,0,legs}',v_payment->'legs'||v_payment->'legs')),
     ('synthetic credit delta',jsonb_set(v_state,'{events,0,creditDelta}','25.37')),
+    ('null credit delta',jsonb_set(v_state,'{events,0,creditDelta}','null')),
+    ('sub-cent credit delta',jsonb_set(v_state,'{events,0,creditDelta}','0.000000001')),
     ('invalid date',jsonb_set(v_state,'{events,0,date}','"2026-12-32"')),
     ('excess principal',jsonb_set(v_state,'{customLoans,0,principalBaseline,principal}','20')),
     ('negative completed installments',jsonb_set(v_state,'{events,0,installmentCount}','-1'))

@@ -55,7 +55,7 @@ returns boolean language sql immutable security invoker set search_path='' as $$
   select coalesce(p_loan->>'accountingMode'='liability-repayment'
     and coalesce(p_loan->>'kind','')<>'self-loan'
     and coalesce(p_loan->>'source','')<>'self-loan'
-    and concat_ws(' ',p_loan->>'name',p_loan->>'provider') !~* '(^|[^[:alnum:]_])HELP($|[^[:alnum:]_])|ΒΟΗΘΕΙΑ',false);
+    and concat_ws(' ',p_loan->>'name',p_loan->>'provider') !~* '(^|[^A-Za-z0-9_])HELP($|[^A-Za-z0-9_])|ΒΟΗΘΕΙΑ',false);
 $$;
 
 -- Event-only defense at the relational writer. The authorized public entry
@@ -106,8 +106,10 @@ begin
       raise exception using errcode='22023',message='INVALID_LOAN_INSTALLMENT_COUNT';
     end if;
     foreach v_name in array array['savingAmount','receivableDelta','creditDelta'] loop
-      if v_event ? v_name and private.rheomiq_loan_cents(v_event->v_name)<>0 then
-        raise exception using errcode='22023',message='INVALID_LOAN_PAYMENT_DELTA';
+      if v_event ? v_name then
+        if private.rheomiq_loan_cents(v_event->v_name)<>0 or (v_event->>v_name)::numeric<>0 then
+          raise exception using errcode='22023',message='INVALID_LOAN_PAYMENT_DELTA';
+        end if;
       end if;
     end loop;
     if jsonb_typeof(v_event->'legs') is distinct from 'array' then
@@ -199,6 +201,8 @@ begin
     from jsonb_array_elements(coalesce(p_previous->'events','[]'::jsonb)) old(value)
     full join jsonb_array_elements(coalesce(p_next->'events','[]'::jsonb)) new(value)
       on old.value->>'id'=new.value->>'id'
+    where old.value ? 'loanId' or new.value ? 'loanId'
+       or old.value->>'kind'='loan_payment' or new.value->>'kind'='loan_payment'
   loop
     v_old:=v_row.previous_event;
     v_event:=v_row.next_event;
