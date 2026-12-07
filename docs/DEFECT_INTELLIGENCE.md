@@ -1,6 +1,6 @@
 # Defect Intelligence — prevention registry
 
-This document explains the **existing AGENTS.md prevention-first contract**; it does not supersede it, duplicate issue #266 product decisions or replace workstream plans.
+This document explains the [AGENTS.md](../AGENTS.md) prevention-first contract; it does not supersede its execution rules or durable owner/product decisions, or replace workstream plans. Historical issue #266 is provenance only.
 
 ## Sources and evidence status
 

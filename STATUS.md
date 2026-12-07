@@ -1,5 +1,37 @@
 # MyFinHub status
 
+## Current workstream index — repository-first (2026-12-07)
+
+This index identifies canonical documents, not a second decision ledger or duplicate roadmap. Use the active branch's newest checkpoint and actual live GitHub/production evidence for current status. The latest owner instruction supersedes all historical statements that #266 must remain open: its active rules move into AGENTS.md. The documentation-only migration is staged on the existing closeout preparation ref and must be reconciled into the protected baseline without invalidating the accepted but operationally blocked v1.7.6 release review. Preserve all historical issue/PR links as provenance.
+
+| Area | Canonical repository source | Issue disposition |
+| --- | --- | --- |
+| Execution, branch/PR rules, release closeout and file-first tracking | [AGENTS.md](AGENTS.md), [discovery pointer](PROJECT_RULES.md) | Durable owner/product decisions migrated from historical #266 into AGENTS.md; no permanent rules issue. Close #266 as superseded after protected integration, retaining its discussion history. |
+| Original whole-app remediation and outstanding product choices | [Roadmap](docs/audits/WHOLE_APP_REMEDIATION_649_PLAN.md), [dispositions](docs/audits/WHOLE_APP_PHASE1_132_DISPOSITIONS_649.md), [historical implementation record](docs/audits/ISSUE_649_BULK_IMPLEMENTATION_STATUS.md) | [#649](https://github.com/MariosGiannakaras/MyFinHub/issues/649) remains open while genuine original items or the follow-up are unresolved; acceptance 129/132 unchanged. |
+| Current finance-semantics milestone and release | [M1–M6 canonical checklist and checkpoint](docs/audits/ISSUE_649_REAL_DATA_SEMANTICS_STATUS.md), CHANGELOG.md | Same #649; [release #702](https://github.com/MariosGiannakaras/MyFinHub/pull/702). No additional issue. |
+| Real-data onboarding, hosted recovery and authenticated acceptance | Operational checklist below, [PostgreSQL/Storage recovery runbook](docs/ISOLATED_POSTGRES_STORAGE_RECOVERY.md), [desktop backup contract](docs/DESKTOP_BACKUP_AND_RECOVERY.md) | [#616](https://github.com/MariosGiannakaras/MyFinHub/issues/616) remains open for genuine owner/operational work, not as the only source of requirements. |
+| Dependency/runtime maintenance | Exact package manifests/lockfiles, [dependency health workflow](.github/workflows/dependency-health.yml), [audit script](scripts/dependency-health.mjs), CI and established compatibility rules in AGENTS.md | [#655](https://github.com/MariosGiannakaras/MyFinHub/issues/655) is an automated attention notification; it is not permanent documentation. The workflow publishes a report artifact/summary, closes the notification on a clean run and reopens/updates it on findings. Do not copy changing package versions into a permanent rule or manually claim a stale report resolved. |
+| Android parity | [Native API contract](docs/ANDROID_NATIVE_API.md); [Android #638](https://github.com/MariosGiannakaras/MyFinHub-Android-App/issues/638) | Separate repository/workstream. Preserve compatibility and independent ownership. |
+
+## Operational acceptance checklist — #616
+
+Current scope distilled from #616 and its latest 2026-12-07 onboarding checkpoints; historical discussion and private source material stay out of Git. The earlier test-only-data assumption and release-specific recovery waiver are no longer a safe current premise.
+
+- [ ] Reconcile the latest actual production revision and any intervening changes before onboarding; preserve accepted settings, accounts, taxonomy, automation rules and source/history provenance. Verify the intended import candidate via canonical validators and exact-cent reconciliation, with source ambiguity explicitly retained. Do not use prior source matches to claim all classifications are correct. No private workbook, import JSON, amounts, personal names, credentials or vault data in the repository.
+- [ ] Verify owner-authenticated AAL2 activation and rendered owner journeys, including import receipt/revision, relevant account balances, historical/monthly and current-period semantics, recurring/obligation/receivable baselines and backup behavior. Any replacement/import must use the authorized revisioned workflow with explicit applicable approval, pre-import backup and actual read-back; never impersonate a session or infer approval for a new reset/re-import. Do not restore obsolete disposed test backups.
+- [ ] Verify fresh desired Windows local backup configuration, checksum and recovery evidence. Local FinanceData snapshots do not establish full hosted PostgreSQL+Storage recovery.
+- [ ] Before production-changing migrations, obtain and verify the applicable protected consistent PostgreSQL + Storage checkpoint and independent restore evidence under the [existing runbook](docs/ISOLATED_POSTGRES_STORAGE_RECOVERY.md), or reconcile an explicit applicable owner disposition without claiming an unperformed restore. Secure credentials/keys and private archives outside Git/logs; never use the Android staging project or overwrite production for rehearsal. Earlier release-specific waivers do not carry over automatically. Disposable Real Stack evidence and metadata-only checks are not hosted recovery. This is a genuine operational release gate, not missing application implementation.
+
+Latest historical provenance: [onboarding candidate and verification boundaries](https://github.com/MariosGiannakaras/MyFinHub/issues/616#issuecomment-7476322261), [corrected import and intentional test-data disposal](https://github.com/MariosGiannakaras/MyFinHub/issues/616#issuecomment-7476735443), [source reconciliation and outstanding semantic uncertainty](https://github.com/MariosGiannakaras/MyFinHub/issues/616#issuecomment-7477419453). No new authenticated journey, import, full hosted backup/restore or production mutation is claimed by this documentation transfer. Keep #616 open until actual outstanding operational work is resolved or explicitly superseded; update this checklist rather than accumulating new requirements solely in comments.
+
+## v1.7.6 finance-semantics release preparation — 2026-12-07
+
+**Implementations 4/6 · Sub-implementations 9/12 completed** (whole #649 follow-up checklist). Accepted #701 integrated into develop `444b3b1aa78725adc89784e777862684b8470fe7`; exact review `f211b91` 2780/2780 tests, all required CI/security/Real Stack/Windows and directly inspected visual evidence accepted. [Post-merge CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/47824175741) attempt 1 encountered Chromium CDP context-loss infrastructure failure only; failed-jobs-only attempt 2 passed on identical SHA. Release PR #702 initial CI 47843709600 failed one stale recurring-asset migration-ledger source assertion (2779/2780 tests); standalone CodeQL and Real Stack E2E passed, as did all independent Windows/WebKit/performance jobs. Corrected that stale assertion on release `ae7f7a0`; CodeQL 47845603828, Real Stack 47845603913 and CI 47845604005 all completed SUCCESS: 2780/2780 tests, all eight required CI jobs, direct inspection of 18 representative captures; see the detailed finance checkpoint below. The release head stays frozen. Hosted recovery remains unresolved, so proceed separately with the prepared documentation/source-guard PR into develop; no runtime or migration changes. Close #266 only after protected integration of the complete owner rules; keep #649 and #616 open. No production change. Candidate metadata 1.7.6; latest verified public installer remains 1.7.5. Hosted read-only migration ledger 70/72 exact identities; two additive finance guard migrations pending, no existing rows changed. Detailed authoritative [finance checkpoint](docs/audits/ISSUE_649_REAL_DATA_SEMANTICS_STATUS.md) and [#649 integration record](https://github.com/MariosGiannakaras/MyFinHub/issues/649#issuecomment-7482560640). M4b true principal/interest/fee model remains unfinished, native parity Android #638 independent. Do not publish or promote before exact gate and hosted verification.
+
+## Historical release and implementation checkpoints
+
+The dated sections below are retained evidence, not startup instructions or current release authorization. Read the current index and live branch/CI state above; do not resume obsolete branches, reapply old migrations or treat historical pending states as current.
+
 ## Repository hygiene cleanup — 2026-12-04
 
 **Implementations 1/1 completed · Sub-implementations 3/3 completed** (source/guard status; CI and integration pending).
@@ -222,20 +254,6 @@ No stale implementation PR is an integration authority, and no `audit/476-*` bra
 
 These settings are complete. Active `Protect Develop` targets exactly `refs/heads/develop`, blocks deletion/non-fast-forward updates, requires PR + resolved threads + squash-only, strict `validate`, and CodeQL at the established threshold. The repository homepage is `https://mgfinhub.vercel.app`. Older overlapping #485 is closed as superseded.
 
-## Durable security and finance invariants
+## Current rules and workflow
 
-- MyFinHub remains single-owner.
-- Production authentication is email/password + mandatory TOTP/AAL2.
-- Finance access remains API-authorized and PostgreSQL RLS-backed with active-device/session enforcement.
-- PAN/expiry/CVV remain outside FinanceData/backups and only in the encrypted server card vault.
-- `CARD_VAULT_KEY`, service-role credentials and other privileged secrets are never distributed in browser, Windows or Android clients.
-- Optimistic revisions, backups, audit/history, non-destructive financial history and the single canonical finance/accounting engine remain authoritative.
-- No destructive production database action, release promotion or Android modification is authorized by #490.
-
-## Workflow
-
-Routine changes remain:
-
-**Issue → short-lived branch from current `develop` → coherent validation → PR → squash merge to `develop`.**
-
-`main` remains release-only. Production promotion requires a separate explicit owner decision.
+[AGENTS.md](AGENTS.md) owns the durable security, finance, product and delivery rules, including standing release authorization and its approval boundaries. The previous #490-specific authorization limitation remains historical provenance; this status file grants no new permission. Follow the active plan and protected gates, not historical workflow summaries.
