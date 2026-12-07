@@ -235,6 +235,7 @@ export async function writeMutableState(
   validateCompleteFinanceData(candidate);
   validateChangedFinanceEventCents(candidate,snapshot.data);
   validateChangedFinanceDraftCents(candidate,snapshot.data);
+  validateImportedReviewAllocations(candidate,snapshot.data);
   validateMutableReceivableChronology(candidate,snapshot.data);
 
   const row = first(await supabase<MutableStateRow[] | MutableStateRow>('rpc/rheomiq_save_mutable_state_history', {

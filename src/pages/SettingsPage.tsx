@@ -250,7 +250,7 @@ export function SettingsPage({
     try {
       // Never open destructive confirmation for malformed JSON. Full structural,
       // semantic and authorization checks still belong to the server on submit.
-      const preview=previewFinanceImport(JSON.parse(await file.text()));
+      const preview=previewFinanceImport(JSON.parse(await file.text()),data);
       setImportPreview(preview);
       setPendingImportFile(file);
     } catch (reason) {
@@ -271,6 +271,12 @@ export function SettingsPage({
   const confirmImport = async () => {
     const file = pendingImportFile;
     if (!file || busy || maintenanceInFlight.current) return;
+    if(importPreview?.comparison?.currentUpdatedAt!==data.updatedAt){
+      setPendingImportFile(null);setImportPreview(null);
+      if(fileRef.current)fileRef.current.value='';
+      setOperationResult('Τα οικονομικά δεδομένα άλλαξαν μετά την προεπισκόπηση. Επίλεξε ξανά το αρχείο πριν επιβεβαιώσεις.','error');
+      return;
+    }
     setOperationResult('');
     maintenanceInFlight.current=true;
     setBusy(true);
@@ -415,7 +421,7 @@ export function SettingsPage({
                   <b>Επαναφορά από JSON</b>
                   <p>Επίλεξε έγκυρο αντίγραφο MyFinHub. Η εισαγωγή αντικαθιστά τα τρέχοντα δεδομένα μόνο μετά από επιβεβαίωση.</p>
                   <small>Έως 4 MB · αυτόματο backup πριν από την αντικατάσταση · χωρίς Undo της εισαγωγής. Η εισαγωγή δεν επαναφέρει μυστικά καρτών, IBAN, ανεβασμένα λογότυπα ή τοπικές αποδείξεις.</small>
-                  {pendingImportFile&&importPreview?<div className="settings-import-preview" role="status"><strong>Προεπισκόπηση επιλεγμένου JSON</strong><span>Έκδοση {importPreview.schemaVersion} · Ενημέρωση {importPreview.updatedAt}</span><span>{importPreview.accountCount} λογαριασμοί · {importPreview.legacyTransactionCount} αρχικές συναλλαγές · {importPreview.eventCount} καταχωρισμένα συμβάντα</span><small>Προκαταρκτικός έλεγχος αρχείου. Η πλήρης επικύρωση πραγματοποιείται από τη βάση μόνο μετά την επιβεβαίωση.</small></div>:null}
+                  {pendingImportFile&&importPreview?<div className="settings-import-preview" role="status"><strong>Προεπισκόπηση επιλεγμένου JSON</strong><span>Έκδοση {importPreview.schemaVersion} · Ενημέρωση {importPreview.updatedAt}</span><span>{importPreview.accountCount} λογαριασμοί · {importPreview.legacyTransactionCount} αρχικές συναλλαγές · {importPreview.eventCount} καταχωρισμένα συμβάντα</span>{importPreview.comparison?<><span>Αντικατάσταση συναλλαγών βάσει ID: +{importPreview.comparison.transactions.added} νέες · −{importPreview.comparison.transactions.removed} αφαιρούνται · {importPreview.comparison.transactions.changed} αλλάζουν.</span><span>Λογαριασμοί: +{importPreview.comparison.accounts.added} · −{importPreview.comparison.accounts.removed} · {importPreview.comparison.accounts.changed} αλλαγές.</span><span>Πάγια: +{importPreview.comparison.recurring.added} · −{importPreview.comparison.recurring.removed} · {importPreview.comparison.recurring.changed} αλλαγές. Ενεργά: {importPreview.comparison.currentActiveRecurring} → {importPreview.comparison.incomingActiveRecurring}.</span><span>Τελευταίο εισαγόμενο στιγμιότυπο υπολοίπων: {importPreview.comparison.currentSnapshotDate||'—'} → {importPreview.comparison.incomingSnapshotDate||'—'}. {importPreview.comparison.changedSnapshotAccounts===null?'Δεν συγκρίνονται στιγμιότυπα διαφορετικής ημερομηνίας.':`Διαφορετικά υπόλοιπα σε ${importPreview.comparison.changedSnapshotAccounts} λογαριασμούς την ίδια ημέρα.`}</span><span>Προς έλεγχο: {importPreview.comparison.duplicateIds} επαναλαμβανόμενα ID · {importPreview.comparison.unknownAccountReferences} άγνωστες αναφορές λογαριασμών · {importPreview.comparison.unclassifiedExpenses} έξοδα χωρίς ειδική κατηγορία · {importPreview.comparison.unresolvedReviews} μη ολοκληρωμένες αποφάσεις ελέγχου.</span><small>Οι μετρήσεις βασίζονται σε ID και καταγεγραμμένες τιμές, όχι σε αυτόματη αναγνώριση ίδιων αγορών, εμπόρων ή οφειλών.</small></>:null}<small>Προκαταρκτικός έλεγχος αρχείου. Η πλήρης επικύρωση πραγματοποιείται από τη βάση μόνο μετά την επιβεβαίωση.</small></div>:null}
                 </div>
                 <Button className="settings-data-action-button" variant="secondary" type="button" disabled={busy} onClick={() => fileRef.current?.click()}><FileJson /> Εισαγωγή JSON</Button>
               </Surface>

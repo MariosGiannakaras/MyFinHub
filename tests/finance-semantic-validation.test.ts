@@ -340,3 +340,18 @@ describe('finance persistence semantic invariants',()=>{
     expect(()=>validateCompleteFinanceSemantics(data)).toThrowError(/account reference/i);
   });
 });
+
+describe('changed confirmed legacy allocations',()=>{
+  it('rejects a newly confirmed unbalanced split but preserves unchanged imported anomalies on unrelated writes',()=>{
+    const before=baseData();
+    before.seed.transactions=[{id:'review-a',date:'2026-10-01',type:'expense',accountId:'bank',amount:10,note:'',category:'Άλλο'}];
+    const changed:FinanceData={...before,state:{...before.state,reviewDecisions:{'review-a':{status:'confirmed',semanticKind:'split',decidedAt:before.updatedAt,parts:[{id:'p1',label:'',category:'Άλλο',amount:4},{id:'p2',label:'',category:'Άλλο',amount:5}]}}}};
+    expect(()=>validateImportedReviewAllocations(changed,before)).toThrow(/balance/);
+    expect(()=>validateImportedReviewAllocations(changed,changed)).not.toThrow();
+    const balanced=structuredClone(changed);
+    balanced.state.reviewDecisions!['review-a']!.parts![1]!.amount=6;
+    expect(()=>validateImportedReviewAllocations(balanced,before)).not.toThrow();
+    const altered=structuredClone(balanced);altered.state.overrides={'review-a':{...altered.seed.transactions[0]!,amount:11}};
+    expect(()=>validateImportedReviewAllocations(altered,balanced)).toThrow(/balance/);
+  });
+});

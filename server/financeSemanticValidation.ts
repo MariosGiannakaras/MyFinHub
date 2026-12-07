@@ -408,13 +408,19 @@ export function validateChangedFinanceDraftCents(next:FinanceData,previous:Finan
 /** Strict import-only boundary for confirmed legacy allocations. Stored reads and
  * unrelated edits remain compatible with historical anomalies; a new replacement
  * document must not introduce an unbalanced or fractional-cent confirmed split. */
-export function validateImportedReviewAllocations(data:FinanceData){
+export function validateImportedReviewAllocations(data:FinanceData,previous?:FinanceData){
   const transactions=new Map((data.seed.transactions??[]).map(tx=>[tx.id,data.state.overrides?.[tx.id]??tx]));
   for(const tx of data.state.customTransactions??[])transactions.set(tx.id,tx);
+  const oldTransactions=new Map((previous?.seed.transactions??[]).map(tx=>[tx.id,previous?.state.overrides?.[tx.id]??tx]));
+  for(const tx of previous?.state.customTransactions??[])oldTransactions.set(tx.id,tx);
   for(const [id,decision] of Object.entries(data.state.reviewDecisions??{})){
     if(decision.status!=='confirmed'||decision.semanticKind!=='split')continue;
     const tx=transactions.get(id);
-    if(!tx||tx.id!==id)invalid('Confirmed import split has no matching historical transaction.');
+    const oldDecision=previous?.state.reviewDecisions?.[id],oldTx=oldTransactions.get(id);
+    // Keep imported anomalies readable and allow unrelated saves. Changing a
+    // confirmed allocation or its parent amount requires complete validation.
+    if(previous&&oldDecision&&JSON.stringify(oldDecision)===JSON.stringify(decision)&&oldTx?.amount===tx?.amount)continue;
+    if(!tx||tx.id!==id)invalid('Confirmed allocation has no matching historical transaction.');
     const parent=cents(Math.abs(tx.amount),'import split parent amount');
     if(parent<=0||Math.abs(Math.abs(tx.amount)*100-parent)>1e-6)invalid('Invalid cent-exact import split parent.');
     validateSplitParts(decision.parts,parent,'confirmed import split');

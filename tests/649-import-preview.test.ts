@@ -20,6 +20,22 @@ describe('#649 I18.04 non-destructive import preview',()=>{
     });
     expect(original).toEqual(snapshot);
   });
+  it('compares replacement by stable IDs without mutating either document or guessing duplicate purchases',()=>{
+    const current=qaFinanceData(),incoming=structuredClone(current);
+    const tx={id:'preview-new',date:'2026-08-02',type:'expense' as const,amount:2.5,note:'',category:'Άλλο',accountId:'missing-preview-account'};
+    incoming.state.customTransactions=[...incoming.state.customTransactions,tx,tx];
+    incoming.seed.snapshots=[{date:'2026-08-01',balances:{'piraeus-payroll':123}}];
+    current.seed.snapshots=[{date:'2026-08-01',balances:{'piraeus-payroll':100}}];
+    const before=JSON.stringify([current,incoming]);
+    const result=previewFinanceImport(incoming,current).comparison;
+    expect(result?.transactions.added).toBe(1);
+    expect(result?.duplicateIds).toBeGreaterThanOrEqual(1);
+    expect(result?.unknownAccountReferences).toBeGreaterThanOrEqual(1);
+    expect(result?.unclassifiedExpenses).toBeGreaterThanOrEqual(1);
+    expect(result?.changedSnapshotAccounts).toBe(1);
+    expect(result?.currentUpdatedAt).toBe(current.updatedAt);
+    expect(JSON.stringify([current,incoming])).toBe(before);
+  });
   it('rejects malformed, incomplete and future-version JSON locally without claiming full server validation',()=>{
     const data=qaFinanceData();
     expect(()=>previewFinanceImport(null)).toThrow('βασική δομή');
@@ -31,7 +47,7 @@ describe('#649 I18.04 non-destructive import preview',()=>{
     expect(previewFinanceImport({...data,state:{...data.state,events:undefined}}).eventCount).toBe(0);
   });
   it('checks file text before opening destructive confirmation and retains server authority',()=>{
-    expect(settings.indexOf('previewFinanceImport(JSON.parse(await file.text()))')).toBeLessThan(settings.indexOf('setPendingImportFile(file)'));
+    expect(settings.indexOf('previewFinanceImport(JSON.parse(await file.text()),data)')).toBeLessThan(settings.indexOf('setPendingImportFile(file)'));
     expect(settings).toContain('role="status"><strong>Προεπισκόπηση επιλεγμένου JSON');
     expect(settings).toContain('Προκαταρκτικός έλεγχος');
     expect(settings).toContain('Η πλήρης επικύρωση πραγματοποιείται από τη βάση');
