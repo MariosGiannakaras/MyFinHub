@@ -20,7 +20,7 @@ import type { AttentionItem } from './lib/attention';
 import { archiveCardRecord, canPermanentlyDeleteCreditCard, withCardSecretCleanupPending } from './lib/cards';
 import { preserveLoanLegacyBaseline } from './lib/loanLegacyBaseline';
 import type { RankedCommandSearchItem } from './lib/commandSearch';
-import { prepareCreditStatementEvent } from './lib/creditStatements';
+import { prepareCreditStatementEvent } from './lib/creditStatementPosting';
 import { accountBalances, allAccounts } from './lib/domain';
 import { isSavingsAccount } from './lib/accountSemantics';
 import { reportingMonthForDate } from './lib/localDate';

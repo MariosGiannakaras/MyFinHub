@@ -10,7 +10,7 @@ import type {
   SplitPart,
 } from '../types.js';
 import { calendarMonthRange, isValidDateOnly } from './dateOnly.js';
-import { legacyLendingSnapshot } from './lending.js';
+import { legacyLendingSnapshot } from './legacyLendingSnapshot.js';
 import { centsToMoney, isPositiveCentExactMoneyValue, isSafeMoneyValue, moneyToCents } from './money.js';
 import { isSavingsAccount } from './accountSemantics.js';
 import { loanLiabilityEventError, loanPaymentAllocationCents } from './loanLiabilityContract.js';

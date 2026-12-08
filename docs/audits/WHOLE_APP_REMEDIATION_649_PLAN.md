@@ -159,6 +159,15 @@ Verified previous exact head `de48c36ac05a4ce305dcffa7d2767b6ac57496f8`: [Draft 
 
 **Next exact action:** inspect new Draft CI and correct any actual source/test/type/bundle failures without raising budgets. Finish the R1b/R2b/R4b/E3b focused runtime guard gaps; continue E4 intent shortcuts, E9 actual needs/wants analysis and E7 shared economic tokens on this single branch, then freeze the coherent Ready head for the full gate and direct artifact inspection. Original #649 acceptance 20/23 · 129/132 and M1–M6 6/6 · 12/12 unchanged.
 
+### 2026-12-08 — bootstrap budget recovery checkpoint
+
+**Implementation:** R1–R4 1/4 · 5/8; E1–E9 3/7 · 7/14. Aggregate **4/11 implementations · 12/22 sub-implementations completed**, unchanged. Original acceptance 20/23 · 129/132 and M1–M6 6/6 · 12/12 remain separate.
+
+- Exact prior head `389dd3e9e28d76e091f5b74bdbd516989cfc83a2`: [Draft CI 48082602973](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/48082602973) failed validate/unified gate on main JS raw 532.2/528.0 KiB (gzip 161.5/165); CSS 559.8/560 KiB hard pass, soft warning. Hygiene, 2835/2835 tests (361 files), production compilation and release privacy guard passed. Reusable and [standalone CodeQL 48082602680](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/48082602680) passed; expensive jobs skipped.
+- Candidate separates the shared legacy lending snapshot from route-owned lending rows/history/repayment projections, and shared credit statement posting/calendar rules from read-only statement views. App imports the posting owner directly; the domain imports the snapshot owner directly. Preserve existing financial formulas, event identity, statement date rules and lazy consumer imports. Extend existing static dependency-graph regression test and retarget the statement persistence source assertion to its actual owner. No weakened limits or CI policy changes; no schema or posting behavior changes. The new bundle size is unverified.
+- No local executable checkout; new exact-head tests/build/rendered evidence pending. Next: verify this Draft head's actual validate/CodeQL and bundle size; correct any evidenced failure without raising budgets. Then continue E4 intent shortcuts on existing Quick Entry, E7 shared economic tokens, E9 actual needs/wants analysis and remaining R1b/R2b/R4b/E3b focused runtime guard gaps. Full Ready/rendered/Real Stack/Windows/WebKit/performance/native compatibility acceptance remains required.
+- #616 private source/candidate and authenticated current revision unavailable; hosted backup/independent restore remains a release gate. Frozen #702, Android, production data and deployment unchanged.
+
 ## Release closeout — 2026-11-29
 
 **Implementations 20/23 completed · Sub-implementations 129/132 completed** on the original acceptance checklist (97.7%). Source implementation remains 18/23 categories and 126/132 entries. This release closes G4 (Web and hosted schema) and G5 (Windows publication). I01.05 privacy scope, I05.02 same-day per-event running balances, and I11.02 unpaid past-cycle forecasting remain open in [#649](https://github.com/MariosGiannakaras/MyFinHub/issues/649).

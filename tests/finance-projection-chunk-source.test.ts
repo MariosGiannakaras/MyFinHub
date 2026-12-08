@@ -68,6 +68,15 @@ describe('finance projection eager bundle boundary',()=>{
     expect(eagerModules('src/pages/DashboardPage.tsx').has(position)).toBe(true);
     expect(eagerModules('src/pages/ReportsPage.tsx').has(position)).toBe(true);
   });
+  it('keeps read-only lending and credit statement views outside bootstrap while retaining shared posting and snapshot rules',()=>{
+    const eager=eagerModules('src/main.tsx');
+    expect(eager.has(resolve(root,'src/lib/lending.ts'))).toBe(false);
+    expect(eager.has(resolve(root,'src/lib/creditStatements.ts'))).toBe(false);
+    expect(eager.has(resolve(root,'src/lib/legacyLendingSnapshot.ts'))).toBe(true);
+    expect(eager.has(resolve(root,'src/lib/creditStatementPosting.ts'))).toBe(true);
+    expect(eagerModules('src/pages/LendingPage.tsx').has(resolve(root,'src/lib/lending.ts'))).toBe(true);
+    expect(eagerModules('src/pages/CreditCardPage.tsx').has(resolve(root,'src/lib/creditStatements.ts'))).toBe(true);
+  });
   it('retains the existing hard initial JS ceiling',()=>{
     expect(readFileSync(resolve(root,'scripts/bundle-budget.mjs'),'utf8')).toContain('raw:528*1024,gzip:165*1024');
   });
