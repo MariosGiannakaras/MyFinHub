@@ -198,7 +198,7 @@ describe('release-readiness source contracts',()=>{
       const report=(vulnerabilities:Record<string,unknown>={},high=0,critical=0)=>JSON.stringify({vulnerabilities,metadata:{vulnerabilities:{high,critical}}});
       const cases:[string,string,number,number][]=[
         ['clean',report(),0,0],
-        ['moderate only',report({example:{severity:'moderate'}}),0,0],
+        ['moderate only',report({example:{severity:'moderate',range:'<2.0.0',nodes:['node_modules/example'],via:[{title:'Synthetic advisory',url:'https://example.invalid/advisory',severity:'moderate',range:'<2.0.0'}],fixAvailable:{name:'example',version:'2.0.0',isSemVerMajor:true}}}),0,0],
         ['previously exempted high',report({'http-cache-semantics':{severity:'high',via:[{url:'https://github.com/advisories/GHSA-ch52-4w7c-c8xp',severity:'high'}]}},1),0,1],
         ['critical count',report({},0,1),0,1],
         ['npm failure',report(),1,1],
@@ -213,6 +213,16 @@ describe('release-readiness source contracts',()=>{
           env:{...process.env,npm_execpath:fakeCli,MFH_AUDIT_PROBE:JSON.stringify({stdout,code})},
         });
         expect(result.status,name).toBe(expected);
+        if(name==='moderate only'){
+          expect(result.stdout).toContain('nonblocking findings (npm JSON)');
+          expect(result.stdout).toContain(stdout);
+          expect(result.stdout).toContain('passed with no high/critical findings');
+        }
+        if(name==='clean'){
+          expect(result.stdout).not.toContain('nonblocking findings');
+          expect(result.stdout).toContain('passed with no high/critical findings');
+        }
+        if(expected!==0)expect(result.stdout).not.toContain('passed with no high/critical findings');
       }
     }finally{
       rmSync(directory,{recursive:true,force:true});

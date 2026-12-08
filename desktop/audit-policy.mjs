@@ -31,4 +31,9 @@ if(blocking.length||counts.high>0||counts.critical>0||result.status!==0){
   process.stderr.write(`Desktop dependency audit blocked: ${blocking.map(([name])=>name).join(', ')||'nonzero audit result or high/critical count'}.\n`);
   process.exit(1);
 }
+// A passing high/critical gate is not proof of zero findings. Keep the
+// existing npm report available to reviewers for compatible remediation.
+if(Object.keys(vulnerabilities).length>0){
+  process.stdout.write('Desktop dependency audit nonblocking findings (npm JSON):\n'+raw+'\n');
+}
 process.stdout.write('Desktop dependency audit passed with no high/critical findings.\n');
