@@ -1,5 +1,7 @@
-import type {FinanceData,FinanceEvent,RecurringItem} from '../types.js';
-import {centsToMoney,moneyToCents} from './money.js';
+import type {FinanceData,FinanceEvent,RecurringItem,RecurringPricePoint} from '../types.js';
+import {centsToMoney,moneyToCents,isPositiveCentExactMoneyValue} from './money.js';
+import {isValidDateOnly} from './dateOnly.js';
+type RecurringAmount=Pick<RecurringItem,'amount'|'amountMode'|'estimateMin'|'estimateMax'>;
 
 const exactPositiveCents=(value:number)=>{
   const cents=moneyToCents(value);
@@ -7,7 +9,7 @@ const exactPositiveCents=(value:number)=>{
 };
 
 /** Estimates do not post financial events or pretend to be actual bank charges. */
-export function recurringVariableAmountError(item:RecurringItem):string|null{
+export function recurringVariableAmountError(item:RecurringAmount):string|null{
   const mode=item.amountMode??'fixed';
   if(mode!=='fixed'&&mode!=='variable')return 'Επίλεξε έγκυρο τύπο ποσού παγίου.';
   if(mode!=='variable')
@@ -20,7 +22,7 @@ export function recurringVariableAmountError(item:RecurringItem):string|null{
   return null;
 }
 
-export function recurringExpectedAmount(item:RecurringItem){
+export function recurringExpectedAmount(item:RecurringAmount){
   const error=recurringVariableAmountError(item);
   if(error)throw new Error(error);
   const estimated=item.amountMode==='variable';
@@ -31,6 +33,54 @@ export function recurringExpectedAmount(item:RecurringItem){
     max:estimated?item.estimateMax:undefined,
     label:estimated?'Εκτίμηση · όχι πραγματική χρέωση':'Σταθερό ποσό'
   };
+}
+
+const samePrice=(a:RecurringAmount,b:RecurringAmount)=>a.amount===b.amount&&(a.amountMode??'fixed')===(b.amountMode??'fixed')&&a.estimateMin===b.estimateMin&&a.estimateMax===b.estimateMax;
+const point=(item:RecurringAmount,effectiveDate:string):RecurringPricePoint=>({effectiveDate,amount:item.amount,amountMode:item.amountMode??'fixed',estimateMin:item.estimateMin,estimateMax:item.estimateMax});
+
+/** Legacy definitions retain their existing undated forecast preset. Once
+ * dated prices exist, do not backfill pre-evidence amounts from today's price. */
+export function recurringPriceAt(item:RecurringItem,date:string):RecurringAmount|null{
+  const history=item.priceHistory;
+  if(!history?.length)return item;
+  for(let i=history.length-1;i>=0;i--)if(history[i].effectiveDate<=date)return history[i];
+  return null;
+}
+
+export function recurringPriceHistoryError(item:RecurringItem):string|null{
+  const history=item.priceHistory;
+  if(history===undefined)return null;
+  if(!Array.isArray(history)||!history.length||history.length>240)return 'Μη έγκυρο ιστορικό τιμών.';
+  let last='';
+  for(const entry of history){
+    if(!entry||!isValidDateOnly(entry.effectiveDate)||entry.effectiveDate<=last||
+      !isPositiveCentExactMoneyValue(entry.amount)||entry.amount>1_000_000_000||
+      (entry.estimateMin??0)>1_000_000_000||(entry.estimateMax??0)>1_000_000_000||
+      (entry.amountMode!=='fixed'&&entry.amountMode!=='variable')||
+      recurringVariableAmountError(entry))return 'Μη έγκυρη ή διπλή ημερομηνία τιμής παγίου.';
+    last=entry.effectiveDate;
+  }
+  return samePrice(item,history[history.length-1])?null:'Η προεπιλογή πρέπει να συμφωνεί με την τελευταία καταγεγραμμένη τιμή.';
+}
+
+/** A date-specific price edit, not a financial posting. Same-date correction
+ * replaces that point; the existing revision history records the prior state.
+ * For a future change to an undated preset, record today's observed preset
+ * only from today, never from an inferred historical date. */
+export function recordRecurringPrice(item:RecurringItem,previous:RecurringItem|undefined,effectiveDate:string,asOf:string):RecurringItem{
+  if(previous&&samePrice(item,previous)&&effectiveDate===asOf)return item;
+  if(!isValidDateOnly(effectiveDate)||!isValidDateOnly(asOf))throw new Error('Συμπλήρωσε έγκυρη ημερομηνία ισχύος τιμής.');
+  const history=previous?.priceHistory?.slice()??[];
+  if(!history.length&&previous&&effectiveDate>asOf&&isPositiveCentExactMoneyValue(previous.amount)&&!recurringVariableAmountError(previous))
+    history.push(point(previous,asOf));
+  const next=history.filter(entry=>entry.effectiveDate!==effectiveDate);
+  next.push(point(item,effectiveDate));
+  next.sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate));
+  const latest=next[next.length-1];
+  const result={...item,amount:latest.amount,amountMode:latest.amountMode,estimateMin:latest.estimateMin,estimateMax:latest.estimateMax,priceHistory:next};
+  const error=recurringPriceHistoryError(result);
+  if(error)throw new Error(error);
+  return result;
 }
 
 /** Actual money exists only in canonical linked expense events, not projections. */

@@ -412,10 +412,22 @@ export interface FinanceSettings {
   textSize?: TextSizePreference;
 }
 
+export interface RecurringPricePoint {
+  effectiveDate: string;
+  amount: number;
+  amountMode: 'fixed' | 'variable';
+  estimateMin?: number;
+  estimateMax?: number;
+}
+
 export interface RecurringItem {
   id: string;
   name: string;
   amount: number;
+  /** Dated expected amounts, ordered by inclusive effective date.
+   * The top-level price mirrors the latest point for old read compatibility.
+   * With dated evidence, earlier unknown prices remain unknown. */
+  priceHistory?: RecurringPricePoint[];
   /** Legacy amount is fixed unless this field explicitly selects estimation. */
   amountMode?: 'fixed' | 'variable';
   estimateMin?: number;

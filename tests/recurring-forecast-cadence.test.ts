@@ -210,6 +210,33 @@ describe('recurring cadence forecast', () => {
     }
   });
 
+  it('does not reforecast an explicitly prepaid future first monthly cycle',()=>{
+    const item:RecurringItem={id:'prepaid-first',name:'QA plan',amount:35,day:25,firstExpectedDate:'2027-01-25',accountId:'bank',category:'Συνδρομές',active:true};
+    const data=dataWith(item);
+    const payment=createEvent({kind:'expense',date:'2026-12-05',amount:35,note:'QA',accountId:'bank',recurringId:item.id,recurringCycle:{dueDate:'2027-01-25',settled:true}});
+    data.state.events=[payment];
+    expect(nextRecurringDate(data,item,'2026-12-08')).toBe('2027-02-25');
+    expect(recurringOverdueDates(data,item,'2026-12-08')).toEqual([]);
+    expect(cashFlowForecast(data,'2026-12-08',60).movements.filter(row=>row.source==='recurring')).toEqual([]);
+    expect(monthlyFlow(data,'2026-12').expense).toBe(35);
+    expect(monthlyFlow(data,'2027-01').expense).toBe(0);
+  });
+
+  it('retains explicit partial obligations past a month rollover without inventing every ancient unpaid cycle',()=>{
+    const item:RecurringItem={id:'old-partial',name:'QA plan',amount:35,day:25,firstExpectedDate:'2026-01-25',accountId:'bank',category:'Συνδρομές',active:true};
+    const data=dataWith(item);
+    const part=createEvent({kind:'expense',date:'2026-04-25',amount:10,note:'QA',accountId:'bank',recurringId:item.id,recurringCycle:{dueDate:'2026-04-25',settled:false}});
+    const recent=createEvent({kind:'expense',date:'2026-11-25',amount:35,note:'QA',accountId:'bank',recurringId:item.id,recurringCycle:{dueDate:'2026-11-25',settled:true}});
+    data.state.events=[part,recent];
+    expect(recurringOverdueDates(data,item,'2026-12-08')).toEqual(['2026-04-25']);
+    expect(recurringCycleRemaining(data,item,'2026-04-25','2026-12-08')).toBe(25);
+    expect(cashFlowForecast(data,'2026-12-08',30).movements.filter(row=>row.source==='recurring').map(row=>[row.originalDueDate??row.date,row.portfolioDelta])).toEqual([['2026-04-25',-25],['2026-12-25',-35]]);
+    const settled=createEvent({kind:'expense',date:'2026-12-09',amount:25,note:'QA',accountId:'bank',recurringId:item.id,recurringCycle:{dueDate:'2026-04-25',settled:true}});
+    data.state.events.push(settled);
+    expect(recurringOverdueDates(data,item,'2026-12-10')).toEqual([]);
+    expect(nextRecurringDate(data,item,'2026-12-10')).toBe('2026-12-25');
+  });
+
   it('does not project a stopped workbook subscription', () => {
     const item: CadencedRecurring = { id: 'stopped', name: 'Stopped plan', amount: 40, firstExpectedDate: '2026-09-03', day: 3, accountId: 'bank', category: 'Συνδρομές', active: false, status: 'stopped', recurrenceUnit: 'month', recurrenceInterval: 1 };
     const forecast = cashFlowForecast(dataWith(item), '2026-08-25', 90);

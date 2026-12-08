@@ -3,6 +3,7 @@ import { addCalendarDays } from './dateOnly.js';
 import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaidAmount, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { centsToMoney, moneyToCents } from './money.js';
 import { activeRecurringItems, nextRecurringDate, recurringOverdueDates, recurringCycleRemaining } from './recurring.js';
+import { recurringPriceAt } from './recurringVariable.js';
 import { addRecurringInterval } from './recurringCadence.js';
 import { pendingScheduled } from './scheduled.js';
 import type { FinanceData, LedgerLeg, Loan } from '../types.js';
@@ -106,10 +107,12 @@ function recurringMovements(data: FinanceData, asOf: string, endDate: string, id
     }
     for(const overdue of recurringOverdueDates(data,item,asOf)) {
       const remaining=recurringCycleRemaining(data,item,overdue,endDate);
-      if(overdue===first||remaining<=0)continue;
+      if(overdue===first)continue;
+      if(remaining===null){omitted.push(`Άγνωστο υπολειπόμενο ποσό: ${item.name} · ${overdue}`);continue;}
+      if(remaining<=0)continue;
       pushMovement(result,{
         id:`forecast-recurring-${item.id}-${overdue}`,date:asOf,originalDueDate:overdue,
-        label:`Ληξιπρόθεσμο: ${item.name}${item.amountMode==='variable'?' (εκτίμηση)':''}`,
+        label:`Ληξιπρόθεσμο: ${item.name}${recurringPriceAt(item,overdue)?.amountMode==='variable'?' (εκτίμηση)':''}`,
         source:'recurring',category:item.category,
         legs:[{accountId:item.accountId,amount:-remaining}],
       },ids);
@@ -118,10 +121,11 @@ function recurringMovements(data: FinanceData, asOf: string, endDate: string, id
     let index = 0;
     while (date <= endDate) {
       const remaining=recurringCycleRemaining(data,item,date,endDate);
-      if(remaining>0)pushMovement(result, {
+      if(remaining===null)omitted.push(`Άγνωστο υπολειπόμενο ποσό: ${item.name} · ${date}`);
+      else if(remaining>0)pushMovement(result, {
         id: `forecast-recurring-${item.id}-${date}`,
         date,
-        label: item.amountMode==='variable'?`Εκτίμηση: ${item.name}`:item.name,
+        label: recurringPriceAt(item,date)?.amountMode==='variable'?`Εκτίμηση: ${item.name}`:item.name,
         source: 'recurring',
         category: item.category,
         legs: [{ accountId: item.accountId, amount: -remaining }],

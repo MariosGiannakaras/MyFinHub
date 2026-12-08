@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {accountBalances,accountRunningBalances,createEvent,flowImpactEvent} from '../src/lib/domain.js';
+import {accountRunningBalances} from '../src/lib/accountRunningBalances.js';
+import {accountBalances,createEvent,flowImpactEvent} from '../src/lib/domain.js';
 import {qaFinanceData} from '../src/qaFixture.js';
 import {receivableCashDirection} from '../src/lib/receivableCashDirection.js';
 

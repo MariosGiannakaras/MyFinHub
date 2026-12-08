@@ -103,7 +103,7 @@ function scheduledAttention(data:FinanceData,asOf:string):AttentionItem[]{
 }
 
 function recurringAttention(data:FinanceData,asOf:string):AttentionItem[]{
-  return activeRecurringItems(data).flatMap(item=>{const due=recurringDue(data,item,asOf);if(!due)return [];return [make({id:`recurring:${item.id}`,kind:'recurring',severity:due.severity,title:item.name,reason:due.overdue?'Η προγραμματισμένη λήξη του παγίου έχει περάσει χωρίς συνδεδεμένη πληρωμή.':'Το επόμενο πάγιο πλησιάζει.',dueDate:due.date,amount:recurringCycleRemaining(data,item,due.date,asOf),accountId:item.accountId,recurringId:item.id,action:'pay_recurring'})]});
+  return activeRecurringItems(data).flatMap(item=>{const due=recurringDue(data,item,asOf);if(!due)return [];return [make({id:`recurring:${item.id}`,kind:'recurring',severity:due.severity,title:item.name,reason:due.overdue?'Η προγραμματισμένη λήξη του παγίου έχει περάσει χωρίς συνδεδεμένη πληρωμή.':'Το επόμενο πάγιο πλησιάζει.',dueDate:due.date,amount:recurringCycleRemaining(data,item,due.date,asOf)??undefined,accountId:item.accountId,recurringId:item.id,action:'pay_recurring'})]});
 }
 
 function recurringExpiryAttention(data:FinanceData,asOf:string):AttentionItem[]{

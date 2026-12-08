@@ -432,6 +432,14 @@ export function validateChangedFinanceDraftCents(next:FinanceData,previous:Finan
     }
   };
   const nextState=next.state,oldState=previous.state;
+  const nextRecurring=new Map([...(next.seed.recurring??[]),...(nextState.recurringCustom??[]),...Object.values(nextState.recurringOverrides??{})].map(item=>[item.id,item]));
+  const oldRecurring=new Map([...(previous.seed.recurring??[]),...(oldState.recurringCustom??[]),...Object.values(oldState.recurringOverrides??{})].map(item=>[item.id,item]));
+  for(const before of oldRecurring.values()){
+    if(!before.priceHistory?.length)continue;
+    const after=nextRecurring.get(before.id);
+    if(!after?.priceHistory||before.priceHistory.some(point=>!after.priceHistory!.some(current=>current.effectiveDate===point.effectiveDate)))
+      invalid('Existing recurring price evidence must be preserved.');
+  }
   check('recurring',['amount','estimateMin','estimateMax'],
     [...(nextState.recurringCustom??[]),...Object.values(nextState.recurringOverrides??{})],
     [...(previous.seed.recurring??[]),...(oldState.recurringCustom??[]),...Object.values(oldState.recurringOverrides??{})]);

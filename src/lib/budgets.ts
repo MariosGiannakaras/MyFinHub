@@ -2,6 +2,7 @@ import { expenseAllocations } from './financeProjections.js';
 import { categoryKey, categoryPath } from './categories.js';
 import { moneyToCents, centsToMoney } from './money.js';
 import { pendingScheduled } from './scheduled.js';
+import { recurringPriceAt } from './recurringVariable.js';
 import { activeRecurringItems, nextRecurringDate, recurringCycleRemaining } from './recurring.js';
 import type { FinanceData, MonthlyBudget } from '../types.js';
 
@@ -140,11 +141,13 @@ export function budgetProjectedCommitments(data:FinanceData,month:string,asOf:st
   const monthStart=`${month}-01`;
   const targetAsOf=monthStart>asOf?monthStart:asOf;
   for(const item of activeRecurringItems(data)){
-    if(item.amountMode==='variable'||!item.category||Number(item.amount)<=0)continue;
+    if(!item.category)continue;
     const nextDate=nextRecurringDate(data,item,targetAsOf);
     if(!nextDate||!nextDate.startsWith(month+'-')||nextDate<=asOf)continue;
+    const price=recurringPriceAt(item,nextDate);
+    if(!price||price.amountMode==='variable')continue;
     const remaining=recurringCycleRemaining(data,item,nextDate,end);
-    if(remaining<=0)continue;
+    if(remaining===null||remaining<=0)continue;
     result.push({id:item.id,date:nextDate,category:item.category,subcategory:item.subcategory,
       amount:remaining,source:'recurring'});
   }

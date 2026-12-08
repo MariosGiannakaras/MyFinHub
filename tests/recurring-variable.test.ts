@@ -1,7 +1,10 @@
 import {describe,expect,it} from 'vitest';
 import {createEvent} from '../src/lib/domain.js';
 import {cashFlowForecast} from '../src/lib/forecast.js';
-import {recurringExpectedAmount,recurringVariableAmountError,recurringActualPayments} from '../src/lib/recurringVariable.js';
+import {recurringExpectedAmount,recurringVariableAmountError,recurringActualPayments,recurringPriceAt,recordRecurringPrice} from '../src/lib/recurringVariable.js';
+import {recurringCycleRemaining,recurringMonthlyTotal} from '../src/lib/recurring.js';
+import {budgetProjectedCommitments} from '../src/lib/budgets.js';
+import {validateChangedFinanceDraftCents} from '../server/financeSemanticValidation.js';
 import {validateCompleteFinanceData} from '../server/financeDataValidation.js';
 import type {FinanceData,RecurringItem} from '../src/types.js';
 const item:RecurringItem={id:'power',name:'Power',amount:80,amountMode:'variable',
@@ -51,6 +54,49 @@ describe('variable recurring estimates vs booked actual expenses (#588 #8)',()=>
    expect(assumed[1]).toMatchObject({label:'Εκτίμηση: Power',portfolioDelta:-80});
    expect(d.state.events).toHaveLength(0);
    expect(cashFlowForecast({...d,seed:{...d.seed,recurring:[{...item,amountMode:undefined,estimateMin:undefined,estimateMax:undefined}]}},'2026-10-01',30).movements.find(event=>event.source==='recurring'&&!event.originalDueDate)?.label).toBe('Power');
+ });
+ it('applies dated expected price to the due cycle, not actual payment date, without rewriting booked money',()=>{
+  const d=data();
+  const old:RecurringItem={...item,amount:9.99,amountMode:'fixed',estimateMin:undefined,estimateMax:undefined,firstExpectedDate:'2026-10-10'};
+  const changed=recordRecurringPrice({...old,amount:11.99},old,'2026-11-10','2026-10-01');
+  expect(changed.priceHistory?.map(p=>[p.effectiveDate,p.amount])).toEqual([['2026-10-01',9.99],['2026-11-10',11.99]]);
+  expect(recurringPriceAt(changed,'2026-09-30')).toBeNull();
+  expect(recurringPriceAt(changed,'2026-11-09')?.amount).toBe(9.99);
+  expect(recurringPriceAt(changed,'2026-11-10')?.amount).toBe(11.99);
+  d.state.recurringCustom=[changed];
+  const paid=createEvent({kind:'expense',date:'2026-10-10',amount:9.99,note:'QA',accountId:'bank',recurringId:changed.id,recurringCycle:{dueDate:'2026-10-10',settled:true}});
+  d.state.events=[paid];
+  const original=JSON.stringify(d);
+  expect(recurringMonthlyTotal(d,'2026-10-01')).toBeCloseTo(9.99,2);
+  expect(recurringCycleRemaining(d,changed,'2026-10-10','2026-10-11')).toBe(0);
+  expect(recurringCycleRemaining(d,changed,'2026-11-10','2026-10-11')).toBe(11.99);
+  expect(cashFlowForecast(d,'2026-10-11',30).movements.filter(row=>row.source==='recurring').map(row=>[row.date,row.portfolioDelta])).toEqual([['2026-11-10',-11.99]]);
+  expect(budgetProjectedCommitments(d,'2026-11','2026-10-11').map(row=>row.amount)).toEqual([11.99]);
+  expect(recurringActualPayments(d,changed.id,'2026-10-01','2026-10-31').amount).toBe(9.99);
+  expect(()=>validateCompleteFinanceData(JSON.parse(original))).not.toThrow();
+  expect(JSON.stringify(d)).toBe(original);
+  const corrected=recordRecurringPrice({...changed,amount:12.99},changed,'2026-11-10','2026-10-11');
+  expect(corrected.priceHistory?.map(p=>p.amount)).toEqual([9.99,12.99]);
+  const next=structuredClone(d);next.state.recurringCustom=[corrected];
+  expect(()=>validateChangedFinanceDraftCents(next,d)).not.toThrow();
+  next.state.recurringCustom=[{...corrected,priceHistory:undefined}];
+  expect(()=>validateChangedFinanceDraftCents(next,d)).toThrow();
+ });
+ it('does not turn a partial payment or missing historical price into a fully settled obligation',()=>{
+  const d=data();
+  const changed=recordRecurringPrice({...item,amount:90},item,'2026-10-01','2026-10-01');
+  d.state.recurringCustom=[changed];
+  expect(recurringCycleRemaining(d,changed,'2026-09-10','2026-10-01')).toBeNull();
+  expect(cashFlowForecast(d,'2026-10-01',30).omitted.some(message=>message.includes('2026-09-10'))).toBe(true);
+  d.state.events=[createEvent({kind:'expense',date:'2026-10-02',amount:90,note:'QA',accountId:'bank',recurringId:changed.id,recurringCycle:{dueDate:'2026-10-10',settled:false}})];
+  expect(recurringCycleRemaining(d,changed,'2026-10-10','2026-10-02')).toBeNull();
+  expect(cashFlowForecast(d,'2026-10-03',30).omitted.some(message=>message.includes('2026-10-10'))).toBe(true);
+  for(const history of [[],[{effectiveDate:'2026-02-30',amount:90,amountMode:'variable',estimateMin:60,estimateMax:100}],
+    [{effectiveDate:'2026-10-01',amount:90.001,amountMode:'fixed'}],
+    [{effectiveDate:'2026-10-01',amount:90,amountMode:'variable',estimateMin:60,estimateMax:100},{effectiveDate:'2026-10-01',amount:90,amountMode:'variable',estimateMin:60,estimateMax:100}]]){
+    const malformed=structuredClone(d);malformed.state.recurringCustom=[{...changed,priceHistory:history as RecurringItem['priceHistory']}];
+    expect(()=>validateCompleteFinanceData(malformed)).toThrow();
+  }
  });
  it('keeps historical fixed items and multimonth/yearly schedule metadata',()=>{
   const original={...item,amountMode:undefined,estimateMin:undefined,estimateMax:undefined};

@@ -1,6 +1,7 @@
 import type { FinanceData, FinanceEvent, RecurringItem, RecurringStatus } from '../types.js';
 import { allAccounts, effectiveLegacySemantics, effectiveLegacyTransactions } from './domain.js';
 import { centsToMoney, isPositiveCentExactMoneyValue, moneyToCents } from './money.js';
+import { recurringPriceAt } from './recurringVariable.js';
 import { addRecurringInterval, recurringCadence, recurringMonthlyEquivalent, validRecurringAnchor } from './recurringCadence.js';
 
 export function recurringStatus(item:RecurringItem):RecurringStatus{
@@ -78,8 +79,12 @@ export function recurringCycleRemaining(data:FinanceData,item:RecurringItem,dueD
   const month=dueDate.slice(0,7);
   const payments=recurringPayments(data,item.id,asOf).filter(payment=>paymentCycleDate(payment).slice(0,7)===month);
   if(payments.some(settlesCycle))return 0;
+  const price=recurringPriceAt(item,dueDate);
+  if(!price)return null;
   const paid=payments.reduce((sum,payment)=>sum+moneyToCents(payment.amount),0);
-  return centsToMoney(Math.max(0,moneyToCents(item.amount)-paid));
+  const remaining=moneyToCents(price.amount)-paid;
+  // A non-final payment exhausting an estimate is not confirmed settlement.
+  return remaining>0?centsToMoney(remaining):null;
 }
 
 export function typicalPaymentDay(data:FinanceData,item:RecurringItem,asOf?:string):number|null{
@@ -99,7 +104,12 @@ function monthlyNextDate(data:FinanceData,item:RecurringItem,asOf:string){
   // already paid first month a second time.
   const payments=recurringPayments(data,item.id,asOf);
   const paidThisMonth=settledMonth(payments,asOf.slice(0,7));
-  if(first&&first>asOf&&!(paidThisMonth&&first.slice(0,7)===asOf.slice(0,7)))return first;
+  if(first&&first>asOf&&first.slice(0,7)!==asOf.slice(0,7)){
+    let next:string|null=first,guard=0;
+    while(next&&settledMonth(payments,next.slice(0,7))&&guard++<240)next=addRecurringInterval(next,item);
+    return next;
+  }
+  if(first&&first>asOf&&!paidThisMonth)return first;
   const day=typicalPaymentDay(data,item,asOf);
   if(!day)return validRecurringAnchor(item.firstExpectedDate);
   const base=new Date(`${asOf}T12:00:00Z`);
@@ -139,7 +149,10 @@ function nonmonthlyRecurringCycle(data:FinanceData,item:RecurringItem,asOf:strin
     settlesCycle(payment)&&(payment.recurringCycle
       ?paymentCycleDate(payment).slice(0,7)===previous?.slice(0,7)
       :payment.date.slice(0,7)<nextMonth&&(!cycleStart||payment.date.slice(0,7)>cycleStart.slice(0,7))));
-  const upcoming=nextPaid?addRecurringInterval(next,item):next;
+  let upcoming=nextPaid?addRecurringInterval(next,item):next;
+  let paidGuard=0;
+  while(upcoming&&settledMonth(payments,upcoming.slice(0,7))&&paidGuard++<240)
+    upcoming=addRecurringInterval(upcoming,item);
   // A charge due today remains a possible forecast until actually paid.
   return {previous,previousPaid,next:upcoming,forecast:previous===asOf&&!previousPaid?previous:upcoming};
 }
@@ -169,15 +182,20 @@ function recurringMonthDate(asOf:string,day:number,offset=0){
  * Missing older historical links alone do not prove an accumulated debt. */
 export function recurringOverdueDates(data:FinanceData,item:RecurringItem,asOf:string):string[]{
   if(recurringStatus(item)!=='active')return [];
-  if(recurringCadence(item).months>1){
-    const cycle=nonmonthlyRecurringCycle(data,item,asOf);
-    return cycle?.previous&&!cycle.previousPaid&&cycle.previous<asOf?[cycle.previous]:[];
-  }
-  const first=validRecurringAnchor(item.firstExpectedDate);
   const payments=recurringPayments(data,item.id,asOf);
   const months=new Set(payments.filter(settlesCycle).map(payment=>paymentCycleDate(payment).slice(0,7)));
+  // Explicit partial-cycle evidence survives month/cadence rollovers. The
+  // conservative legacy window does not erase an owner-attributed unpaid cycle.
+  const explicit=payments.filter(payment=>payment.recurringCycle?.settled===false&&payment.recurringCycle.dueDate<asOf&&!months.has(payment.recurringCycle.dueDate.slice(0,7)))
+    .map(payment=>payment.recurringCycle!.dueDate);
+  const merge=(dates:string[])=>[...new Map([...dates,...explicit].map(date=>[date.slice(0,7),date])).values()].sort();
+  if(recurringCadence(item).months>1){
+    const cycle=nonmonthlyRecurringCycle(data,item,asOf);
+    return merge(cycle?.previous&&!cycle.previousPaid&&cycle.previous<asOf?[cycle.previous]:[]);
+  }
+  const first=validRecurringAnchor(item.firstExpectedDate);
   const day=typicalPaymentDay(data,item,asOf);
-  if(!day||(first&&first>asOf))return [];
+  if(!day||(first&&first>asOf))return merge([]);
   const previous=recurringMonthDate(asOf,day,-1);
   const current=recurringMonthDate(asOf,day);
   const previousMonth=previous.slice(0,7);
@@ -188,7 +206,7 @@ export function recurringOverdueDates(data:FinanceData,item:RecurringItem,asOf:s
   if(previousEvidence&&(!first||first<=previousDue)&&!months.has(previousMonth))result.push(previousDue);
   const currentDue=first?.slice(0,7)===current.slice(0,7)&&!payments.length?first:current;
   if(currentDue<asOf&&(!first||first<=currentDue)&&!months.has(currentDue.slice(0,7)))result.push(currentDue);
-  return result;
+  return merge(result);
 }
 
 export function recurringDueCycle(data:FinanceData,item:RecurringItem,asOf:string){
@@ -216,7 +234,12 @@ export function recurringPaymentHistory(data:FinanceData,asOf:string){
       a.item.id.localeCompare(b.item.id)||a.payment.id.localeCompare(b.payment.id));
 }
 
-export function recurringMonthlyTotal(data:FinanceData){return activeRecurringItems(data).reduce((sum,item)=>sum+recurringMonthlyEquivalent(item),0)}
+export function recurringMonthlyTotal(data:FinanceData,asOf?:string){
+  return activeRecurringItems(data).reduce((sum,item)=>{
+    const price=asOf?recurringPriceAt(item,asOf):item;
+    return sum+(price?recurringMonthlyEquivalent({...item,amount:price.amount}):0);
+  },0);
+}
 
 export function recurringUpcoming(data:FinanceData,asOf:string){
   return activeRecurringItems(data).map(item=>({item,nextDate:nextRecurringDate(data,item,asOf),typicalDay:typicalPaymentDay(data,item,asOf),lastPayment:recurringPayments(data,item.id,asOf)[0]??null})).sort((a,b)=>(a.nextDate??'9999').localeCompare(b.nextDate??'9999')||a.item.name.localeCompare(b.item.name,'el'));

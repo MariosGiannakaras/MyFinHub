@@ -52,6 +52,11 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
     expect(page).toContain("paymentConfirmed?'recurring-paid':undefined");
     expect(page).toContain("financeState.saveState==='saved'&&!financeState.savePending");
     expect(page).toContain('privacyMoney(payment.amount)');
+    expect(page).toContain('Ισχύς τιμής από');
+    expect(page).toContain('recordRecurringPrice(base,');
+    expect(page).toContain('recurringPriceAt(item,nextDate??asOf)');
+    expect(page).toContain('Άγνωστο ποσό');
+    expect(page).toContain('γνωστό μέρος');
   });
 
   it('makes zero inactive history visually subordinate and improves secondary contrast',()=>{
