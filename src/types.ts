@@ -384,7 +384,7 @@ export interface FinanceData {
 
 /** Analytical only; never alters an event kind, ledger leg or budget allocation. */
 export type ExpenseClass = 'needs' | 'wants' | 'unclassified';
-export interface ExpenseAnalysisPreferences {
+interface ExpenseAnalysisPreferences {
   /** Stable expense category/subcategory identity IDs, not display labels. */
   categoryDefaults: Record<string, ExpenseClass>;
   /** An explicit unclassified override suppresses any inherited default. */

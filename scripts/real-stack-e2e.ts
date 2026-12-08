@@ -1523,6 +1523,34 @@ async function main(){
     assert((cycleRedo.body.data as FinanceData).state.events?.find(event=>event.id===cyclePayment.id)?.recurringCycle?.settled===false&&(cycleRedo.body.data as FinanceData).state.recurringCustom.find(row=>row.id===serviceId)?.priceHistory?.length===2,'Redo did not restore cycle and price evidence.');
     const cycleRestored=await historyAction('undo',cycleRedo);expect(cycleRestored,200,undefined,'recurring-cycle-price-final-undo');
 
+    // Analytical metadata is deliberately independent of the posting ledger.
+    console.log('[real-stack] stage expense-analysis-roundtrip');
+    const analysisBase=cycleRestored.body.data as FinanceData;
+    const analysisState=structuredClone(analysisBase.state);
+    const analysisIdentity='qa-expense-analysis';
+    analysisState.settings.categoryIdentities={...analysisState.settings.categoryIdentities,[analysisIdentity]:{id:analysisIdentity,kind:'expense',label:'Synthetic analytical category',aliases:[]}};
+    analysisState.settings.expenseAnalysis={categoryDefaults:{[analysisIdentity]:'needs'},overrides:[]};
+    const analysisEvent=createEvent({kind:'expense',date:'2026-08-19',amount:3.21,note:'Synthetic analytical purchase',category:'Synthetic analytical category',accountId:serviceBefore.accountId});
+    analysisState.events=[...(analysisState.events??[]),analysisEvent];
+    analysisState.settings.expenseAnalysis.overrides=[{sourceId:'event:'+analysisEvent.id,direction:'expense',classification:'wants'}];
+    const analysisSaved=await saveCycle(analysisState,cycleRestored,'Synthetic analytical preferences');
+    expect(analysisSaved,200,undefined,'expense-analysis-save');
+    const analysisReload=await restored.request('/api/data');
+    expect(analysisReload,200,undefined,'expense-analysis-second-session-reload');
+    const analysisRead=analysisReload.body.data as FinanceData;
+    assert(analysisRead.state.settings.expenseAnalysis?.categoryDefaults[analysisIdentity]==='needs'&&analysisRead.state.settings.expenseAnalysis.overrides.some(row=>row.sourceId==='event:'+analysisEvent.id&&row.direction==='expense'&&row.classification==='wants'),'Analytical preferences did not roundtrip.');
+    assert(moneyToCents(monthlyFlow(analysisRead,'2026-08').expense-monthlyFlow(analysisBase,'2026-08').expense)===321,'Analytical preferences changed ledger spending.');
+    const analysisStrip=structuredClone(analysisRead.state);delete analysisStrip.settings.expenseAnalysis;
+    expect(await saveCycle(analysisStrip,analysisSaved,'Synthetic old client omitted analysis'),400,undefined,'expense-analysis-strip-rejected');
+    const analysisUndo=await historyAction('undo',analysisSaved);
+    expect(analysisUndo,200,undefined,'expense-analysis-undo');
+    assert(!(analysisUndo.body.data as FinanceData).state.settings.expenseAnalysis&&!(analysisUndo.body.data as FinanceData).state.events?.some(row=>row.id===analysisEvent.id),'Undo did not restore original analytical state.');
+    const analysisRedo=await historyAction('redo',analysisUndo);
+    expect(analysisRedo,200,undefined,'expense-analysis-redo');
+    assert((analysisRedo.body.data as FinanceData).state.settings.expenseAnalysis?.overrides.some(row=>row.sourceId==='event:'+analysisEvent.id&&row.classification==='wants'),'Redo did not restore analytical override.');
+    const analysisRestored=await historyAction('undo',analysisRedo);
+    expect(analysisRestored,200,undefined,'expense-analysis-final-undo');
+
     // Genuine owner+AAL2 revisioned JSON-state budget verification.
     // Creates only isolated synthetic budgets. The final Undo removes both
     // budget records, while preserving pre-existing finance events/history.
