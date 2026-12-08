@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cashFlowForecast } from '../src/lib/forecast.js';
 import { createEvent, monthlyFlow } from '../src/lib/domain.js';
 import { recurringDue } from '../src/lib/attention.js';
-import { activeRecurringItems, nextRecurringDate, recurringPayments } from '../src/lib/recurring.js';
+import { activeRecurringItems, nextRecurringDate, recurringPayments, recurringOverdueDates, recurringPaymentHistory, recurringPaymentOrder } from '../src/lib/recurring.js';
 import type { FinanceData, RecurringItem } from '../src/types.js';
 
 type CadencedRecurring = RecurringItem & { recurrenceUnit?: 'month' | 'year'; recurrenceInterval?: number };
@@ -42,10 +42,14 @@ describe('recurring cadence forecast', () => {
 
   it('does not repeat an annual renewal every month', () => {
     const item: CadencedRecurring = { id: 'annual', name: 'Annual plan', amount: 120, firstExpectedDate: '2023-09-03', day: 3, accountId: 'bank', category: 'Συνδρομές', active: true, status: 'active', recurrenceUnit: 'year', recurrenceInterval: 1 };
-    const forecast = cashFlowForecast(dataWith(item), '2026-08-25', 90);
+    const data=dataWith(item);
+    const forecast = cashFlowForecast(data, '2026-08-25', 90);
     const recurring = forecast.movements.filter((movement) => movement.source === 'recurring');
-    expect(recurring).toHaveLength(1);
-    expect(recurring[0]).toMatchObject({ date: '2026-09-03', label: 'Annual plan', portfolioDelta: -120 });
+    expect(recurring).toHaveLength(2);
+    expect(recurring[0]).toMatchObject({date:'2026-08-25',originalDueDate:'2025-09-03',portfolioDelta:-120});
+    expect(recurring[1]).toMatchObject({ date: '2026-09-03', label: 'Annual plan', portfolioDelta: -120 });
+    data.state.events=[{...createEvent({kind:'expense',date:'2025-09-03',amount:120,note:'QA',accountId:'bank'}),recurringId:item.id}];
+    expect(cashFlowForecast(data,'2026-08-25',90).movements.filter(row=>row.source==='recurring').map(row=>row.date)).toEqual(['2026-09-03']);
   });
 
   it('does not forecast a duplicate monthly service charge after an early linked payment',()=>{
@@ -146,6 +150,31 @@ describe('recurring cadence forecast', () => {
       expect(movements[1]?.date).toBe(expected<=forecast.endDate?expected:undefined);
       expect(JSON.stringify(data)).toBe(before);
     }
+  });
+
+  it('carries the missed November cycle alongside December and preserves actual linked payment history',()=>{
+    const item:RecurringItem={id:'monthly-carry',name:'QA plan',amount:35,day:25,firstExpectedDate:'2026-11-25',accountId:'bank',category:'Συνδρομές',active:true};
+    const data=dataWith(item);
+    const linked=(date:string,amount=35)=>({...createEvent({kind:'expense',date,amount,note:'QA',accountId:'bank'}),recurringId:item.id});
+    const projected=(asOf:string)=>cashFlowForecast(data,asOf,30).movements.filter(row=>row.source==='recurring');
+    expect(recurringOverdueDates(data,item,'2026-12-08')).toEqual(['2026-11-25']);
+    expect(projected('2026-12-08').map(row=>[row.date,row.originalDueDate])).toEqual([['2026-12-08','2026-11-25'],['2026-12-25',undefined]]);
+    expect(recurringDue(data,item,'2026-12-08')).toMatchObject({date:'2026-11-25',overdue:true});
+    expect(recurringOverdueDates(data,item,'2026-12-26')).toEqual(['2026-11-25','2026-12-25']);
+    data.state.events=[linked('2026-12-05',34.99),createEvent({kind:'expense',date:'2026-11-25',amount:35,note:'QA',accountId:'bank'})];
+    expect(recurringOverdueDates(data,item,'2026-12-08')).toEqual(['2026-11-25']);
+    expect(recurringPaymentOrder(data,'2026-12-08')[0]).toMatchObject({overdueDate:'2026-11-25',nextDate:'2027-01-05'});
+    expect(recurringPaymentHistory(data,'2026-12-08').map(row=>[row.payment.date,row.payment.amount])).toEqual([['2026-12-05',34.99]]);
+    data.state.events.push(linked('2026-11-25'));
+    expect(recurringOverdueDates(data,item,'2026-12-08')).toEqual([]);
+    expect(recurringPaymentHistory(data,'2026-12-08').map(row=>row.payment.date)).toEqual(['2026-11-25','2026-12-05']);
+    data.state.events=[];
+    expect(recurringDue(data,item,'2026-11-25')).toMatchObject({date:'2026-11-25',overdue:false});
+    expect(projected('2026-11-25').filter(row=>row.date==='2026-11-25')).toHaveLength(1);
+    data.state.events=[linked('2026-12-25')];
+    const movements=cashFlowForecast(data,'2026-12-08',30).movements;
+    expect(movements.filter(row=>row.source==='recurring').map(row=>row.originalDueDate)).toEqual(['2026-11-25']);
+    expect(movements.filter(row=>row.source==='dated_event'&&row.date==='2026-12-25')).toHaveLength(1);
   });
 
   it('does not project a stopped workbook subscription', () => {

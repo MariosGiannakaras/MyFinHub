@@ -37,8 +37,21 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
     expect(desktopNext).toContain('Τελευταία πληρωμή');
     expect(page).toContain('recurringPaymentOrder(data,asOf)');
     expect(page).not.toContain('recurringGroups.map');
-    expect(desktopNext).toContain('money.format(lastPayment.amount)');
+    expect(desktopNext).toContain('privacyMoney(lastPayment.amount)');
     expect(desktopNext).toContain('Λήξη/ανανέωση');
+  });
+
+  it('keeps actual history and estimated obligations separate and chronologically ordered',()=>{
+    expect(page).toContain('recurringPaymentHistory(data,asOf)');
+    expect(page).toContain('data-recurring-payment-date={payment.date}');
+    expect(page).toContain('data-payment-order={overdueDate??nextDate');
+    expect(page).toContain('recurring-cycle-metrics');
+    expect(page).toContain('Προς πληρωμή · μήνας');
+    expect(page).toContain('Ληξιπρόθεσμα · εκτίμηση');
+    expect(page).toContain('pendingCents+overdueCents');
+    expect(page).toContain("paymentConfirmed?'recurring-paid':undefined");
+    expect(page).toContain("financeState.saveState==='saved'&&!financeState.savePending");
+    expect(page).toContain('privacyMoney(payment.amount)');
   });
 
   it('makes zero inactive history visually subordinate and improves secondary contrast',()=>{

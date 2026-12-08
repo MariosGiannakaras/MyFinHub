@@ -1,3 +1,11 @@
 @media(max-width:680px){
   .mobile-recurring-more{width:100%;min-height:44px;margin-top:10px;justify-content:center}
 }
+
+.recurring-cycle-overview{width:min(100%,1500px);margin-inline:auto;min-width:0}
+.recurring-cycle-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.recurring-cycle-metrics>div{display:grid;gap:4px;padding:8px;min-width:0;overflow-wrap:anywhere}
+.recurring-cycle-metrics b{font-variant-numeric:tabular-nums}
+.recurring-paid-history>article{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;align-items:center;gap:10px;padding-block:10px;border-bottom:1px solid var(--border-subtle);overflow-wrap:anywhere}
+.recurring-paid-history .semantic-list-title{min-width:0}
+@media(max-width:680px){.recurring-paid-history>article{grid-template-columns:minmax(0,1fr) auto}.recurring-paid-history>article>span{grid-row:2;grid-column:1/-1}}

@@ -46,10 +46,11 @@ describe('variable recurring estimates vs booked actual expenses (#588 #8)',()=>
    d.seed.recurring=[item];d.state.recurringCustom=[];
    const forecast=cashFlowForecast(d,'2026-10-01',30);
    const assumed=forecast.movements.filter(event=>event.source==='recurring');
-   expect(assumed).toHaveLength(1);
-   expect(assumed[0]).toMatchObject({label:'Εκτίμηση: Power',portfolioDelta:-80});
+   expect(assumed).toHaveLength(2);
+   expect(assumed[0]).toMatchObject({originalDueDate:'2026-09-10',portfolioDelta:-80});
+   expect(assumed[1]).toMatchObject({label:'Εκτίμηση: Power',portfolioDelta:-80});
    expect(d.state.events).toHaveLength(0);
-   expect(cashFlowForecast({...d,seed:{...d.seed,recurring:[{...item,amountMode:undefined,estimateMin:undefined,estimateMax:undefined}]}},'2026-10-01',30).movements.find(event=>event.source==='recurring')?.label).toBe('Power');
+   expect(cashFlowForecast({...d,seed:{...d.seed,recurring:[{...item,amountMode:undefined,estimateMin:undefined,estimateMax:undefined}]}},'2026-10-01',30).movements.find(event=>event.source==='recurring'&&!event.originalDueDate)?.label).toBe('Power');
  });
  it('keeps historical fixed items and multimonth/yearly schedule metadata',()=>{
   const original={...item,amountMode:undefined,estimateMin:undefined,estimateMax:undefined};

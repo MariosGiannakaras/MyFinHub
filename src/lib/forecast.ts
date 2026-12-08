@@ -2,7 +2,7 @@ import { accountBalances, allAccounts } from './domain.js';
 import { addCalendarDays } from './dateOnly.js';
 import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaidAmount, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { centsToMoney, moneyToCents } from './money.js';
-import { activeRecurringItems, nextRecurringDate, recurringOverdueDate, recurringPayments } from './recurring.js';
+import { activeRecurringItems, nextRecurringDate, recurringOverdueDates, recurringPayments } from './recurring.js';
 import { addRecurringInterval } from './recurringCadence.js';
 import { pendingScheduled } from './scheduled.js';
 import type { FinanceData, LedgerLeg, Loan } from '../types.js';
@@ -105,8 +105,8 @@ function recurringMovements(data: FinanceData, asOf: string, endDate: string, id
       continue;
     }
     const bookedMonths=new Set(recurringPayments(data,item.id,endDate).filter(payment=>payment.date>asOf).map(payment=>payment.date.slice(0,7)));
-    const overdue=recurringOverdueDate(data,item,asOf);
-    if(overdue&&overdue!==first&&!bookedMonths.has(overdue.slice(0,7))) {
+    for(const overdue of recurringOverdueDates(data,item,asOf)) {
+      if(overdue===first||bookedMonths.has(overdue.slice(0,7)))continue;
       pushMovement(result,{
         id:`forecast-recurring-${item.id}-${overdue}`,date:asOf,originalDueDate:overdue,
         label:`Ληξιπρόθεσμο: ${item.name}${item.amountMode==='variable'?' (εκτίμηση)':''}`,

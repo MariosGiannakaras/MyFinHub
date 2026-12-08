@@ -39,7 +39,10 @@ describe('consolidated visual and finance privacy regressions (#646)',()=>{
  it('shares recognized overdue truth with Recurring and the forecast scheduler',()=>{
   expect(domain).toContain('export function recurringDue(data:FinanceData,item:RecurringItem,asOf:string)');
   expect(recurring).toContain('recurringPaymentOrder(data,asOf)');
-  expect(recurring.match(/className="recurring-overdue"/g)).toHaveLength(2);
-  expect(recurring).toContain('Ληξιπρόθεσμο · {shortDate(overdueDate)}');
+  for(const section of [recurring.slice(recurring.indexOf('desktopUpcoming.map'),recurring.indexOf('desktop-recurring-more')),recurring.slice(recurring.indexOf('mobileUpcoming.map'),recurring.indexOf('mobile-recurring-more'))]){
+    expect(section).toContain('overdueDates.map(date=>');
+    expect(section).toContain('className="recurring-overdue"');
+  }
+  expect(recurring).toContain('Ληξιπρόθεσμο · {shortDate(date)}');
  });
 });

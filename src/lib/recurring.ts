@@ -96,7 +96,7 @@ function monthlyNextDate(data:FinanceData,item:RecurringItem,asOf:string){
  * that cycle even before its due day; it cannot also settle the prior cycle.
  * Outside the due month retain the existing late-payment window, not a
  * guessed identity from merchant, amount or unlinked transaction text. */
-export function nonmonthlyRecurringCycle(data:FinanceData,item:RecurringItem,asOf:string){
+function nonmonthlyRecurringCycle(data:FinanceData,item:RecurringItem,asOf:string){
   const payments=recurringPayments(data,item.id,asOf);
   const anchor=validRecurringAnchor(item.firstExpectedDate);
   let next=anchor??(payments[0]?addRecurringInterval(payments[0].date,item):null);
@@ -138,41 +138,58 @@ function recurringMonthDate(asOf:string,day:number,offset=0){
   return new Date(Date.UTC(base.getUTCFullYear(),month,Math.min(Math.max(1,day),last),12)).toISOString().slice(0,10);
 }
 
-export function recurringDueCycle(data:FinanceData,item:RecurringItem,asOf:string){
-  if(recurringStatus(item)!=='active')return null;
+/** Outstanding dates are advisory cycle estimates, never new postings.
+ * Preserve the established nonmonthly settlement window. For monthly items,
+ * carry the immediately preceding cycle when its existence is supported by
+ * a first-date anchor in that month or earlier linked payment history.
+ * Missing older historical links alone do not prove an accumulated debt. */
+export function recurringOverdueDates(data:FinanceData,item:RecurringItem,asOf:string):string[]{
+  if(recurringStatus(item)!=='active')return [];
   if(recurringCadence(item).months>1){
     const cycle=nonmonthlyRecurringCycle(data,item,asOf);
-    if(!cycle)return null;
-    if(cycle.previous&&!cycle.previousPaid)return {date:cycle.previous,severity:'danger' as const,overdue:true};
-    if(cycle.next&&recurringDaysBetween(asOf,cycle.next)<=7)return {date:cycle.next,severity:'warning' as const,overdue:false};
-    return null;
+    return cycle?.previous&&!cycle.previousPaid&&cycle.previous<asOf?[cycle.previous]:[];
   }
   const first=validRecurringAnchor(item.firstExpectedDate);
-  const paidThisMonth=recurringPayments(data,item.id,asOf).some(event=>event.date>=`${asOf.slice(0,7)}-01`&&event.date<=asOf);
-  // A first payment booked early in the very same month settles that cycle.
-  // A future first date in a later month is still authoritative.
-  if(first&&first>asOf&&!(paidThisMonth&&first.slice(0,7)===asOf.slice(0,7))){
-    return recurringDaysBetween(asOf,first)<=7?{date:first,severity:'warning' as const,overdue:false}:null;
-  }
-  const day=typicalPaymentDay(data,item,asOf);if(!day)return null;
+  const payments=recurringPayments(data,item.id,asOf);
+  const months=new Set(payments.map(payment=>payment.date.slice(0,7)));
+  const day=typicalPaymentDay(data,item,asOf);
+  if(!day||(first&&first>asOf))return [];
+  const previous=recurringMonthDate(asOf,day,-1);
   const current=recurringMonthDate(asOf,day);
-  if(current<=asOf&&!paidThisMonth)return {date:current,severity:'danger' as const,overdue:true};
-  if(current>asOf&&!paidThisMonth&&recurringDaysBetween(asOf,current)<=7)return {date:current,severity:'warning' as const,overdue:false};
-  if(paidThisMonth){const next=recurringMonthDate(asOf,day,1);if(recurringDaysBetween(asOf,next)<=7)return {date:next,severity:'warning' as const,overdue:false}}
+  const previousMonth=previous.slice(0,7);
+  const previousDue=first?.slice(0,7)===previousMonth?first:previous;
+  const previousEvidence=first?.slice(0,7)===previousMonth||
+    payments.some(payment=>payment.date.slice(0,7)<previousMonth);
+  const result:string[]=[];
+  if(previousEvidence&&(!first||first<=previousDue)&&!months.has(previousMonth))result.push(previousDue);
+  const currentDue=first?.slice(0,7)===current.slice(0,7)&&!payments.length?first:current;
+  if(currentDue<asOf&&(!first||first<=currentDue)&&!months.has(currentDue.slice(0,7)))result.push(currentDue);
+  return result;
+}
+
+export function recurringDueCycle(data:FinanceData,item:RecurringItem,asOf:string){
+  const overdue=recurringOverdueDates(data,item,asOf)[0];
+  if(overdue)return {date:overdue,severity:'danger' as const,overdue:true};
+  const next=nextRecurringDate(data,item,asOf);
+  if(next&&recurringDaysBetween(asOf,next)>=0&&recurringDaysBetween(asOf,next)<=7)
+    return {date:next,severity:'warning' as const,overdue:false};
   return null;
 }
 
-/** Use the same recognized outstanding due cycle for Attention, ordering and liquidity.
- * Do not fabricate a complete arrears history from incomplete historical links. */
-export function recurringOverdueDate(data:FinanceData,item:RecurringItem,asOf:string){
-  const due=recurringDueCycle(data,item,asOf);
-  return due?.overdue&&due.date<asOf?due.date:null;
+export function recurringPaymentOrder(data:FinanceData,asOf:string){
+  return recurringUpcoming(data,asOf).map(row=>{
+    const overdueDates=recurringOverdueDates(data,row.item,asOf);
+    return {...row,overdueDates,overdueDate:overdueDates[0]??null};
+  }).sort((a,b)=>(a.overdueDate??a.nextDate??'9999').localeCompare(b.overdueDate??b.nextDate??'9999')||
+    a.item.name.localeCompare(b.item.name,'el')||a.item.id.localeCompare(b.item.id));
 }
 
-export function recurringPaymentOrder(data:FinanceData,asOf:string){
-  return recurringUpcoming(data,asOf).map(row=>({...row,overdueDate:recurringOverdueDate(data,row.item,asOf)}))
-    .sort((a,b)=>(a.overdueDate??a.nextDate??'9999').localeCompare(b.overdueDate??b.nextDate??'9999')||
-      a.item.name.localeCompare(b.item.name,'el')||a.item.id.localeCompare(b.item.id));
+/** Read-only chronological history, including inactive subscriptions and
+ * actual linked imported payments. Never match by label or amount. */
+export function recurringPaymentHistory(data:FinanceData,asOf:string){
+  return allRecurringItems(data).flatMap(item=>recurringPayments(data,item.id,asOf).map(payment=>({item,payment})))
+    .sort((a,b)=>a.payment.date.localeCompare(b.payment.date)||a.payment.createdAt.localeCompare(b.payment.createdAt)||
+      a.item.id.localeCompare(b.item.id)||a.payment.id.localeCompare(b.payment.id));
 }
 
 export function recurringMonthlyTotal(data:FinanceData){return activeRecurringItems(data).reduce((sum,item)=>sum+recurringMonthlyEquivalent(item),0)}
