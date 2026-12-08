@@ -10,7 +10,6 @@ import { RecurringBrandMark } from '../components/RecurringBrandMark';
 import { Surface } from '../components/Surface';
 import { CategorySelectInput } from '../components/CategorySelectInput';
 import { defaultCategory } from '../lib/categories';
-import { FinanceIcon } from '../components/FinanceIcon';
 import { FormError } from '../components/FormError';
 import { IconButton } from '../components/IconButton';
 import { LongTermLoanSummary } from '../components/LongTermLoanSummary';
@@ -18,10 +17,9 @@ import { MoneyInput } from '../components/MoneyInput';
 import { Tooltip } from '../components/Tooltip';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { allAccounts } from '../lib/domain';
-import { recurringDue } from '../lib/attention';
 import { money, shortDate } from '../lib/format';
 import { recurringDraftError } from '../lib/inputSemantics';
-import { activeRecurringItems, inactiveRecurringItems, recurringAccountChoice, recurringAccountError, recurringMonthlyTotal, recurringPayments, recurringStatus, recurringUpcoming, typicalPaymentDay } from '../lib/recurring';
+import { activeRecurringItems, inactiveRecurringItems, recurringAccountChoice, recurringAccountError, recurringMonthlyTotal, recurringPayments, recurringStatus, recurringPaymentOrder, recurringUpcoming, typicalPaymentDay } from '../lib/recurring';
 import { recurringCadenceLabel } from '../lib/recurringCadence';
 import { deleteRecurringServiceAsset, refreshRecurringServiceAssets, uploadRecurringServiceAsset, type RecurringServiceAsset } from '../lib/recurringServiceAssetClient';
 import { recurringFinanceWriteDefinitelyRejected } from '../lib/recurringFinanceAssetOutcome';
@@ -46,7 +44,7 @@ function recurringLogoFileError(file:File){
 export function RecurringPage({data,asOf,commandRecurringId=null,commandRecurringKey=0,financeState,onUpsert,onUpsertDurably,onOpenLoans,onPayLoan,onPayRecurring}:{data:FinanceData;asOf:string;commandRecurringId?:string|null;commandRecurringKey?:number;financeState?:{saveState:string;savePending:boolean};onUpsert:(item:RecurringItem)=>void;onUpsertDurably:(item:RecurringItem)=>Promise<void>;onOpenLoans:()=>void;onPayLoan:(loanId:string)=>void;onPayRecurring:(recurringId:string)=>void}){
   const active=activeRecurringItems(data);
   const inactive=inactiveRecurringItems(data);
-  const upcoming=recurringUpcoming(data,asOf);
+  const upcoming=recurringPaymentOrder(data,asOf);
   const monthlyTotal=recurringMonthlyTotal(data);
   const accounts=allAccounts(data).filter(account=>account.kind!=='credit');
   const accountIds=accounts.map(account=>account.id);
@@ -68,7 +66,7 @@ export function RecurringPage({data,asOf,commandRecurringId=null,commandRecurrin
   const [desktopActiveLimit,setDesktopActiveLimit]=useState(24);
   const [inactiveLimit,setInactiveLimit]=useState(24);
   const desktopUpcoming=upcoming.slice(0,desktopActiveLimit);
-  const recurringGroups=Array.from(new Set(desktopUpcoming.map(row=>row.item.category))).map(category=>({category,rows:desktopUpcoming.filter(row=>row.item.category===category)}));
+
   const visibleInactive=inactive.slice(0,inactiveLimit);
   const focusedRecurringKey=useRef(0);
   useEffect(()=>{
@@ -170,8 +168,7 @@ export function RecurringPage({data,asOf,commandRecurringId=null,commandRecurrin
   const setLifecycle=(item:RecurringItem,status:RecurringStatus)=>onUpsert({...item,status,active:status==='active'});
   const startPay=(item:RecurringItem)=>onPayRecurring(item.id);
   const mobileUpcoming=upcoming.slice(0,mobileActiveLimit);
-  const nextThree=upcoming.slice(0,3);
-  const nextPayment=nextThree[0]??null;
+  const nextPayment=recurringUpcoming(data,asOf)[0]??null;
   const editHasLogo=Boolean(edit&&(editLogoFile||(!editLogoRemoved&&(recoveredLogoKey||edit.logoAssetKey))));
 
   return <div className="page-stack recurring-approved-page">
@@ -185,26 +182,25 @@ export function RecurringPage({data,asOf,commandRecurringId=null,commandRecurrin
     {message?<div className="action-status" role="status" aria-live="polite">{message}</div>:null}
 
     <section className="panel surface-raised recurring-active-workspace" data-recurring-active-workspace data-active-recurring>
-      <div className="panel-head recurring-active-heading"><div><span>Ενεργά</span><small>Οι ενεργές επαναλαμβανόμενες υποχρεώσεις, οργανωμένες ανά κατηγορία.</small></div></div>
+      <div className="panel-head recurring-active-heading"><div><span>Ενεργά</span><small>Κατά ημερομηνία πληρωμής, από την παλαιότερη εκκρεμότητα. Η τελευταία πραγματική πληρωμή εμφανίζεται χωριστά.</small></div></div>
       {upcoming.length?<>
         <div className="semantic-table-wrap desktop-finance-table recurring-approved-table-wrap">
           <table className="semantic-table recurring-workspace-table">
             <caption className="sr-only">Ενεργά πάγια και συνδρομές</caption>
             <thead><tr><th scope="col" data-column="item">Πάγιο</th><th scope="col" data-column="next">Επόμενη πληρωμή</th><th scope="col" data-column="account">Λογαριασμός</th><th scope="col" data-column="amount" className="amount">Ποσό</th><th scope="col" data-column="actions" className="actions">Ενέργειες</th></tr></thead>
-            {recurringGroups.map(group=><tbody data-content-entrance="table" key={group.category} data-recurring-group={group.category}>
-              <tr className="recurring-group-row"><th scope="rowgroup" colSpan={5}><FinanceIcon settings={data.state.settings} kind="expense" category={group.category} size={16}/><span>{group.category}</span></th></tr>
-              {group.rows.map(({item,nextDate,lastPayment})=>{const typical=typicalPaymentDay(data,item,asOf);const endDate=item.endDate;const due=recurringDue(data,item,asOf);return <tr key={item.id} data-command-recurring-id={item.id} tabIndex={-1} data-recurring-status="active">
-                <td><div className="semantic-list-title"><RecurringBrandMark item={item} settings={data.state.settings} size={34}/><div><b>{item.name}</b><small>{recurringCadenceLabel(item)}</small></div></div></td>
-                <td><b>{nextDate?shortDate(nextDate):'—'}</b>{due?.overdue?<small className="recurring-overdue">Ληξιπρόθεσμο από {shortDate(due.date)}</small>:null}<small>{[typical?`Συνήθης ημέρα ${typical}`:'',lastPayment?`Τελευταία ${shortDate(lastPayment.date)}`:'',endDate?`Λήξη/ανανέωση ${shortDate(endDate)}`:''].filter(Boolean).join(' · ')||'Χωρίς πρόσθετα στοιχεία'}</small></td>
+            <tbody data-content-entrance="table">
+              {desktopUpcoming.map(({item,nextDate,lastPayment,overdueDate})=>{const typical=typicalPaymentDay(data,item,asOf);const endDate=item.endDate;return <tr key={item.id} data-command-recurring-id={item.id} tabIndex={-1} data-recurring-status="active">
+                <td><div className="semantic-list-title"><RecurringBrandMark item={item} settings={data.state.settings} size={34}/><div><b>{item.name}</b><small>{item.category} · {recurringCadenceLabel(item)}</small></div></div></td>
+                <td>{overdueDate?<small className="recurring-overdue">Ληξιπρόθεσμο · {shortDate(overdueDate)}</small>:null}<small className="recurring-pending">{nextDate?`Προς πληρωμή · ${shortDate(nextDate)}`:'Χωρίς γνωστή ημερομηνία'}</small>{lastPayment?<small className="recurring-paid">Τελευταία πληρωμή · {shortDate(lastPayment.date)} · {money.format(lastPayment.amount)}</small>:null}<small>{[typical?`Συνήθης ημέρα ${typical}`:'',endDate?`Λήξη/ανανέωση ${shortDate(endDate)}`:''].filter(Boolean).join(' · ')||'Χωρίς πρόσθετα στοιχεία'}</small></td>
                 <td><b className="recurring-account-name">{accountDisplayName(data,item.accountId)}</b><small>Προεπιλεγμένος</small></td>
                 <td className="amount"><b>{money.format(item.amount)}</b><small>{item.amountMode==='variable'?'Εκτίμηση · όχι πραγματική πληρωμή':'Σταθερό'}</small></td>
                 <td className="actions"><span className="row-actions recurring-actions"><Button type="button" variant="primary" className="pay-action" aria-label={`Πληρωμή ${item.name}`} onClick={()=>startPay(item)}><ReceiptText/><span>Πληρωμή</span></Button><Tooltip label={`Επεξεργασία ${item.name}`} side="left"><IconButton type="button" aria-label={`Επεξεργασία ${item.name}`} onClick={()=>startEdit(item)}><Pencil/></IconButton></Tooltip><Tooltip label={`Παύση ${item.name}`} side="left"><IconButton type="button" aria-label={`Παύση ${item.name}`} onClick={()=>setLifecycle(item,'paused')}><PauseCircle/></IconButton></Tooltip><Tooltip label={`Διακοπή ${item.name}`} side="left"><IconButton type="button" aria-label={`Διακοπή ${item.name}`} onClick={()=>setLifecycle(item,'stopped')}><Archive/></IconButton></Tooltip></span></td>
               </tr>})}
-            </tbody>)}
+            </tbody>
           </table>
           {upcoming.length>desktopUpcoming.length?<Button type="button" variant="secondary" className="desktop-recurring-more" onClick={()=>setDesktopActiveLimit(limit=>limit+24)}>Προβολή περισσότερων · {upcoming.length-desktopUpcoming.length} ακόμη</Button>:null}
         </div>
-        <div className="mobile-recurring-list" role="list" aria-label="Ενεργά πάγια και συνδρομές κινητού">{mobileUpcoming.map(({item,nextDate,lastPayment})=>{const typical=typicalPaymentDay(data,item,asOf);const endDate=item.endDate;const due=recurringDue(data,item,asOf);return <article className="mobile-recurring-row" role="listitem" data-command-recurring-id={item.id} tabIndex={-1} data-mobile-recurring={item.id} data-recurring-status="active" key={item.id}><div className="mobile-recurring-head"><div className="semantic-list-title"><RecurringBrandMark item={item} settings={data.state.settings} size={34}/><div><b>{item.name}</b><small>{item.category} · {recurringCadenceLabel(item)}</small></div></div><div className="mobile-recurring-amount"><strong>{money.format(item.amount)}</strong><small>{item.amountMode==='variable'?'Εκτίμηση · όχι πληρωμή':'Σταθερό'}</small></div></div><div className="mobile-recurring-meta"><span><b>{nextDate?shortDate(nextDate):'—'}</b>{due?.overdue?<small className="recurring-overdue">Ληξιπρόθεσμο από {shortDate(due.date)}</small>:null}<small>{recurringCadenceLabel(item)}{typical?` · Συνήθης ημέρα ${typical}`:''}{endDate?` · Λήξη/ανανέωση ${shortDate(endDate)}`:''}</small></span><span><b>{accountDisplayName(data,item.accountId)}</b><small>{lastPayment?`Τελευταία ${shortDate(lastPayment.date)} · ${money.format(lastPayment.amount)}`:'Δεν έχει πληρωμή'}</small></span></div><div className="mobile-recurring-actions"><Button type="button" variant="primary" className="mobile-pay-action" aria-label={`Πληρωμή ${item.name}`} onClick={()=>startPay(item)}><ReceiptText size={16}/> Πληρωμή</Button><details className="mobile-action-menu"><summary aria-label={`Περισσότερες ενέργειες για ${item.name}`}><MoreHorizontal size={18}/><span className="sr-only">Περισσότερα</span></summary><div><button type="button" onClick={event=>{startEdit(item);(event.currentTarget.closest('details') as HTMLDetailsElement|null)?.removeAttribute('open')}}><Pencil size={15}/> Επεξεργασία</button><button type="button" onClick={event=>{setLifecycle(item,'paused');(event.currentTarget.closest('details') as HTMLDetailsElement|null)?.removeAttribute('open')}}><PauseCircle size={15}/> Παύση</button><button type="button" onClick={event=>{setLifecycle(item,'stopped');(event.currentTarget.closest('details') as HTMLDetailsElement|null)?.removeAttribute('open')}}><Archive size={15}/> Διακοπή</button></div></details></div></article>})}</div>{upcoming.length>mobileUpcoming.length?<Button type="button" variant="secondary" className="mobile-recurring-more" onClick={()=>setMobileActiveLimit(limit=>limit+12)}>Προβολή περισσότερων · {upcoming.length-mobileUpcoming.length} ακόμη</Button>:null}
+        <div className="mobile-recurring-list" role="list" aria-label="Ενεργά πάγια και συνδρομές κινητού">{mobileUpcoming.map(({item,nextDate,lastPayment,overdueDate})=>{const typical=typicalPaymentDay(data,item,asOf);const endDate=item.endDate;return <article className="mobile-recurring-row" role="listitem" data-command-recurring-id={item.id} tabIndex={-1} data-mobile-recurring={item.id} data-recurring-status="active" key={item.id}><div className="mobile-recurring-head"><div className="semantic-list-title"><RecurringBrandMark item={item} settings={data.state.settings} size={34}/><div><b>{item.name}</b><small>{item.category} · {recurringCadenceLabel(item)}</small></div></div><div className="mobile-recurring-amount"><strong>{money.format(item.amount)}</strong><small>{item.amountMode==='variable'?'Εκτίμηση · όχι πληρωμή':'Σταθερό'}</small></div></div><div className="mobile-recurring-meta"><span>{overdueDate?<small className="recurring-overdue">Ληξιπρόθεσμο · {shortDate(overdueDate)}</small>:null}<small className="recurring-pending">{nextDate?`Προς πληρωμή · ${shortDate(nextDate)}`:'Χωρίς γνωστή ημερομηνία'}</small><small>{recurringCadenceLabel(item)}{typical?` · Συνήθης ημέρα ${typical}`:''}{endDate?` · Λήξη/ανανέωση ${shortDate(endDate)}`:''}</small></span><span><b>{accountDisplayName(data,item.accountId)}</b><small className={lastPayment?'recurring-paid':undefined}>{lastPayment?`Τελευταία πληρωμή · ${shortDate(lastPayment.date)} · ${money.format(lastPayment.amount)}`:'Δεν έχει καταγεγραμμένη πληρωμή'}</small></span></div><div className="mobile-recurring-actions"><Button type="button" variant="primary" className="mobile-pay-action" aria-label={`Πληρωμή ${item.name}`} onClick={()=>startPay(item)}><ReceiptText size={16}/> Πληρωμή</Button><details className="mobile-action-menu"><summary aria-label={`Περισσότερες ενέργειες για ${item.name}`}><MoreHorizontal size={18}/><span className="sr-only">Περισσότερα</span></summary><div><button type="button" onClick={event=>{startEdit(item);(event.currentTarget.closest('details') as HTMLDetailsElement|null)?.removeAttribute('open')}}><Pencil size={15}/> Επεξεργασία</button><button type="button" onClick={event=>{setLifecycle(item,'paused');(event.currentTarget.closest('details') as HTMLDetailsElement|null)?.removeAttribute('open')}}><PauseCircle size={15}/> Παύση</button><button type="button" onClick={event=>{setLifecycle(item,'stopped');(event.currentTarget.closest('details') as HTMLDetailsElement|null)?.removeAttribute('open')}}><Archive size={15}/> Διακοπή</button></div></details></div></article>})}</div>{upcoming.length>mobileUpcoming.length?<Button type="button" variant="secondary" className="mobile-recurring-more" onClick={()=>setMobileActiveLimit(limit=>limit+12)}>Προβολή περισσότερων · {upcoming.length-mobileUpcoming.length} ακόμη</Button>:null}
       </>:<div className="empty-state">Δεν υπάρχουν ενεργά πάγια.</div>}
     </section>
 

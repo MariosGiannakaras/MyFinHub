@@ -2,7 +2,7 @@ import { accountBalances, allAccounts } from './domain.js';
 import { addCalendarDays } from './dateOnly.js';
 import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaidAmount, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { centsToMoney, moneyToCents } from './money.js';
-import { activeRecurringItems, nextRecurringDate } from './recurring.js';
+import { activeRecurringItems, nextRecurringDate, recurringOverdueDate, recurringPayments } from './recurring.js';
 import { addRecurringInterval } from './recurringCadence.js';
 import { pendingScheduled } from './scheduled.js';
 import type { FinanceData, LedgerLeg, Loan } from '../types.js';
@@ -16,6 +16,7 @@ interface ForecastMovement {
   label: string;
   source: ForecastSource;
   category?: string;
+  originalDueDate?: string;
   legs: LedgerLeg[];
   portfolioDelta: number;
 }
@@ -103,10 +104,20 @@ function recurringMovements(data: FinanceData, asOf: string, endDate: string, id
       omitted.push(`Το πάγιο «${item.name}» δεν προβλήθηκε επειδή δεν υπάρχει αρκετή πληροφορία ημερομηνίας.`);
       continue;
     }
+    const bookedMonths=new Set(recurringPayments(data,item.id,endDate).filter(payment=>payment.date>asOf).map(payment=>payment.date.slice(0,7)));
+    const overdue=recurringOverdueDate(data,item,asOf);
+    if(overdue&&overdue!==first&&!bookedMonths.has(overdue.slice(0,7))) {
+      pushMovement(result,{
+        id:`forecast-recurring-${item.id}-${overdue}`,date:asOf,originalDueDate:overdue,
+        label:`Ληξιπρόθεσμο: ${item.name}${item.amountMode==='variable'?' (εκτίμηση)':''}`,
+        source:'recurring',category:item.category,
+        legs:[{accountId:item.accountId,amount:-Math.abs(Number(item.amount||0))}],
+      },ids);
+    }
     let date = first;
     let index = 0;
     while (date <= endDate) {
-      pushMovement(result, {
+      if(!bookedMonths.has(date.slice(0,7)))pushMovement(result, {
         id: `forecast-recurring-${item.id}-${date}`,
         date,
         label: item.amountMode==='variable'?`Εκτίμηση: ${item.name}`:item.name,

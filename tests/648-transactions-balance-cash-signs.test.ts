@@ -1,17 +1,34 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
-import {createEvent,flowImpactEvent} from '../src/lib/domain.js';
+import {accountBalances,accountRunningBalances,createEvent,flowImpactEvent} from '../src/lib/domain.js';
+import {qaFinanceData} from '../src/qaFixture.js';
 import {receivableCashDirection} from '../src/lib/receivableCashDirection.js';
 
 const page=readFileSync(new URL('../src/pages/TransactionsPage.tsx',import.meta.url),'utf8');
 const dashboard=readFileSync(new URL('../src/pages/DashboardPage.tsx',import.meta.url),'utf8');
 
-describe('end-of-day balances and lending cash signs (#648)',()=>{
-  it('labels the as-of selector as end-of-day, not a per-event running balance',()=>{
-    expect(page).toContain("selectAccountBalances(data,row.date)[accountId]??null");
-    expect(page).toContain('Υπόλ. ημέρας');
-    expect(page).toContain('aria-label="Υπόλοιπο στο τέλος της ημέρας για τον πρώτο λογαριασμό"');
-    expect(page).toContain('Υπόλοιπο τέλους ημέρας</span>');
+describe('calculated running balances and lending cash signs (#648, #649)',()=>{
+  it('labels the deterministic projection as calculated, not verified bank chronology',()=>{
+    expect(page).toContain('accountRunningBalances(data,month)');
+    expect(page).toContain('Υπόλ. μετά');
+    expect(page).toContain('aria-label="Υπολογισμένο υπόλοιπο μετά τη συναλλαγή"');
+    expect(page).toContain('Υπολογισμένο υπόλοιπο μετά τη συναλλαγή</span>');
+  });
+  it('anchors same-day rows to canonical closing balance and recalculates without mutating history',()=>{
+    const data=structuredClone(qaFinanceData());
+    data.seed.transactions=[];data.seed.snapshots=[{date:'2026-08-16',balances:{cash:1000}}];
+    data.state.customTransactions=[];data.state.overrides={};data.state.deleted=[];
+    const first={...createEvent({kind:'expense',date:'2026-08-17',amount:80,note:'QA',accountId:'cash'}),id:'qa-a'};
+    const second={...createEvent({kind:'income',date:'2026-08-17',amount:1500,note:'QA',accountId:'cash'}),id:'qa-b'};
+    const third={...createEvent({kind:'expense',date:'2026-08-17',amount:50,note:'QA',accountId:'cash'}),id:'qa-c'};
+    data.state.events=[third,first,second];
+    const before=JSON.stringify(data);
+    const balances=accountRunningBalances(data,'2026-08');
+    expect(['qa-a','qa-b','qa-c'].map(id=>balances.get('event:'+id)?.cash)).toEqual([920,2420,2370]);
+    expect(balances.get('event:qa-c')?.cash).toBe(accountBalances(data,'2026-08-17').cash);
+    expect(JSON.stringify(data)).toBe(before);
+    data.state.events=[third,second];
+    expect(accountRunningBalances(data,'2026-08').get('event:qa-b')?.cash).toBe(2500);
   });
   it('uses signed account cash direction in desktop and mobile without changing operational flow',()=>{
     expect(page).toContain("receivableCashDirection(row.kind)<0?'−':receivableCashDirection(row.kind)>0?'+':row.kind==='transfer'?'↔ '");

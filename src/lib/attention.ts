@@ -6,8 +6,7 @@ import { accountBalances, allAccounts, effectiveLegacyTransactions } from './dom
 import { addDays, cashFlowForecast, LOW_BALANCE_THRESHOLD } from './forecast.js';
 import { lendingOutstandingFor } from './lending.js';
 import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
-import { activeRecurringItems, nonmonthlyRecurringCycle, recurringPayments, typicalPaymentDay } from './recurring.js';
-import { recurringCadence, validRecurringAnchor } from './recurringCadence.js';
+import { activeRecurringItems, recurringDueCycle } from './recurring.js';
 import { pendingScheduled, scheduledLifecycle } from './scheduled.js';
 import type { AttentionDecision, FinanceData, FinanceEvent, Loan, RecurringItem } from '../types.js';
 
@@ -74,26 +73,7 @@ function effectiveLoans(data:FinanceData):Loan[]{
 }
 
 export function recurringDue(data:FinanceData,item:RecurringItem,asOf:string){
-  if(recurringCadence(item).months>1){
-    const cycle=nonmonthlyRecurringCycle(data,item,asOf);
-    if(!cycle)return null;
-    if(cycle.previous&&!cycle.previousPaid)return {date:cycle.previous,severity:'danger' as const,overdue:true};
-    if(cycle.next&&daysBetween(asOf,cycle.next)<=UPCOMING_DAYS)return {date:cycle.next,severity:'warning' as const,overdue:false};
-    return null;
-  }
-  const first=validRecurringAnchor(item.firstExpectedDate);
-  const paidThisMonth=recurringPayments(data,item.id,asOf).some(event=>event.date>=monthStart(asOf)&&event.date<=asOf);
-  // A first payment booked early in the very same month settles that cycle.
-  // A future first date in a later month is still authoritative.
-  if(first&&first>asOf&&!(paidThisMonth&&first.slice(0,7)===asOf.slice(0,7))){
-    return daysBetween(asOf,first)<=UPCOMING_DAYS?{date:first,severity:'warning' as const,overdue:false}:null;
-  }
-  const day=typicalPaymentDay(data,item,asOf);if(!day)return null;
-  const current=monthDate(asOf,day);
-  if(current<=asOf&&!paidThisMonth)return {date:current,severity:'danger' as const,overdue:true};
-  if(current>asOf&&!paidThisMonth&&daysBetween(asOf,current)<=UPCOMING_DAYS)return {date:current,severity:'warning' as const,overdue:false};
-  if(paidThisMonth){const next=monthDate(asOf,day,1);if(daysBetween(asOf,next)<=UPCOMING_DAYS)return {date:next,severity:'warning' as const,overdue:false}}
-  return null;
+  return recurringDueCycle(data,item,asOf);
 }
 
 function loanDue(data:FinanceData,loan:Loan,asOf:string){

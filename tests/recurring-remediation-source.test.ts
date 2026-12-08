@@ -31,10 +31,13 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
 
   it('removes repeated cadence from the next-payment helper while preserving schedule facts',()=>{
     expect(page).toContain("filter(Boolean).join(' · ')||'Χωρίς πρόσθετα στοιχεία'");
-    const desktopNext=page.slice(page.indexOf('recurringGroups.map'),page.indexOf('desktop-recurring-more'));
+    const desktopNext=page.slice(page.indexOf('desktopUpcoming.map'),page.indexOf('desktop-recurring-more'));
     expect(desktopNext.match(/recurringCadenceLabel\(item\)/g)?.length).toBe(1);
     expect(desktopNext).toContain('Συνήθης ημέρα');
-    expect(desktopNext).toContain('Τελευταία');
+    expect(desktopNext).toContain('Τελευταία πληρωμή');
+    expect(page).toContain('recurringPaymentOrder(data,asOf)');
+    expect(page).not.toContain('recurringGroups.map');
+    expect(desktopNext).toContain('money.format(lastPayment.amount)');
     expect(desktopNext).toContain('Λήξη/ανανέωση');
   });
 

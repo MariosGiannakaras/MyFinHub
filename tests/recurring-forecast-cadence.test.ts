@@ -131,7 +131,7 @@ describe('recurring cadence forecast', () => {
     expect(exhausted.omitted.some(message=>message.includes(loan.name))).toBe(true);
   });
 
-  it('keeps missed recurring cycles in Attention and excludes them from the future forecast across established cadences',()=>{
+  it('includes the recognized missed cycle once in liquidity alongside the future forecast across established cadences',()=>{
     const asOf='2026-08-11';
     for(const [unit,interval,expected] of [['month',1,'2026-09-10'],['month',2,'2026-10-10'],['year',1,'2027-08-10'],['year',2,'2028-08-10']] as const){
       const item:CadencedRecurring={id:'overdue',name:'Missed renewal',amount:25,day:10,firstExpectedDate:'2024-08-10',accountId:'bank',category:'Συνδρομές',active:true,status:'active',recurrenceUnit:unit,recurrenceInterval:interval};
@@ -142,7 +142,8 @@ describe('recurring cadence forecast', () => {
       const movements=forecast.movements.filter(row=>row.source==='recurring');
       expect(movements.every(row=>row.date>=asOf&&row.date<=forecast.endDate)).toBe(true);
       expect(new Set(movements.map(row=>row.id)).size).toBe(movements.length);
-      expect(movements[0]?.date).toBe(expected<=forecast.endDate?expected:undefined);
+      expect(movements[0]).toMatchObject({date:asOf,originalDueDate:'2026-08-10',portfolioDelta:-25});
+      expect(movements[1]?.date).toBe(expected<=forecast.endDate?expected:undefined);
       expect(JSON.stringify(data)).toBe(before);
     }
   });
