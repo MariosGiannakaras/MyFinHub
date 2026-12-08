@@ -439,6 +439,56 @@ try{
   await clickText('.quick-modal footer button','Εφαρμογή αλλαγών');
   await waitFor("function(){return !document.querySelector('.quick-modal')}",'categorized personal allocation edit receipt');
   assert((await inspectGroup()).id===splitGroup.id&&(await inspectGroup()).expense.includes('15,00'),'split edit preserves root and personal total');
+
+  for(const [width,height,label] of [[834,1112,'tablet'],[375,812,'mobile']]){
+    await viewport(width,height);await sleep(180);
+    const selector=width<=680?'[data-mobile-transaction-kind=shared_settlement]':desktopDetails;
+    if(width<=680)assert(await c.call(`function(){const b=document.querySelector('[data-mobile-transaction-kind=shared_settlement] .transaction-split-toggle');if(!b)return false;if(b.getAttribute('aria-expanded')!=='true')b.click();return true}`),'grouped split mobile disclosure');
+    await waitFor(`function(selector){const root=document.querySelector(selector);return root?.querySelectorAll('.transaction-split-part').length===6&&root.textContent.includes('QA Food')&&root.textContent.includes('QA Coffee')}`,'all six grouped allocation rows '+label,[selector]);
+    await shotElement('transactions-shared-split-'+label,selector);
+  }
+  assert(await c.call("function(){const b=document.querySelector('#main-workspace .privacy-toggle');b?.click();return Boolean(b)}"),'grouped split shared privacy mask');
+  await waitFor(`function(){const root=document.querySelector('[data-mobile-transaction-kind=shared_settlement] [data-shared-purchase-details]');const values=[...(root?.querySelectorAll('.transaction-split-part b')||[])];return values.length===6&&values.every(node=>node.textContent.includes('••••••'))}`,'grouped split masks all six amounts');
+  await shotElement('transactions-shared-split-masked-mobile','[data-mobile-transaction-kind=shared_settlement]');
+  assert(await c.call("function(){const b=document.querySelector('#main-workspace .privacy-toggle');b?.click();return Boolean(b)}"),'restore explicit reveal after grouped split mask');
+  await viewport(1280,900);await sleep(180);await selectGroup();
+  const groupMode=mode=>c.call(`function(mode){const url=new URL(location.href);if(mode)url.searchParams.set('group-save',mode);else url.searchParams.delete('group-save');history.replaceState(history.state,'',url.href);return true}`,[mode]);
+  const groupCounters=()=>c.call("function(){return {attempts:Number(document.documentElement.dataset.qaGroupedAttempts||0),writes:Number(document.documentElement.dataset.qaGroupedWrites||0)}}");
+  await clickText('.transactions-detail-actions button.edit','Επεξεργασία');
+  await waitFor("function(){return !!document.querySelector('.quick-modal')}",'grouped split receipt editor');
+  await setAriaInput('Ποσό μέρους 1','10');await setAriaInput('Ποσό μέρους 2','5');
+  const groupBefore=await groupCounters();
+  const groupSubmit=()=>c.call("function(){const b=document.querySelector('.quick-modal footer button.save-button');b?.click();b?.click();return Boolean(b)}");
+  await groupMode('conflict');assert(await groupSubmit(),'grouped split conflict submit');
+  await waitFor("function(){return !!document.querySelector('.quick-modal .form-error')&&!document.querySelector('.quick-modal footer button.save-button')?.disabled}",'definite grouped conflict preserves retry');
+  let counters=await groupCounters();assert(counters.attempts===groupBefore.attempts+1&&counters.writes===groupBefore.writes,'grouped conflict causes no posting');
+  await groupMode('pending');assert(await groupSubmit(),'grouped split pending submit');
+  await waitFor("function(){return typeof globalThis.__myfinhubQaReleaseGroup==='function'&&document.querySelector('.quick-modal footer button.save-button')?.disabled===true}",'single grouped pending receipt');
+  counters=await groupCounters();assert(counters.attempts===groupBefore.attempts+2&&counters.writes===groupBefore.writes,'pending grouped operation cannot double-submit');
+  await c.call("function(){globalThis.__myfinhubQaReleaseGroup();delete globalThis.__myfinhubQaReleaseGroup;return true}");
+  await waitFor("function(){return !document.querySelector('.quick-modal')}",'grouped split durable receipt');
+  counters=await groupCounters();assert(counters.writes===groupBefore.writes+1&&(await inspectGroup()).id===splitGroup.id,'grouped split commits once with stable root identity');
+  await groupMode('');await selectGroup();
+  await clickText('.transactions-detail-actions button.delete','Διαγραφή');
+  await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'grouped split delete confirmation');
+  await clickText('.app-confirm-dialog[role=alertdialog] button','Διαγραφή');
+  await waitFor("function(selector){return !document.querySelector(selector)}",'grouped split deletion',[groupSelector]);
+  await clickAria('Αναίρεση τελευταίας αλλαγής');
+  await waitFor("function(selector){return Boolean(document.querySelector(selector))}",'grouped split deletion undo',[groupSelector]);
+  await selectGroup();
+  await waitFor("function(){return document.querySelector('.transactions-detail-panel [data-shared-purchase-details]')?.querySelectorAll('.transaction-split-part').length===6}",'undo restores both categorized parts and entire group');
+  await clickAria('Επαναφορά τελευταίας αναιρεμένης αλλαγής');
+  await waitFor("function(selector){return !document.querySelector(selector)}",'grouped split deletion redo',[groupSelector]);
+  await clickAria('Αναίρεση τελευταίας αλλαγής');
+  await waitFor("function(selector){return Boolean(document.querySelector(selector))}",'grouped split final undo',[groupSelector]);
+  await selectGroup();await clickText('.transactions-detail-actions button.edit','Επεξεργασία');
+  await waitFor("function(){return !!document.querySelector('.quick-modal')}",'grouped split ambiguous editor');
+  await setAriaInput('Ποσό μέρους 1','9');await setAriaInput('Ποσό μέρους 2','6');
+  await groupMode('uncertain');const uncertainBefore=await groupCounters();assert(await groupSubmit(),'ambiguous grouped split submit');
+  await waitFor("function(){return document.querySelector('.quick-modal .form-error')?.textContent.includes('Μην την καταχωρίσεις ξανά')&&document.querySelector('.quick-modal footer button.save-button')?.disabled===true}",'ambiguous grouped receipt prevents replay');
+  counters=await groupCounters();assert(counters.attempts===uncertainBefore.attempts+1&&counters.writes===uncertainBefore.writes+1&&(await inspectGroup()).id===splitGroup.id,'ambiguous grouped response leaves one unchanged root identity');
+  await shot('transactions-shared-split-receipt-unverified');
+
   await navigate(`${baseUrl}?page=transactions`,1280,900);
   await setInput('.transaction-searchbar input','Ακουστικά');
   await waitFor("function(){return document.querySelectorAll('.transactions-approved-table tr[data-transaction-id=evt-card]').length===1}",'canonical credit purchase searchable');

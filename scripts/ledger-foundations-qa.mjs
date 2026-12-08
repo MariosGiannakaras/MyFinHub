@@ -275,6 +275,57 @@ try{
 
   const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/ledger-foundations-transactions.png`,Buffer.from(shot.data,'base64'));
   await c.send('Emulation.setDeviceMetricsOverride',{width:375,height:812,deviceScaleFactor:1,mobile:true});await sleep(180);let mobile=await splitState('[data-mobile-transaction-kind=split]');const mobileBase=await c.call("function(){return {transfer:!!document.querySelector('[data-mobile-transaction-kind=transfer]'),split:!!document.querySelector('[data-mobile-transaction-kind=split]'),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");assert(mobileBase.transfer&&mobileBase.split&&mobile.toggle&&!mobile.expanded,'mobile transaction list preserves transfer and compact split disclosure');assert(!mobileBase.overflow,'ledger transaction mobile view has no horizontal overflow');await expandSplit('[data-mobile-transaction-kind=split]');mobile=await splitState('[data-mobile-transaction-kind=split]');assert(mobile.parts===2,'mobile disclosure exposes both split portions on demand');const mobileShot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/ledger-foundations-mobile.png`,Buffer.from(mobileShot.data,'base64'));
+
+  console.log('Ledger QA: reverse cash exchange and gift/refund postings with receipt guards');
+  const shortcutUrl=new URL(baseUrl);shortcutUrl.searchParams.set('page','transactions');shortcutUrl.searchParams.set('state','running-balance');
+  await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  await c.send('Page.navigate',{url:shortcutUrl.href});await waitFor("function(){return !!document.querySelector('.transactions-workspace')&&document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='false'}",'masked shortcut fixture');
+  const count=()=>c.call("function(){return Number(document.documentElement.dataset.qaQuickEventAttempts||0)}");
+  const writeMode=async key=>c.call(`function(key){const url=new URL(location.href);for(const mode of ['quick-event-save-rejected','quick-event-save-pending','quick-event-save-ambiguous'])url.searchParams.delete(mode);if(key)url.searchParams.set(key,'1');history.replaceState(history.state,'',url.href);return true}`,[key]);
+  const startShortcut=async(label,amount,note)=>{await clickGlobalQuickEntry();await waitFor("function(){return !!document.querySelector('.quick-modal')}",'shortcut draft');await chooseShortcut(label);await setLabelInput('Ποσό',amount);await setLabelInput('Σχόλιο',note)};
+  const saveShortcut=()=>c.call("function(){const button=document.querySelector('.quick-modal footer button.save-button');button?.click();button?.click();return Boolean(button)}");
+  await startShortcut('Έδωσα μετρητά, πήρα στην τράπεζα','5','QA Reverse Exchange');
+  for(const [width,height,label] of [[834,1112,'tablet'],[375,812,'mobile']]){
+    await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<681});await sleep(150);
+    assert(await c.call(`function(){const modal=document.querySelector('.quick-modal');const preview=modal?.querySelector('[data-entry-shortcut-effect]');const r=modal?.getBoundingClientRect();return !!preview&&r.left>=-1&&r.right<=innerWidth+1&&modal.scrollWidth<=modal.clientWidth+2&&document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='false'}`),'explicit editor remains usable while underlying amounts masked at '+label);
+    await c.call("function(){document.querySelector('[data-entry-shortcut-effect]')?.scrollIntoView({block:'center',behavior:'instant'});return true}");
+    const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/ledger-reverse-cash-exchange-${label}.png`,Buffer.from(image.data,'base64'));
+  }
+  await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  const reverseBefore=await count();await writeMode('quick-event-save-rejected');assert(await saveShortcut(),'reverse exchange rejection');
+  await waitFor("function(){return !!document.querySelector('.quick-modal .form-error')&&!document.querySelector('.quick-modal footer button.save-button')?.disabled}",'definite shortcut rejection allows corrected retry');
+  assert(await count()===reverseBefore+1,'duplicate click does not dispatch a second rejected exchange');
+  await writeMode('quick-event-save-pending');assert(await saveShortcut(),'reverse exchange pending');
+  await waitFor("function(){return typeof globalThis.__myfinhubQaCompleteQuickEventReceipt==='function'&&document.querySelector('.quick-modal footer button.save-button')?.disabled===true}",'reverse exchange single pending receipt');
+  assert(await count()===reverseBefore+2,'reverse exchange pending dispatched once');
+  await c.call("function(){globalThis.__myfinhubQaCompleteQuickEventReceipt();delete globalThis.__myfinhubQaCompleteQuickEventReceipt;return true}");
+  await waitFor("function(){return !document.querySelector('.quick-modal')}",'reverse exchange acknowledged');
+  await writeMode('');
+  const findPosting=(note,kind)=>c.call(`function(note,kind){const row=[...document.querySelectorAll('.transactions-approved-table tr[data-transaction-kind="'+kind+'"]')].find(node=>node.textContent.includes(note));return row?{text:row.textContent||'',account:row.querySelector('.transactions-account-name')?.textContent||'',amount:row.querySelector('.amount')?.textContent||''}:null}`,[note,kind]);
+  let reverse=await findPosting('QA Reverse Exchange','transfer');
+  assert(reverse&&reverse.account.includes('Μετρητά')&&reverse.account.startsWith('Μετρητά')&&reverse.amount.includes('••••••'),'reverse transfer uses cash source and stays masked after save');
+  assert(await c.call("function(){const b=document.querySelector('#main-workspace .privacy-toggle');b?.click();return Boolean(b)}"),'deliberate reveal after posting');
+  reverse=await findPosting('QA Reverse Exchange','transfer');assert(reverse.amount.includes('5,00')&&reverse.amount.includes('↔'),'acknowledged reverse exchange is neutral');
+  for(const [label,kind,note,amount] of [['Έδωσα χρηματικό δώρο','expense','QA Gift Out','7'],['Έλαβα χρηματικό δώρο','income','QA Gift In','8'],['Επιστροφή χρημάτων από αγορά','refund','QA Refund','2']]){
+    await startShortcut(label,amount,note);const before=await count();assert(await saveShortcut(),'explicit gift/refund submit');
+    await waitFor("function(){return !document.querySelector('.quick-modal')}",'gift/refund receipt');
+    assert(await count()===before+1&&await findPosting(note,kind),'gift/refund posts exactly one selected canonical kind');
+  }
+
+  for(const [label,kind,note,amount] of [['Δάνεισα χρήματα σε άλλον','lending','QA Lent via Shortcut','10'],['Μου επέστρεψαν δανεικά','repayment','QA Repaid via Shortcut','4']]){
+    await clickGlobalQuickEntry();await waitFor("function(){return !!document.querySelector('.quick-modal')}",'lending shortcut draft');
+    await chooseShortcut(label);await waitFor("function(){return !!document.querySelector('#context-quick-title')}",'shared contextual lending editor');
+    await setLabelInput('Πρόσωπο','QA Shortcut Person');await setLabelInput('Ποσό',amount);await setLabelInput('Σχόλιο',note);
+    const before=await count();
+    assert(await c.call("function(){const button=document.querySelector('.contextual-quick-modal .editor-actions button.save-button');button?.click();button?.click();return Boolean(button)}"),'contextual lending submit');
+    await waitFor("function(){return !document.querySelector('#context-quick-title')}",'contextual lending receipt');
+    const posted=await findPosting(note,kind);assert(await count()===before+1&&posted&&posted.amount.includes(kind==='lending'?'−':'+'),'explicit lending/repayment uses the canonical signed cash direction once');
+  }
+  await startShortcut('Έδωσα μετρητά, πήρα στην τράπεζα','3','QA Unverified Exchange');await writeMode('quick-event-save-ambiguous');
+  const unverifiedBefore=await count();assert(await saveShortcut(),'ambiguous exchange submit');
+  await waitFor("function(){return document.querySelector('.quick-modal .form-error')?.textContent.includes('Μην την καταχωρίσεις ξανά')&&document.querySelector('.quick-modal footer button.save-button')?.disabled===true}",'ambiguous exchange receipt blocks replay');
+  assert(await count()===unverifiedBefore+1&&await findPosting('QA Unverified Exchange','transfer'),'lost response does not trigger a duplicate neutral event');
+  const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/ledger-reverse-cash-exchange-unverified.png`,Buffer.from(image.data,'base64'));
   c.close();console.log('Ledger foundations rendered QA passed.');
 }finally{
   child.kill('SIGTERM');

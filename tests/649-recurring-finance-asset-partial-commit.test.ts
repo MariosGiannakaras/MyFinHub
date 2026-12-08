@@ -18,6 +18,10 @@ describe('#649 I19.04 recurring asset cleanup after finance receipt',()=>{
   ])('does not treat $label as rollback proof',({error})=>{
     expect(recurringFinanceWriteDefinitelyRejected(error)).toBe(false);
   });
+  it('keeps cycle payment evidence, dates and uncertain receipts in focused rendered coverage',()=>{
+    const qa=readFileSync('scripts/recurring-remediation-qa.mjs','utf8');
+    for(const evidence of ['oldest recognized overdue precedes later cycles','actual paid date, next cycle and missed/partial obligations stay independent','inactive service remains in November actual history','rejected recurring receipt never adds a payment','pending recurring write stays unconfirmed','late payment settles only its November target with December actual date','undo restores original November obligation','recurring redo restores actual payment','ambiguous recurring receipt prevents replay','unverified payment is never presented as confirmed green'])expect(qa).toContain(evidence);
+  });
   it('checks finance readiness before upload, retains ambiguous Storage and blocks repeat PUT',()=>{
     const page=readFileSync('src/pages/RecurringPage.tsx','utf8');
     const qa=readFileSync('scripts/recurring-service-brand-qa.mjs','utf8');
