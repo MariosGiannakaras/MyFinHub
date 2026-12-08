@@ -326,6 +326,13 @@ function validateEvent(value: unknown, name: string) {
     if(!loanPaymentAllocationCents(value.amount as number,value.loanAllocation)||typeof value.installmentCount!=='number')invalid(`Invalid ${name}.loanAllocation.`);
   }else if(value.loanAllocation!==undefined)invalid(`Invalid ${name}.loanAllocation.`);
   optionalText(value.recurringId, `${name}.recurringId`, 200);
+  if(value.recurringCycle!==undefined){
+    const cycle=value.recurringCycle;
+    if(value.kind!=='expense'||typeof value.recurringId!=='string'||!value.recurringId||!object(cycle))
+      invalid(`Invalid ${name}.recurringCycle.`);
+    dateOnly(cycle.dueDate,`${name}.recurringCycle.dueDate`);
+    if(typeof cycle.settled!=='boolean')invalid(`Invalid ${name}.recurringCycle.settled.`);
+  }
   optionalText(value.feeForEventId, `${name}.feeForEventId`, 200);
   optionalText(value.sharedPurchaseGroupId, `${name}.sharedPurchaseGroupId`, 200);
   optionalText(value.repaymentForEventId, `${name}.repaymentForEventId`, 200);

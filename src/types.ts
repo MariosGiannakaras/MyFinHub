@@ -216,6 +216,9 @@ export interface FinanceEvent {
   /** Zero is an explicitly partial payment only for loan_payment. */
   installmentCount?: number;
   recurringId?: string;
+  /** Owner-selected due cycle, independent of the actual date and amount.
+   * Older events have no cycle metadata; preserve their established fallback. */
+  recurringCycle?: { dueDate: string; settled: boolean };
   cardId?: string;
   statementId?: string;
   /** One economic purchase with multiple funding sources, not multiple expense events. */

@@ -6,7 +6,7 @@ import { accountBalances, allAccounts, effectiveLegacyTransactions } from './dom
 import { addDays, cashFlowForecast, LOW_BALANCE_THRESHOLD } from './forecast.js';
 import { lendingOutstandingFor } from './lending.js';
 import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
-import { activeRecurringItems, recurringDueCycle } from './recurring.js';
+import { activeRecurringItems, recurringCycleRemaining, recurringDueCycle } from './recurring.js';
 import { pendingScheduled, scheduledLifecycle } from './scheduled.js';
 import type { AttentionDecision, FinanceData, FinanceEvent, Loan, RecurringItem } from '../types.js';
 
@@ -103,7 +103,7 @@ function scheduledAttention(data:FinanceData,asOf:string):AttentionItem[]{
 }
 
 function recurringAttention(data:FinanceData,asOf:string):AttentionItem[]{
-  return activeRecurringItems(data).flatMap(item=>{const due=recurringDue(data,item,asOf);if(!due)return [];return [make({id:`recurring:${item.id}`,kind:'recurring',severity:due.severity,title:item.name,reason:due.overdue?'Η προγραμματισμένη λήξη του παγίου έχει περάσει χωρίς συνδεδεμένη πληρωμή.':'Το επόμενο πάγιο πλησιάζει.',dueDate:due.date,amount:Number(item.amount||0),accountId:item.accountId,recurringId:item.id,action:'pay_recurring'})]});
+  return activeRecurringItems(data).flatMap(item=>{const due=recurringDue(data,item,asOf);if(!due)return [];return [make({id:`recurring:${item.id}`,kind:'recurring',severity:due.severity,title:item.name,reason:due.overdue?'Η προγραμματισμένη λήξη του παγίου έχει περάσει χωρίς συνδεδεμένη πληρωμή.':'Το επόμενο πάγιο πλησιάζει.',dueDate:due.date,amount:recurringCycleRemaining(data,item,due.date,asOf),accountId:item.accountId,recurringId:item.id,action:'pay_recurring'})]});
 }
 
 function recurringExpiryAttention(data:FinanceData,asOf:string):AttentionItem[]{

@@ -30,6 +30,28 @@ describe('calculated running balances and lending cash signs (#648, #649)',()=>{
     data.state.events=[third,second];
     expect(accountRunningBalances(data,'2026-08').get('event:qa-b')?.cash).toBe(2500);
   });
+  it('reconciles both legs of a bank-for-cash transfer, exact cents and revision changes',()=>{
+    const data=structuredClone(qaFinanceData());
+    data.seed.transactions=[];data.seed.snapshots=[{date:'2026-08-16',balances:{cash:100,'piraeus-payroll':200}}];
+    data.state.customTransactions=[];data.state.overrides={};data.state.deleted=[];
+    const transfer={...createEvent({kind:'transfer',date:'2026-08-17',amount:5,note:'QA',fromAccountId:'piraeus-payroll',toAccountId:'cash'}),id:'qa-a'};
+    const expense={...createEvent({kind:'expense',date:'2026-08-17',amount:2.01,note:'QA',accountId:'cash'}),id:'qa-b'};
+    data.state.events=[expense,transfer];
+    const balance=()=>accountRunningBalances(data,'2026-08');
+    expect(balance().get('event:qa-a')).toEqual({cash:105,'piraeus-payroll':195});
+    expect(balance().get('event:qa-b')?.cash).toBe(102.99);
+    expect(flowImpactEvent(transfer)).toEqual({income:0,expense:0,saving:0,refund:0});
+    data.state.events=[expense];
+    expect(balance().get('event:qa-b')?.cash).toBe(97.99);
+    data.state.events=[transfer,expense];
+    expect(balance().get('event:qa-b')?.cash).toBe(102.99);
+    // A moved legacy override subtracts its original posting on the old
+    // date. Do not invent a reconciled intermediate balance on that day.
+    data.seed.transactions=[{id:'legacy-a',date:'2026-08-17',type:'expense',amount:10,note:'QA',accountId:'cash',category:'Άλλο'}];
+    data.state.overrides={'legacy-a':{...data.seed.transactions[0],date:'2026-08-18'}};
+    expect(balance().get('event:qa-b')?.cash).toBeUndefined();
+    expect(balance().get('legacy:legacy-a')?.cash).toBeCloseTo(accountBalances(data,'2026-08-18').cash,2);
+  });
   it('uses signed account cash direction in desktop and mobile without changing operational flow',()=>{
     expect(page).toContain("receivableCashDirection(row.kind)<0?'−':receivableCashDirection(row.kind)>0?'+':row.kind==='transfer'?'↔ '");
     expect(page).toContain("receivableCashDirection(row.kind)<0?'negative':receivableCashDirection(row.kind)>0?'positive'");

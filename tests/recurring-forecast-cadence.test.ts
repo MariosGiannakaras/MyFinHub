@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { cashFlowForecast } from '../src/lib/forecast.js';
 import { createEvent, monthlyFlow } from '../src/lib/domain.js';
 import { recurringDue } from '../src/lib/attention.js';
-import { activeRecurringItems, nextRecurringDate, recurringPayments, recurringOverdueDates, recurringPaymentHistory, recurringPaymentOrder } from '../src/lib/recurring.js';
+import { activeRecurringItems, nextRecurringDate, recurringPayments, recurringOverdueDates, recurringPaymentHistory, recurringPaymentOrder, recurringCycleRemaining } from '../src/lib/recurring.js';
+import { validateCompleteFinanceData } from '../server/financeDataValidation.js';
 import type { FinanceData, RecurringItem } from '../src/types.js';
 
 type CadencedRecurring = RecurringItem & { recurrenceUnit?: 'month' | 'year'; recurrenceInterval?: number };
@@ -175,6 +176,38 @@ describe('recurring cadence forecast', () => {
     const movements=cashFlowForecast(data,'2026-12-08',30).movements;
     expect(movements.filter(row=>row.source==='recurring').map(row=>row.originalDueDate)).toEqual(['2026-11-25']);
     expect(movements.filter(row=>row.source==='dated_event'&&row.date==='2026-12-25')).toHaveLength(1);
+  });
+
+  it('keeps the actual December posting distinct from the explicitly targeted November cycle, with partial payment and receipt history',()=>{
+    const item:RecurringItem={id:'cycle-target',name:'QA plan',amount:35,day:25,firstExpectedDate:'2026-11-25',accountId:'bank',category:'Συνδρομές',active:true};
+    const data=dataWith(item),asOf='2026-12-08';
+    const payment=(amount:number,settled:boolean,dueDate='2026-11-25')=>createEvent({kind:'expense',date:'2026-12-05',amount,note:'QA',accountId:'bank',recurringId:item.id,recurringCycle:{dueDate,settled}});
+    const partial=payment(10,false);
+    data.state.events=[partial];
+    expect(recurringOverdueDates(data,item,asOf)).toEqual(['2026-11-25']);
+    expect(nextRecurringDate(data,item,asOf)).toBe('2026-12-25');
+    expect(recurringCycleRemaining(data,item,'2026-11-25',asOf)).toBe(25);
+    expect(recurringCycleRemaining(data,item,'2026-12-25',asOf)).toBe(35);
+    expect(cashFlowForecast(data,asOf,30).movements.filter(row=>row.source==='recurring').map(row=>[row.originalDueDate??row.date,row.portfolioDelta])).toEqual([['2026-11-25',-25],['2026-12-25',-35]]);
+    const final=payment(25,true);
+    data.state.events=[partial,final];
+    expect(recurringOverdueDates(data,item,asOf)).toEqual([]);
+    expect(nextRecurringDate(data,item,asOf)).toBe('2026-12-25');
+    expect(monthlyFlow(data,'2026-11').expense).toBe(0);
+    expect(monthlyFlow(data,'2026-12').expense).toBe(35);
+    expect(cashFlowForecast(data,asOf,30).movements.filter(row=>row.source==='recurring').map(row=>row.date)).toEqual(['2026-12-25']);
+    expect(()=>validateCompleteFinanceData(JSON.parse(JSON.stringify(data)))).not.toThrow();
+    const before=JSON.stringify(data);
+    expect(recurringPaymentHistory(data,asOf).every(row=>row.payment.recurringCycle?.dueDate==='2026-11-25')).toBe(true);
+    expect(JSON.stringify(data)).toBe(before);
+    data.state.events=[partial];
+    expect(recurringCycleRemaining(data,item,'2026-11-25',asOf)).toBe(25);
+    data.state.events=[partial,final];
+    expect(recurringCycleRemaining(data,item,'2026-11-25',asOf)).toBe(0);
+    for(const invalid of [{...final,recurringId:undefined},{...final,recurringCycle:{dueDate:'2026-02-30',settled:true}},{...final,recurringCycle:{dueDate:'2026-11-25',settled:'true'}},{...final,recurringId:'unknown'}]){
+      const malformed=structuredClone(data);malformed.state.events=[invalid] as typeof data.state.events;
+      expect(()=>validateCompleteFinanceData(malformed)).toThrow();
+    }
   });
 
   it('does not project a stopped workbook subscription', () => {

@@ -8,9 +8,12 @@ const expense=(note:string)=>createEvent({kind:'expense',date:'2026-10-21',amoun
 describe('owner recurring payments originate in Recurring',()=>{
   it('retains a real explicit recurring payment identity on a transaction edit',()=>{
     const original=expense('Πάγιο internet');original.recurringId='rec-283';
+    original.recurringCycle={dueDate:'2026-09-10',settled:false};
     const edit=expense('Διορθωμένο ποσό / σημείωση');
     const saved=preserveRecurringPaymentLink(edit,original);
     expect(saved.recurringId).toBe('rec-283');
+    expect(saved.recurringCycle).toEqual({dueDate:'2026-09-10',settled:false});
+    expect(saved.recurringCycle).not.toBe(original.recurringCycle);
     expect(original.note).toBe('Πάγιο internet');
   });
   it('does not invent a recurring payment for same-looking ordinary expense',()=>{

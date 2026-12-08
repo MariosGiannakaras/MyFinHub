@@ -180,6 +180,7 @@ export function createEvent(args: {
   expectedReturnDate?: string;
   cardId?: string;
   recurringId?: string;
+  recurringCycle?: FinanceEvent['recurringCycle'];
   loanId?: string;
   loanAllocation?: LoanPaymentAllocation;
   installmentCount?: number;
@@ -302,10 +303,14 @@ export function createEvent(args: {
     updatedAt: now,
     cardId: args.cardId,
     recurringId: args.recurringId,
+    ...(args.recurringCycle?{recurringCycle:{...args.recurringCycle}}:{}),
     loanId: args.loanId,
     ...(args.kind==='loan_payment'?{loanAllocation:args.loanAllocation,installmentCount:args.installmentCount}:{}),
     ...(args.immediateSettlement?{sharedPurchaseGroupId:id}:{}),
   };
+  if(event.recurringCycle&&(event.kind!=='expense'||!event.recurringId||
+    !isValidDateOnly(event.recurringCycle.dueDate)||typeof event.recurringCycle.settled!=='boolean'))
+    throw new Error('Μη έγκυρος κύκλος παγίου.');
   const liabilityError=loanLiabilityEventError(event);
   if(liabilityError)throw new Error(liabilityError);
   return event;
