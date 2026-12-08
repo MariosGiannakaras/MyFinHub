@@ -12,7 +12,7 @@ import { visibleAttentionItems } from '../lib/attention';
 import { effectiveLegacySemantics, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, monthRange } from '../lib/domain';
 import { financeAccountChoices } from '../lib/accountSelection';
 import { isSavingsAccount } from '../lib/accountSemantics';
-import { dashboardAccountHistory, dashboardBalanceChange, dashboardHistoryStart, dashboardPreviousMonthValues, dashboardSavingsGoal, type DashboardAccountPoint } from '../lib/dashboardAccounts';
+import { dashboardAccountHistory, dashboardBalanceChanges, dashboardHistoryStart, dashboardPreviousMonthValues, dashboardSavingsGoal, type DashboardAccountPoint } from '../lib/dashboardAccounts';
 import { monotoneChartPath } from '../lib/monotoneChartPath';
 import { addCalendarDays } from '../lib/dateOnly';
 import { cashFlowForecast } from '../lib/forecast';
@@ -140,7 +140,7 @@ export function DashboardPage({ data, month, asOf, motionMode='system', privacyV
 
   const primaryAccountKey=primary.map(account=>account.id).join('|');const accountHistoryStart=dashboardHistoryStart(balanceMonth);
   const primaryHistory=useMemo(()=>dashboardAccountHistory(data,primary.map(account=>account.id),accountHistoryStart,periodEndDate),[data,primaryAccountKey,accountHistoryStart,periodEndDate]);
-  const accountChanges=useMemo(()=>Object.fromEntries(primary.map(account=>[account.id,dashboardBalanceChange(data,account.id,periodEndDate)])),[data,primaryAccountKey,periodEndDate]);
+  const accountChanges=useMemo(()=>dashboardBalanceChanges(data,primary.map(account=>account.id),periodEndDate),[data,primaryAccountKey,periodEndDate]);
   const savingsAccount=accountChoices.dashboardSavings;
   const previousSavings=useMemo(()=>savingsAccount?dashboardPreviousMonthValues(data,savingsAccount.id,balanceMonth,periodEndDate):[],[data,savingsAccount?.id,balanceMonth,periodEndDate]);
   const savingsAccounts=accounts.filter(isSavingsAccount);
