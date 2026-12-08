@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { migrateData } from '../src/lib/domain.js';
-import { dashboardAccountHistory, dashboardBalanceChange, dashboardHistoryStart, dashboardPreviousMonthValues, dashboardSavingsGoal } from '../src/lib/dashboardAccounts.js';
+import { dashboardAccountHistory, dashboardBalanceChanges, dashboardHistoryStart, dashboardPreviousMonthValues, dashboardSavingsGoal } from '../src/lib/dashboardAccounts.js';
 import type { FinanceData } from '../src/types.js';
 
 function fixture():FinanceData{
@@ -50,7 +50,31 @@ describe('Dashboard account history',()=>{
   });
 
   it('reports the movement-derived 30-day balance change in account currency',()=>{
-    expect(dashboardBalanceChange(fixture(),'bank','2026-08-12')).toBe(10);
+    expect(dashboardBalanceChanges(fixture(),['bank','save'],'2026-08-12')).toEqual({bank:10,save:50});
+  });
+
+  it('batches account changes without changing individually reconstructed histories or snapshot anchors',()=>{
+    const data=fixture();
+    const ids=['bank','save','missing'];
+    const asOf='2026-08-12';
+    const start='2026-07-13';
+    for(const snapshots of [
+      data.seed.snapshots,
+      [{date:'2026-08-09',balances:{bank:900,save:325}},{date:'2026-08-11',balances:{bank:1010,save:350}}],
+      [],
+    ]){
+      const candidate={...data,seed:{...data.seed,snapshots}};
+      const expected=Object.fromEntries(ids.map(id=>{
+        const history=dashboardAccountHistory(candidate,[id],start,asOf)[id];
+        return [id,Number((history.at(-1)!.value-history[0]!.value).toFixed(2))];
+      }));
+      expect(dashboardBalanceChanges(candidate,ids,asOf)).toEqual(expected);
+      expect(dashboardAccountHistory(candidate,ids,start,asOf)).toEqual(
+        Object.fromEntries(ids.map(id=>[id,dashboardAccountHistory(candidate,[id],start,asOf)[id]]))
+      );
+    }
+    expect(dashboardBalanceChanges(data,[],asOf)).toEqual({});
+    expect(dashboardBalanceChanges(data,['bank'],asOf,1)).toEqual({bank:0});
   });
 
   it('resets the reconstructed curve at an authoritative snapshot inside the visible window',()=>{
