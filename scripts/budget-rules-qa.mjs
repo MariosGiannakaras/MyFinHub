@@ -119,7 +119,7 @@ try{
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').trim()==='Συναλλαγές'}",'transactions after rules');
   await setLabelInput('Αναζήτηση συναλλαγών','QA Market Match');
   await waitFor("function(){const row=[...document.querySelectorAll('[data-transaction-source=event]')].find(node=>(node.textContent||'').includes('QA Market Match'));return Boolean(row&&(row.textContent||'').includes('Σταθερά έξοδα')&&!(row.textContent||'').includes('Τρόφιμα'))}",'existing matching transaction remains unchanged');
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   await waitFor("function(){return Boolean(document.querySelector('.quick-modal:not(.contextual-quick-modal)'))}",'Quick Entry for rule application');
   await setLabelInput('Ποσό','12.34');
   await setLabelInput('Σχόλιο','QA Market Fresh');
@@ -358,7 +358,7 @@ try{
 
   console.log('Budget/Rules QA: generic Quick Entry savings uses bank-savings destination, never source');
   await viewport(1440,1000);
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   await waitFor("function(){return Boolean(document.querySelector('.generic-quick-modal .generic-kind-grid'))}",'generic Quick Entry kind choices');
   await clickText('.generic-kind-grid button','Αποταμίευση');
   await waitFor("function(){const fields=[...document.querySelectorAll('.generic-quick-modal label')];const from=fields.find(row=>(row.querySelector(':scope > span')?.textContent||'').trim()==='Από');const to=fields.find(row=>(row.querySelector(':scope > span')?.textContent||'').trim()==='Προς');return from?.querySelector('input[role=combobox]')?.value==='Μισθοδοσία'&&to?.querySelector('input[role=combobox]')?.value==='Ταμιευτηρίου'}",'generic Savings selects eligible source and bank savings destination');
@@ -374,7 +374,7 @@ try{
 
   console.log('Budget/Rules QA: a missing operating bank cannot create fake Savings flow');
   await navigate('savings','savings-no-operating-bank',1440,1000);
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   await waitFor("function(){return Boolean(document.querySelector('.generic-quick-modal .generic-kind-grid'))}",'generic Quick Entry missing-bank fixture');
   await clickText('.generic-kind-grid button','Αποταμίευση');
   assert(await c.call("function(){const labels=[...document.querySelectorAll('.generic-quick-modal label')];const from=labels.find(node=>(node.querySelector(':scope > span')?.textContent||'').trim()==='Από');const list=from?.querySelector('input[role=combobox]');return Boolean(list)&&!list.value&&[...document.querySelectorAll('.generic-quick-modal label')].some(node=>(node.querySelector(':scope > span')?.textContent||'').trim()==='Προς')}"),'no bank source is fabricated from cash, terms or savings');
@@ -393,7 +393,7 @@ try{
   const quickEntryReceiptUrl=(value)=>{const url=new URL(urlFor('savings','budget-rules'));url.searchParams.set(value,'1');return url.href};
   await c.send('Page.navigate',{url:quickEntryReceiptUrl('quick-event-save-rejected')});
   await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'rejected Quick Entry receipt fixture');
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   await setLabelInput('Ποσό','26');
   await setLabelInput('Σχόλιο','QA Failed Durable Entry');
   await clickText('.generic-quick-modal footer button','Καταχώριση');
@@ -409,7 +409,7 @@ try{
   await viewport(1440,1000);
   await c.send('Page.navigate',{url:quickEntryReceiptUrl('quick-event-save-pending')});
   await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'pending Quick Entry receipt fixture');
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   // Deliberately submit once without an amount, then correct and retry.
   await clickText('.generic-quick-modal footer button','Καταχώριση');
   await waitFor("function(){return (document.querySelector('#quick-add-error[role=alert]')?.textContent||'').includes('θετικό ποσό')}",'initial Quick Entry validation error');

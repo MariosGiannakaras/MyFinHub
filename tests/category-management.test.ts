@@ -70,7 +70,8 @@ describe('category management',()=>{
   it('makes both desktop and mobile MyFinHub branding explicit Dashboard controls',()=>{
     expect(shell.match(/className="brand-home-button"/g)).toHaveLength(2);
     expect(shell.match(/onClick=\{\(\)=>selectPage\('dashboard'\)\}/g)).toHaveLength(2);
-    expect(shell.match(/aria-label="Μετάβαση στην Αρχική \/ Dashboard"/g)).toHaveLength(2);
+    expect(shell).toContain('aria-label="MyFinHub Smart. Clear. In Control. — Μετάβαση στην Αρχική / Dashboard"');
+    expect(shell).toContain('aria-label="MyFinHub — Μετάβαση στην Αρχική / Dashboard"');
   });
 
   it('uses one direct Categories & Icons workspace with safe retirement instead of destructive delete',()=>{

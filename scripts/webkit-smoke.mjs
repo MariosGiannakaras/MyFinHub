@@ -23,6 +23,16 @@ async function noOverflow(page,label){
   assert(overflow<=1,`${label} horizontal overflow ${overflow}px`);
 }
 
+async function revealReports(page){
+  const toggle=page.locator('#main-workspace .privacy-toggle');
+  await toggle.waitFor();
+  assert(await toggle.getAttribute('aria-pressed')==='false','Reports starts masked in the fresh session');
+  assert(await page.locator('.report-chart-frame .recharts-surface').count()===0,'masked Reports does not render financial plots');
+  await toggle.click();
+  await page.waitForFunction(()=>document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='true');
+  await page.locator('.report-chart-frame .recharts-surface').nth(1).waitFor();
+}
+
 async function desktopSmoke(){
   const {context,page,assertHealthy}=await makePage({width:1280,height:900});
   try{
@@ -58,7 +68,7 @@ async function desktopSmoke(){
     await page.goto(`${baseUrl}?page=dashboard&motion=reduced`,{waitUntil:'networkidle'});
     await page.getByRole('heading',{name:'Οι λογαριασμοί μου'}).waitFor();
     assert((await page.locator('body').innerText()).includes('MyFinHub'),'desktop shell keeps MyFinHub identity');
-    await page.getByRole('button',{name:'Γρήγορη προσθήκη'}).click();
+    await page.getByRole('button',{name:'Γρήγορη κίνηση',exact:true}).click();
     const quick=page.locator('[aria-labelledby="quick-add-title"]');
     await quick.waitFor();
     const amount=quick.locator('input[data-autofocus="true"]');
@@ -93,6 +103,7 @@ async function desktopSmoke(){
     console.log('WebKit smoke: Reports and accessible chart alternative');
     await page.locator('.sidebar nav').getByRole('button',{name:'Αναφορές'}).click();
     await page.getByRole('heading',{name:/Αναφορές/}).waitFor();
+    await revealReports(page);
     const reportCharts=page.locator('.report-chart-frame');
     assert(await reportCharts.count()>=2,'Reports renders the approved primary chart set in WebKit');
     assert(await reportCharts.first().isVisible(),'Reports primary chart renders in WebKit');
@@ -125,6 +136,7 @@ async function mobileSmoke(){
     await more.waitFor();
     await more.getByRole('button',{name:'Αναφορές'}).click();
     await page.getByRole('heading',{name:/Αναφορές/}).waitFor();
+    await revealReports(page);
     const reportCharts=page.locator('.report-chart-frame');
     assert(await reportCharts.count()>=2,'mobile Reports retains the approved primary chart set');
     assert(await reportCharts.first().isVisible(),'mobile Reports primary chart renders');

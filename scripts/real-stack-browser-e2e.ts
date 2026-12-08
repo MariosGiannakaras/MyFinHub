@@ -74,8 +74,9 @@ class Cdp{
     const list=this.listeners.get(method)||[];list.push(listener);this.listeners.set(method,list);
   }
   async call<T=any>(fn:string,args:any[]=[]):Promise<T>{
-    const root=await this.send('Runtime.evaluate',{expression:'globalThis'});
-    const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration:fn,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});
+    // Resolve the function in one CDP command. A separate globalThis handle
+    // can become stale between commands on a genuine document reload.
+    const result=await this.send('Runtime.evaluate',{expression:'('+fn+')(...'+JSON.stringify(args)+')',returnByValue:true,awaitPromise:true});
     if(result.exceptionDetails)throw new Error(result.exceptionDetails.text||'Browser function call failed.');
     return result.result.value as T;
   }
@@ -146,7 +147,16 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
       if(status===401&&pathname==='/api/auth/session')return;
       apiFailures.push(`${status} ${pathname}`);
     });
-    const waitFor=async(fn:string,label:string,args:any[]=[])=>{for(let i=0;i<160;i++){if(await c!.call(fn,args))return;await sleep(100)}throw new Error('Timed out waiting for '+label)};
+    // These are read-only readiness predicates, not action retries. A hard
+    // navigation can briefly retire the execution context while polling.
+    const waitFor=async(fn:string,label:string,args:any[]=[])=>{
+      for(let i=0;i<160;i++){
+        try{if(await c!.call(fn,args))return}
+        catch(error){if(!(error instanceof Error)||!/(Cannot find context with specified id|Execution context was destroyed|Cannot find execution context)/i.test(error.message))throw new Error('Readiness check '+label+' failed',{cause:error})}
+        await sleep(100);
+      }
+      throw new Error('Timed out waiting for '+label);
+    };
     const setSelector=async(selector:string,value:string)=>{const ok=await c!.call<boolean>("function(selector,value){const input=document.querySelector(selector);if(!(input instanceof HTMLInputElement||input instanceof HTMLTextAreaElement))return false;const proto=input instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;const setter=Object.getOwnPropertyDescriptor(proto,'value')?.set;setter?.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return true}",[selector,value]);assert(ok,'Missing input '+selector)};
     const setByLabel=async(label:string,value:string)=>{const ok=await c!.call<boolean>("function(label,value){const visible=node=>{if(!(node instanceof HTMLElement))return false;const style=getComputedStyle(node),rect=node.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)!==0&&rect.width>0&&rect.height>0};const direct=[...document.querySelectorAll('input,textarea,select')].find(node=>visible(node)&&node.getAttribute('aria-label')===label);const wrapper=[...document.querySelectorAll('label')].find(node=>visible(node)&&(node.textContent||'').replace(/\\s+/g,' ').includes(label));const control=direct??wrapper?.querySelector('input,textarea,select')??wrapper?.parentElement?.querySelector('input,textarea,select');if(control instanceof HTMLSelectElement){control.value=value;control.dispatchEvent(new Event('change',{bubbles:true}));return true}if(!(control instanceof HTMLInputElement||control instanceof HTMLTextAreaElement))return false;const proto=control instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;const setter=Object.getOwnPropertyDescriptor(proto,'value')?.set;setter?.call(control,value);control.dispatchEvent(new Event('input',{bubbles:true}));control.dispatchEvent(new Event('change',{bubbles:true}));return true}",[label,value]);assert(ok,'Missing field '+label)};
     const clickText=async(selector:string,text:string)=>{const ok=await c!.call<boolean>("function(selector,text){const node=[...document.querySelectorAll(selector)].find(item=>item.getClientRects().length>0&&(item.textContent||'').trim().includes(text));if(!(node instanceof HTMLElement))return false;node.click();return true}",[selector,text]);assert(ok,'Missing control '+text)};
@@ -929,13 +939,14 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
 
     console.log('[real-browser] stage shared-session-privacy');
     const privacyRoutes=[['dashboard','Dashboard'],['transactions','Συναλλαγές'],['savings','Αποταμίευση'],['cards','Κάρτες'],['credit','Πιστωτική'],['loans','Δόσεις & Δάνεια'],['lending','Δανεικά / Οφειλές'],['recurring','Πάγια'],['planning','Προγραμματισμός'],['attention','Έλεγχος'],['reports','Αναφορές'],['settings','Ρυθμίσεις']] as const;
-    const waitPrivacy=async(page:string,visible:boolean)=>waitFor(`function(page,visible){const route=document.querySelector('.app-shell');const button=[...document.querySelectorAll('#main-workspace .privacy-toggle')].filter(node=>node.getClientRects().length>0);return route?.getAttribute('data-page')===page&&button.length===1&&button[0].getAttribute('aria-pressed')===String(visible)&&(button[0].textContent||'').includes(visible?'Απόκρυψη':'Εμφάνιση')}`,'actual privacy '+page+' '+visible,[page,visible]);
+    const waitPrivacy=async(page:string,visible:boolean)=>waitFor(`function(page,visible){const route=document.querySelector('#main-workspace [data-workspace-page]');const button=[...route?.querySelectorAll('.privacy-toggle')||[]].filter(node=>node.getClientRects().length>0&&!node.closest('[inert]'));return route instanceof HTMLElement&&route.getAttribute('data-workspace-page')===page&&Number(getComputedStyle(route).opacity)>=.995&&!document.querySelector('[aria-modal=true]')&&button.length===1&&button[0].getAttribute('aria-pressed')===String(visible)&&(button[0].textContent||'').includes(visible?'Απόκρυψη':'Εμφάνιση')}`,'actual privacy '+page+' '+visible,[page,visible]);
     const togglePrivacy=async()=>assert(await c!.call<boolean>(`function(){const button=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length>0);if(!(button instanceof HTMLButtonElement))return false;button.click();return true}`),'Actual privacy control reachable.');
     await waitPrivacy('dashboard',false);
     for(const [width,height,mobile] of [[1440,1000,false],[834,1112,false],[390,844,true]] as const){
       await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
       let visible=false;
       for(const [page,label] of privacyRoutes){
+        console.log('[real-browser] privacy route '+width+' '+page+' '+(visible?'revealed':'masked'));
         if(mobile){
           const direct=await c.call<boolean>(`function(label){const button=[...document.querySelectorAll('.mobile-nav button')].find(node=>node.getAttribute('aria-label')===label);if(!(button instanceof HTMLButtonElement))return false;button.click();return true}`,[label]);
           if(!direct){

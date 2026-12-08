@@ -163,6 +163,15 @@ describe('shared session privacy contract',()=>{
     const browser=readFileSync(new URL('../scripts/real-stack-browser-e2e.ts',import.meta.url),'utf8');
     expect(browser).toContain('stage shared-session-privacy');
     expect(browser).toContain('await waitPrivacy(page,visible)');
+    expect(browser).toContain("route.getAttribute('data-workspace-page')===page");
+    expect(browser).toContain('Cannot find context with specified id');
+    expect(browser).toContain('These are read-only readiness predicates, not action retries.');
+    const shell=readFileSync(new URL('../src/components/AppShell.tsx',import.meta.url),'utf8');
+    expect(shell).toContain('data-workspace-page={page}');
+    const webkit=readFileSync(new URL('../scripts/webkit-smoke.mjs',import.meta.url),'utf8');
+    expect(webkit).toContain('masked Reports does not render financial plots');
+    expect(webkit).toContain("await page.locator('.report-chart-frame .recharts-surface').nth(1).waitFor()");
+    expect(webkit.match(/await revealReports\(page\)/g)).toHaveLength(2);
     expect(browser).toContain("await waitPrivacy('settings',false)");
     expect(browser).toContain('Privacy toggles or read-only navigation changed finance revision.');
     expect(browser).toContain('logout retires revealed finance workspace');

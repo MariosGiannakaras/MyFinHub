@@ -134,17 +134,19 @@ export function DashboardPage({ data, month, asOf, motionMode='system', privacyV
       .sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
   },[data,range.start,periodEndDate]);
 
-  const dailyFlow=useMemo<DailyFlow[]>(()=>{const days=Number(range.end.slice(-2));const rows=Array.from({length:days},(_,index)=>({day:index+1,income:0,expense:0}));
+  // Masked first paint must not compute histories or chart-only series that
+  // cannot be displayed. Reveal still uses the canonical date-scoped owners.
+  const dailyFlow=useMemo<DailyFlow[]>(()=>{if(!privacyVisible)return [];const days=Number(range.end.slice(-2));const rows=Array.from({length:days},(_,index)=>({day:index+1,income:0,expense:0}));
     for(const tx of effectiveLegacyTransactions(data)){if(tx.date<range.start||tx.date>periodEndDate)continue;const impact=flowImpactLegacy(data,tx);const row=rows[Number(tx.date.slice(-2))-1];if(row){row.income+=impact.income;row.expense+=impact.expense}}
     for(const event of data.state.events??[]){if(event.date<range.start||event.date>periodEndDate)continue;const impact=flowImpactEvent(event);const row=rows[Number(event.date.slice(-2))-1];if(row){row.income+=impact.income;row.expense+=impact.expense}}
     return rows.map(row=>({...row,expense:Math.max(0,row.expense)}));
-  },[data,range.start,periodEndDate]);
+  },[data,range.start,periodEndDate,privacyVisible]);
 
   const primaryAccountKey=primary.map(account=>account.id).join('|');const accountHistoryStart=dashboardHistoryStart(balanceMonth);
-  const primaryHistory=useMemo(()=>dashboardAccountHistory(data,primary.map(account=>account.id),accountHistoryStart,periodEndDate),[data,primaryAccountKey,accountHistoryStart,periodEndDate]);
-  const accountChanges=useMemo(()=>dashboardBalanceChanges(data,primary.map(account=>account.id),periodEndDate),[data,primaryAccountKey,periodEndDate]);
+  const primaryHistory=useMemo<Record<string,DashboardAccountPoint[]>>(()=>privacyVisible?dashboardAccountHistory(data,primary.map(account=>account.id),accountHistoryStart,periodEndDate):{},[data,primaryAccountKey,accountHistoryStart,periodEndDate,privacyVisible]);
+  const accountChanges=useMemo<Record<string,number>>(()=>privacyVisible?dashboardBalanceChanges(data,primary.map(account=>account.id),periodEndDate):{},[data,primaryAccountKey,periodEndDate,privacyVisible]);
   const savingsAccount=accountChoices.dashboardSavings;
-  const previousSavings=useMemo(()=>savingsAccount?dashboardPreviousMonthValues(data,savingsAccount.id,balanceMonth,periodEndDate):[],[data,savingsAccount?.id,balanceMonth,periodEndDate]);
+  const previousSavings=useMemo(()=>privacyVisible&&savingsAccount?dashboardPreviousMonthValues(data,savingsAccount.id,balanceMonth,periodEndDate):[],[data,savingsAccount?.id,balanceMonth,periodEndDate,privacyVisible]);
   const savingsAccounts=accounts.filter(isSavingsAccount);
   const accountSavingsGoal=dashboardSavingsGoal(data.state.savingsGoals,savingsAccounts.length);
   const savingAmount=flow.saving;const savingsRate=flow.income>0?savingAmount/flow.income:0;const previousSavingsRate=previousFlow.income>0?previousFlow.saving/previousFlow.income:null;
@@ -192,15 +194,15 @@ export function DashboardPage({ data, month, asOf, motionMode='system', privacyV
         const change=accountChanges[account.id]??0;
         const savings=slot.role==='savings';
         const tone=savings?'blue':slot.role==='payroll'?'purple':'green';
-        const target=accountChartTarget(series,savings?previousSavings:[],savings?accountSavingsGoal?.targetAmount:undefined);
+        const target=privacyVisible?accountChartTarget(series,savings?previousSavings:[],savings?accountSavingsGoal?.targetAmount:undefined):undefined;
         const accountAction=savings?'Μεταφορά':'Νέα κίνηση';
         const accountLabel=compactAccountLabel(account,data);
         const historyStart=series[0]?.date??periodEndDate;const historyEnd=series.at(-1)?.date??periodEndDate;
-        const historyFlat=series.length>0&&series.every(point=>Math.abs(point.value-series[0]!.value)<.005);
+        const historyFlat=privacyVisible&&series.length>0&&series.every(point=>Math.abs(point.value-series[0]!.value)<.005);
         const changeText=privacyVisible?`${change>0?'+':change<0?'−':''}${money.format(Math.abs(change))}`:'•••• €';
         const goalText=accountSavingsGoal?privacyMoney(accountSavingsGoal.targetAmount):`${Math.round(savingsTargetRate*100)}%`;
         return <article className={`primary-balance-card approved-account-card account-tone-${index}`} key={account.id} data-account-id={account.id} data-account-role={slot.role} data-balance-visibility={privacyVisible?'visible':'masked'}>
-          <div className="approved-account-head"><div className="approved-account-identity">{account.kind==='cash'?<FinanceIcon className="approved-account-icon" kind="cash" size={20}/>:<span className="approved-account-icon"><BankBrandMark id={account.providerId??account.provider??account.id} name={compactAccountLabel(account,data)}/></span>}<div><strong title={accountLabel}>{accountLabel}</strong><AccountIban accountId={account.id} variant="dashboard" fallback={account.kind==='cash'?'Πορτοφόλι':undefined}/></div></div><span className={`approved-account-delta ${change<-.005?'negative':change>.005?'positive':'neutral'}`} title="Μεταβολή υπολοίπου τελευταίων 30 ημερών έως την επιλεγμένη περίοδο" aria-label={`Μεταβολή 30 ημερών: ${privacyVisible?changeText:'κρυφό ποσό'}`}><span className="approved-account-delta-period">30ημ.</span> {change<-.005?'↓':change>.005?'↑':'→'} {changeText}</span></div>
+          <div className="approved-account-head"><div className="approved-account-identity">{account.kind==='cash'?<FinanceIcon className="approved-account-icon" kind="cash" size={20}/>:<span className="approved-account-icon"><BankBrandMark id={account.providerId??account.provider??account.id} name={compactAccountLabel(account,data)}/></span>}<div><strong title={accountLabel}>{accountLabel}</strong><AccountIban accountId={account.id} variant="dashboard" fallback={account.kind==='cash'?'Πορτοφόλι':undefined}/></div></div><span className={`approved-account-delta ${change<-.005?'negative':change>.005?'positive':'neutral'}`} title="Μεταβολή υπολοίπου τελευταίων 30 ημερών έως την επιλεγμένη περίοδο" aria-label={`Μεταβολή 30 ημερών: ${privacyVisible?changeText:'κρυφό ποσό'}`}><span className="approved-account-delta-period">30ημ.</span> {privacyVisible?(change<-.005?'↓':change>.005?'↑':'→'):null} {changeText}</span></div>
           <div className="approved-account-body"><div className="account-metric-overlay"><b className="approved-balance">{privacyMoney(currentBalance)}</b></div><div className="approved-account-chart">{privacyVisible?<AccountBalanceChart series={series} comparison={savings?previousSavings:[]} tone={tone} currentMonth={balanceMonth} target={target} label={`Εξέλιξη υπολοίπου για ${accountLabel}, ${formatShortDay(historyStart)} έως ${formatShortDay(historyEnd)}. ${historyFlat?'Σταθερό υπόλοιπο. ':''}${privacyVisible?`Τελικό υπόλοιπο ${money.format(currentBalance)}. Μεταβολή 30 ημερών ${changeText}.`:''}`}/>:<span className="sr-only">Το γράφημα υπολοίπου είναι κρυφό.</span>}</div></div>
           <div className="approved-account-context">{savings?<><div className="savings-legend"><span className="current">{month===asOf.slice(0,7)?'Τρέχων μήνας':'Επιλεγμένος μήνας'}</span><span className="previous">Προηγ. μήνας</span>{target!==undefined?<span className="goal">Στόχος</span>:null}</div><span className="savings-target" title={accountSavingsGoal?`${accountSavingsGoal.name}: στόχος αποταμίευσης`:'Μηνιαίος στόχος αποταμίευσης ως ποσοστό εσόδων'}><Target size={13}/> Στόχος {goalText}</span></>:<span className="approved-account-period-hint">{historyFlat?'Σταθερό υπόλοιπο · ':''}Προηγ. μήνας · {month===asOf.slice(0,7)?'Τρέχων':'Επιλεγμένος'} μήνας</span>}</div>
           <div className="approved-account-actions"><Button type="button" variant="ghost" data-account-quick-entry={account.id} aria-label={`${accountAction} για ${accountLabel}`} onClick={()=>onAccountQuickAdd(account.id,savings?'savings':account.kind)}><ArrowRight size={15}/> {accountAction}</Button><Button type="button" variant="ghost" aria-label={`Συναλλαγές για ${accountLabel}`} onClick={()=>onTransactions(account.id)}><List size={15}/> Συναλλαγές</Button></div>

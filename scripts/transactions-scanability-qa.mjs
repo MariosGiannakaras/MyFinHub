@@ -167,7 +167,7 @@ try{
   await waitFor("function(n){return document.querySelectorAll('.transactions-approved-table tbody .transaction-row').length===n}",'category filter reset',[baselineCount]);
 
   console.log('Transactions QA: large split disclosure');
-  await clickAria('Γρήγορη προσθήκη');await waitFor("function(){return Boolean(document.querySelector('.quick-modal'))}",'Quick Entry');await clickText('.generic-kind-grid button','Σύνθετη αγορά');
+  await clickAria('Γρήγορη κίνηση');await waitFor("function(){return Boolean(document.querySelector('.quick-modal'))}",'Quick Entry');await clickText('.generic-kind-grid button','Σύνθετη αγορά');
   await setAriaInput('Περιγραφή μέρους 1','Τρόφιμα εβδομάδας');await setAriaInput('Ποσό μέρους 1','40');await setAriaInput('Περιγραφή μέρους 2','Είδη σπιτιού');await setAriaInput('Ποσό μέρους 2','25');
   for(let i=0;i<3;i+=1)await clickText('.split-box .text-button','Προσθήκη μέρους');
   await setAriaInput('Περιγραφή μέρους 3','Φροντίδα');await setAriaInput('Ποσό μέρους 3','15');await setAriaInput('Περιγραφή μέρους 4','Μετακίνηση');await setAriaInput('Ποσό μέρους 4','10');await setAriaInput('Περιγραφή μέρους 5','Λοιπά');await setAriaInput('Ποσό μέρους 5','5');
@@ -287,7 +287,7 @@ try{
   assert(!readability.nowrap&&!readability.ellipsis&&readability.scroll,'desktop transaction text cells wrap instead of ellipsis or clipping');
 
   console.log('Transactions QA: large-data mutation latency remains interactive');
-  await clickAria('Γρήγορη προσθήκη');await waitFor("function(){return Boolean(document.querySelector('.quick-modal'))}",'large-data Quick Entry');
+  await clickAria('Γρήγορη κίνηση');await waitFor("function(){return Boolean(document.querySelector('.quick-modal'))}",'large-data Quick Entry');
   await clickText('.generic-kind-grid button','Έξοδο');
   await setInput('.quick-modal input[inputmode="decimal"]','1.23');
   await setInput('.quick-modal input[placeholder="Σύντομη περιγραφή μόνο αν χρειάζεται"]','Large dataset mutation latency target');
@@ -345,7 +345,7 @@ try{
   const empty=await c.call("function(){return {state:(document.querySelector('.transaction-empty-state')?.textContent||'').trim(),desktopRows:document.querySelectorAll('.transaction-semantic-table tbody .transaction-row').length,mobileRows:document.querySelectorAll('.mobile-transaction-row').length,expense:document.querySelector('.transactions-summary-card.expense strong')?.textContent?.trim()||'',net:document.querySelector('.transactions-summary-card.net strong')?.textContent?.trim()||'',expenseNeutral:document.querySelector('.transactions-summary-card.expense strong')?.classList.contains('neutral'),netNeutral:document.querySelector('.transactions-summary-card.net strong')?.classList.contains('neutral')}}");assert(empty.state.includes('Δεν υπάρχουν συναλλαγές σε αυτή την περίοδο')&&empty.desktopRows===0&&empty.mobileRows===0,'empty state replaces empty transaction structures');assert(empty.expense.startsWith('0,00')&&empty.net.startsWith('0,00')&&empty.expenseNeutral&&empty.netNeutral,'empty EUR finance summary displays neutral zero instead of false debit/credit sign');await shot('transactions-empty-desktop');
 
   console.log('Transactions QA: explicit grouped purchase and credit history');
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   await waitFor("function(){return Boolean(document.querySelector('.quick-modal'))}",'group Quick Entry');
   await setInput('.quick-modal input[data-autofocus="true"]','5');
   await chooseOwned('Πλήρωσα για άλλον','Άμεση εξυπηρέτηση');
@@ -413,7 +413,7 @@ try{
   await clickAria('Επαναφορά τελευταίας αναιρεμένης αλλαγής');
   await waitFor("function(selector){return !document.querySelector(selector)}",'group redo',[groupSelector]);
   // Extend the same grouped editor; no second posting or independent save.
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   await waitFor("function(){return Boolean(document.querySelector('.quick-modal'))}",'multi-category grouped Quick Entry');
   await setInput('.quick-modal input[data-autofocus="true"]','20');
   await chooseOwned('Πλήρωσα για άλλον','Άμεση εξυπηρέτηση');
