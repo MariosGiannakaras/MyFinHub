@@ -267,7 +267,7 @@ async function main(){
     await waitForHealth(server);
     console.log('[real-stack] local Supabase + MyFinHub API ready');
 
-    const primary=new CookieClient('QA Browser A');
+    let primary=new CookieClient('QA Browser A');
     const guardedAssetPath='/api/account-metadata?'+new URLSearchParams({resource:'recurring-service-assets',recurringId:'security-negative',fileName:'negative.svg'});
     const guardedAsset=Buffer.from("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><path d='M0 0'/></svg>",'utf8');
     console.log('[real-stack] stage service-storage-unauthenticated-denial');
@@ -1276,9 +1276,13 @@ async function main(){
       'Local owner AAL2 JWT was unavailable for direct RPC provenance proof.');
     const originalPath='services/'+serviceAssetKey+'.svg';
     const directRequest=async(method:'POST'|'PATCH',path:string,body:unknown)=>{
+      // Bind direct owner RPCs to the current authenticated QA client, not the
+      // earlier token that can be retired by the real browser logout proof.
+      const currentDirectToken=primary.snapshot().get('rheomiq_access');
+      assert(typeof currentDirectToken==='string'&&currentDirectToken.length>40,'Current local owner AAL2 JWT is unavailable for direct RPC proof.');
       const response=await fetch(local.apiUrl+'/rest/v1/'+path,{
         method,
-        headers:{apikey:local.publishable,authorization:'Bearer '+directToken,
+        headers:{apikey:local.publishable,authorization:'Bearer '+currentDirectToken,
           accept:'application/json','content-type':'application/json',
           prefer:'return=representation'},
         body:JSON.stringify(body),
@@ -1699,6 +1703,14 @@ async function main(){
       },
     });
 
+    // The browser proof deliberately logs out and performs a new password +
+    // TOTP login. The existing upstream logout can retire the earlier QA
+    // client's session too. Start a distinct, genuinely authenticated API
+    // client for all remaining proofs, rather than retrying a failed assertion
+    // or transferring Chromium cookies or weakening the auth boundary.
+    console.log('[real-stack] stage post-browser-owner-aal2');
+    primary=new CookieClient('QA API after browser logout');
+    lastCode=await loginAndVerify(primary,email,TEST_PASSWORD,secret,browserPreviousCode);
     console.log('[real-stack] stage browser-finance-direct-read');
     const browserFinance=await primary.request('/api/data');
     expect(browserFinance,200,undefined,'browser-finance-direct-read');
@@ -1724,15 +1736,30 @@ async function main(){
     const providerBindings=await upstreamJson(local.apiUrl+'/rest/v1/rheomiq_financial_provider_asset_bindings?provider_id=eq.real-browser-provider&select=asset_role,variant,asset_key',local.serviceRole) as any[];
     assert(Array.isArray(providerBindings)&&providerBindings.length===2&&providerBindings.every(row=>row?.variant==='universal'&&row?.asset_key===providerAssetKey)&&new Set(providerBindings.map(row=>row?.asset_role)).size===2,'Provider reusable logo/wordmark bindings were not persisted.');
     console.log('[real-stack] stage provider-binding-revoked-bearer-no-cookie-fallback');
+    // Recreate the negative credential after the real logout. An expired or
+    // globally invalidated pre-browser token would not prove the registry's
+    // DEVICE_ACCESS_REVOKED branch against a genuinely live owner cookie.
+    const providerDeniedClient=new CookieClient('QA provider revoked device');
+    lastCode=await loginAndVerify(providerDeniedClient,email,TEST_PASSWORD,secret,lastCode);
+    const providerRevokedBearer=providerDeniedClient.snapshot().get('rheomiq_access');
+    assert(typeof providerRevokedBearer==='string'&&providerRevokedBearer.length>40,'Fresh provider AAL2 bearer unavailable.');
+    const deniedDevices=await providerDeniedClient.request('/api/auth/devices');
+    expect(deniedDevices,200,undefined,'provider-binding-revoke-target-devices');
+    const providerDeniedSession=deniedDevices.body?.devices?.find((row:any)=>row.current===true)?.sessionId;
+    assert(typeof providerDeniedSession==='string'&&providerDeniedSession.length>0,'Missing exact current provider negative session.');
+    expect(await primary.request('/api/auth/devices',{method:'POST',body:{action:'revoke',sessionId:providerDeniedSession}}),200,undefined,'provider-binding-revoke-target');
+    expect(await providerDeniedClient.request('/api/auth/session'),401,'DEVICE_ACCESS_REVOKED','provider-binding-revoked-session');
     // The revoked bearer must take precedence over the still-valid primary
     // owner's HttpOnly cookies. A rejected native request cannot borrow cookie
     // authorization, clear that browser session, or mutate a real bound slot.
+    const providerCookieSnapshot=JSON.stringify([...primary.snapshot()]);
     const rejectedBinding=await primary.request(
       '/api/account-metadata?resource=financial-provider-asset-binding',{
-        method:'PUT',headers:{authorization:'Bearer '+revokedDeviceBearer},
+        method:'PUT',headers:{authorization:'Bearer '+providerRevokedBearer},
         body:{providerId:'real-browser-provider',role:'logo',variant:'universal',assetKey:null},
       });
     expect(rejectedBinding,401,'DEVICE_ACCESS_REVOKED','provider-binding-revoked-bearer');
+    assert(JSON.stringify([...primary.snapshot()])===providerCookieSnapshot,'Rejected provider bearer changed unrelated owner cookies.');
     const afterRevokedBinding=await upstreamJson(local.apiUrl+
       '/rest/v1/rheomiq_financial_provider_asset_bindings?provider_id=eq.real-browser-provider&select=asset_role,variant,asset_key',
       local.serviceRole) as Array<{asset_role?:string;variant?:string;asset_key?:string}>;
