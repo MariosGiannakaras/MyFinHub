@@ -21,6 +21,7 @@ import {parseMoneyInputAmount,sumValidMoneyInputAmounts} from '../lib/moneyInput
 import { centsToMoney, moneyToCents } from '../lib/money';
 import { linkSharedAdvanceRepayment, replaceSharedPurchase, sharedPurchaseViews, type SharedPurchaseDraft } from '../lib/sharedPurchases';
 import { isSavingsAccount, isSavingContributionSource } from '../lib/accountSelection';
+import { economicColor } from '../lib/financeIcons';
 import { ENTRY_INTENTS, ENTRY_SHORTCUTS, structuredPresetFromFrequent, type EntryIntent } from '../lib/entryIntents';
 import { entryDefaults, entryDraftError } from '../lib/inputSemantics';
 import {
@@ -66,8 +67,10 @@ const intentIcons:Record<EntryIntent,ReactNode>={
   reconciliation:<Scale/>,
   split:<Split/>,
 };
-const intentTones:Record<EntryIntent,{bg:string;color:string}>={expense:{bg:'#fde7f0',color:'#d73368'},income:{bg:'#e1f7ed',color:'#159b68'},transfer:{bg:'#e4f4fb',color:'#207fc3'},withdrawal:{bg:'#efe7ff',color:'#7650ce'},saving:{bg:'#e8f1ff',color:'#3171d8'},refund:{bg:'#e6f0ff',color:'#3478d7'},reconciliation:{bg:'#e7f1ff',color:'#2f73d9'},split:{bg:'#eee8ff',color:'#744ccc'}};
-const intentStyle=(intent:EntryIntent)=>({'--quick-intent-bg':intentTones[intent].bg,'--quick-intent-color':intentTones[intent].color} as CSSProperties);
+const intentStyle=(kind:EventKind)=>{
+  const color=economicColor(kind);
+  return {'--quick-intent-bg':`color-mix(in srgb,${color} 9%,var(--surface))`,'--quick-intent-color':color} as CSSProperties;
+};
 const genericKinds=ENTRY_INTENTS.map(item=>({...item,icon:intentIcons[item.intent]}));
 const labelForKind=(kind:EventKind)=>genericKinds.find(item=>item.kind===kind)?.label||'Κίνηση';
 
@@ -417,7 +420,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
   return <><DialogShell open={open} busy={saving} className="generic-quick-modal" ariaLabelledBy="quick-add-title" ariaDescribedBy="quick-add-description" motionMode={motionMode} preferredFocus='[data-autofocus="true"]' focusActive={!discardOpen&&!externalConfirmationOpen} onRequestClose={requestClose}>
       <header><div><small>{initial?'ΕΠΕΞΕΡΓΑΣΙΑ':'ΓΡΗΓΟΡΗ ΚΙΝΗΣΗ'}</small><h2 id="quick-add-title">{initial?'Επεξεργασία κίνησης':'Τι θέλεις να καταγράψεις;'}</h2><p id="quick-add-description">Διάλεξε την ενέργεια που έκανες. Τις πληρωμές παγίων τις καταχωρίζεις στα «Πάγια», τις δόσεις στα «Δάνεια» και την πιστωτική στην οθόνη της. Εδώ καταγράφεις τις υπόλοιπες πραγματικές κινήσεις.</p></div><IconButton type="button" aria-label="Κλείσιμο καταχώρισης" disabled={saving} onClick={requestClose}><X/></IconButton></header>
       {linkedRecurringPayment?<p className="logic-note compact" role="note" data-linked-recurring-payment>Επεξεργάζεσαι πραγματική πληρωμή παγίου. Η σύνδεσή της με το πάγιο διατηρείται. Νέα πληρωμή παγίου γίνεται μόνο από τη σελίδα «Πάγια».</p>:null}
-      {!editingShared&&!linkedRecurringPayment&&genericKinds.some(item=>item.kind===kind)?<div className="kind-grid generic-kind-grid" inert={saving} role="group" aria-label="Τι θέλεις να καταγράψεις">{genericKinds.map(k=><button type="button" key={k.kind} className={kind===k.kind?'active':''} aria-pressed={kind===k.kind} onClick={()=>chooseKind(k.kind)}><span style={intentStyle(k.intent)}>{k.icon}</span><b>{k.label}</b><small>{k.description}</small></button>)}</div>:null}
+      {!editingShared&&!linkedRecurringPayment&&genericKinds.some(item=>item.kind===kind)?<div className="kind-grid generic-kind-grid" inert={saving} role="group" aria-label="Τι θέλεις να καταγράψεις">{genericKinds.map(k=><button type="button" key={k.kind} className={kind===k.kind?'active':''} aria-pressed={kind===k.kind} onClick={()=>chooseKind(k.kind)}><span style={intentStyle(k.kind)}>{k.icon}</span><b>{k.label}</b><small>{k.description}</small></button>)}</div>:null}
       <div className="entry-body" inert={saving}>
         {kind==='expense'?<div className="frequent-strip"><span>Συχνά</span>{frequent.slice(0,6).map(f=><button type="button" key={f.label} onClick={()=>{const preset=structuredPresetFromFrequent(f);setAmount(String(preset.amount));setCategory(preset.category||category);setSubcategory(preset.subcategory||'');if(preset.accountId&&quickAccounts.some(account=>account.id===preset.accountId))setAccountId(preset.accountId);mark()}}><FinanceIcon settings={data.state.settings} kind="expense" note={f.label} category={f.category} size={14}/><span>{f.label}</span><small>{money.format(f.lastAmount)}</small></button>)}</div>:null}
         <div className="form-grid" data-reconciliation-form={kind==='reconciliation'||undefined}>

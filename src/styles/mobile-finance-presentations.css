@@ -23,15 +23,8 @@
   .mobile-transaction-filters select{width:100%;height:42px;border:1px solid #d4dfec;border-radius:11px;background:#f8fbff;color:var(--ink);padding:0 9px;font-size:16px}
 
   .mobile-transaction-list{gap:9px}
-  .mobile-transaction-row{--mobile-row-tint:rgba(82,98,125,.035);--mobile-row-accent:#8795aa;position:relative;border:1px solid var(--line);border-radius:var(--radius-md);padding:12px;background:color-mix(in srgb,var(--mobile-row-tint) 58%,var(--surface));box-shadow:var(--shadow-flat);overflow:hidden}
+  .mobile-transaction-row{--mobile-row-tint:color-mix(in srgb,var(--row-accent) 4%,transparent);--mobile-row-accent:var(--row-accent);position:relative;border:1px solid var(--line);border-radius:var(--radius-md);padding:12px;background:color-mix(in srgb,var(--mobile-row-tint) 58%,var(--surface));box-shadow:var(--shadow-flat);overflow:hidden}
   .mobile-transaction-row:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 4px 4px 0;background:var(--mobile-row-accent);opacity:.66}
-  .mobile-transaction-row.kind-expense,.mobile-transaction-row.kind-card_purchase{--mobile-row-tint:rgba(179,41,66,.045);--mobile-row-accent:#c34d62}
-  .mobile-transaction-row.kind-income{--mobile-row-tint:rgba(24,120,82,.045);--mobile-row-accent:#33906d}
-  .mobile-transaction-row.kind-transfer,.mobile-transaction-row.kind-withdrawal{--mobile-row-tint:rgba(23,78,166,.04);--mobile-row-accent:#4b79c5}
-  .mobile-transaction-row.kind-saving_cash_offset{--mobile-row-tint:rgba(20,124,149,.045);--mobile-row-accent:#3294aa}
-  .mobile-transaction-row.kind-refund{--mobile-row-tint:rgba(82,98,125,.045);--mobile-row-accent:#7d8da5}
-  .mobile-transaction-row.kind-lending,.mobile-transaction-row.kind-repayment,.mobile-transaction-row.kind-split{--mobile-row-tint:rgba(105,71,168,.04);--mobile-row-accent:#8063b6}
-  .mobile-transaction-row.kind-reconciliation{--mobile-row-tint:rgba(154,95,0,.045);--mobile-row-accent:#b37b24}
   .mobile-transaction-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);gap:10px;align-items:start}
   .mobile-transaction-identity{display:flex;gap:9px;align-items:flex-start;min-width:0}
   .mobile-transaction-identity>div{min-width:0;display:grid;gap:3px}

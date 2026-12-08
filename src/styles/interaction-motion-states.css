@@ -63,14 +63,8 @@ button:disabled{cursor:not-allowed}
 .mfa-code-progress i.filled{background:var(--blue);transform:scaleY(1.5)}
 
 /* Transaction semantics: subtle whole-row tint plus text/icon labels. */
-.transaction-semantic-table tbody .transaction-row{--row-tint:rgba(82,98,125,.025);--row-hover:rgba(82,98,125,.055);--row-accent:#8795aa;background:var(--row-tint);transition:background-color var(--motion-base) ease,box-shadow var(--motion-base) ease}
-.transaction-row.kind-expense,.transaction-row.kind-card_purchase{--row-tint:rgba(179,41,66,.035);--row-hover:rgba(179,41,66,.07);--row-accent:#c34d62}
-.transaction-row.kind-income{--row-tint:rgba(24,120,82,.035);--row-hover:rgba(24,120,82,.07);--row-accent:#33906d}
-.transaction-row.kind-transfer,.transaction-row.kind-withdrawal{--row-tint:rgba(23,78,166,.032);--row-hover:rgba(23,78,166,.065);--row-accent:#4b79c5}
-.transaction-row.kind-saving_cash_offset{--row-tint:rgba(20,124,149,.035);--row-hover:rgba(20,124,149,.07);--row-accent:#3294aa}
-.transaction-row.kind-refund{--row-tint:rgba(82,98,125,.035);--row-hover:rgba(82,98,125,.065);--row-accent:#7d8da5}
-.transaction-row.kind-lending,.transaction-row.kind-repayment,.transaction-row.kind-split{--row-tint:rgba(105,71,168,.03);--row-hover:rgba(105,71,168,.065);--row-accent:#8063b6}
-.transaction-row.kind-reconciliation{--row-tint:rgba(154,95,0,.035);--row-hover:rgba(154,95,0,.075);--row-accent:#b37b24}
+.transaction-semantic-table tbody .transaction-row{--row-tint:color-mix(in srgb,var(--row-accent) 3%,transparent);--row-hover:color-mix(in srgb,var(--row-accent) 6%,transparent);background:var(--row-tint);transition:background-color var(--motion-base) ease,box-shadow var(--motion-base) ease}
+.transaction-row,.mobile-transaction-row{--row-accent:var(--finance-neutral)}
 .transaction-row td:first-child{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--row-accent) 58%,transparent);transition:box-shadow var(--motion-base) ease}
 .transaction-row:hover{background:var(--row-hover)}
 .transaction-row:focus-within{background:var(--row-hover)}

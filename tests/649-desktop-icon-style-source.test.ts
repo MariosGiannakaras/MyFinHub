@@ -27,7 +27,8 @@ describe('desktop-first finance icon presentation contract',()=>{
     const shared=read('src/styles/finance-icons-account-marks.css');
     expect(shared).toContain('.finance-icon.tone-red{--icon-tone:var(--finance-negative)}');
     expect(shared).toContain('.finance-icon.tone-green{--icon-tone:var(--finance-positive)}');
-    expect(shared).toContain('html[data-theme=dark] .finance-icon.tone-teal');
+    expect(shared).toContain('.finance-icon.tone-teal{--icon-tone:var(--finance-saving)}');
+    expect(shared).toContain('.finance-icon.tone-indigo{--icon-tone:var(--finance-installment)}');
     const dashboard=read('src/styles/dashboard-approved-target.css');
     expect(dashboard).not.toContain('.approved-account-delta.positive{color:#');
     expect(dashboard).toContain('.summary-income small,.summary-income b{color:var(--finance-positive)}');

@@ -111,4 +111,4 @@
 /* Preserve future schedule while showing the shared Attention overdue cycle. */
 .recurring-overdue{display:block;margin-top:3px;color:var(--error);font-weight:750;line-height:1.35}
 .recurring-approved-page .recurring-paid,.recurring-approved-page .recurring-pending,.recurring-approved-page .recurring-overdue{color:var(--ink);font-weight:750;border-inline-start:3px solid var(--recurring-state-color);padding-inline-start:5px}
-.recurring-paid{--recurring-state-color:var(--green)}.recurring-pending{--recurring-state-color:var(--amber)}.recurring-overdue{--recurring-state-color:var(--error)}
+.recurring-paid{--recurring-state-color:var(--success)}.recurring-pending{--recurring-state-color:var(--warning)}.recurring-overdue{--recurring-state-color:var(--error)}

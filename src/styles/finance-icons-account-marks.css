@@ -10,10 +10,10 @@
 .finance-icon.tone-cyan{--icon-tone:#147c95}
 .finance-icon.tone-amber{--icon-tone:var(--warning)}
 .finance-icon.tone-violet{--icon-tone:var(--violet)}
-.finance-icon.tone-teal{--icon-tone:#177d71}
+.finance-icon.tone-teal{--icon-tone:var(--finance-saving)}
+.finance-icon.tone-indigo{--icon-tone:var(--finance-installment)}
 .finance-icon.tone-gold{--icon-tone:#986800}
 html[data-theme=dark] .finance-icon.tone-cyan{--icon-tone:var(--cyan-2)}
-html[data-theme=dark] .finance-icon.tone-teal{--icon-tone:#70d9c8}
 html[data-theme=dark] .finance-icon.tone-gold{--icon-tone:#efca7b}
 @media(hover:hover){.transaction-row:hover .finance-icon,.semantic-table tbody tr:hover .finance-icon,.frequent-grid button:hover .finance-icon,.savings-action:hover .finance-icon{transform:translateY(-1px);border-color:color-mix(in srgb,var(--icon-tone) 22%,var(--line))}}
 
