@@ -51,6 +51,14 @@ describe('recurring cadence', () => {
     expect(advanceRecurringDate('1900-01-01',monthly,'2026-01-01')).toBeNull();
   });
 
+  it('restores the original anchor day after short months and non-leap years',()=>{
+    const monthly=recurring({firstExpectedDate:'2026-01-31'});
+    expect(advanceRecurringDate('2026-01-31',monthly,'2026-03-01')).toBe('2026-03-31');
+    const annual=recurring({firstExpectedDate:'2024-02-29',recurrenceUnit:'year'});
+    expect(advanceRecurringDate('2024-02-29',annual,'2028-01-01')).toBe('2028-02-29');
+    expect(nextRecurringDate(dataWith([annual]),annual,'2028-01-01')).toBe('2028-02-29');
+  });
+
   it('uses monthly-equivalent totals for mixed recurrence intervals', () => {
     const monthly = recurring({ id: 'm', amount: 12, firstExpectedDate: '2026-08-05' });
     const annual = recurring({ id: 'y', amount: 120, recurrenceUnit: 'year', recurrenceInterval: 1 });

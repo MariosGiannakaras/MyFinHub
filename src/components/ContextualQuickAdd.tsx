@@ -24,7 +24,8 @@ import { creditPurchaseAmount, creditStatementById, creditStatementEvents, recom
 import { lendingOutstandingFor, lendingRepaymentLimit } from '../lib/lending';
 import { evidencedLoanPrincipal, isExternalLoanLiability, isSelfLoan, loanInstallmentPaymentPlan, loanOutstanding, loanRemainingInstallments, setLoanPaymentInstallmentCount, withExplicitLoanPayment } from '../lib/loans';
 import { loanPaymentAllocationCents } from '../lib/loanLiabilityContract';
-import { allRecurringItems, nextRecurringDate, recurringAccountError, recurringCycleRemaining, recurringOverdueDates, recurringPayments } from '../lib/recurring';
+import { allRecurringItems, nextRecurringDate, recurringAccountError, recurringCycleRemaining, recurringOverdueDates } from '../lib/recurring';
+import { recurringPaymentWarning, recurringTargetError } from '../lib/recurringCycleEdit';
 import { installmentExpensePurpose, recurringExpensePurpose } from '../lib/linkedPaymentPurpose';
 import { pendingScheduled, scheduledToEvent, transitionScheduled } from '../lib/scheduled';
 import { accountDisplayName } from '../lib/ui';
@@ -120,10 +121,8 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
   const [fromAccountId,setFromAccountId]=useState(initialFrom);
   const [toAccountId,setToAccountId]=useState(initialTo);
   const [note,setNote]=useState(editingPayment?.note??(context.mode==='credit'?(context.note??''):context.mode==='recurring'?(recurring?`Πληρωμή: ${recurring.name}`:''):context.mode==='loan'?(loan?`${isSelfLoan(loan)?'ΕΠΙΣΤΡΟΦΗ':'Δόση'}: ${loan.name}`:''):context.mode==='scheduled'?(scheduled?.note??''):context.mode==='savings'?(context.note??'Μεταφορά στην άκρη'):''));
-  const cyclePayments=recurring?recurringPayments(data,recurring.id):[];
-  const duplicateCycle=cyclePayments.some(payment=>(payment.recurringCycle?.dueDate??payment.date).slice(0,7)===recurringDueDate.slice(0,7)&&(payment.recurringCycle?.settled??true));
-  const duplicateCharge=cyclePayments.some(payment=>payment.date===date&&payment.amount===parseMoneyInputAmount(amount));
-  const duplicateKey=recurringDueDate+'|'+date+'|'+amount+'|'+recurringSettled;
+  const duplicatePayment=Boolean(recurring&&recurringPaymentWarning(data,recurring.id,recurringDueDate,date,parseMoneyInputAmount(amount)));
+  const duplicateKey=[recurringDueDate,date,amount,recurringSettled,accountId].join('|');
   const [person,setPerson]=useState(context.mode==='lending'?(context.person??''):'');
   const [repaymentRoot,setRepaymentRoot]=useState('');
   const advanceOptions=useMemo(()=>context.mode==='lending'&&context.action==='repay'?sharedAdvanceRepaymentOptions(data,person,date):[],[data,person,date,context]);
@@ -230,8 +229,8 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
         onClose();return;
       }else if(context.mode==='recurring'){
         if(!recurring)throw new Error('Το πάγιο δεν είναι πλέον διαθέσιμο.');const accountError=recurringAccountError(accounts.map(account=>account.id),accountId);if(accountError)throw new Error(accountError);
-        if(!isValidDateOnly(recurringDueDate))throw new Error('Διάλεξε τον κύκλο που αφορά η πληρωμή.');
-        if((duplicateCycle||duplicateCharge)&&duplicateAcknowledgement!==duplicateKey)
+        const targetError=recurringTargetError(data,recurring,recurringDueDate);if(targetError)throw new Error(targetError);
+        if(duplicatePayment&&duplicateAcknowledgement!==duplicateKey)
           throw new Error('Υπάρχει πιθανή διπλή πληρωμή. Επιβεβαίωσε ότι πρόκειται για διαφορετική πραγματική χρέωση.');
         const purpose=recurringExpensePurpose(recurring);
         event=createEvent({kind:'expense',date,amount:numeric,note:note.trim()||`Πληρωμή: ${recurring.name}`,category:purpose.category,accountId,recurringId:recurring.id,recurringCycle:{dueDate:recurringDueDate,settled:recurringSettled}});
@@ -306,7 +305,7 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
   {context.mode==='recurring'&&recurring?<><label><span>Κύκλος υποχρέωσης · ημερομηνία λήξης</span><AppDateInput aria-label="Κύκλος υποχρέωσης" value={recurringDueDate} onChange={event=>{const due=event.target.value;setRecurringDueDate(due);if(isValidDateOnly(due)){const remaining=recurringCycleRemaining(data,recurring,due,asOf);setAmount(remaining!==null&&remaining>0?String(remaining):'')}setDirty(true);setError('')}}/></label>
   <label><span>Κάλυψη κύκλου</span><AppSelectInput aria-label="Κάλυψη κύκλου" value={recurringSettled?'settled':'partial'} onChange={event=>{setRecurringSettled(event.target.value==='settled');setDirty(true)}}><option value="settled">Εξοφλήθηκε</option><option value="partial">Μερική πληρωμή</option></AppSelectInput></label>
   <p className="logic-note compact wide">Η ημερομηνία πληρωμής είναι η πραγματική κίνηση του λογαριασμού. Η ημερομηνία κύκλου δηλώνει ποια υποχρέωση καλύπτει. Αν το υπολειπόμενο ποσό είναι άγνωστο, καταχώρισε το πραγματικό ποσό.</p>
-  {duplicateCycle||duplicateCharge?<div className="wide" role="note"><p>Υπάρχει ήδη εξόφληση του κύκλου ή παρόμοια καταχωρισμένη πληρωμή.</p><label><input type="checkbox" checked={duplicateAcknowledgement===duplicateKey} onChange={event=>setDuplicateAcknowledgement(event.target.checked?duplicateKey:'')}/> Πρόκειται για πρόσθετη πραγματική πληρωμή.</label></div>:null}</>:null}
+  {duplicatePayment?<div className="wide" role="note"><p>Υπάρχει ήδη εξόφληση του κύκλου ή παρόμοια καταχωρισμένη πληρωμή.</p><label><input type="checkbox" checked={duplicateAcknowledgement===duplicateKey} onChange={event=>setDuplicateAcknowledgement(event.target.checked?duplicateKey:'')}/> Πρόκειται για πρόσθετη πραγματική πληρωμή.</label></div>:null}</>:null}
   {context.mode==='loan'&&loan&&!liability&&!isSelfLoan(loan)&&remainingLoanInstallments>0?<label><span>Πόσες δόσεις</span><AppSelectInput value={String(installmentCount)} onChange={event=>{const count=Number(event.target.value);setInstallmentCount(count);const plan=loanInstallmentPaymentPlan(data,loan,count,asOf);setAmount(plan?String(plan.amount):'');setDirty(true)}}>{Array.from({length:remainingLoanInstallments},(_,index)=>index+1).map(count=><option key={count} value={count}>{count}</option>)}</AppSelectInput></label>:null}
   {context.mode==='loan'&&liability?<><label><span>Κεφάλαιο (€)</span><MoneyInput aria-label="Κεφάλαιο πληρωμής" value={principalText} onValueChange={value=>{setPrincipalText(value);setDirty(true);setError('')}}/></label><label><span>Τόκοι (€)</span><MoneyInput aria-label="Τόκοι πληρωμής" value={interestText} onValueChange={value=>{setInterestText(value);setDirty(true);setError('')}}/></label><label><span>Έξοδα (€)</span><MoneyInput aria-label="Έξοδα πληρωμής" value={loanFeeText} onValueChange={value=>{setLoanFeeText(value);setDirty(true);setError('')}}/></label><label><span>Δόσεις που ολοκληρώθηκαν</span><AppTextInput aria-label="Δόσεις που ολοκληρώθηκαν" type="number" min="0" max={remainingLoanInstallments} step="1" value={completedCount} onChange={event=>{setCompletedCount(event.target.value);setDirty(true)}}/></label><label className="wide"><span>Κατηγορία τόκων και εξόδων</span><CategorySelectInput settings={data.state.settings} kind="expense" category={loanCategory} subcategory={loanSubcategory} aria-label="Κατηγορία τόκων και εξόδων" onChange={selection=>{setLoanCategory(selection.category);setLoanSubcategory(selection.subcategory);setDirty(true)}}/></label><div className="logic-note compact wide" data-loan-allocation role="note">Καταχώρισε τα πραγματικά στοιχεία της πληρωμής, με 0 όπου δεν υπάρχει αντίστοιχο ποσό ή ολοκληρωμένη δόση. Κεφάλαιο τέλους επιλεγμένης ημέρας χωρίς την υπό επεξεργασία πληρωμή: {principalBefore?.status==='known'?money.format(principalBefore.principal):'άγνωστο'}. Η πληρωμή κεφαλαίου δεν είναι δαπάνη. Το υπόλοιπο του προκαθορισμένου συνόλου δόσεων είναι εκτίμηση, όχι όριο πραγματικής πληρωμής.</div></>:null}
   {context.mode==='loan'&&loan&&!liability&&!isSelfLoan(loan)?<p className="logic-note compact">Η προκαθορισμένη δόση είναι πρόταση. Μπορείς να καταχωρίσεις το ακριβές ποσό σε ευρώ και λεπτά μόνο για αυτή την πληρωμή.</p>:null}

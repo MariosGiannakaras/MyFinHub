@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import {readFileSync} from 'node:fs';
 import { createEvent, monthlyFlow, accountBalances } from '../src/lib/domain.js';
 import { qaFinanceData } from '../src/qaFixture.js';
 import { allRecurringItems, nextRecurringDate, preserveRecurringPaymentLink, recurringPayments } from '../src/lib/recurring.js';
@@ -6,6 +7,18 @@ import { allRecurringItems, nextRecurringDate, preserveRecurringPaymentLink, rec
 const expense=(note:string)=>createEvent({kind:'expense',date:'2026-10-21',amount:29.99,note,category:'Διάφορα',accountId:'cash'});
 
 describe('owner recurring payments originate in Recurring',()=>{
+  it('makes explicit cycle correction available only on linked actual payments',()=>{
+    const quick=readFileSync('src/components/QuickAdd.tsx','utf8');
+    const contextual=readFileSync('src/components/ContextualQuickAdd.tsx','utf8');
+    expect(quick).toContain("setCycleDate(initial?.recurringCycle?.dueDate??'')");
+    expect(quick).toContain('if(initial?.recurringCycle&&!cycleDate)throw');
+    expect(quick).toContain('recurringTargetError(data,cycleItem,cycleDate,initial)');
+    expect(quick).toContain('event.recurringCycle={dueDate:cycleDate,settled:cycleSettled}');
+    expect(quick).toContain('cycleWarning&&cycleAcknowledgement!==cycleKey');
+    expect(quick).toContain("initial?.id));");
+    expect(contextual).toContain("recurringTargetError(data,recurring,recurringDueDate)");
+    expect(contextual).toContain("[recurringDueDate,date,amount,recurringSettled,accountId].join('|')");
+  });
   it('retains a real explicit recurring payment identity on a transaction edit',()=>{
     const original=expense('Πάγιο internet');original.recurringId='rec-283';
     original.recurringCycle={dueDate:'2026-09-10',settled:false};

@@ -4,6 +4,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { validateCompleteFinanceData } from '../server/financeDataValidation.js';
 import { accountBalances, createEvent, monthlyFlow } from '../src/lib/domain.js';
 import { linkSharedAdvanceRepayment, removeSharedPurchase, replaceSharedPurchase, sharedPurchaseViews } from '../src/lib/sharedPurchases.js';
+import { recurringCycleRemaining } from '../src/lib/recurring.js';
+import { recurringPriceAt, recordRecurringPrice } from '../src/lib/recurringVariable.js';
 import { lendingOutstandingFor } from '../src/lib/lending.js';
 import { evidencedLoanPrincipal, loanPaidCount, withExplicitLoanPayment } from '../src/lib/loans.js';
 import { moneyToCents } from '../src/lib/money.js';
@@ -1491,6 +1493,35 @@ async function main(){
     expect(varRestored,200,undefined,'variable-final-undo');
     assert((varRestored.body?.data?.state?.events||[]).length===existingEventCount,
       'Variable estimate undo/redo changed the posted event count.');
+
+    // Persist the cycle target and dated estimate together through the
+    // existing revision/history path, without changing unrelated fixtures.
+    console.log('[real-stack] stage recurring-cycle-price-roundtrip');
+    const cycleBase=varRestored.body.data as FinanceData;
+    const serviceBefore=cycleBase.state.recurringCustom.find(row=>row.id===serviceId)!;
+    assert(serviceBefore?.amount===12,'Missing restored synthetic recurring definition.');
+    const serviceDated=recordRecurringPrice({...serviceBefore,amount:14.99},serviceBefore,'2026-09-18','2026-08-17');
+    const cyclePayment=createEvent({kind:'expense',date:'2026-08-19',amount:5,note:'QA partial renewal',category:serviceBefore.category,accountId:serviceBefore.accountId,recurringId:serviceId,recurringCycle:{dueDate:'2026-08-18',settled:false}});
+    const cycleState={...cycleBase.state,recurringCustom:cycleBase.state.recurringCustom.map(row=>row.id===serviceId?serviceDated:row),events:[...(cycleBase.state.events??[]),cyclePayment]};
+    const saveCycle=(state:FinanceData['state'],receipt:ApiResult,label:string)=>primary.request('/api/data',{method:'PUT',headers:{'if-match':String(receipt.body.revision),'x-rheomiq-history-generation':String(receipt.body.history.generation)},body:{state,updatedAt:new Date().toISOString(),historyLabel:label}});
+    const cycleSaved=await saveCycle(cycleState,varRestored,'Synthetic dated price and partial cycle');
+    expect(cycleSaved,200,undefined,'recurring-cycle-price-save');
+    const cycleReload=await restored.request('/api/data');expect(cycleReload,200,undefined,'recurring-cycle-price-reload');
+    const cycleRead=cycleReload.body.data as FinanceData;
+    const readService=cycleRead.state.recurringCustom.find(row=>row.id===serviceId)!;
+    const readPayment=cycleRead.state.events?.find(event=>event.id===cyclePayment.id);
+    assert(readPayment?.recurringCycle?.dueDate==='2026-08-18'&&readPayment.recurringCycle.settled===false&&readPayment.date==='2026-08-19'&&readPayment.amount===5,'Explicit partial due-cycle did not roundtrip.');
+    assert(recurringPriceAt(readService,'2026-08-18')?.amount===12&&recurringPriceAt(readService,'2026-09-18')?.amount===14.99&&recurringCycleRemaining(cycleRead,readService,'2026-08-18','2026-08-20')===7,'Dated expected prices or remaining obligation lost during storage.');
+    assert(moneyToCents(monthlyFlow(cycleRead,'2026-08').expense-monthlyFlow(cycleBase,'2026-08').expense)===500,'Dated recurring definition caused a phantom expense.');
+    const stripCycle=structuredClone(cycleRead.state);delete stripCycle.events!.find(event=>event.id===cyclePayment.id)!.recurringCycle;
+    expect(await saveCycle(stripCycle,cycleSaved,'Synthetic old client stripped cycle'),400,undefined,'recurring-cycle-strip-rejected');
+    const stripPrice=structuredClone(cycleRead.state);delete stripPrice.recurringCustom.find(row=>row.id===serviceId)!.priceHistory;
+    expect(await saveCycle(stripPrice,cycleSaved,'Synthetic old client stripped price history'),400,undefined,'recurring-price-strip-rejected');
+    const cycleUndo=await historyAction('undo',cycleSaved);expect(cycleUndo,200,undefined,'recurring-cycle-price-undo');
+    assert(!(cycleUndo.body.data as FinanceData).state.events?.some(event=>event.id===cyclePayment.id)&&!(cycleUndo.body.data as FinanceData).state.recurringCustom.find(row=>row.id===serviceId)?.priceHistory,'Undo did not restore original payment/price state.');
+    const cycleRedo=await historyAction('redo',cycleUndo);expect(cycleRedo,200,undefined,'recurring-cycle-price-redo');
+    assert((cycleRedo.body.data as FinanceData).state.events?.find(event=>event.id===cyclePayment.id)?.recurringCycle?.settled===false&&(cycleRedo.body.data as FinanceData).state.recurringCustom.find(row=>row.id===serviceId)?.priceHistory?.length===2,'Redo did not restore cycle and price evidence.');
+    const cycleRestored=await historyAction('undo',cycleRedo);expect(cycleRestored,200,undefined,'recurring-cycle-price-final-undo');
 
     // Genuine owner+AAL2 revisioned JSON-state budget verification.
     // Creates only isolated synthetic budgets. The final Undo removes both

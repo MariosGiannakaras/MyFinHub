@@ -38,7 +38,8 @@ import {
 import { preserveLoanPaymentLink } from '../lib/loans';
 import { preserveCreditEventEditLink } from '../lib/creditEventEdit';
 import { preserveEntryEditProvenance } from '../lib/eventEditProvenance';
-import { preserveRecurringPaymentLink } from '../lib/recurring';
+import { allRecurringItems, preserveRecurringPaymentLink } from '../lib/recurring';
+import { recurringPaymentWarning, recurringTargetError } from '../lib/recurringCycleEdit';
 import { money } from '../lib/format';
 import { accountDisplayName } from '../lib/ui';
 import { userErrorMessage } from '../lib/userMessage';
@@ -90,6 +91,9 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
   const [kind,setKind]=useState<EventKind>('expense');
   const [amount,setAmount]=useState('');
   const [date,setDate]=useState(asOf);
+  const [cycleDate,setCycleDate]=useState('');
+  const [cycleSettled,setCycleSettled]=useState(true);
+  const [cycleAcknowledgement,setCycleAcknowledgement]=useState('');
   const [note,setNote]=useState('');
   const [counterpartyId,setCounterpartyId]=useState('');
   const [category,setCategory]=useState(defaultCategory(data.state.settings,'expense'));
@@ -154,6 +158,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
     if(!open)return;
     setDiscardOpen(false);
     setSplitAmountText({});
+    setCycleDate(initial?.recurringCycle?.dueDate??'');setCycleSettled(initial?.recurringCycle?.settled??true);setCycleAcknowledgement('');
     setSharedMode('');setSharedSplit(false);setThirdPartyAmount('');setReimbursementAccount(data.state.settings.defaultIncomeAccount||fallbackAccount);
     if(initial){
       const defaults=entryDefaults(initial.kind,data.state.settings,fallbackAccount);
@@ -222,6 +227,10 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
   },[data,kind,accountId,date,actualBalance,statementMovement,initial]);
   const reconciliationBase=(id:string)=>id===accountId?(reconciliation?.expectedBalance??0):manualReconciliationPreview(data,id,date,{editingEventId:initial?.kind==='reconciliation'?initial.id:undefined}).expectedBalance;
   const linkedRecurringPayment=Boolean(initial?.recurringId&&initial.kind==='expense');
+  const cycleItem=linkedRecurringPayment?allRecurringItems(data).find(item=>item.id===initial?.recurringId):undefined;
+  const cycleChanged=Boolean(cycleDate&&(cycleDate!==initial?.recurringCycle?.dueDate||cycleSettled!==initial?.recurringCycle?.settled||date!==initial?.date||parseMoneyInputAmount(amount)!==initial?.amount||accountId!==initial?.accountId));
+  const cycleWarning=Boolean(cycleItem&&cycleChanged&&recurringPaymentWarning(data,cycleItem.id,cycleDate,date,parseMoneyInputAmount(amount),initial?.id));
+  const cycleKey=[cycleDate,cycleSettled,date,amount,accountId].join('|');
   const transferLike=['transfer','saving_cash_offset','withdrawal','card_payment'].includes(kind);
   const lendingLike=['lending','repayment'].includes(kind);
   const mark=()=>setDirty(true);
@@ -332,6 +341,15 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
       }else delete event.counterpartyId;
       if(kind!=='split')event.subcategory=subcategory||undefined;
       if(initial){event.id=initial.id;event.createdAt=initial.createdAt;event.updatedAt=new Date().toISOString();preserveLoanPaymentLink(event,initial);preserveRecurringPaymentLink(event,initial);preserveCreditEventEditLink(event,initial);preserveEntryEditProvenance(event,initial);if(initial.repaymentForEventId){if(event.kind==='repayment'){delete event.fromAccountId;delete event.toAccountId}event=linkSharedAdvanceRepayment(data,event,initial.repaymentForEventId,initial.id)}}
+      if(linkedRecurringPayment){
+        if(initial?.recurringCycle&&!cycleDate)throw new Error('Η τεκμηριωμένη σύνδεση του κύκλου δεν μπορεί να αφαιρεθεί.');
+        if(cycleDate){
+          if(!cycleItem)throw new Error('Το συνδεδεμένο πάγιο δεν είναι διαθέσιμο.');
+          const targetError=recurringTargetError(data,cycleItem,cycleDate,initial);if(targetError)throw new Error(targetError);
+          if(cycleWarning&&cycleAcknowledgement!==cycleKey)throw new Error('Επιβεβαίωσε τη διόρθωση της πραγματικής πληρωμής.');
+          event.recurringCycle={dueDate:cycleDate,settled:cycleSettled};
+        }
+      }
       // Validation that occurs before finance dispatch stays an ordinary
       // actionable error. In particular, a stale cross-tab local receipt
       // must not set the 'write may already have committed' guard.
@@ -379,6 +397,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
         <div className="form-grid" data-reconciliation-form={kind==='reconciliation'||undefined}>
           {kind!=='reconciliation'&&kind!=='split'?<label className="quick-field" data-filled={filled(amount)}><span>{sharedMode?'Συνολική πληρωμή':'Ποσό'}</span><MoneyInput data-autofocus="true" value={amount} onValueChange={value=>{setAmount(value);mark()}}/></label>:null}
           <label className={kind==='reconciliation'?'reconciliation-field':'quick-field'} data-filled="true"><span>Ημερομηνία</span><AppDateInput value={date} onChange={e=>{setDate(e.target.value);setReconciliationConfirmed(false);mark()}}/></label>
+          {linkedRecurringPayment?<><label className="quick-field" data-filled={filled(cycleDate)}><span>Κύκλος υποχρέωσης</span><AppDateInput aria-label="Κύκλος υποχρέωσης" value={cycleDate} onChange={e=>{setCycleDate(e.target.value);mark()}}/></label>{!cycleDate?<small className="wide">Η παλιά πληρωμή δεν έχει ρητό κύκλο. Συμπλήρωσε ημερομηνία μόνο αν γνωρίζεις ποια υποχρέωση εξοφλεί.</small>:<label className="quick-field"><span>Κατάσταση κύκλου</span><AppSelectInput aria-label="Κατάσταση κύκλου" value={cycleSettled?'settled':'partial'} onChange={e=>{setCycleSettled(e.target.value==='settled');mark()}}><option value="settled">Εξοφλήθηκε</option><option value="partial">Μερική πληρωμή</option></AppSelectInput></label>}{cycleWarning?<label className="wide"><input type="checkbox" checked={cycleAcknowledgement===cycleKey} onChange={e=>setCycleAcknowledgement(e.target.checked?cycleKey:'')}/> Επιβεβαιώνω τη διόρθωση: υπάρχει ήδη παρόμοια πληρωμή ή εξόφληση του κύκλου.</label>:null}</>:null}
           {!transferLike && kind!=='card_purchase'&&!(kind==='expense'&&multiFundingOpen)?<label className={kind==='reconciliation'?'reconciliation-field':'quick-field'} data-filled="true"><span>Λογαριασμός</span><AppSelectInput value={accountId} onChange={e=>{setAccountId(e.target.value);setReconciliationConfirmed(false);mark()}}>{accountOptions(accountId,quickAccounts)}</AppSelectInput></label>:null}
           {transferLike?<><label className="quick-field" data-filled="true"><span>Από</span><AppSelectInput value={from} onChange={e=>{setFrom(e.target.value);mark()}}>{accountOptions(from,kind==='withdrawal'?withdrawal.sources:kind==='saving_cash_offset'?savingSources:accounts)}</AppSelectInput></label>{kind!=='card_payment'?<label className="quick-field" data-filled="true"><span>Προς</span><AppSelectInput value={to} onChange={e=>{setTo(e.target.value);mark()}}>{accountOptions(to,kind==='withdrawal'?withdrawal.targets:kind==='saving_cash_offset'?savingTargets:accounts)}</AppSelectInput></label>:null}</>:null}
           {!['transfer','withdrawal','saving_cash_offset','card_payment','reconciliation','split'].includes(kind)&&!(sharedMode&&sharedSplit)?<label className="quick-field" data-filled="true"><span>Κατηγορία / υποκατηγορία</span><CategorySelectInput settings={data.state.settings} kind={categoryKind} category={category} subcategory={subcategory} aria-label="Κατηγορία ή υποκατηγορία κίνησης" onChange={selection=>{setCategory(selection.category);setSubcategory(selection.subcategory);mark()}}/></label>:null}

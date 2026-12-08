@@ -44,12 +44,16 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
   it('keeps actual history and estimated obligations separate and chronologically ordered',()=>{
     expect(page).toContain('recurringPaymentHistory(data,asOf)');
     expect(page).toContain('data-recurring-payment-date={payment.date}');
+    expect(page).toContain('periodHistory.reduce((sum,row)=>sum+moneyToCents(row.payment.amount),0)');
     expect(page).toContain('data-payment-order={overdueDate??nextDate');
     expect(page).toContain('recurring-cycle-metrics');
     expect(page).toContain('Προς πληρωμή · μήνας');
     expect(page).toContain('Ληξιπρόθεσμα · εκτίμηση');
     expect(page).toContain('pendingCents+overdueCents');
     expect(page).toContain("paymentConfirmed?'recurring-paid':undefined");
+    expect(page).toContain("paymentConfirmed&&lastPayment.recurringCycle?.settled!==false?'recurring-paid':undefined");
+    expect(page).toContain("paymentConfirmed&&payment.recurringCycle?.settled!==false?'recurring-paid':undefined");
+    expect(page).toContain('edit.priceHistory?.find(entry=>entry.effectiveDate===effectiveDate)');
     expect(page).toContain("financeState.saveState==='saved'&&!financeState.savePending");
     expect(page).toContain('privacyMoney(payment.amount)');
     expect(page).toContain('Ισχύς τιμής από');

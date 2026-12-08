@@ -196,6 +196,19 @@ describe('#588 enhanced budgets: subcategory, rollover, nonposting commitments',
   // Variable estimates are still present in Cash Flow, explicitly labeled estimates,
   // but may not be represented as guaranteed known amounts in a budget.
  });
+ it('projects recognized fixed arrears and today due once without rewriting a closed period',()=>{
+  const d=fixture(),asOf='2026-08-20';
+  d.state.recurringCustom=[{id:'fixed-carry',name:'QA plan',category:'Τρόφιμα',accountId:'bank',day:20,amount:35,firstExpectedDate:'2026-07-20',active:true}];
+  const paid=createEvent({kind:'expense',date:'2026-08-05',amount:10,note:'QA',accountId:'bank',category:'Τρόφιμα',recurringId:'fixed-carry',recurringCycle:{dueDate:'2026-07-20',settled:false}});
+  d.state.events=[paid];
+  const original=JSON.stringify(d);
+  expect(budgetProjectedCommitments(d,'2026-08',asOf).map(c=>[c.originalDueDate??c.date,c.date,c.amount])).toEqual([['2026-07-20',asOf,25],[asOf,asOf,35]]);
+  expect(budgetProjectedCommitments(d,'2026-07',asOf)).toEqual([]);
+  expect(categoryBudgetSpending(d,'2026-08',asOf).get('Τρόφιμα')).toBe(10);
+  expect(JSON.stringify(d)).toBe(original);
+  d.state.events.push(createEvent({kind:'expense',date:asOf,amount:25,note:'QA',accountId:'bank',category:'Τρόφιμα',recurringId:'fixed-carry',recurringCycle:{dueDate:'2026-07-20',settled:true}}));
+  expect(budgetProjectedCommitments(d,'2026-08',asOf).map(c=>c.amount)).toEqual([35]);
+ });
  it('rejects subcategory-free and sub-cent budgets without changing existing typed categories',()=>{
   expect(()=>normalizeBudget(budget('2026-08','subcategory',40,'Τρόφιμα'))).toThrow(/υποκατηγορία/);
   expect(()=>normalizeBudget(budget('2026-08','category',40.001,'Τρόφιμα'))).toThrow(/λεπτά/);

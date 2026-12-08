@@ -2,9 +2,9 @@ import { accountBalances, allAccounts } from './domain.js';
 import { addCalendarDays } from './dateOnly.js';
 import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaidAmount, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { centsToMoney, moneyToCents } from './money.js';
-import { activeRecurringItems, nextRecurringDate, recurringOverdueDates, recurringCycleRemaining } from './recurring.js';
+import { activeRecurringItems, nextRecurringDate, recurringOverdueDates, recurringCycleRemaining, typicalPaymentDay, recurringPayments, recurringCycleDate } from './recurring.js';
 import { recurringPriceAt } from './recurringVariable.js';
-import { addRecurringInterval } from './recurringCadence.js';
+import { addRecurringInterval, recurringCadence, validRecurringAnchor } from './recurringCadence.js';
 import { pendingScheduled } from './scheduled.js';
 import type { FinanceData, LedgerLeg, Loan } from '../types.js';
 
@@ -101,10 +101,6 @@ function recurringMovements(data: FinanceData, asOf: string, endDate: string, id
       continue;
     }
     const first = nextRecurringDate(data, item, asOf);
-    if (!first) {
-      omitted.push(`Το πάγιο «${item.name}» δεν προβλήθηκε επειδή δεν υπάρχει αρκετή πληροφορία ημερομηνίας.`);
-      continue;
-    }
     for(const overdue of recurringOverdueDates(data,item,asOf)) {
       const remaining=recurringCycleRemaining(data,item,overdue,endDate);
       if(overdue===first)continue;
@@ -117,20 +113,24 @@ function recurringMovements(data: FinanceData, asOf: string, endDate: string, id
         legs:[{accountId:item.accountId,amount:-remaining}],
       },ids);
     }
+    if(!first){omitted.push(`Δεν υπάρχει αρκετή πληροφορία επόμενης ημερομηνίας για το πάγιο «${item.name}».`);continue;}
     let date = first;
+    const payments=recurringPayments(data,item.id,asOf);
+    const day=recurringCadence(item).months===1?(typicalPaymentDay(data,item,asOf)??Number(first.slice(8))):Number((validRecurringAnchor(item.firstExpectedDate)??first).slice(8));
     let index = 0;
-    while (date <= endDate) {
-      const remaining=recurringCycleRemaining(data,item,date,endDate);
-      if(remaining===null)omitted.push(`Άγνωστο υπολειπόμενο ποσό: ${item.name} · ${date}`);
-      else if(remaining>0)pushMovement(result, {
-        id: `forecast-recurring-${item.id}-${date}`,
-        date,
-        label: recurringPriceAt(item,date)?.amountMode==='variable'?`Εκτίμηση: ${item.name}`:item.name,
+    while (date.slice(0,7) <= endDate.slice(0,7)) {
+      const due=recurringCycleDate(payments,date);
+      const remaining=recurringCycleRemaining(data,item,due,endDate);
+      if(due>=asOf&&due<=endDate&&remaining===null)omitted.push(`Άγνωστο υπολειπόμενο ποσό: ${item.name} · ${due}`);
+      else if(due>=asOf&&due<=endDate&&remaining!==null&&remaining>0)pushMovement(result, {
+        id: `forecast-recurring-${item.id}-${due}`,
+        date:due,
+        label: recurringPriceAt(item,due)?.amountMode==='variable'?`Εκτίμηση: ${item.name}`:item.name,
         source: 'recurring',
         category: item.category,
         legs: [{ accountId: item.accountId, amount: -remaining }],
       }, ids);
-      const next = addRecurringInterval(date, item);
+      const next = addRecurringInterval(date, item,day);
       if (!next || next <= date) break;
       date = next;
       index += 1;

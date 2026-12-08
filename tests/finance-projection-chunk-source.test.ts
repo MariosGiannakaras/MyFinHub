@@ -56,6 +56,12 @@ describe('finance projection eager bundle boundary',()=>{
     expect(eagerModules('src/components/ContextualQuickAdd.tsx').has(principal)).toBe(true);
     expect(eagerModules('server/validation.ts').has(principal)).toBe(true);
   });
+  it('keeps recurring correction controls outside the bootstrap runtime graph',()=>{
+    const correction=resolve(root,'src/lib/recurringCycleEdit.ts');
+    expect(eagerModules('src/main.tsx').has(correction)).toBe(false);
+    expect(eagerModules('src/components/QuickAdd.tsx').has(correction)).toBe(true);
+    expect(eagerModules('src/components/ContextualQuickAdd.tsx').has(correction)).toBe(true);
+  });
   it('retains the existing hard initial JS ceiling',()=>{
     expect(readFileSync(resolve(root,'scripts/bundle-budget.mjs'),'utf8')).toContain('raw:528*1024,gzip:165*1024');
   });

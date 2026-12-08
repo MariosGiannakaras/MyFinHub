@@ -3,6 +3,7 @@ import { cashFlowForecast } from '../src/lib/forecast.js';
 import { createEvent, monthlyFlow } from '../src/lib/domain.js';
 import { recurringDue } from '../src/lib/attention.js';
 import { activeRecurringItems, nextRecurringDate, recurringPayments, recurringOverdueDates, recurringPaymentHistory, recurringPaymentOrder, recurringCycleRemaining } from '../src/lib/recurring.js';
+import { recurringPaymentWarning, recurringTargetError } from '../src/lib/recurringCycleEdit.js';
 import { validateCompleteFinanceData } from '../server/financeDataValidation.js';
 import type { FinanceData, RecurringItem } from '../src/types.js';
 
@@ -235,6 +236,71 @@ describe('recurring cadence forecast', () => {
     data.state.events.push(settled);
     expect(recurringOverdueDates(data,item,'2026-12-10')).toEqual([]);
     expect(nextRecurringDate(data,item,'2026-12-10')).toBe('2026-12-25');
+  });
+
+  it('keeps explicit corrections on the same payment and warns only about other real linked payments',()=>{
+    const item:RecurringItem={id:'annual-correction',name:'QA plan',amount:35,day:25,firstExpectedDate:'2026-11-25',accountId:'bank',category:'Συνδρομές',active:true,recurrenceUnit:'year'};
+    const data=dataWith(item);
+    const paid=createEvent({kind:'expense',date:'2026-12-05',amount:35,note:'QA',accountId:'bank',recurringId:item.id,recurringCycle:{dueDate:'2026-11-25',settled:true}});
+    data.state.events=[paid,createEvent({kind:'expense',date:'2026-12-05',amount:35,note:'QA',accountId:'bank'})];
+    expect(recurringTargetError(data,item,'2026-12-25')).not.toBeNull();
+    expect(recurringTargetError(data,item,'2027-11-25')).toBeNull();
+    expect(recurringTargetError(data,{...item,firstExpectedDate:'2027-11-25'},'2026-11-25',paid)).toBeNull();
+    expect(recurringPaymentWarning(data,item.id,'2026-11-25','2026-12-05',35)).toBe(true);
+    expect(recurringPaymentWarning(data,item.id,'2026-11-25','2026-12-05',35,paid.id)).toBe(false);
+    expect(recurringPaymentWarning(data,item.id,'2027-11-25','2027-11-25',35)).toBe(false);
+    const corrected={...paid,recurringCycle:{dueDate:'2026-11-25',settled:false}};
+    data.state.events=[corrected];
+    expect(recurringCycleRemaining(data,item,'2026-11-25','2026-12-08')).toBeNull();
+    expect(recurringOverdueDates(data,item,'2026-12-08')).toEqual(['2026-11-25']);
+    data.state.events=[paid];
+    expect(recurringCycleRemaining(data,item,'2026-11-25','2026-12-08')).toBe(0);
+  });
+
+  it('assigns a linked late legacy charge to only one quarterly cycle and suppresses a booked future duplicate',()=>{
+    const item:RecurringItem={id:'quarterly-late',name:'QA plan',amount:35,day:25,firstExpectedDate:'2026-01-25',accountId:'bank',category:'Συνδρομές',active:true,recurrenceInterval:3};
+    const data=dataWith(item);
+    const paid=(date:string)=>createEvent({kind:'expense',date,amount:35,note:'QA',accountId:'bank',recurringId:item.id});
+    data.state.events=[paid('2026-02-05')];
+    expect(recurringCycleRemaining(data,item,'2026-01-25','2026-04-26')).toBe(0);
+    expect(recurringCycleRemaining(data,item,'2026-04-25','2026-04-26')).toBe(35);
+    expect(recurringOverdueDates(data,item,'2026-04-26')).toEqual(['2026-04-25']);
+    data.state.events.push(paid('2026-05-05'));
+    const forecast=cashFlowForecast(data,'2026-04-26',90);
+    expect(forecast.movements.filter(row=>row.source==='recurring').map(row=>row.date)).toEqual(['2026-07-25']);
+    expect(forecast.movements.filter(row=>row.source==='dated_event'&&row.date==='2026-05-05')).toHaveLength(1);
+    expect(recurringOverdueDates(data,item,'2026-05-06')).toEqual([]);
+    expect(recurringPaymentWarning(data,item.id,'2026-04-25','2026-05-06',35)).toBe(true);
+    expect(recurringPaymentWarning(data,item.id,'2026-07-25','2026-07-25',35)).toBe(false);
+  });
+  it('does not show the same partially paid cycle both overdue and upcoming when its documented due day differs',()=>{
+    const item:RecurringItem={id:'early-partial',name:'QA plan',amount:35,day:25,firstExpectedDate:'2026-06-25',accountId:'bank',category:'Συνδρομές',active:true};
+    const data=dataWith(item);
+    const previous=createEvent({kind:'expense',date:'2026-10-25',amount:35,note:'QA',accountId:'bank',recurringId:item.id,recurringCycle:{dueDate:'2026-10-25',settled:true}});
+    const partial=createEvent({kind:'expense',date:'2026-11-02',amount:10,note:'QA',accountId:'bank',recurringId:item.id,recurringCycle:{dueDate:'2026-11-01',settled:false}});
+    data.state.events=[previous,partial];
+    expect(recurringOverdueDates(data,item,'2026-11-08')).toEqual(['2026-11-01']);
+    expect(nextRecurringDate(data,item,'2026-11-08')).toBe('2026-12-13');
+    const forecast=cashFlowForecast(data,'2026-11-08',30);
+    expect(forecast.movements.filter(row=>row.source==='recurring').map(row=>[row.originalDueDate??row.date,row.portfolioDelta])).toEqual([['2026-11-01',-25]]);
+    data.state.events.push({...partial,id:'qa-conflicting-date',recurringCycle:{dueDate:'2026-11-05',settled:false}});
+    expect(recurringCycleRemaining(data,item,'2026-11-01','2026-11-08')).toBeNull();
+  });
+  it('projects month-end obligations without drifting to a short-month day',()=>{
+    const item:RecurringItem={id:'month-end',name:'QA plan',amount:35,day:31,firstExpectedDate:'2026-01-31',accountId:'bank',category:'Συνδρομές',active:true};
+    const data=dataWith(item);
+    const forecast=cashFlowForecast(data,'2026-02-01',90);
+    expect(forecast.movements.filter(row=>row.source==='recurring'&&!row.originalDueDate).map(row=>row.date)).toEqual(['2026-02-28','2026-03-31','2026-04-30']);
+  });
+
+  it('keeps an unavailable-account recurring obligation out of liquidity movements without erasing its cycle evidence',()=>{
+    const item:RecurringItem={id:'missing-account',name:'QA plan',amount:35,day:25,firstExpectedDate:'2026-11-25',accountId:'removed',category:'Συνδρομές',active:true};
+    const data=dataWith(item);
+    const forecast=cashFlowForecast(data,'2026-12-08',30);
+    expect(recurringOverdueDates(data,item,'2026-12-08')).toEqual(['2026-11-25']);
+    expect(forecast.movements.filter(row=>row.source==='recurring')).toEqual([]);
+    expect(forecast.omitted.some(message=>message.includes(item.name))).toBe(true);
+    expect(data.state.events).toEqual([]);
   });
 
   it('does not project a stopped workbook subscription', () => {

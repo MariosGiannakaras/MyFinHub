@@ -103,6 +103,20 @@ describe('variable recurring estimates vs booked actual expenses (#588 #8)',()=>
     expect(()=>validateCompleteFinanceData(malformed)).toThrow();
   }
  });
+ it('uses the applicable dated price for annual and multimonth cycles and keeps stopped services out of projections',()=>{
+  for(const [unit,interval,next] of [['year',1,'2027-02-28'],['month',2,'2026-12-31']] as const){
+    const original:RecurringItem={...item,id:'cadenced-price',amount:9.99,amountMode:'fixed',estimateMin:undefined,estimateMax:undefined,firstExpectedDate:unit==='year'?'2026-02-28':'2026-10-31',recurrenceUnit:unit,recurrenceInterval:interval};
+    const updated=recordRecurringPrice({...original,amount:11.99},original,next,'2026-10-01');
+    const d=data();d.state.recurringCustom=[updated];
+    expect(recurringPriceAt(updated,'2026-10-01')?.amount).toBe(9.99);
+    expect(recurringCycleRemaining(d,updated,next,'2026-10-01')).toBe(11.99);
+    expect(budgetProjectedCommitments(d,next.slice(0,7),'2026-10-01').map(row=>row.amount)).toEqual([11.99]);
+    d.state.recurringCustom=[{...updated,active:false,status:'stopped'}];
+    expect(budgetProjectedCommitments(d,next.slice(0,7),'2026-10-01')).toEqual([]);
+    expect(cashFlowForecast(d,'2026-10-01',90).movements.filter(row=>row.source==='recurring')).toEqual([]);
+    expect(()=>validateCompleteFinanceData(JSON.parse(JSON.stringify(d)))).not.toThrow();
+  }
+ });
  it('keeps historical fixed items and multimonth/yearly schedule metadata',()=>{
   const original={...item,amountMode:undefined,estimateMin:undefined,estimateMax:undefined};
   expect(recurringExpectedAmount(original)).toMatchObject({confidence:'fixed',amount:80});
