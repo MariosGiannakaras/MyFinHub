@@ -43,7 +43,12 @@ describe('#649 I19.04 recurring asset cleanup after finance receipt',()=>{
     expect(qa).toContain('facts.contained&&facts.noOverlap&&facts.overflow<=1&&facts.nameWidthShare>=.5&&facts.amountStacked&&facts.markAtStart');
     const presentation=readFileSync('src/styles/mobile-finance-presentations.css','utf8');
     const domain=readFileSync('src/styles/mobile-finance-domain-layouts.css','utf8');
-    expect(presentation).toContain('.mobile-recurring-amount{display:grid;justify-items:end;gap:2px;font-variant-numeric:tabular-nums}');
+    expect(presentation).toContain('.mobile-recurring-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25%)');
+    expect(presentation).toContain('.mobile-recurring-amount{display:grid;justify-items:end;gap:2px;font-variant-numeric:tabular-nums;min-width:0;text-align:end;overflow-wrap:anywhere}');
+    expect(presentation).toContain('.mobile-recurring-head .semantic-list-title>div{flex:1;overflow-wrap:anywhere}');
+    const operations=readFileSync('src/styles/recurring-operations-workspace.css','utf8');
+    expect(operations).toContain('.recurring-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))');
+    expect(operations).not.toContain('.recurring-summary-grid>article:last-child{grid-column:1/-1}');
     expect(domain).toContain('.mobile-recurring-head .semantic-list-title{align-items:flex-start}');
     expect(domain).toContain('.recurring-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}');
     expect(domain).toContain('.recurring-summary-grid{grid-template-columns:1fr}');

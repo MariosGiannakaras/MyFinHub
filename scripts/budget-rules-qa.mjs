@@ -507,6 +507,8 @@ try{
   pendingBudgetUrl.searchParams.set('budget-save-pending','1');
   await c.send('Page.navigate',{url:pendingBudgetUrl.href});
   await waitFor("function(){return Boolean(document.querySelector('#report-budgets summary'))}",'Reports budget pending fixture');
+  assert(await c.call("function(){const b=document.querySelector('#main-workspace .privacy-toggle');if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for numeric budget receipt assertion');
+  await waitFor("function(){return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='true'}",'budget receipt amounts revealed');
   await clickText('#report-budgets summary','Διαχείριση προϋπολογισμών');
   await setLabelInput('Όριο €','175');
   await clickText('[data-budget-management] button','Αποθήκευση προϋπολογισμού');

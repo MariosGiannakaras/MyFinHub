@@ -65,7 +65,7 @@ async function desktopSmoke(){
     assertHealthy('auth');
 
     console.log('WebKit smoke: owned controls, modal focus, mutation and undo');
-    await page.goto(`${baseUrl}?page=dashboard&motion=reduced`,{waitUntil:'networkidle'});
+    await page.goto(`${baseUrl}?page=dashboard&motion=reduced&qaPrivacy=masked`,{waitUntil:'networkidle'});
     await page.getByRole('heading',{name:'Οι λογαριασμοί μου'}).waitFor();
     assert((await page.locator('body').innerText()).includes('MyFinHub'),'desktop shell keeps MyFinHub identity');
     await page.getByRole('button',{name:'Γρήγορη κίνηση',exact:true}).click();
@@ -118,7 +118,7 @@ async function mobileSmoke(){
   const {context,page,assertHealthy}=await makePage({width:390,height:844});
   try{
     console.log('WebKit smoke: narrow-mobile navigation and modal containment');
-    await page.goto(`${baseUrl}?page=dashboard&motion=reduced`,{waitUntil:'networkidle'});
+    await page.goto(`${baseUrl}?page=dashboard&motion=reduced&qaPrivacy=masked`,{waitUntil:'networkidle'});
     await page.getByRole('heading',{name:'Οι λογαριασμοί μου'}).waitFor();
     assert(await page.locator('.mobile-nav').isVisible(),'mobile navigation is visible');
     await noOverflow(page,'mobile dashboard');

@@ -358,6 +358,7 @@ try{
     await sleep(180);
     await scrollTo('.quick-modal .logic-note[role=status]');
     assert(await c.call("function(){const modal=document.querySelector('.quick-modal'),preview=modal?.querySelector('.logic-note[role=status]');const fields=[...(modal?.querySelectorAll('input[aria-label=\"Ποσό για άλλον\"],input[aria-label=\"Λογαριασμός άμεσης επιστροφής\"],input[aria-label=\"Πλήρωσα για άλλον\"]')||[])];return Boolean(modal&&preview&&fields.length===3&&modal.scrollWidth<=modal.clientWidth+2&&preview.scrollWidth<=preview.clientWidth+1&&fields.every(input=>{const rect=input.getBoundingClientRect();return rect.width>0&&rect.left>=-1&&rect.right<=innerWidth+1})&&preview.textContent.includes('2,50')&&preview.textContent.includes('δεν δημιουργεί οφειλή'))}"),name+' grouped entry controls and personal-share preview are contained');
+    assert(await c.call("function(){const fields=[...document.querySelectorAll('.generic-quick-modal .quick-field')].filter(field=>field.querySelector('input[aria-label=\\\"Κατανομή προσωπικού εξόδου\\\"],input[aria-label=\\\"Ειδική περίπτωση συναλλαγής\\\"]'));return fields.length===2&&fields.every(field=>{const label=field.firstElementChild,input=field.querySelector('input[role=combobox]');const box=field.getBoundingClientRect(),caption=label.getBoundingClientRect(),value=input.getBoundingClientRect(),style=getComputedStyle(input);const contentTop=value.top+parseFloat(style.borderTopWidth)+parseFloat(style.paddingTop);const contentBottom=value.bottom-parseFloat(style.borderBottomWidth)-parseFloat(style.paddingBottom);const lineHeight=parseFloat(style.lineHeight)||parseFloat(style.fontSize)*1.2;const textTop=contentTop+Math.max(0,(contentBottom-contentTop-lineHeight)/2);return field.dataset.filled==='true'&&input.value.length>0&&caption.bottom<=textTop+1&&caption.left>=box.left-1&&caption.right<=box.right+1})}"),name+' grouped select captions do not overlap selected values');
     await shot('transactions-shared-purchase-entry-'+name);
   }
   await viewport(1280,900);await sleep(180);
@@ -527,15 +528,25 @@ try{
   balances=await balanceState();assert(balances.transfer?.text==='120,00€'&&!balances.purchase,'deletion preserves earlier transfer balance');
   await clickAria('Αναίρεση τελευταίας αλλαγής');
   await waitFor(`function(){return (document.querySelector('.transactions-approved-table tr[data-transaction-id="qa-balance-b"] [data-running-balance]')?.textContent||'').includes('117,99')}`,'running balance deletion undo');
-  await shotElement('transactions-running-balance-desktop','.transactions-approved-table tr[data-transaction-id="qa-balance-a"]');
+  const captureRunningBalance=async(name,selector)=>{
+    await scrollTo(selector);
+    await waitFor("function(selector){const row=document.querySelector(selector);if(!row||!row.getClientRects().length||!row.querySelector('[data-running-balance]'))return false;let opacity=1;for(let n=row;n;n=n.parentElement)opacity*=Number(getComputedStyle(n).opacity);return opacity>=.98}",'painted running balance row',[selector]);
+    const before=await balanceState();
+    await c.call(settleTransactionCapture.toString());
+    try{
+      assert(JSON.stringify(await balanceState())===JSON.stringify(before),'running balance screenshot preserves exact live account values');
+      await shotElement(name,selector);
+    }finally{await c.call(releaseTransactionCapture.toString())}
+  };
+  await captureRunningBalance('transactions-running-balance-desktop','.transactions-approved-table tr[data-transaction-id="qa-balance-a"]');
   for(const [width,height,label] of [[834,1112,'tablet'],[375,812,'mobile']]){
     await viewport(width,height);await sleep(180);balances=await balanceState();
     assert(balances.transfer?.account==='cash'&&balances.transfer.text.includes('120,00€')&&balances.purchase?.text.includes('117,99€'),'selected account running balance survives responsive '+label);
     const selector=width<=680?'[data-mobile-transaction-kind=transfer][data-transaction-id="qa-balance-a"]':'.transactions-approved-table tr[data-transaction-id="qa-balance-a"]';
-    await shotElement('transactions-running-balance-'+label,selector);
+    await captureRunningBalance('transactions-running-balance-'+label,selector);
   }
   assert(await c.call("function(){const button=document.querySelector('#main-workspace .privacy-toggle');button?.click();return Boolean(button)}"),'mask running balances on mobile');
   await waitFor(`function(){const cells=[...document.querySelectorAll('.mobile-transaction-list [data-running-balance]')];return cells.length===2&&cells.every(cell=>cell.textContent.includes('••••••'))}`,'masked mobile running balances');
-  await shotElement('transactions-running-balance-masked','[data-mobile-transaction-kind=transfer][data-transaction-id="qa-balance-a"]');
+  await captureRunningBalance('transactions-running-balance-masked','[data-mobile-transaction-kind=transfer][data-transaction-id="qa-balance-a"]');
   console.log('Transactions scanability rendered QA passed.');
 }finally{c?.close();child.kill('SIGTERM')}

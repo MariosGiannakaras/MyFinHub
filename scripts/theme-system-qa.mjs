@@ -156,6 +156,8 @@ try{
   const darkMobileReportCard=await computedContrast('.report-financial-picture');
   const darkMobileComparison=await computedContrast('.report-comparison-panel');
   const darkMobileOperations=await computedContrast('.report-upcoming-card');
+  assert(await c.call("function(){const button=document.querySelector('#main-workspace .privacy-toggle');if(!button||button.getAttribute('aria-pressed')!=='true')return false;button.click();return true}"),'deliberately mask Reports for privacy placeholder contrast');
+  await waitFor("function(){return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='false'&&Boolean(document.querySelector('.private-report-placeholder'))}",'dark mobile masked Reports placeholder');
   const darkMobilePrivate=await computedContrast('.private-report-placeholder');
   for(const [label,state] of [['report KPI',darkMobileReportCard],['comparison',darkMobileComparison],['operations',darkMobileOperations],['privacy placeholder',darkMobilePrivate]]){
     assert(state&&state.backgroundLuminance<.12,`dark mobile Reports ${label} uses a dark semantic surface: ${JSON.stringify(state)}`);

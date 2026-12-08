@@ -169,6 +169,10 @@ describe('shared session privacy contract',()=>{
     const shell=readFileSync(new URL('../src/components/AppShell.tsx',import.meta.url),'utf8');
     expect(shell).toContain('data-workspace-page={page}');
     const webkit=readFileSync(new URL('../scripts/webkit-smoke.mjs',import.meta.url),'utf8');
+    const html=readFileSync(new URL('../qa.html',import.meta.url),'utf8');
+    expect(html).toContain("params.get('qaPrivacy')!=='masked'");
+    expect(webkit.match(/qaPrivacy=masked/g)).toHaveLength(2);
+    expect(readFileSync(new URL('../scripts/shell-dashboard-hierarchy-qa.mjs',import.meta.url),'utf8')).toContain("qaPrivacy:'masked'");
     expect(webkit).toContain('masked Reports does not render financial plots');
     expect(webkit).toContain("await page.locator('.report-chart-frame .recharts-surface').nth(1).waitFor()");
     expect(webkit.match(/await revealReports\(page\)/g)).toHaveLength(2);
