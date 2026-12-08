@@ -20,8 +20,10 @@ function expectNoNativeDialog(source:string){
 
 describe('shared primitive adoption',()=>{
   it('proves the credit limit edit by reopening the shared editor instead of expecting obsolete success copy',()=>{
-    expect(credit).toContain('setMessage(`Το όριο της');
-    expect(credit).toContain('αποθηκεύεται ως');
+    expect(credit).toContain('onUpsertCard({...card,creditLimit:numeric,updatedAt:');
+    expect(credit).toContain('setMessage(`Το νέο όριο της «${card.nickname}» αποθηκεύεται.`)');
+    expect(credit).not.toContain('αποθηκεύεται ως ${money.format(numeric)}');
+    expect(credit).not.toContain('αποθηκεύεται ως ${privacyMoney(numeric)}');
     expect(rendered).toContain("'credit limit readback in owned editor'");
     expect(rendered).toContain("Number(value.replace(',','.'))===1500.5");
     expect(rendered).not.toContain("document.body.textContent.includes('ενημερώθηκε')");

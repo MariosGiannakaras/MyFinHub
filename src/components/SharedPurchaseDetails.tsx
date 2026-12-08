@@ -31,7 +31,8 @@ export function SharedPurchaseDetails({data,group,privacyVisible=true,compact=fa
     </Button>
     {open?<div id={id} className="transaction-split-details" aria-label="Ανάλυση σύνθετης πληρωμής">
       <SharedPurchasePart label="Συνολική πληρωμή" context={`${accountDisplayName(data,paidFrom)} · ${shortDate(root.date)}`} amount={`−${privacyMoney(grossAmount)}`}/>
-      <SharedPurchasePart label="Προσωπικό έξοδο" context={group.own?.category||'Χωρίς προσωπική δαπάνη'} amount={privacyMoney(personalAmount)}/>
+      <SharedPurchasePart label="Προσωπικό έξοδο" context={group.own?.kind==='split'?'Επιμέρους κατηγορίες':group.own?.category||'Χωρίς προσωπική δαπάνη'} amount={privacyMoney(personalAmount)}/>
+      {group.own?.kind==='split'?group.own.parts?.map(part=><SharedPurchasePart key={part.id} label={part.label||part.category} context={[part.category,part.subcategory].filter(Boolean).join(' › ')} amount={privacyMoney(part.amount)}/>):null}
       <SharedPurchasePart label="Πληρωμή για άλλον" context={root.person||'Ποσό τρίτου'} amount={privacyMoney(root.amount)}/>
       {immediate?<SharedPurchasePart label="Άμεση επιστροφή (όχι έσοδο)" context={`${accountDisplayName(data,root.toAccountId)} · ${shortDate(root.date)}`} amount={`+${privacyMoney(root.amount)}`}/>:<SharedPurchasePart label="Αρχική απαίτηση" context="Οι επιστροφές με ρητή σύνδεση εμφανίζονται εδώ. Οι γενικές επιστροφές παραμένουν στις οφειλές του προσώπου." amount={privacyMoney(root.amount)}/>}
       {!immediate?linkedRepayments.map(event=><SharedPurchasePart key={event.id} label="Συνδεδεμένη επιστροφή" context={`${accountDisplayName(data,event.accountId)} · ${shortDate(event.date)}`} amount={`+${privacyMoney(event.amount)}`}/>):null}

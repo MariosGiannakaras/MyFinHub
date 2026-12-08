@@ -1814,7 +1814,7 @@ async function main(){
     const groupHistory=await primary.request('/api/history');
     expect(groupHistory,200,undefined,'shared-group-baseline-history');
     const draft={mode:'immediate' as const,date:'2026-10-28',grossAmount:5,thirdPartyAmount:2.5,paymentAccountId:'qa-cash',reimbursementAccountId:'qa-bank-account',category:'Synthetic expense',note:'QA grouped settlement'};
-    let grouped=replaceSharedPurchase(baseFinance,draft);
+    let grouped=replaceSharedPurchase(baseFinance,{...draft,personalParts:[{id:'qa-food',label:'QA first part',category:'Synthetic expense',amount:1.25},{id:'qa-coffee',label:'QA second part',category:'Synthetic expense',amount:1.25}]});
     grouped=replaceSharedPurchase(grouped,{...draft,reimbursementAccountId:'qa-cash',note:'QA same-account settlement'});
     grouped=replaceSharedPurchase(grouped,{...draft,mode:'advance',grossAmount:25,thirdPartyAmount:20,reimbursementAccountId:undefined,person:'Synthetic explicit advance',note:'QA genuine advance'});
     const createdGroups=[...sharedPurchaseViews(grouped).values()].filter(group=>!sharedPurchaseViews(baseFinance).has(group.root.id));
@@ -1829,6 +1829,8 @@ async function main(){
     expect(groupReload,200,undefined,'shared-group-reload');
     const persistedGroups=groupReload.body.data as FinanceData;
     const ids=createdGroups.map(group=>group.root.id);
+    const persistedSplit=sharedPurchaseViews(persistedGroups).get(ids[0])?.own;
+    assert(persistedSplit?.kind==='split'&&persistedSplit.parts?.length===2&&moneyToCents(persistedSplit.amount)===250,'Grouped personal allocations did not survive relational persistence.');
     assert(ids.every(id=>sharedPurchaseViews(persistedGroups).has(id))&&persistedGroups.state.events?.some(event=>event.id===repayment.id&&event.repaymentForEventId===advance.root.id),'Shared groups and explicit repayment did not survive relational roundtrip.');
     const beforeBalances=accountBalances(baseFinance,'2026-10-31'),afterBalances=accountBalances(persistedGroups,'2026-10-31');
     assert(moneyToCents(afterBalances['qa-cash']-beforeBalances['qa-cash'])===-3250&&moneyToCents(afterBalances['qa-bank-account']-beforeBalances['qa-bank-account'])===1050,'Grouped cash legs were lost or counted twice in relational persistence.');
@@ -1840,6 +1842,7 @@ async function main(){
     const redoGroup=await primary.request('/api/history',{method:'POST',headers:{'if-match':String(undoGroup.body.revision),'x-rheomiq-history-generation':String(undoGroup.body.history.generation)},body:{action:'redo',updatedAt:new Date().toISOString()}});
     expect(redoGroup,200,undefined,'shared-group-redo');
     assert(ids.every(id=>sharedPurchaseViews(redoGroup.body.data as FinanceData).has(id)),'Redo did not restore grouped identities.');
+    assert(sharedPurchaseViews(redoGroup.body.data as FinanceData).get(ids[0])?.own?.parts?.length===2,'Redo did not restore categorized personal allocations.');
     const groupRoot=createdGroups[0].root;
     const changedGroup=replaceSharedPurchase(redoGroup.body.data as FinanceData,{...draft,grossAmount:6,thirdPartyAmount:3},groupRoot.id,groupRoot.updatedAt);
     const groupEdited=await saveGroup(changedGroup,String(redoGroup.body.revision),String(redoGroup.body.history.generation),'Synthetic grouped edit');

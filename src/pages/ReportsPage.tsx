@@ -134,7 +134,7 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
      const impact=flowImpactEvent(group?.own??event);
      const amount=impact.income-impact.expense-impact.saving;
      if(Math.abs(amount)<=.005&&impact.income<=.005)continue;
-     rows.push({id:`event:${event.id}`,date:event.date,title:transactionNoteParts({...event,note:cleanNote(event.note),kind:group?(event.kind==='transfer'?'shared_settlement':'shared_advance'):event.kind}).title,category:group?.own?.category||event.category||eventKindLabel(event.kind),subcategory:group?.own?.subcategory??event.subcategory,amount,income:impact.income,...(event.kind==='card_purchase'?{destination:'credit' as const,cardId:event.cardId}:{})});
+     rows.push({id:`event:${event.id}`,date:event.date,title:transactionNoteParts({...event,note:cleanNote(event.note),kind:group?(event.kind==='transfer'?'shared_settlement':'shared_advance'):event.kind}).title,category:group?.own?.kind==='split'?'Επιμέρους κατηγορίες':group?.own?.category||event.category||eventKindLabel(event.kind),subcategory:group?.own?.subcategory??event.subcategory,amount,income:impact.income,...(event.kind==='card_purchase'?{destination:'credit' as const,cardId:event.cardId}:{})});
    }
    return rows.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
  },[data,month,asOf]);

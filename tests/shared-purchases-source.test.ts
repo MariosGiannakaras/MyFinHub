@@ -12,6 +12,9 @@ describe('shared purchase lifecycle source guards',()=>{
     expect(quick).toContain('data-filled="true"><span>Λογαριασμός άμεσης επιστροφής');
     expect(quick).toContain('data-filled={filled(person)}><span>Πρόσωπο {sharedMode');
     expect(quick).toContain('await onCreateSharedPurchase(draft,editingShared?.root.id,editingShared?.root.updatedAt)');
+    expect(quick).toContain('personalParts:sharedSplit?parts:undefined');
+    expect(quick).toContain('moneyToCents(splitTotal)!==moneyToCents(sharedPersonal)');
+    expect(quick).toContain("if(own?.kind==='split'&&own.parts?.length)setParts(own.parts.map(part=>({...part})))");
     expect(receipt).toContain('completeWithReceipt(()=>onCreateSharedPurchase(draft,rootId,expectedUpdatedAt))');
     expect(app).toContain('finance.updateDurably(current=>replaceSharedPurchase(current,draft,rootId,expectedUpdatedAt))');
     expect(app).toContain('event?.sharedPurchaseGroupId??event?.feeForEventId??id');
@@ -29,6 +32,8 @@ describe('shared purchase lifecycle source guards',()=>{
     expect(details).toContain("whiteSpace:'normal',overflowWrap:'anywhere'");
     expect(details).toContain("gridColumn:'1/-1',gridRow:2");
     expect(details).toContain('Άμεση επιστροφή (όχι έσοδο)');
+    expect(details).toContain('group.own.parts?.map(part=>');
+    expect(ledger).toContain('parts:own?.parts??[]');
     expect(details).toContain('accountDisplayName(data,root.toAccountId)');
     expect(details).toContain('aria-expanded={open}');
     const dashboard=read('src/pages/DashboardPage.tsx'),search=read('src/lib/commandSearch.ts');

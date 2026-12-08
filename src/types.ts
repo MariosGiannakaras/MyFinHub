@@ -226,7 +226,7 @@ export interface FinanceEvent {
   /** Separate expense fee linked to one non-spending principal operation. */
   feeForEventId?: string;
   /** Explicit shared purchase: the neutral settlement or advance is the root.
-   * The optional personal expense has its own posting ID and the same group ID. */
+   * The optional personal expense or expense-only split has its own posting ID and the same group ID. */
   sharedPurchaseGroupId?: string;
   /** Optional owner-confirmed attribution to a specific advance, not a second payment. */
   repaymentForEventId?: string;

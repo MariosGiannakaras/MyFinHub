@@ -105,6 +105,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
   const [multiFundingOpen,setMultiFundingOpen]=useState(false);
   const [sharedMode,setSharedMode]=useState<''|'immediate'|'advance'>('');
   const [thirdPartyAmount,setThirdPartyAmount]=useState('');
+  const [sharedSplit,setSharedSplit]=useState(false);
   const [reimbursementAccount,setReimbursementAccount]=useState(data.state.settings.defaultIncomeAccount||fallbackAccount);
   const editingShared=useMemo(()=>initial?.sharedPurchaseGroupId?sharedPurchaseViews(data).get(initial.sharedPurchaseGroupId):undefined,[data,initial]);
   const sharedGross=parseMoneyInputAmount(amount),sharedThird=parseMoneyInputAmount(thirdPartyAmount);
@@ -136,7 +137,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
   // Notify the receipt launcher so switching editors cannot silently discard changes.
   useEffect(()=>{onDraftDirtyChange?.(open&&dirty)},[open,dirty,onDraftDirtyChange]);
   const categoryKind=kind==='income'?'income':'expense';
-  const splitTotal=useMemo(()=>kind==='split'?sumValidMoneyInputAmounts(parts.map(part=>splitAmountText[part.id]??String(part.amount||''))):null,[kind,parts,splitAmountText]);
+  const splitTotal=useMemo(()=>(kind==='split'||(sharedMode&&sharedSplit))?sumValidMoneyInputAmounts(parts.map(part=>splitAmountText[part.id]??String(part.amount||''))):null,[kind,parts,splitAmountText,sharedMode,sharedSplit]);
 
   const accountBalancesForEditing=(current:FinanceData,event:FinanceEvent)=>{
     const id=event.accountId||event.legs[0]?.accountId||fallbackAccount;
@@ -153,7 +154,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
     if(!open)return;
     setDiscardOpen(false);
     setSplitAmountText({});
-    setSharedMode('');setThirdPartyAmount('');setReimbursementAccount(data.state.settings.defaultIncomeAccount||fallbackAccount);
+    setSharedMode('');setSharedSplit(false);setThirdPartyAmount('');setReimbursementAccount(data.state.settings.defaultIncomeAccount||fallbackAccount);
     if(initial){
       const defaults=entryDefaults(initial.kind,data.state.settings,fallbackAccount);
       setKind(initial.kind);
@@ -183,6 +184,8 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
         setAccountId(root.fromAccountId||root.accountId||fallbackAccount);
         setPerson(root.person||'');setCategory(own?.category||defaultCategory(data.state.settings,'expense'));
         setSubcategory(own?.subcategory||'');setCounterpartyId(own?.counterpartyId||'');
+        setSharedSplit(own?.kind==='split');
+        if(own?.kind==='split'&&own.parts?.length)setParts(own.parts.map(part=>({...part})));
         setSharedMode(root.kind==='transfer'?'immediate':'advance');setThirdPartyAmount(String(root.amount));
         setReimbursementAccount(root.toAccountId||data.state.settings.defaultIncomeAccount||fallbackAccount);
         setMultiFundingOpen(false);
@@ -229,12 +232,12 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
     if(!open||discardOpen||kind!=='split')return;
     queueMicrotask(()=>document.getElementById('quick-add-title')?.closest<HTMLElement>('[role="dialog"]')?.querySelector<HTMLInputElement>('input[aria-label="Ποσό μέρους 1"]')?.focus({preventScroll:true}));
   },[open,discardOpen,kind]);
-  const reset=()=>{setAmount('');setNote('');setCounterpartyId('');setSubcategory('');setError('');setActualBalance('');setStatementMovement('');setReconciliationConfirmed(false);setFeeAmount('');setMultiFundingOpen(false);setSharedMode('');setThirdPartyAmount('');setDirty(false)};
+  const reset=()=>{setAmount('');setNote('');setCounterpartyId('');setSubcategory('');setError('');setActualBalance('');setStatementMovement('');setReconciliationConfirmed(false);setFeeAmount('');setMultiFundingOpen(false);setSharedMode('');setSharedSplit(false);setThirdPartyAmount('');setDirty(false)};
   const chooseKind=(next:EventKind)=>{
     const defaults=entryDefaults(next,data.state.settings,fallbackAccount);
     const nextTree=categoryTree(data.state.settings,next==='income'?'income':'expense');
     const nextCategory=nextTree.some(item=>item.name===defaults.category)?defaults.category:(nextTree[0]?.name||defaults.category);
-    setSharedMode('');setThirdPartyAmount('');
+    setSharedMode('');setSharedSplit(false);setThirdPartyAmount('');
     setKind(next);setCounterpartyId('');setError('');setReconciliationConfirmed(false);setMultiFundingOpen(false);setAccountId(defaults.accountId);setCategory(nextCategory);setSubcategory('');mark();
     if(next==='transfer'){setFrom(transferDefaults.from);setTo(transferDefaults.to)}
     if(next==='saving_cash_offset'){setFrom(savingDefaults.from);setTo(savingDefaults.to)}
@@ -277,7 +280,9 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
         if(sharedThird===null)throw new Error('Συμπλήρωσε έγκυρο ποσό που πλήρωσες για άλλον.');
         const draft:SharedPurchaseDraft={mode:sharedMode,date,grossAmount:numeric,thirdPartyAmount:sharedThird,paymentAccountId:accountId,
           reimbursementAccountId:sharedMode==='immediate'?reimbursementAccount:undefined,person,category,subcategory,note,
-          counterpartyId:sharedPersonal===0?undefined:counterpartyId||undefined};
+          counterpartyId:sharedPersonal===0?undefined:counterpartyId||undefined,
+          personalParts:sharedSplit?parts:undefined};
+        if(sharedSplit&&(splitTotal===null||sharedPersonal===null||moneyToCents(splitTotal)!==moneyToCents(sharedPersonal)))throw new Error('Τα επιμέρους ποσά πρέπει να ισούνται με το προσωπικό έξοδο.');
         replaceSharedPurchase(data,draft,editingShared?.root.id,editingShared?.root.updatedAt);
         await onBeforeFinanceWrite?.();financeDispatched=true;
         await onCreateSharedPurchase(draft,editingShared?.root.id,editingShared?.root.updatedAt);
@@ -376,16 +381,17 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
           <label className={kind==='reconciliation'?'reconciliation-field':'quick-field'} data-filled="true"><span>Ημερομηνία</span><AppDateInput value={date} onChange={e=>{setDate(e.target.value);setReconciliationConfirmed(false);mark()}}/></label>
           {!transferLike && kind!=='card_purchase'&&!(kind==='expense'&&multiFundingOpen)?<label className={kind==='reconciliation'?'reconciliation-field':'quick-field'} data-filled="true"><span>Λογαριασμός</span><AppSelectInput value={accountId} onChange={e=>{setAccountId(e.target.value);setReconciliationConfirmed(false);mark()}}>{accountOptions(accountId,quickAccounts)}</AppSelectInput></label>:null}
           {transferLike?<><label className="quick-field" data-filled="true"><span>Από</span><AppSelectInput value={from} onChange={e=>{setFrom(e.target.value);mark()}}>{accountOptions(from,kind==='withdrawal'?withdrawal.sources:kind==='saving_cash_offset'?savingSources:accounts)}</AppSelectInput></label>{kind!=='card_payment'?<label className="quick-field" data-filled="true"><span>Προς</span><AppSelectInput value={to} onChange={e=>{setTo(e.target.value);mark()}}>{accountOptions(to,kind==='withdrawal'?withdrawal.targets:kind==='saving_cash_offset'?savingTargets:accounts)}</AppSelectInput></label>:null}</>:null}
-          {!['transfer','withdrawal','saving_cash_offset','card_payment','reconciliation','split'].includes(kind)?<label className="quick-field" data-filled="true"><span>Κατηγορία / υποκατηγορία</span><CategorySelectInput settings={data.state.settings} kind={categoryKind} category={category} subcategory={subcategory} aria-label="Κατηγορία ή υποκατηγορία κίνησης" onChange={selection=>{setCategory(selection.category);setSubcategory(selection.subcategory);mark()}}/></label>:null}
+          {!['transfer','withdrawal','saving_cash_offset','card_payment','reconciliation','split'].includes(kind)&&!(sharedMode&&sharedSplit)?<label className="quick-field" data-filled="true"><span>Κατηγορία / υποκατηγορία</span><CategorySelectInput settings={data.state.settings} kind={categoryKind} category={category} subcategory={subcategory} aria-label="Κατηγορία ή υποκατηγορία κίνησης" onChange={selection=>{setCategory(selection.category);setSubcategory(selection.subcategory);mark()}}/></label>:null}
           {kind==='transfer'?<><label className="quick-field" data-filled={filled(feeAmount)}><span>Προμήθεια μεταφοράς (€) · προαιρετική</span><MoneyInput value={feeAmount} onValueChange={value=>{setFeeAmount(value);mark()}}/></label>{feePreview!==null&&feePreview>0?<label className="quick-field"><span>Κατηγορία προμήθειας</span><AppSelectInput value={feeCategory} onChange={e=>{setFeeCategory(e.target.value);mark()}}>{data.state.settings.expenseCategories.map(name=><option value={name} key={name}>{name}</option>)}</AppSelectInput></label>:null}<div className="logic-note compact wide" role="note">Η κύρια μεταφορά δεν είναι έξοδο. Μόνο η πραγματική προμήθεια καταχωρίζεται ως ξεχωριστή δαπάνη, συνδεδεμένη με τη μεταφορά και στην ίδια αποθήκευση.</div></>:null}
           {kind==='expense'&&onCreateSharedPurchase&&(!initial||editingShared)&&!linkedRecurringPayment?<>
-            <label className="quick-field wide" data-filled="true"><span>Πλήρωσα για άλλον</span><AppSelectInput aria-label="Πλήρωσα για άλλον" value={sharedMode} disabled={Boolean(editingShared)||multiFundingOpen} onChange={event=>{const mode=event.target.value as typeof sharedMode;setSharedMode(mode);if(mode)setMultiFundingOpen(false);mark()}}>
+            <label className="quick-field wide" data-filled="true"><span>Πλήρωσα για άλλον</span><AppSelectInput aria-label="Πλήρωσα για άλλον" value={sharedMode} disabled={Boolean(editingShared)||multiFundingOpen} onChange={event=>{const mode=event.target.value as typeof sharedMode;setSharedMode(mode);if(mode)setMultiFundingOpen(false);else setSharedSplit(false);mark()}}>
               <option value="">Μόνο δικό μου έξοδο</option><option value="immediate">Άμεση εξυπηρέτηση — τα χρήματα επιστράφηκαν</option><option value="advance">Προκαταβολή — περιμένω επιστροφή</option>
             </AppSelectInput></label>
             {sharedMode?<><label className="quick-field" data-filled={filled(thirdPartyAmount)}><span>Ποσό για άλλον</span><MoneyInput aria-label="Ποσό για άλλον" value={thirdPartyAmount} onValueChange={value=>{setThirdPartyAmount(value);mark()}}/></label>
               {sharedMode==='immediate'?<label className="quick-field" data-filled="true"><span>Λογαριασμός άμεσης επιστροφής</span><AppSelectInput aria-label="Λογαριασμός άμεσης επιστροφής" value={reimbursementAccount} onChange={event=>{setReimbursementAccount(event.target.value);mark()}}>{accountOptions(reimbursementAccount)}</AppSelectInput></label>:null}
               <label className="quick-field wide" data-filled={filled(person)}><span>Πρόσωπο {sharedMode==='immediate'?<em>προαιρετικό</em>:null}</span><AppTextInput value={person} onChange={event=>{setPerson(event.target.value);mark()}}/></label>
               <div className="logic-note compact wide" role="status" aria-live="polite">Δικό σου έξοδο: {sharedPersonal===null?'—':money.format(sharedPersonal)}. {sharedMode==='immediate'?'Η άμεση επιστροφή δεν είναι έσοδο και δεν δημιουργεί οφειλή.':'Το ποσό για άλλον καταχωρίζεται ως απαίτηση, όχι έξοδο.'}</div>
+              <label className="quick-field wide"><span>Κατανομή προσωπικού εξόδου</span><AppSelectInput aria-label="Κατανομή προσωπικού εξόδου" value={sharedSplit?'split':'single'} onChange={event=>{setSharedSplit(event.target.value==='split');mark()}}><option value="single">Μία κατηγορία</option><option value="split">Πολλές κατηγορίες</option></AppSelectInput></label>
             </>:null}
           </>:null}
           {kind==='expense'&&!sharedMode?<div className="multi-funding-editor wide" data-multi-funding>
@@ -408,7 +414,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
           {data.state.counterparties?.length&&(!sharedMode||sharedPersonal!==0)?<Suspense fallback={null}><CounterpartyQuickSelector data={data} kind={kind} note={note} value={counterpartyId} onChange={value=>{setCounterpartyId(value);mark()}}/></Suspense>:null}
           <label className="quick-field wide" data-filled={filled(note)}><span>Σχόλιο <em>προαιρετικό</em></span><AppTextInput value={note} onChange={e=>{setNote(e.target.value);mark()}} placeholder="Σύντομη περιγραφή μόνο αν χρειάζεται"/></label>
         </div>
-        {kind==='split'?<div className="split-box"><div className="split-head"><b>Επιμέρους ποσά</b><span aria-live="polite">Σύνολο: {splitTotal===null?'—':money.format(splitTotal)}</span></div>{parts.map((p,i)=>{const rawSplitAmount=splitAmountText[p.id];return <div className="split-line split-line-taxonomy" key={p.id} role="group" aria-label={`Μέρος ${i+1}`}><AppTextInput aria-label={`Περιγραφή μέρους ${i+1}`} placeholder="Περιγραφή" value={p.label} onChange={e=>{setParts(ps=>ps.map(x=>x.id===p.id?{...x,label:e.target.value}:x));mark()}}/><CategorySelectInput settings={data.state.settings} kind="expense" category={p.category} subcategory={p.subcategory} aria-label={`Κατηγορία ή υποκατηγορία μέρους ${i+1}`} onChange={selection=>{setParts(ps=>ps.map(x=>x.id===p.id?{...x,category:selection.category,subcategory:selection.subcategory||undefined}:x));mark()}}/><MoneyInput data-autofocus={i===0?true:undefined} aria-label={`Ποσό μέρους ${i+1}`} placeholder="0,00" value={rawSplitAmount??String(p.amount||'')} invalid={Boolean(rawSplitAmount&&parseMoneyInputAmount(rawSplitAmount)===null)} onValueChange={text=>{const parsed=parseMoneyInputAmount(text);setSplitAmountText(current=>({...current,[p.id]:text}));setParts(ps=>ps.map(x=>x.id===p.id?{...x,amount:parsed??0}:x));setError('');mark()}}/><button type="button" aria-label={`Αφαίρεση μέρους ${i+1}`} disabled={parts.length<=2} onClick={()=>{if(parts.length<=2)return;setParts(ps=>ps.length<=2?ps:ps.filter(item=>item.id!==p.id));mark()}}><X size={15}/></button></div>})}<Button type="button" variant="ghost" onClick={()=>{const id=nextDraftRowId('part',parts);setParts(ps=>[...ps,{id,label:'',category:categoryTree(data.state.settings,'expense')[0]?.name||'Άλλο',amount:0}]);mark()}}>+ Προσθήκη μέρους</Button></div>:null}
+        {kind==='split'||(sharedMode&&sharedSplit)?<div className="split-box"><div className="split-head"><b>{sharedMode?'Επιμέρους προσωπικά έξοδα':'Επιμέρους ποσά'}</b><span aria-live="polite">Σύνολο: {splitTotal===null?'—':money.format(splitTotal)}</span></div>{parts.map((p,i)=>{const rawSplitAmount=splitAmountText[p.id];return <div className="split-line split-line-taxonomy" key={p.id} role="group" aria-label={`Μέρος ${i+1}`}><AppTextInput aria-label={`Περιγραφή μέρους ${i+1}`} placeholder="Περιγραφή" value={p.label} onChange={e=>{setParts(ps=>ps.map(x=>x.id===p.id?{...x,label:e.target.value}:x));mark()}}/><CategorySelectInput settings={data.state.settings} kind="expense" category={p.category} subcategory={p.subcategory} aria-label={`Κατηγορία ή υποκατηγορία μέρους ${i+1}`} onChange={selection=>{setParts(ps=>ps.map(x=>x.id===p.id?{...x,category:selection.category,subcategory:selection.subcategory||undefined}:x));mark()}}/><MoneyInput data-autofocus={i===0?true:undefined} aria-label={`Ποσό μέρους ${i+1}`} placeholder="0,00" value={rawSplitAmount??String(p.amount||'')} invalid={Boolean(rawSplitAmount&&parseMoneyInputAmount(rawSplitAmount)===null)} onValueChange={text=>{const parsed=parseMoneyInputAmount(text);setSplitAmountText(current=>({...current,[p.id]:text}));setParts(ps=>ps.map(x=>x.id===p.id?{...x,amount:parsed??0}:x));setError('');mark()}}/><button type="button" aria-label={`Αφαίρεση μέρους ${i+1}`} disabled={parts.length<=2} onClick={()=>{if(parts.length<=2)return;setParts(ps=>ps.length<=2?ps:ps.filter(item=>item.id!==p.id));mark()}}><X size={15}/></button></div>})}<Button type="button" variant="ghost" onClick={()=>{const id=nextDraftRowId('part',parts);setParts(ps=>[...ps,{id,label:'',category:categoryTree(data.state.settings,'expense')[0]?.name||'Άλλο',amount:0}]);mark()}}>+ Προσθήκη μέρους</Button></div>:null}
         {visibleError?<FormError id="quick-add-error">{visibleError}</FormError>:null}
       </div>
       {/* The receipt launch is portalled into this footer: lock it too while the
