@@ -18,7 +18,8 @@ type Draft={
   amountText:string;
 };
 
-export function ForecastScenarioPanel({data,asOf}:{data:FinanceData;asOf:string}){
+export function ForecastScenarioPanel({data,asOf,privacyVisible}:{data:FinanceData;asOf:string;privacyVisible:boolean}){
+  const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
   const [open,setOpen]=useState(false);
   const [horizon,setHorizon]=useState<ForecastHorizon>(30);
   const [drafts,setDrafts]=useState<Draft[]>([]);
@@ -90,9 +91,9 @@ export function ForecastScenarioPanel({data,asOf}:{data:FinanceData;asOf:string}
       </div>
       {evaluated?.error?<p className="forecast-scenario-validation" role="alert">{evaluated.error}</p>:null}
       {scenario?<div className="forecast-scenario-results" aria-live="polite" data-scenario-results>
-        <div><span>Χωρίς υποθέσεις ({horizon} ημέρες)</span><b>{money.format(scenario.baseline.projectedPortfolio)}</b></div>
-        <div><span>Με τις υποθέσεις</span><b className={scenario.projectedPortfolio<0?'negative':''}>{money.format(scenario.projectedPortfolio)}</b></div>
-        <div><span>Χαμηλότερη υποθετική ρευστότητα</span><b className={scenario.minimumPortfolio<0?'negative':''}>{money.format(scenario.minimumPortfolio)}</b>
+        <div><span>Χωρίς υποθέσεις ({horizon} ημέρες)</span><b>{privacyMoney(scenario.baseline.projectedPortfolio)}</b></div>
+        <div><span>Με τις υποθέσεις</span><b className={scenario.projectedPortfolio<0?'negative':''}>{privacyMoney(scenario.projectedPortfolio)}</b></div>
+        <div><span>Χαμηλότερη υποθετική ρευστότητα</span><b className={scenario.minimumPortfolio<0?'negative':''}>{privacyMoney(scenario.minimumPortfolio)}</b>
           <small>{shortDate(scenario.minimumPortfolioDate)}</small></div>
         {scenario.firstPortfolioShortfallDate?<p role="alert">Υποθετικό αρνητικό συνολικό υπόλοιπο από {shortDate(scenario.firstPortfolioShortfallDate)}.</p>:null}
         <div className="forecast-scenario-evidence"><small>

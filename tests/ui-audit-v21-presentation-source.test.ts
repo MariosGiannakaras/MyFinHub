@@ -14,7 +14,7 @@ const theme=read('src/lib/theme.ts');
 describe('v2.1 audit presentation regression contracts (#646)',()=>{
   it('makes the current portfolio baseline visible, retains projected values and avoids redundant negative signs',()=>{
     expect(planning).toContain('className="planning-current-portfolio"');
-    expect(planning).toContain('money.format(forecasts[30].currentPortfolio)');
+    expect(planning).toContain('privacyMoney(forecasts[30].currentPortfolio)');
     expect(planning).not.toContain('<span className="sr-only">Τρέχουσα συνολική ρευστότητα');
     expect(planning).toContain("percentLabel(Math.abs(change)).replace(/^\\+/,\"\")");
   });
@@ -26,10 +26,10 @@ describe('v2.1 audit presentation regression contracts (#646)',()=>{
 
   it('does not substitute monthly savings flow for the common goal balance',()=>{
     expect(savings).toContain('<span>Κοινό υπόλοιπο</span><span>Ποσό στόχου</span>');
-    expect(savings).toContain('Αποταμίευση μήνα: {money.format(flow.saving)}');
-    expect(savings).toContain("goalField(surface,'balance',money.format(savingsBalance))");
-    expect(savings).toContain("goalField(surface,'target',targetTotal>0?money.format(targetTotal):'—')");
-    expect(savings).not.toContain("goalField(surface,'balance',money.format(flow.saving))");
+    expect(savings).toContain('Αποταμίευση μήνα: {privacyMoney(flow.saving)}');
+    expect(savings).toContain("goalField(surface,'balance',privacyMoney(savingsBalance))");
+    expect(savings).toContain("goalField(surface,'target',targetTotal>0?privacyMoney(targetTotal):'—')");
+    expect(savings).not.toContain("goalField(surface,'balance',privacyMoney(flow.saving))");
   });
 
   it('uses period-aware recurring lookup while retaining historic-month semantics',()=>{
@@ -46,8 +46,8 @@ describe('v2.1 audit presentation regression contracts (#646)',()=>{
   });
 
   it('labels the selected credit card limit without altering portfolio math',()=>{
-    expect(credit).toContain('Όριο επιλεγμένης κάρτας {money.format(limit)}');
-    expect(credit).not.toContain('Συνολικό όριο {money.format(limit)}');
+    expect(credit).toContain('Όριο επιλεγμένης κάρτας {privacyMoney(limit)}');
+    expect(credit).not.toContain('Συνολικό όριο {privacyMoney(limit)}');
     expect(reportsCss).toContain('.report-credit-portfolio-card>div{display:grid;gap:5px;min-width:0}');
     const layouts=read('src/styles/expanded-report-layouts.css');
     expect(layouts).toContain('.report-upcoming-card .report-operations-grid.report-credit-portfolio{grid-template-columns:minmax(0,1fr)}');

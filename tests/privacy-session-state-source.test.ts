@@ -10,13 +10,17 @@ const transactions=readFileSync(new URL('../src/pages/TransactionsPage.tsx',impo
 const savings=readFileSync(new URL('../src/pages/SavingsPage.tsx',import.meta.url),'utf8');
 const loans=readFileSync(new URL('../src/pages/LoansPage.tsx',import.meta.url),'utf8');
 const toggle=readFileSync(new URL('../src/components/MoneyVisibilityToggle.tsx',import.meta.url),'utf8');
+const planning=readFileSync(new URL('../src/pages/PlanningPage.tsx',import.meta.url),'utf8');
+const cards=readFileSync(new URL('../src/pages/CardsPage.tsx',import.meta.url),'utf8');
+const credit=readFileSync(new URL('../src/pages/CreditCardPage.tsx',import.meta.url),'utf8');
+const settings=readFileSync(new URL('../src/pages/SettingsPage.tsx',import.meta.url),'utf8');
 const recurring=readFileSync(new URL('../src/pages/RecurringPage.tsx',import.meta.url),'utf8');
 const qa=readFileSync(new URL('../src/qa.tsx',import.meta.url),'utf8');
 
 describe('shared session privacy contract',()=>{
   it('owns one non-persisted visibility state in the app and passes it to every sensitive surface',()=>{
     expect(app).toContain('const [privacyVisible,setPrivacyVisible]=useState(false)');
-    for(const surface of ['DashboardPage','LendingPage','ReportsPage','AttentionPage','RecurringPage','TransactionsPage','SavingsPage','LoansPage']){
+    for(const surface of ['DashboardPage','LendingPage','ReportsPage','AttentionPage','RecurringPage','TransactionsPage','SavingsPage','LoansPage','PlanningPage','CardsPage','CreditCardPage','SettingsPage']){
       const tagStart=app.indexOf('<'+surface);
       expect(tagStart).toBeGreaterThan(-1);
       const tagEnd=app.indexOf('/>',tagStart);
@@ -28,7 +32,7 @@ describe('shared session privacy contract',()=>{
   });
 
   it('makes the migrated page toggles consume the shared prop rather than local privacy state',()=>{
-    for(const source of [dashboard,lending,reports,attention,recurring,transactions,savings,loans]){
+    for(const source of [dashboard,lending,reports,attention,recurring,transactions,savings,loans,planning,cards,credit,settings]){
       expect(source).toContain('privacyVisible');
       expect(source).toContain('onPrivacyVisibleChange');
       expect(source).not.toMatch(/useState\([^\n]*privacy/i);
@@ -90,6 +94,38 @@ describe('shared session privacy contract',()=>{
       expect(tag).toContain('privacyVisible={privacyVisible}');
       expect(tag).toContain('onPrivacyVisibleChange={setPrivacyVisible}');
     }
+  });
+
+  it('uses the same visibility state across every routed finance page and nested display',()=>{
+    for(const source of [planning,cards,credit,settings,reports])expect(source).toContain('<MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}');
+    for(const surface of ['PlanningPage','CardsPage','CreditCardPage','SettingsPage']){
+      const tag=qa.slice(qa.indexOf('<'+surface),qa.indexOf('/>',qa.indexOf('<'+surface)));
+      expect(tag).toContain('privacyVisible={privacyVisible}');
+      expect(tag).toContain('onPrivacyVisibleChange={setPrivacyVisible}');
+    }
+    const desktop=readFileSync(new URL('../src/components/PlanningApprovedDesktop.tsx',import.meta.url),'utf8');
+    const scenario=readFileSync(new URL('../src/components/ForecastScenarioPanel.tsx',import.meta.url),'utf8');
+    expect(planning).toContain('<PlanningApprovedDesktop privacyVisible={privacyVisible}');
+    expect(planning).toContain('<ForecastScenarioPanel privacyVisible={privacyVisible}');
+    expect(planning).toContain('{privacyVisible?<ResponsiveContainer');
+    expect(desktop).toContain('{privacyVisible?<ResponsiveContainer');
+    expect(desktop).toContain('{privacyVisible?<svg className="planning-account-sparkline"');
+    expect(scenario).toContain('privacyMoney(scenario.projectedPortfolio)');
+    expect(cards).toContain('privacyMoney(Math.abs(row.amount))');
+    expect(credit).toContain('<AnimatedAmount hidden={!privacyVisible} value={debt}');
+    expect(credit).toContain('privacyMoney(primaryStatement.remaining)');
+    expect(settings).toContain('<TransactionRulesWorkspace privacyVisible={privacyVisible}');
+    expect(reports).toContain('<BudgetRuleSettings privacyVisible={privacyVisible}');
+    expect(reports).toContain('{privacyVisible?<ResponsiveContainer');
+    expect(reports).toContain('privacyMoney(row.income)');
+  });
+
+  it('resets through the established session and lock unmount boundaries',()=>{
+    const gate=readFileSync(new URL('../src/components/DesktopAppLockGate.tsx',import.meta.url),'utf8');
+    expect(gate).toContain("const underlay=phase==='unlocked'");
+    expect(gate).toContain('<div className="desktop-app-lock-underlay">{children}</div>');
+    expect(app).toContain("if (session.state !== 'authenticated') return <LoginScreen");
+    expect(app).toContain('const [privacyVisible,setPrivacyVisible]=useState(false)');
   });
 
   it('keeps the rendered QA harness on the same shared-state contract',()=>{

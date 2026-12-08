@@ -12,7 +12,7 @@ const order=read('src/lib/transactionRuleEditor.ts');
 
 describe('canonical transaction automation source contracts',()=>{
   it('only mounts the Settings Rules workspace, not a second Reports editor',()=>{
-    expect(settings).toContain('<TransactionRulesWorkspace data={data}');
+    expect(settings).toContain('<TransactionRulesWorkspace privacyVisible={privacyVisible} data={data}');
     expect(panel).toContain('data-advanced-automations data-rules-workspace');
     expect(panel).toContain('Κανόνες νέων κινήσεων');
     expect(reports).toContain('<BudgetRuleSettings');

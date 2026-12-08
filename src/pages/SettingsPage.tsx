@@ -9,6 +9,7 @@ import { Button } from '../components/Button';
 import { rovingTabDestination } from '../lib/rovingTabDestination';
 import { OperationFeedback, type OperationFeedbackTone } from '../components/OperationFeedback';
 import { PageHeader } from '../components/PageHeader';
+import { MoneyVisibilityToggle } from '../components/MoneyVisibilityToggle';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DesktopUpdatePanel } from '../components/DesktopUpdatePanel';
 import { DesktopBackupPanel } from '../components/DesktopBackupPanel';
@@ -97,6 +98,8 @@ function downloadJson(data: FinanceData) {
 
 export function SettingsPage({
   data,
+  privacyVisible,
+  onPrivacyVisibleChange,
   asOf,
   filePath,
   lastSavedAt,
@@ -114,6 +117,8 @@ export function SettingsPage({
   onTaxonomyOperation,
 }: {
   data: FinanceData;
+  privacyVisible:boolean;
+  onPrivacyVisibleChange:(visible:boolean)=>void;
   asOf: string;
   filePath: string;
   lastSavedAt: string | null;
@@ -346,7 +351,7 @@ export function SettingsPage({
 
   return (
     <div className="page-stack settings-page settings-tabs-page">
-      <PageHeader className="settings-page-heading" eyebrow="ΡΥΘΜΙΣΕΙΣ" title="Ρυθμίσεις" description={<p>Διαχειρίσου τις πραγματικές προτιμήσεις και τα εργαλεία του MyFinHub ανά ενότητα.</p>}/>
+      <PageHeader className="settings-page-heading" eyebrow="ΡΥΘΜΙΣΕΙΣ" title="Ρυθμίσεις" description={<p>Διαχειρίσου τις πραγματικές προτιμήσεις και τα εργαλεία του MyFinHub ανά ενότητα.</p>} actions={<MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/>}/>
 
       <div ref={tablistRef} className="settings-tablist" role="tablist" aria-label="Ενότητες ρυθμίσεων">
         {SETTINGS_TABS.map((tab,index) => (
@@ -396,7 +401,7 @@ export function SettingsPage({
 
         {activeTab === 'rules' ? (
           <div className="settings-tab-stack settings-rules-only">
-            <TransactionRulesWorkspace data={data} focusRuleId={ruleFocusId} focusRuleKey={ruleFocusKey} onUpsertRule={saveRule} onDeleteRule={deleteRule} onReorderRule={reorderRule} />
+            <TransactionRulesWorkspace privacyVisible={privacyVisible} data={data} focusRuleId={ruleFocusId} focusRuleKey={ruleFocusKey} onUpsertRule={saveRule} onDeleteRule={deleteRule} onReorderRule={reorderRule} />
             <CounterpartyDirectorySettings data={data} onSave={record=>onFinanceDurably(current=>withCounterparty(current,record))}/>
           </div>
         ) : null}
