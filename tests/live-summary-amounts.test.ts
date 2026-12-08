@@ -17,7 +17,7 @@ describe('live summary amount transitions',()=>{
     expect(creditHistory).toContain('creditPurchaseAmount(event)>.005');
     // Historical rows remain static; only true credit-funded share belongs to the card.
     expect(creditHistory).not.toContain('<AnimatedAmount value={event.amount}');
-    expect(read('src/pages/RecurringPage.tsx')).toContain('money.format(lastPayment.amount)');
+    expect(read('src/pages/RecurringPage.tsx')).toContain('privacyMoney(lastPayment.amount)');
     expect(read('src/pages/ReportsPage.tsx')).toContain('money.format(row.income)');
   });
 

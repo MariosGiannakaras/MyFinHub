@@ -32,7 +32,7 @@ describe('payment flow normalization source contracts',()=>{
 
   it('routes linked loan obligations from Recurring into the same canonical loan payment context',()=>{
     expect(recurring).toContain('onPayLoan:(loanId:string)=>void');
-    expect(recurring).toContain('<LongTermLoanSummary data={data} asOf={asOf} onPayLoan={onPayLoan}');
+    expect(recurring).toContain('<LongTermLoanSummary data={data} asOf={asOf} privacyVisible={privacyVisible} onPayLoan={onPayLoan}');
     expect(linkedLoans).toContain('activeLongTermLoanObligations(data,asOf)');
     expect(linkedLoans).toContain('data-linked-loan={loan.id}');
     expect(linkedLoans).toContain('onClick={()=>onPayLoan(loan.id)}');
