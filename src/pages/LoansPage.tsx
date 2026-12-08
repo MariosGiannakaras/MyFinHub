@@ -7,6 +7,7 @@ import { AppTextInput } from '../components/AppTextInput';
 import { Button } from '../components/Button';
 import { CategorySelectInput } from '../components/CategorySelectInput';
 import { PageHeader } from '../components/PageHeader';
+import { MoneyVisibilityToggle } from '../components/MoneyVisibilityToggle';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { FormError } from '../components/FormError';
 import { IconButton } from '../components/IconButton';
@@ -28,7 +29,7 @@ import type { FinanceData, FinanceEvent, Loan, LoanKind } from '../types';
 type SortKey='remaining'|'name'|'amount'|'next';
 const loanKindLabel=(loan:Loan)=>isSelfLoan(loan)?'ΒΟΗΘΕΙΑ · δάνειο από εμένα':loan.kind==='loan'?'Δάνειο':'Αγορά σε δόσεις';
 
-export function LoansPage({data,asOf,commandLoanId=null,commandLoanKey=0,onUpsertLoan,onUpsertLoanDurably,onCreateSelfLoan,onPayLoan}:{data:FinanceData;asOf:string;commandLoanId?:string|null;commandLoanKey?:number;onUpsertLoan:(loan:Loan)=>void;onUpsertLoanDurably:(loan:Loan,expected:Loan|null)=>Promise<void>;onCreateSelfLoan:(loan:Loan,event:FinanceEvent)=>void;onPayLoan:(loanId:string)=>void}){
+export function LoansPage({data,asOf,privacyVisible,onPrivacyVisibleChange,commandLoanId=null,commandLoanKey=0,onUpsertLoan,onUpsertLoanDurably,onCreateSelfLoan,onPayLoan}:{data:FinanceData;asOf:string;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;commandLoanId?:string|null;commandLoanKey?:number;onUpsertLoan:(loan:Loan)=>void;onUpsertLoanDurably:(loan:Loan,expected:Loan|null)=>Promise<void>;onCreateSelfLoan:(loan:Loan,event:FinanceEvent)=>void;onPayLoan:(loanId:string)=>void}){
   const loans=useMemo(()=>[...(data.seed.loans??[]).map(loan=>data.state.loanOverrides?.[loan.id]??loan),...(data.state.customLoans??[])],[data]);
   const accounts=allAccounts(data).filter(account=>account.kind!=='credit');
   const savingsAccounts=accounts.filter(isSavingsAccount);
@@ -157,18 +158,18 @@ export function LoansPage({data,asOf,commandLoanId=null,commandLoanKey=0,onUpser
       <div className="loan-list-main">
         <span className="account-mark">{self?<HandCoins/>:<Landmark/>}</span>
         <div><h3>{loan.name}</h3><small>{loanKindLabel({...loan,kind:loan.kind??(isLongTermLoan(loan)?'loan':'installment')})}{loan.provider?` · ${loan.provider}`:''}{isLongTermLoan(loan)?' · Μακροχρόνιο':''}</small>{historical?<small className="loan-completed-status"><CheckCircle2 size={13}/> {external?'Ολοκληρώθηκαν οι καταγεγραμμένες δόσεις':'Ολοκληρώθηκε'}</small>:null}</div>
-        <div className="loan-money"><b><AnimatedAmount value={outstanding}/></b><small>{external?'υπόλοιπο preset δόσεων':historical?'τελικό υπόλοιπο':'υπόλοιπο'}</small></div>
+        <div className="loan-money"><b><AnimatedAmount hidden={!privacyVisible} value={outstanding}/></b><small>{external?'υπόλοιπο preset δόσεων':historical?'τελικό υπόλοιπο':'υπόλοιπο'}</small></div>
       </div>
-      {!self&&visualProgress?<div className="installment-segments" role="progressbar" aria-label={`Πρόοδος δόσεων ${loan.name}`} aria-valuemin={0} aria-valuemax={loan.installments} aria-valuenow={paid} data-visual-segments={visualProgress.segments} data-visual-paid={visualProgress.paidSegments}>{Array.from({length:visualProgress.segments},(_,index)=><i key={index} className={index<visualProgress.paidSegments?'paid':''} title={loan.installments<=60?`Δόση ${index+1}${index<visualProgress.paidSegments?' πληρωμένη':''}`:`Οπτική πρόοδος ${Math.round(((index+1)/visualProgress.segments)*100)}%`}/>)}</div>:<div className="self-loan-progress"><span>Αρχικό <AnimatedAmount value={loan.total}/></span><span>Επιστράφηκαν <AnimatedAmount value={Math.max(0,loan.total-outstanding-Number(loan.forgivenAmount||0))}/></span>{Number(loan.forgivenAmount||0)>0?<span>Χαρίστηκαν <AnimatedAmount value={Number(loan.forgivenAmount)}/></span>:null}</div>}
+      {!self&&visualProgress?<div className="installment-segments" role="progressbar" aria-label={`Πρόοδος δόσεων ${loan.name}`} aria-valuemin={0} aria-valuemax={loan.installments} aria-valuenow={paid} data-visual-segments={visualProgress.segments} data-visual-paid={visualProgress.paidSegments}>{Array.from({length:visualProgress.segments},(_,index)=><i key={index} className={index<visualProgress.paidSegments?'paid':''} title={loan.installments<=60?`Δόση ${index+1}${index<visualProgress.paidSegments?' πληρωμένη':''}`:`Οπτική πρόοδος ${Math.round(((index+1)/visualProgress.segments)*100)}%`}/>)}</div>:<div className="self-loan-progress"><span>Αρχικό <AnimatedAmount hidden={!privacyVisible} value={loan.total}/></span><span>Επιστράφηκαν <AnimatedAmount hidden={!privacyVisible} value={Math.max(0,loan.total-outstanding-Number(loan.forgivenAmount||0))}/></span>{Number(loan.forgivenAmount||0)>0?<span>Χαρίστηκαν <AnimatedAmount hidden={!privacyVisible} value={Number(loan.forgivenAmount)}/></span>:null}</div>}
       <div className="loan-list-meta">
         {external&&((outstanding<=.005)!==(remaining===0)||loanPaidAmount(data,loan,asOf)>loan.total-(loan.forgivenAmount??0)+.005||(outstanding<=.005&&principal?.status==='known'&&principal.principal>0))?<span title="Έλεγξε τα συνολικά στοιχεία της υποχρέωσης και τις ολοκληρωμένες δόσεις.">Ασυμφωνία υποχρέωσης / δόσεων</span>:null}
-        {external?<span data-loan-principal><b>{principal?.status==='known'?<AnimatedAmount value={principal.principal}/>: 'Άγνωστο'}</b> ανεξόφλητο κεφάλαιο</span>:null}
+        {external?<span data-loan-principal><b>{principal?.status==='known'?<AnimatedAmount hidden={!privacyVisible} value={principal.principal}/>: 'Άγνωστο'}</b> ανεξόφλητο κεφάλαιο</span>:null}
         <span><b>{self?payments.length:paid}</b> {self?'επιστροφές':`/ ${loan.installments} πληρωμένες`}</span>
         {!historical&&!self?<span><b>{remaining}</b> απομένουν</span>:null}
-        {!historical?<span><b><AnimatedAmount value={loan.installment}/></b> προκαθορισμένο</span>:<span><b><AnimatedAmount value={loan.total}/></b> αρχικό ποσό</span>}
+        {!historical?<span><b><AnimatedAmount hidden={!privacyVisible} value={loan.installment}/></b> προκαθορισμένο</span>:<span><b><AnimatedAmount hidden={!privacyVisible} value={loan.total}/></b> αρχικό ποσό</span>}
         {!historical?<span><b>{typical??'—'}</b> μέση ημέρα</span>:null}
         {payments[0]?<span><b>{shortDate(payments[0].date)}</b> τελευταία καταχωρισμένη</span>:null}
-        {undated.count>0||undated.amount>0?<span title="Η εισαγόμενη αρχική πρόοδος δεν έχει επιβεβαιωμένες ημερομηνίες πληρωμής."><b><AnimatedAmount value={undated.amount}/></b> αρχική πρόοδος χωρίς ημερομηνίες</span>:null}
+        {undated.count>0||undated.amount>0?<span title="Η εισαγόμενη αρχική πρόοδος δεν έχει επιβεβαιωμένες ημερομηνίες πληρωμής."><b><AnimatedAmount hidden={!privacyVisible} value={undated.amount}/></b> αρχική πρόοδος χωρίς ημερομηνίες</span>:null}
       </div>
       <div className="loan-list-actions">
         <Button type="button" variant="secondary" onClick={()=>startEdit(loan)}><Pencil size={15}/> Επεξεργασία</Button>
@@ -179,7 +180,7 @@ export function LoansPage({data,asOf,commandLoanId=null,commandLoanKey=0,onUpser
   };
 
   return <div className="page-stack">
-    <PageHeader eyebrow="ΔΟΣΕΙΣ & ΔΑΝΕΙΑ" title="Δόσεις & Δάνεια" description={<p>Οι πληρωμές γίνονται μόνο όταν τις καταχωρίζεις εσύ. Το προκαθορισμένο ποσό είναι αφετηρία και μπορεί να αλλάξει σε κάθε πληρωμή.</p>} actions={<><Button type="button" variant="secondary" onClick={()=>startNew('self-loan')}><HandCoins size={16}/> ΒΟΗΘΕΙΑ</Button><Button type="button" variant="primary" onClick={()=>startNew('installment')}><Plus size={17}/> Νέο</Button></>}/>
+    <PageHeader eyebrow="ΔΟΣΕΙΣ & ΔΑΝΕΙΑ" title="Δόσεις & Δάνεια" description={<p>Οι πληρωμές γίνονται μόνο όταν τις καταχωρίζεις εσύ. Το προκαθορισμένο ποσό είναι αφετηρία και μπορεί να αλλάξει σε κάθε πληρωμή.</p>} actions={<><MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/><Button type="button" variant="secondary" onClick={()=>startNew('self-loan')}><HandCoins size={16}/> ΒΟΗΘΕΙΑ</Button><Button type="button" variant="primary" onClick={()=>startNew('installment')}><Plus size={17}/> Νέο</Button></>}/>
     <section className="loan-toolbar surface-flat"><div className="loan-sort-controls"><label>Ταξινόμηση <AppSelectInput aria-label="Κριτήριο ταξινόμησης δόσεων και δανείων" value={sort} onChange={e=>setSort(e.target.value as SortKey)}><option value="remaining">Δόσεις που απομένουν</option><option value="amount">Υπόλοιπο</option><option value="next">Συνήθης ημέρα</option><option value="name">Όνομα</option></AppSelectInput></label><SortDirectionControl value={sortDirection} onChange={setSortDirection} label="Κατεύθυνση ταξινόμησης δόσεων και δανείων"/></div><span>{activeLoans.length} ενεργές · {completedLoans.length} ολοκληρωμένες</span></section>
     <section aria-labelledby="active-loans-title">
       <div className="section-title"><div><span id="active-loans-title">Ενεργές υποχρεώσεις</span><b>Υπόλοιπο, επόμενες δόσεις και άμεσες ενέργειες.</b></div></div>

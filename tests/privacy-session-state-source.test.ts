@@ -6,13 +6,17 @@ const dashboard=readFileSync(new URL('../src/pages/DashboardPage.tsx',import.met
 const lending=readFileSync(new URL('../src/pages/LendingPage.tsx',import.meta.url),'utf8');
 const reports=readFileSync(new URL('../src/pages/ReportsPage.tsx',import.meta.url),'utf8');
 const attention=readFileSync(new URL('../src/pages/AttentionPage.tsx',import.meta.url),'utf8');
+const transactions=readFileSync(new URL('../src/pages/TransactionsPage.tsx',import.meta.url),'utf8');
+const savings=readFileSync(new URL('../src/pages/SavingsPage.tsx',import.meta.url),'utf8');
+const loans=readFileSync(new URL('../src/pages/LoansPage.tsx',import.meta.url),'utf8');
+const toggle=readFileSync(new URL('../src/components/MoneyVisibilityToggle.tsx',import.meta.url),'utf8');
 const recurring=readFileSync(new URL('../src/pages/RecurringPage.tsx',import.meta.url),'utf8');
 const qa=readFileSync(new URL('../src/qa.tsx',import.meta.url),'utf8');
 
 describe('shared session privacy contract',()=>{
   it('owns one non-persisted visibility state in the app and passes it to every sensitive surface',()=>{
     expect(app).toContain('const [privacyVisible,setPrivacyVisible]=useState(false)');
-    for(const surface of ['DashboardPage','LendingPage','ReportsPage','AttentionPage','RecurringPage']){
+    for(const surface of ['DashboardPage','LendingPage','ReportsPage','AttentionPage','RecurringPage','TransactionsPage','SavingsPage','LoansPage']){
       const tagStart=app.indexOf('<'+surface);
       expect(tagStart).toBeGreaterThan(-1);
       const tagEnd=app.indexOf('/>',tagStart);
@@ -24,7 +28,7 @@ describe('shared session privacy contract',()=>{
   });
 
   it('makes the migrated page toggles consume the shared prop rather than local privacy state',()=>{
-    for(const source of [dashboard,lending,reports,attention,recurring]){
+    for(const source of [dashboard,lending,reports,attention,recurring,transactions,savings,loans]){
       expect(source).toContain('privacyVisible');
       expect(source).toContain('onPrivacyVisibleChange');
       expect(source).not.toMatch(/useState\([^\n]*privacy/i);
@@ -50,6 +54,42 @@ describe('shared session privacy contract',()=>{
     expect(recurring).toContain('privacyMoney(lastPayment.amount)');
     expect(recurring).toContain('privacyMoney(item.amount)');
     expect(recurring).toContain('privacyVisible={privacyVisible} onPayLoan');
+  });
+
+  it('masks structured transaction amounts, running balances, allocations and both nested disclosures',()=>{
+    expect(toggle).toContain('aria-pressed={visible}');
+    expect(toggle).toContain('onChange(!visible)');
+    expect(transactions).toContain('privacyMoney(r.amount)');
+    expect(transactions).toContain('privacyMoney(balance)');
+    expect(transactions).toContain('privacyMoney(rowBalance(selected) as number)');
+    expect(transactions).toContain('privacyMoney(amount)');
+    expect(transactions).toContain('privacyVisible?expenseMoneyLabel(flow.expense)');
+    expect(transactions).toContain('privacyVisible?signedNetMoneyLabel(flow.net)');
+    expect(transactions).toContain('privacyVisible?monthComparisonLabel');
+    expect(transactions).toContain('<SharedPurchaseDetails privacyVisible={privacyVisible}');
+    expect(transactions).toContain('<TransactionSplitDetails privacyVisible={privacyVisible}');
+    const shared=readFileSync(new URL('../src/components/SharedPurchaseDetails.tsx',import.meta.url),'utf8');
+    const split=readFileSync(new URL('../src/components/TransactionSplitDetails.tsx',import.meta.url),'utf8');
+    expect(shared).toContain('privacyMoney(grossAmount)');
+    expect(shared).toContain('privacyMoney(linkedRemaining)');
+    expect(split).toContain("privacyVisible?money.format(part.amount):'•••••• €'");
+  });
+
+  it('masks Savings and Loan summaries, including chart and goal-projection output',()=>{
+    for(const source of [transactions,savings,loans])expect(source).toContain('<MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}');
+    expect(savings).toContain('<AnimatedAmount hidden={!privacyVisible} value={flow.saving}');
+    expect(savings).toContain('{privacyVisible?<svg className="savings-trend-chart"');
+    expect(savings).toContain('<SavingsGoalProjectionPanel privacyVisible={privacyVisible}');
+    const projection=readFileSync(new URL('../src/components/SavingsGoalProjectionPanel.tsx',import.meta.url),'utf8');
+    expect(projection).toContain('privacyMoney(projection.sharedSavingsBalance)');
+    expect(projection).toContain('privacyMoney(scenario.totalAtDeadline)');
+    expect(loans).toContain('<AnimatedAmount hidden={!privacyVisible} value={outstanding}');
+    expect(loans).toContain('<AnimatedAmount hidden={!privacyVisible} value={principal.principal}');
+    for(const surface of ['TransactionsPage','SavingsPage','LoansPage']){
+      const tag=qa.slice(qa.indexOf('<'+surface),qa.indexOf('/>',qa.indexOf('<'+surface)));
+      expect(tag).toContain('privacyVisible={privacyVisible}');
+      expect(tag).toContain('onPrivacyVisibleChange={setPrivacyVisible}');
+    }
   });
 
   it('keeps the rendered QA harness on the same shared-state contract',()=>{

@@ -68,8 +68,11 @@ export function recurringPriceHistoryError(item:RecurringItem):string|null{
  * For a future change to an undated preset, record today's observed preset
  * only from today, never from an inferred historical date. */
 export function recordRecurringPrice(item:RecurringItem,previous:RecurringItem|undefined,effectiveDate:string,asOf:string):RecurringItem{
-  if(previous&&samePrice(item,previous)&&effectiveDate===asOf)return item;
   if(!isValidDateOnly(effectiveDate)||!isValidDateOnly(asOf))throw new Error('Συμπλήρωσε έγκυρη ημερομηνία ισχύος τιμής.');
+  // A metadata-only edit of an undated legacy definition must not fabricate
+  // a price observation; an explicit dated correction must compare the
+  // selected point, not today's or the latest future preset.
+  if(previous&&!previous.priceHistory?.length&&samePrice(item,previous)&&effectiveDate===asOf)return item;
   const history=previous?.priceHistory?.slice()??[];
   if(!history.length&&previous&&effectiveDate>asOf&&isPositiveCentExactMoneyValue(previous.amount)&&!recurringVariableAmountError(previous))
     history.push(point(previous,asOf));

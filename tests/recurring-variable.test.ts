@@ -75,6 +75,11 @@ describe('variable recurring estimates vs booked actual expenses (#588 #8)',()=>
   expect(recurringActualPayments(d,changed.id,'2026-10-01','2026-10-31').amount).toBe(9.99);
   expect(()=>validateCompleteFinanceData(JSON.parse(original))).not.toThrow();
   expect(JSON.stringify(d)).toBe(original);
+  const correctedPast=recordRecurringPrice({...changed,amount:11.99},changed,'2026-10-01','2026-10-01');
+  expect(correctedPast.priceHistory?.map(p=>p.amount)).toEqual([11.99,11.99]);
+  const unchanged=recordRecurringPrice({...changed,name:'QA renamed'},changed,'2026-11-10','2026-10-02');
+  expect(unchanged.priceHistory).toEqual(changed.priceHistory);
+  expect(unchanged.name).toBe('QA renamed');
   const corrected=recordRecurringPrice({...changed,amount:12.99},changed,'2026-11-10','2026-10-11');
   expect(corrected.priceHistory?.map(p=>p.amount)).toEqual([9.99,12.99]);
   const next=structuredClone(d);next.state.recurringCustom=[corrected];
