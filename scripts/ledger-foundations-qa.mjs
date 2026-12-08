@@ -28,19 +28,60 @@ try{
   const expandSplit=async selector=>{assert(await c.call("function(selector){const toggle=document.querySelector(selector)?.querySelector('.transaction-split-toggle');if(!toggle)return false;if(toggle.getAttribute('aria-expanded')!=='true')toggle.click();return true}",[selector]),'split disclosure toggle exists');await waitFor("function(selector){const row=document.querySelector(selector);return row?.querySelector('.transaction-split-toggle')?.getAttribute('aria-expanded')==='true'&&row.querySelectorAll('.transaction-split-part').length>=2}",'split disclosure expands',[selector])};
 
   await waitFor("function(){return !!document.querySelector('.report-kpi-strip')}",'Reports baseline');
+  assert(await c.call("function(){const button=document.querySelector('#main-workspace .privacy-toggle');if(button?.getAttribute('aria-pressed')!=='false')return false;button.click();return true}"),'explicit shared privacy reveal for ledger and Reports assertions');
+  await waitFor("function(){return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='true'}",'Reports amounts revealed');
+  await sleep(450);
   const reportsBefore=await c.call("function(){return document.querySelector('.report-kpi-strip')?.textContent||''}");
 
   console.log('Ledger QA: create first-class transfer');
   await navigate('Dashboard','Οι λογαριασμοί μου');
   await clickGlobalQuickEntry();
   await waitFor("function(){return !!document.querySelector('.quick-modal')}",'Quick Add');
-  await clickText('.generic-kind-grid button','Μεταφορά');
+  const chooseShortcut=async label=>{
+    assert(await c.call("function(){const input=document.querySelector('.quick-modal input[aria-label=\"Ειδική περίπτωση συναλλαγής\"]');if(!input)return false;input.click();return true}"),'explicit shortcut selector exists');
+    await waitFor("function(){return !!document.querySelector('.owned-select-popover[aria-label=\"Ειδική περίπτωση συναλλαγής\"] [role=option]')}",'shortcut options');
+    await clickText('.owned-select-popover[aria-label="Ειδική περίπτωση συναλλαγής"] [role=option]',label);
+  };
+  const draftWrites=()=>c.call("function(){return Number(document.documentElement.dataset.qaQuickEventAttempts||0)}");
+  const attempts=await draftWrites();
+  const shortcutState=()=>c.call("function(){const m=document.querySelector('.quick-modal');return {kind:m?.querySelector('.generic-kind-grid [aria-pressed=true] b')?.textContent||'',effect:m?.querySelector('[data-entry-shortcut-effect]')?.textContent||'',accounts:[...m.querySelectorAll('label')].filter(row=>['Από','Προς'].includes(row.firstElementChild?.textContent||'')).map(row=>row.querySelector('[role=combobox]')?.value)}}");
+  for(const [label,kind,word] of [['Έδωσα χρηματικό δώρο','Έξοδο','δαπάνη'],['Έλαβα χρηματικό δώρο','Έσοδο','υποχρέωση'],['Επιστροφή χρημάτων από αγορά','Επιστροφή','δαπάνη']]){
+    await chooseShortcut(label);const state=await shortcutState();
+    assert(state.kind===kind&&state.effect.includes(word),'explicit gift/refund intent stays on its canonical kind');
+  }
+  await chooseShortcut('Έστειλα από τράπεζα, πήρα μετρητά');
+  const bankToCash=await shortcutState();
+  assert(bankToCash.kind==='Μεταφορά'&&bankToCash.accounts.length===2&&bankToCash.accounts.every(Boolean)&&bankToCash.accounts[0]!==bankToCash.accounts[1]&&bankToCash.effect.includes('Δεν είναι έσοδο, έξοδο ή δανεικά'),'bank-to-cash shortcut selects a neutral transfer and a real pair');
+  await chooseShortcut('Έδωσα μετρητά, πήρα στην τράπεζα');
+  const cashToBank=await shortcutState();
+  assert(cashToBank.kind==='Μεταφορά'&&cashToBank.accounts[0]===bankToCash.accounts[1]&&cashToBank.accounts[1]===bankToCash.accounts[0],'cash-to-bank shortcut reverses the exact real roles');
+  await chooseShortcut('Δάνεισα χρήματα σε άλλον');
+  await waitFor("function(){return !!document.querySelector('[role=alertdialog]')}",'dirty shortcut switch confirmation');
+  await clickText('[role=alertdialog] footer button','Ακύρωση');
+  assert((await shortcutState()).accounts[0]===cashToBank.accounts[0],'cancelled contextual switch keeps the draft');
+  await chooseShortcut('Δάνεισα χρήματα σε άλλον');
+  await clickText('[role=alertdialog] footer button','Απόρριψη');
+  await waitFor("function(){return document.querySelector('#context-quick-title')?.textContent.includes('Νέα οφειλή προς εσένα')}",'existing lending contextual editor');
+  assert(await c.call("function(){return document.querySelector('.payment-effect-summary')?.textContent.includes('όχι προσωπικό έξοδο')}"),'lending preview is not spending');
+  await clickText('.contextual-quick-modal .editor-actions button','Ακύρωση');
+  await waitFor("function(){return !document.querySelector('#context-quick-title')}",'lending draft closed');
+  await clickGlobalQuickEntry();await waitFor("function(){return !!document.querySelector('.quick-modal')}",'fresh Quick Entry');
+  await chooseShortcut('Μου επέστρεψαν δανεικά');
+  await waitFor("function(){return document.querySelector('#context-quick-title')?.textContent.includes('Επιστροφή δανεικών')}",'existing repayment contextual editor');
+  assert(await c.call("function(){return document.querySelector('.payment-effect-summary')?.textContent.includes('όχι έσοδο')}"),'repayment preview is not income');
+  await clickText('.contextual-quick-modal .editor-actions button','Ακύρωση');
+  await waitFor("function(){return !document.querySelector('#context-quick-title')}",'repayment draft closed');
+  assert(await draftWrites()===attempts,'choosing or cancelling shortcuts never attempts a finance write');
+  await clickGlobalQuickEntry();await waitFor("function(){return !!document.querySelector('.quick-modal')}",'actual exchange entry');
+  await chooseShortcut('Έστειλα από τράπεζα, πήρα μετρητά');
   await setLabelInput('Ποσό','42.50');
-  const transferSelects=await c.call("function(){return [...document.querySelectorAll('.quick-modal [role=combobox]')].map(input=>input.value)}");
+  const transferSelects=(await shortcutState()).accounts;
   assert(transferSelects.length>=2,'transfer exposes source and destination selectors');
   assert(transferSelects[0]&&transferSelects[1]&&transferSelects[0]!==transferSelects[1],'transfer defaults resolve to two current different accounts');
+  const shortcutShot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/ledger-cash-exchange-desktop.png`,Buffer.from(shortcutShot.data,'base64'));
   await clickText('.quick-modal footer button','Καταχώριση');
   await waitFor("function(){return !document.querySelector('.quick-modal')}",'transfer modal close');
+  assert(await draftWrites()===attempts+1,'cash exchange sends exactly one canonical finance event');
   await navigate('Συναλλαγές','Συναλλαγές');
   const transferRow=await c.call("function(){const row=document.querySelector('[data-transaction-kind=transfer][data-transaction-source=event]');return row?{text:row.textContent||'',accounts:row.children[3]?.textContent||'',amount:row.querySelector('.amount')?.textContent||''}:null}");
   assert(transferRow,'transfer row is rendered');assert(transferRow.accounts.includes('→'),'transfer row shows account direction');assert(transferRow.amount.includes('↔'),'transfer amount is visually neutral');

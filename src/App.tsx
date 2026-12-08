@@ -17,7 +17,6 @@ import { useDesktopAutoBackup } from './hooks/useDesktopAutoBackup';
 import { useLocalDate } from './hooks/useLocalDate';
 import { useSession } from './hooks/useSession';
 import type { AttentionItem } from './lib/attention';
-import { archiveCardRecord, canPermanentlyDeleteCreditCard, withCardSecretCleanupPending } from './lib/cards';
 import { preserveLoanLegacyBaseline } from './lib/loanLegacyBaseline';
 import type { RankedCommandSearchItem } from './lib/commandSearch';
 import { prepareCreditStatementEvent } from './lib/creditStatementPosting';
@@ -305,8 +304,12 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
   const upsertCardDurably=(card:PaymentCard)=>finance.updateDurably(current=>withCard(current,card));
   const stageNewCard=(card:PaymentCard)=>finance.updateDurably(current=>
     (current.state.cards??[]).some(item=>item.id===card.id)?current:withCard(current,{...card,last4:undefined,vaultRef:undefined}));
-  const archiveCard = (card: PaymentCard) => upsertCardDurably(archiveCardRecord(card));
+  const archiveCard = async(card: PaymentCard) => {
+    const {archiveCardRecord}=await import('./lib/cards');
+    return upsertCardDurably(archiveCardRecord(card));
+  };
   const deleteCard=async(card:PaymentCard)=>{
+    const {canPermanentlyDeleteCreditCard,withCardSecretCleanupPending}=await import('./lib/cards');
     if(card.kind==='credit'&&!canPermanentlyDeleteCreditCard(data,card.id,today))throw new Error('CREDIT_CARD_HAS_OUTSTANDING_BALANCE');
     await finance.updateDurably(current=>withCardSecretCleanupPending(current,card,new Date().toISOString(),today));
     try{

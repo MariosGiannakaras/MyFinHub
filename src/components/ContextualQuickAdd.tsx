@@ -289,7 +289,9 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
           :`Από ${sourceLabel} προς ${targetLabel}. Η καταχώριση ενημερώνει την ίδια υποχρέωση χωρίς δεύτερη χειροκίνητη εγγραφή.`
       :context.mode==='recurring'&&recurring
         ?`Από ${sourceLabel} προς ${targetLabel}. Καταγράφεται μία πραγματική πληρωμή του παγίου και χρεώνεται μόνο ο επιλεγμένος λογαριασμός.`
-        :'';
+        :context.mode==='lending'&&context.action!=='writeoff'
+          ?context.action==='lend'?'Μειώνεται ο λογαριασμός πληρωμής και δημιουργείται απαίτηση από το πρόσωπο, όχι προσωπικό έξοδο.':'Αυξάνεται ο λογαριασμός είσπραξης και μειώνεται η απαίτηση από το πρόσωπο, όχι έσοδο.'
+          :'';
 
   return <><DialogShell
     open={true}
@@ -323,7 +325,10 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
 }
 
 export function ContextualQuickAdd({open,data,asOf,context,initial,motionMode='system',onClose,onCreate,onCreateLinkedTransfer,onCreateSharedPurchase,onCompleteScheduled,onReceiptCleanupFailure,currentBalance}:{open:boolean;data:FinanceData;asOf:string;context:QuickActionContext|null;initial?:FinanceEvent|null;motionMode?:'system'|'reduced'|'full';onClose:()=>void;onCreate:(event:FinanceEvent,expectedUpdatedAt?:string)=>Promise<void>;onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>;onCompleteScheduled?:(item:ScheduledTransaction,event:FinanceEvent)=>Promise<void>;onCreateSharedPurchase?:(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>;onReceiptCleanupFailure?:(draftId:string)=>void;currentBalance:(accountId:string)=>number}){
+  const [lendingShortcut,setLendingShortcut]=useState<{token:string;action:'lend'|'repay'}|null>(null);
   if(!open||!context)return null;
-  if(context.mode==='generic')return <ReceiptAwareQuickAdd key={context.token} open={open} data={data} asOf={asOf} initial={initial} initialKind={context.kind||'expense'} prefill={context.prefill||null} motionMode={motionMode} onClose={onClose} onCreate={onCreate} onCreateLinkedTransfer={onCreateLinkedTransfer} onCreateSharedPurchase={onCreateSharedPurchase} onReceiptCleanupFailure={onReceiptCleanupFailure} currentBalance={currentBalance}/>;
+  if(context.mode==='generic'&&lendingShortcut?.token===context.token)
+    return <ContextModal key={context.token+'-lending'} data={data} asOf={asOf} context={{token:context.token,mode:'lending',action:lendingShortcut.action}} onClose={onClose} onCreate={onCreate} onCreateLinkedTransfer={onCreateLinkedTransfer} onCompleteScheduled={onCompleteScheduled}/>;
+  if(context.mode==='generic')return <ReceiptAwareQuickAdd key={context.token} open={open} data={data} asOf={asOf} initial={initial} initialKind={context.kind||'expense'} prefill={context.prefill||null} motionMode={motionMode} onClose={onClose} onCreate={onCreate} onCreateLinkedTransfer={onCreateLinkedTransfer} onCreateSharedPurchase={onCreateSharedPurchase} onReceiptCleanupFailure={onReceiptCleanupFailure} onOpenLending={action=>setLendingShortcut({token:context.token,action})} currentBalance={currentBalance}/>;
   return <ContextModal key={context.token} data={data} asOf={asOf} context={context} initial={initial} onClose={onClose} onCreate={onCreate} onCreateLinkedTransfer={onCreateLinkedTransfer} onCompleteScheduled={onCompleteScheduled}/>;
 }

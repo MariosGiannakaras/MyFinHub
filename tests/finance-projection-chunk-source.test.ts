@@ -77,6 +77,15 @@ describe('finance projection eager bundle boundary',()=>{
     expect(eagerModules('src/pages/LendingPage.tsx').has(resolve(root,'src/lib/lending.ts'))).toBe(true);
     expect(eagerModules('src/pages/CreditCardPage.tsx').has(resolve(root,'src/lib/creditStatements.ts'))).toBe(true);
   });
+  it('loads card lifecycle projections only for the already asynchronous card actions and routes',()=>{
+    expect(eagerModules('src/main.tsx').has(resolve(root,'src/lib/cards.ts'))).toBe(false);
+    expect(eagerModules('src/pages/CardsPage.tsx').has(resolve(root,'src/lib/cards.ts'))).toBe(true);
+    expect(eagerModules('src/pages/CreditCardPage.tsx').has(resolve(root,'src/lib/cards.ts'))).toBe(true);
+    const app=readFileSync(resolve(root,'src/App.tsx'),'utf8');
+    expect(app).toContain("const {archiveCardRecord}=await import('./lib/cards')");
+    expect(app).toContain("const {canPermanentlyDeleteCreditCard,withCardSecretCleanupPending}=await import('./lib/cards')");
+    expect(app.indexOf('await finance.updateDurably(current=>withCardSecretCleanupPending')).toBeLessThan(app.indexOf('await runCardCleanup(card.id)'));
+  });
   it('retains the existing hard initial JS ceiling',()=>{
     expect(readFileSync(resolve(root,'scripts/bundle-budget.mjs'),'utf8')).toContain('raw:528*1024,gzip:165*1024');
   });
