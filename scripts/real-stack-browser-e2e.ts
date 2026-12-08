@@ -173,6 +173,11 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     const waitCardState=async(nickname:string,active:boolean,present=true,last4?:string)=>waitFor("async function(nickname,active,present,last4){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();const card=(payload.data?.state?.cards||[]).find(item=>item.nickname===nickname);return present?Boolean(card&&Boolean(card.active)===active&&(!last4||(card.last4===last4&&card.vaultRef===card.id))):!card}",present?'persisted card '+nickname:'deleted card '+nickname,[nickname,active,present,last4]);
     const waitExpenseCategory=async(name:string,subcategory:string|null=null,present=true)=>waitFor("async function(name,subcategory,present){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();const tree=payload.data?.state?.settings?.expenseCategoryTree||[];const category=tree.find(item=>item.name===name);if(!present)return !category;if(!category)return false;return subcategory?Array.isArray(category.subcategories)&&category.subcategories.includes(subcategory):true}",present?'persisted category '+name:'retired category '+name,[name,subcategory,present]);
     const waitIconChoice=async(choice:string)=>waitFor("async function(choice){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();return Object.values(payload.data?.state?.settings?.categoryIcons||{}).includes(choice)}",'persisted icon '+choice,[choice]);
+    const revealFinancialAssertions=async()=>{
+      await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length>0)}",'actual shared privacy control');
+      assert(await c!.call<boolean>("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length>0);if(!(b instanceof HTMLButtonElement))return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'Explicit reveal for actual financial assertions.');
+      await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length>0&&node.getAttribute('aria-pressed')==='true')}",'actual revealed financial assertions');
+    };
     const search=async(value:string)=>setByLabel('Αναζήτηση συναλλαγών',value);
     // Legacy fixture is dated October 2026. Search honors selected reporting
     // month, whereas modern Quick Entry uses today's actual month.
@@ -236,14 +241,14 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return document.querySelector('#mfa-title')?.textContent==='Επαλήθευση'}",'MFA challenge');
     // The owner-approved TOTP auto-check starts on the sixth digit, no submit button.
     await setSelector('#mfa-code',await nextTotp());
-    await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Συναλλαγ')}",'transactions workspace');
+    await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Συναλλαγ')}",'transactions workspace');await revealFinancialAssertions();
 
     console.log('[real-browser] stage modern-create-reload');
     const opened=await c.call<boolean>("function(){const button=[...document.querySelectorAll('[data-global-quick-entry]')].find(node=>node.getClientRects().length>0);if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(opened,'Global Quick Entry is not visible.');
     await waitFor("function(){return Boolean(document.querySelector('.quick-modal:not(.contextual-quick-modal)'))}",'Quick Entry');
     await clickText('.generic-kind-grid button','Έξοδο');await setByLabel('Ποσό','12.34');await setByLabel('Σχόλιο','Real Browser Expense');await clickText('.quick-modal footer button','Καταχώριση');
     await waitFor("function(){return !document.querySelector('.quick-modal')}",'Quick Entry close');await waitApiEvent('Real Browser Expense',true);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after create');await search('Real Browser Expense');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after create');await revealFinancialAssertions();await search('Real Browser Expense');
     await waitFor("function(){return [...document.querySelectorAll('[data-transaction-source=event]')].some(row=>(row.textContent||'').includes('Real Browser Expense'))}",'persisted modern row');
 
     console.log('[real-browser] stage quick-entry-intent-matrix-reload');
@@ -294,7 +299,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
       'Reconciliation create must settle the intended bank to 123.45: '+JSON.stringify({event:originalCorrection,bankBalance:originalCorrection?accountBalances(originalCorrectionData,originalCorrection.date)['qa-bank-account']:null}));
     await addQuickIntent('Σύνθετη αγορά','Real Browser Quick Split','split',null,async()=>{await setByLabel('Περιγραφή μέρους 1','Real Browser Part A');await setByLabel('Ποσό μέρους 1','3.25');await setByLabel('Περιγραφή μέρους 2','Real Browser Part B');await setByLabel('Ποσό μέρους 2','4.75')});
     const quickIntentMatrix=[['Real Browser Quick Income','income'],['Real Browser Quick Transfer','transfer'],['Real Browser Quick Withdrawal','withdrawal'],['Real Browser Quick Saving','saving_cash_offset'],['Real Browser Quick Refund','refund'],['Real Browser Quick Reconciliation','reconciliation'],['Real Browser Quick Split','split']];
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after Quick Entry intent matrix');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after Quick Entry intent matrix');await revealFinancialAssertions();
     await waitFor("async function(expected){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();const events=payload.data?.state?.events||[];return expected.every(([note,kind])=>events.some(item=>item.note===note&&item.kind===kind))}",'persisted Quick Entry intent matrix',[quickIntentMatrix]);
     await search('Real Browser Quick');await waitFor("function(){const text=document.querySelector('#main-workspace')?.textContent||'';return ['Real Browser Quick Income','Real Browser Quick Transfer','Real Browser Quick Withdrawal','Real Browser Quick Saving','Real Browser Quick Refund','Real Browser Quick Reconciliation','Real Browser Quick Split'].every(note=>text.includes(note))}",'Quick Entry intent matrix rows');
     await settledIntentShot('quick-entry-intents-persisted',false);
@@ -310,7 +315,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await clickText('.quick-modal footer button','Εφαρμογή αλλαγών');
     await waitFor("function(){return !document.querySelector('.quick-modal')}",'withdrawal edit close');
     await c.send('Page.reload',{ignoreCache:true});
-    await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after withdrawal edit');
+    await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after withdrawal edit');await revealFinancialAssertions();
     await waitFor("async function(before){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();const events=(payload.data?.state?.events||[]).filter(item=>item.note==='Real Browser Quick Withdrawal');const event=events[0];return events.length===1&&event?.id===before.id&&event.createdAt===before.createdAt&&event.date===before.date&&event.source===before.source&&event.kind==='withdrawal'&&event.amount===6.21&&event.fromAccountId==='qa-bank-account'&&event.toAccountId==='qa-cash'&&event.legs?.length===2&&event.legs.some(leg=>leg.accountId==='qa-bank-account'&&leg.amount===-6.21)&&event.legs.some(leg=>leg.accountId==='qa-cash'&&leg.amount===6.21)}",'withdrawal same-ID exact legs after edit and reload',[withdrawalBefore]);
     await search('Real Browser Quick Withdrawal');
     await waitFor("function(){return [...document.querySelectorAll('[data-transaction-source=event]')].some(row=>(row.textContent||'').includes('Real Browser Quick Withdrawal')&&(row.textContent||'').includes('6,21'))}",'edited withdrawal row');
@@ -417,7 +422,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await saveIntentEdit();
 
     await c.send('Page.reload',{ignoreCache:true});
-    await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after remaining six intent edits');
+    await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after remaining six intent edits');await revealFinancialAssertions();
     const editedIntents=await readIntentData();
     const income=findIntent(editedIntents,beforeIncome.note),transfer=findIntent(editedIntents,beforeTransfer.note);
     const saving=findIntent(editedIntents,beforeSaving.note),refund=findIntent(editedIntents,beforeRefund.note);
@@ -451,13 +456,13 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     console.log('[real-browser] stage modern-edit-delete-undo');
     const editModern=await c.call<boolean>("function(){const row=[...document.querySelectorAll('[data-transaction-source=event]')].find(item=>(item.textContent||'').includes('Real Browser Expense'));const button=row?.querySelector('button[aria-label^=\"Επεξεργασία\"]');if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(editModern,'Modern edit action is missing.');
     await waitFor("function(){return document.querySelector('#quick-add-title')?.textContent==='Επεξεργασία κίνησης'}",'modern editor');await setByLabel('Ποσό','13.45');await setByLabel('Σχόλιο','Real Browser Expense Edited');await clickText('.quick-modal button','Εφαρμογή αλλαγών');await waitApiEvent('Real Browser Expense Edited',true);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after edit');await search('Real Browser Expense Edited');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after edit');await revealFinancialAssertions();await search('Real Browser Expense Edited');
     await waitFor("function(){return [...document.querySelectorAll('[data-transaction-source=event]')].some(row=>(row.textContent||'').includes('Real Browser Expense Edited')&&(row.textContent||'').includes('13,45'))}",'edited modern row');
     const deleteModern=await c.call<boolean>("function(){const row=[...document.querySelectorAll('[data-transaction-source=event]')].find(item=>(item.textContent||'').includes('Real Browser Expense Edited'));const button=row?.querySelector('button[aria-label^=\"Διαγραφή\"]');if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(deleteModern,'Modern delete action is missing.');
     await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'modern delete confirm');await clickText('.app-confirm-dialog button','Διαγραφή');await waitApiEvent('Real Browser Expense Edited',false);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after delete');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after delete');await revealFinancialAssertions();
     const undoModern=await c.call<boolean>("function(){const button=document.querySelector('button[aria-label=\"Αναίρεση τελευταίας αλλαγής\"]');if(!(button instanceof HTMLButtonElement)||button.disabled)return false;button.click();return true}");assert(undoModern,'Durable modern undo is unavailable after reload.');await waitApiEvent('Real Browser Expense Edited',true);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after undo');await search('Real Browser Expense Edited');await waitFor("function(){return [...document.querySelectorAll('[data-transaction-source=event]')].some(row=>(row.textContent||'').includes('Real Browser Expense Edited'))}",'modern undo persisted');await shot('modern-transaction-persisted');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after undo');await revealFinancialAssertions();await search('Real Browser Expense Edited');await waitFor("function(){return [...document.querySelectorAll('[data-transaction-source=event]')].some(row=>(row.textContent||'').includes('Real Browser Expense Edited'))}",'modern undo persisted');await shot('modern-transaction-persisted');
 
     console.log('[real-browser] stage legacy-edit-delete-undo');
     const previousPeriod=await readPeriod();
@@ -465,12 +470,12 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await search('Synthetic real-stack seed income');await waitFor("function(){return [...document.querySelectorAll('[data-transaction-source=legacy]')].some(row=>(row.textContent||'').includes('Synthetic real-stack seed income'))}",'legacy seed row');
     const editLegacy=await c.call<boolean>("function(){const row=[...document.querySelectorAll('[data-transaction-source=legacy]')].find(item=>(item.textContent||'').includes('Synthetic real-stack seed income'));const button=row?.querySelector('button[aria-label^=\"Επεξεργασία\"]');if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(editLegacy,'Legacy edit action is missing.');
     await waitFor("function(){return Boolean(document.querySelector('.legacy-transaction-editor[role=dialog]'))}",'legacy editor');await setByLabel('Ποσό ιστορικής κίνησης','101.25');await setByLabel('Περιγραφή ιστορικής κίνησης','Synthetic real-stack seed income override');await clickText('.legacy-transaction-editor button','Αποθήκευση διόρθωσης');await waitLegacy('Synthetic real-stack seed income override',false);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after legacy edit');await selectPeriod(seedPeriod,'previous');await search('Synthetic real-stack seed income override');await waitFor("function(){return [...document.querySelectorAll('[data-transaction-source=legacy][data-legacy-override=true]')].some(row=>(row.textContent||'').includes('Synthetic real-stack seed income override'))}",'legacy override after reload');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after legacy edit');await revealFinancialAssertions();await selectPeriod(seedPeriod,'previous');await search('Synthetic real-stack seed income override');await waitFor("function(){return [...document.querySelectorAll('[data-transaction-source=legacy][data-legacy-override=true]')].some(row=>(row.textContent||'').includes('Synthetic real-stack seed income override'))}",'legacy override after reload');
     const deleteLegacy=await c.call<boolean>("function(){const row=[...document.querySelectorAll('[data-transaction-source=legacy]')].find(item=>(item.textContent||'').includes('Synthetic real-stack seed income override'));const button=row?.querySelector('button[aria-label^=\"Διαγραφή\"]');if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(deleteLegacy,'Legacy delete action is missing.');
     await waitFor("function(){return Boolean(document.querySelector('[role=alertdialog]'))}",'legacy delete confirm');await clickText('[role=alertdialog] button','Διαγραφή');await waitLegacy('Synthetic real-stack seed income override',true);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after legacy delete');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after legacy delete');await revealFinancialAssertions();
     const undoLegacy=await c.call<boolean>("function(){const button=document.querySelector('button[aria-label=\"Αναίρεση τελευταίας αλλαγής\"]');if(!(button instanceof HTMLButtonElement)||button.disabled)return false;button.click();return true}");assert(undoLegacy,'Durable legacy undo is unavailable after reload.');await waitLegacy('Synthetic real-stack seed income override',false);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after legacy undo');await selectPeriod(seedPeriod,'previous');await search('Synthetic real-stack seed income override');await waitFor("function(){return [...document.querySelectorAll('[data-transaction-source=legacy][data-legacy-override=true]')].some(row=>(row.textContent||'').includes('Synthetic real-stack seed income override'))}",'legacy undo persisted');await shot('legacy-transaction-persisted');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after legacy undo');await revealFinancialAssertions();await selectPeriod(seedPeriod,'previous');await search('Synthetic real-stack seed income override');await waitFor("function(){return [...document.querySelectorAll('[data-transaction-source=legacy][data-legacy-override=true]')].some(row=>(row.textContent||'').includes('Synthetic real-stack seed income override'))}",'legacy undo persisted');await shot('legacy-transaction-persisted');
 
     await selectPeriod(previousPeriod,'next');
     console.log('[real-browser] stage credit-purchase-payment-reload');
@@ -486,14 +491,14 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     }
     await setByLabel('Ποσό','25.50');await setByLabel('Περιγραφή','Real Browser Credit Purchase');await clickText('.credit-dialog button','Καταχώριση αγοράς');
     await waitFor("function(){return !document.querySelector('[aria-labelledby=\"credit-purchase-title\"]')}",'credit purchase close');await waitCreditState(false);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Πιστωτική Κάρτα')}",'credit reload after purchase');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Πιστωτική Κάρτα')}",'credit reload after purchase');await revealFinancialAssertions();
     await waitFor("function(){const row=[...document.querySelectorAll('.credit-purchases-table tbody tr')].find(item=>(item.textContent||'').includes('Real Browser Credit Purchase'));const statement=document.querySelector('[data-primary-credit-statement]');return Boolean(row&&(row.textContent||'').includes('25,50')&&statement&&(statement.textContent||'').includes('25,50'))}",'credit purchase + statement after reload');
     await shot('credit-purchase-persisted');
 
     await clickText('.page-heading .heading-actions button','Αποπληρωμή');
     await waitFor("function(){return (document.querySelector('#context-quick-title')?.textContent||'').includes('Πληρωμή δήλωσης πιστωτικής')}",'credit statement payment');
     await clickText('.contextual-quick-modal button','Επιβεβαίωση πληρωμής');await waitFor("function(){return !document.querySelector('.contextual-quick-modal')}",'credit payment close');await waitCreditState(true);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Πιστωτική Κάρτα')}",'credit reload after payment');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Πιστωτική Κάρτα')}",'credit reload after payment');await revealFinancialAssertions();
     await waitFor("function(){const statement=document.querySelector('[data-primary-credit-statement]');const payment=document.querySelector('.credit-payments-table tbody tr');const used=[...document.querySelectorAll('.credit-card-stage-stats>div')].find(item=>(item.querySelector(':scope>span')?.textContent||'').includes('Χρησιμοποιημένο'));return Boolean(statement&&(statement.textContent||'').includes('Εξοφλημένη')&&payment&&(payment.textContent||'').includes('25,50')&&(used?.textContent||'').includes('0,00'))}",'paid credit state after reload');
     await shot('credit-payment-persisted');
 
@@ -518,13 +523,13 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return Boolean(document.querySelector('#savings-goal-editor-title'))}",'savings goal editor');
     await setByLabel('Όνομα στόχου','Real Browser Savings Goal');await setByLabel('Στόχος ποσού','250');await clickText('.savings-dialog button','Αποθήκευση στόχου');
     await waitStateText('Real Browser Savings Goal');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'savings reload after goal');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'savings reload after goal');await revealFinancialAssertions();
     await waitFor("function(){return document.body.textContent.includes('Real Browser Savings Goal')}",'savings goal after reload');
     await clickText('.savings-action','Μεταφορά στην άκρη');
     await waitFor("function(){return (document.querySelector('#context-quick-title')?.textContent||'').includes('Μεταφορά στην αποταμίευση')}",'savings transfer modal');
     await setByLabel('Ποσό','20');await setByLabel('Σχόλιο','Real Browser Savings Transfer');await clickText('.contextual-quick-modal button','Καταχώριση');
     await waitStateText('Real Browser Savings Transfer');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'savings reload after transfer');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'savings reload after transfer');await revealFinancialAssertions();
     await waitFor("function(){return document.body.textContent.includes('Real Browser Savings Transfer')}",'savings transfer after reload');
     await shot('savings-domain-persisted');
 
@@ -535,7 +540,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return Boolean(document.querySelector('#loan-editor-title'))}",'loan create editor');
     await setByLabel('Όνομα','Real Browser Loan');await setByLabel('Συνολικό ποσό','120');await setByLabel('Αριθμός δόσεων','3');await clickText('.loan-editor-dialog button','Δημιουργία');
     await waitStateText('Real Browser Loan');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δόσεις & Δάνεια')}",'loan reload');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δόσεις & Δάνεια')}",'loan reload');await revealFinancialAssertions();
     await waitFor("function(){return [...document.querySelectorAll('.loan-list-row[data-loan-lifecycle=active]')].some(row=>(row.textContent||'').includes('Real Browser Loan'))}",'loan after reload');
     await shot('loan-domain-persisted');
 
@@ -553,13 +558,13 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     }
     await setByLabel('Ποσό','42');await setByLabel('Σχόλιο','Real Browser Lending');await clickText('.lending-dialog button','Καταχώριση');
     await waitStateText('Real Browser Lending');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δανεικά / Οφειλές')}",'lending reload after create');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δανεικά / Οφειλές')}",'lending reload after create');await revealFinancialAssertions();
     await waitStateText('Real Browser Lending');
     await clickText('.lending-quick-action.repayment','Νέα επιστροφή');
     await waitFor("function(){return (document.querySelector('#context-quick-title')?.textContent||'').includes('Επιστροφή δανεικών')}",'lending repayment modal');
     await setByLabel('Ποσό','12');await setByLabel('Σχόλιο','Real Browser Repayment');await clickText('.contextual-quick-modal button','Καταχώριση');
     await waitStateText('Real Browser Repayment');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δανεικά / Οφειλές')}",'lending reload after repayment');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δανεικά / Οφειλές')}",'lending reload after repayment');await revealFinancialAssertions();
     await waitStateText('Real Browser Repayment');
     const revealLending=await c.call<boolean>("function(){const button=document.querySelector('.privacy-toggle');if(!(button instanceof HTMLButtonElement))return false;if(button.getAttribute('aria-pressed')!=='true')button.click();return true}");assert(revealLending,'Lending privacy control is unavailable.');
     await waitFor("function(){return document.body.textContent.includes('Real Browser Person')}",'lending person after reload');
@@ -572,11 +577,11 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return Boolean(document.querySelector('#recurring-editor-title'))}",'recurring create editor');
     await setByLabel('Όνομα','Real Browser Recurring');await setByLabel('Προκαθορισμένο ποσό','19.90');await clickText('.editor-dialog button','Αποθήκευση');
     await waitRecurringStatus('Real Browser Recurring','active');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Πάγια')}",'recurring reload after create');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Πάγια')}",'recurring reload after create');await revealFinancialAssertions();
     await waitFor("function(){return [...document.querySelectorAll('[data-recurring-status=active]')].some(row=>(row.textContent||'').includes('Real Browser Recurring'))}",'recurring after reload');
     const pauseRecurring=await c.call<boolean>("function(){const row=[...document.querySelectorAll('[data-recurring-status=active]')].find(item=>(item.textContent||'').includes('Real Browser Recurring'));const button=row?.querySelector('button[aria-label^=\"Παύση\"]');if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(pauseRecurring,'Recurring pause action is unavailable.');
     await waitRecurringStatus('Real Browser Recurring','paused');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Πάγια')}",'recurring reload after pause');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Πάγια')}",'recurring reload after pause');await revealFinancialAssertions();
     const openInactive=await c.call<boolean>("function(){const root=document.querySelector('[data-inactive-recurring-history]');if(!(root instanceof HTMLDetailsElement))return false;root.open=true;return true}");assert(openInactive,'Inactive recurring history is unavailable.');
     await waitFor("function(){return [...document.querySelectorAll('[data-recurring-status=paused]')].some(row=>(row.textContent||'').includes('Real Browser Recurring'))}",'paused recurring after reload');
     // A data-complete Recurring route can still be mid-frame in the shared
@@ -608,7 +613,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await clickText('.quick-modal button','Εφαρμογή αλλαγών');
     await waitFor("async function(){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();const recurring=(payload.data?.state?.recurringCustom||[]).find(item=>item.name==='Real Browser Recurring');const events=(payload.data?.state?.events||[]).filter(event=>event.recurringId===recurring?.id&&event.kind==='expense');return Boolean(recurring&&events.length===1&&events[0].note==='Real Browser Recurring Payment Edited'&&Math.abs(events[0].amount-21.45)<0.001)}",'edited linked recurring payment keeps exact owner ID and no duplicate');
     await c.send('Page.reload',{ignoreCache:true});
-    await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Συναλλαγές')}",'reload after linked recurring edit');
+    await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Συναλλαγές')}",'reload after linked recurring edit');await revealFinancialAssertions();
     await waitFor("async function(){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();const recurring=(payload.data?.state?.recurringCustom||[]).find(item=>item.name==='Real Browser Recurring');return Boolean(recurring&&(payload.data?.state?.events||[]).some(event=>event.recurringId===recurring.id&&event.note==='Real Browser Recurring Payment Edited'))}",'linked payment survives real DB reload');
     await shot('recurring-payment-linked-edit-persisted');
 
@@ -619,7 +624,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return Boolean(document.querySelector('.planning-editor[role=dialog]'))}",'planning editor');
     await setByLabel('Ποσό','33.30');await setByLabel('Περιγραφή','Real Browser Scheduled');await clickText('.planning-editor button','Προσθήκη στο πρόγραμμα');
     await waitScheduledStatus('Real Browser Scheduled','pending');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Προγραμματισμός')}",'planning reload after create');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Προγραμματισμός')}",'planning reload after create');await revealFinancialAssertions();
     await waitFor("function(){return [...document.querySelectorAll('.scheduled-row')].some(row=>(row.textContent||'').includes('Real Browser Scheduled'))}",'scheduled row after reload');
 
     console.log('[real-browser] stage attention-decisions-reload');
@@ -630,13 +635,13 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitScheduledStatus('Real Browser Attention Dismiss','pending');
     await clickText('.sidebar nav button','Έλεγχος');await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Έλεγχος')}",'Attention workspace');await expandAttentionGroups();
     const snoozedAttentionId=await c.call<string>("function(note){const row=[...document.querySelectorAll('.attention-row')].find(item=>(item.textContent||'').includes(note));const button=[...row?.querySelectorAll('button[aria-label]')||[]].find(item=>(item.getAttribute('aria-label')||'').startsWith('Αναβολή'));if(!(button instanceof HTMLElement))return '';button.click();return row?.getAttribute('data-attention-id')||''}",['Real Browser Scheduled']);assert(Boolean(snoozedAttentionId),'Scheduled Attention snooze action is unavailable.');
-    await waitAttentionDecision(snoozedAttentionId,'snoozed');await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Έλεγχος')}",'Attention reload after snooze');
+    await waitAttentionDecision(snoozedAttentionId,'snoozed');await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Έλεγχος')}",'Attention reload after snooze');await revealFinancialAssertions();
     await waitFor("function(id){return !document.querySelector(`[data-attention-id=\"${id}\"]`)}",'snoozed Attention row hidden after reload',[snoozedAttentionId]);
     const undoSnooze=await c.call<boolean>("function(){const button=document.querySelector('button[aria-label=\"Αναίρεση τελευταίας αλλαγής\"]');if(!(button instanceof HTMLButtonElement)||button.disabled)return false;button.click();return true}");assert(undoSnooze,'Durable Attention snooze undo is unavailable after reload.');await waitAttentionDecision(snoozedAttentionId,null);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Έλεγχος')}",'Attention reload after snooze undo');await expandAttentionGroups();
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Έλεγχος')}",'Attention reload after snooze undo');await revealFinancialAssertions();await expandAttentionGroups();
     await waitFor("function(id){return Boolean(document.querySelector(`[data-attention-id=\"${id}\"]`))}",'Attention row restored after durable undo',[snoozedAttentionId]);
     const dismissedAttentionId=await c.call<string>("function(note){const row=[...document.querySelectorAll('.attention-row')].find(item=>(item.textContent||'').includes(note));const button=[...row?.querySelectorAll('button[aria-label]')||[]].find(item=>(item.getAttribute('aria-label')||'').startsWith('Απόκρυψη'));if(!(button instanceof HTMLElement))return '';button.click();return row?.getAttribute('data-attention-id')||''}",['Real Browser Attention Dismiss']);assert(Boolean(dismissedAttentionId),'Dismissible future Attention action is unavailable.');
-    await waitAttentionDecision(dismissedAttentionId,'dismissed');await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Έλεγχος')}",'Attention reload after dismiss');
+    await waitAttentionDecision(dismissedAttentionId,'dismissed');await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Έλεγχος')}",'Attention reload after dismiss');await revealFinancialAssertions();
     await waitFor("function(id){return !document.querySelector(`[data-attention-id=\"${id}\"]`)}",'dismissed Attention row hidden after reload',[dismissedAttentionId]);await shot('attention-decisions-persisted');
     await clickText('.sidebar nav button','Προγραμματισμός');await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Προγραμματισμός')}",'Planning after Attention decisions');
     await waitFor("function(){return [...document.querySelectorAll('.scheduled-row')].some(row=>(row.textContent||'').includes('Real Browser Scheduled'))}",'scheduled row restored for completion');
@@ -644,7 +649,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return Boolean(document.querySelector('.completion-dialog'))}",'scheduled completion dialog');
     await setByLabel('Πραγματικό ποσό','30');await clickText('.completion-dialog button','Καταχώριση πραγματικής κίνησης');
     await waitScheduledStatus('Real Browser Scheduled','completed');await waitApiEvent('Real Browser Scheduled',true);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Προγραμματισμός')}",'planning reload after completion');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Προγραμματισμός')}",'planning reload after completion');await revealFinancialAssertions();
     await waitFor("function(){return [...document.querySelectorAll('.scheduled-history-list>div')].some(row=>(row.textContent||'').includes('Real Browser Scheduled')&&(row.textContent||'').includes('Ολοκληρώθηκε'))}",'completed schedule after reload');
     await shot('planning-domain-persisted');
 
@@ -654,7 +659,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return Boolean(document.querySelector('[data-budget-management]'))}",'budget management');
     await selectOwnedOption('Τύπος ορίου','Συνολικό όριο');await setByLabel('Όριο €','777');await setByLabel('Προειδοποίηση %','80');await clickText('[data-budget-management] button','Αποθήκευση προϋπολογισμού');
     await waitBudgetAmount(777);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αναφορές')}",'reports reload after budget');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αναφορές')}",'reports reload after budget');await revealFinancialAssertions();
     await waitFor("function(){return [...document.querySelectorAll('.budget-setting-row')].some(row=>(row.textContent||'').includes('Συνολικό όριο')&&(row.textContent||'').includes('777'))}",'budget after reload');
     await shot('budget-domain-persisted');
 
@@ -690,7 +695,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await clickText('[data-rule-editor] button','Δημιουργία κανόνα');
     await waitRule('Real Browser Rule');
     await waitFor("async function(){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();return (payload.data?.state?.transactionRules||[]).some(item=>item.name==='Real Browser Rule'&&JSON.stringify(item.scopes)===JSON.stringify(['manual','imported']))}",'dual-scope rule persisted in owner+AAL2 FinanceData');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after rule');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after rule');await revealFinancialAssertions();
     await clickText('.settings-tablist button','Κανόνες');await waitFor("function(){return [...document.querySelectorAll('.rule-settings-list article')].some(row=>(row.textContent||'').includes('Real Browser Rule'))}",'rule after reload');
     const editPersistedRule=await c.call<boolean>("function(){const button=document.querySelector('button[aria-label=\"Επεξεργασία αυτοματισμού Real Browser Rule\"]');if(!(button instanceof HTMLElement))return false;button.click();return true}");
     assert(editPersistedRule,'Reloaded Rules editor is reachable');
@@ -699,7 +704,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await clickText('[data-rule-editor] button','Αποθήκευση αλλαγών');
     await waitFor("async function(){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();return (payload.data?.state?.transactionRules||[]).some(item=>item.name==='Real Browser Rule Edited'&&JSON.stringify(item.scopes)===JSON.stringify(['manual','imported']))}",'unrelated rule edit retains the dual-scope persisted contract');
     await c.send('Page.reload',{ignoreCache:true});
-    await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'Settings after dual-scope edit reload');
+    await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'Settings after dual-scope edit reload');await revealFinancialAssertions();
     await clickText('.settings-tablist button','Κανόνες');
     await waitFor("function(){return [...document.querySelectorAll('.rule-settings-list article')].some(row=>(row.textContent||'').includes('Real Browser Rule Edited')&&(row.textContent||'').includes('χειροκίνητη καταχώριση')&&(row.textContent||'').includes('εισαγωγή'))}",'two scope labels present after second reload');
     await shot('rule-two-scope-edit-persisted');
@@ -708,7 +713,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return Boolean(document.querySelector('.quick-modal:not(.contextual-quick-modal)'))}",'rule Quick Entry');
     await setByLabel('Ποσό','7.77');await setByLabel('Σχόλιο','Real Browser Rule Match');await clickText('.quick-modal button','Καταχώριση');
     await waitApiEventCategory('Real Browser Rule Match','Rule Applied');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Συναλλαγές')}",'transactions reload after rule match');await search('Real Browser Rule Match');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Συναλλαγές')}",'transactions reload after rule match');await revealFinancialAssertions();await search('Real Browser Rule Match');
     await waitFor("function(){return [...document.querySelectorAll('[data-transaction-source=event]')].some(row=>(row.textContent||'').includes('Real Browser Rule Match')&&(row.textContent||'').includes('Rule Applied'))}",'rule-applied transaction after reload');
     await shot('rule-domain-persisted');
 
@@ -723,7 +728,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await clickText('.app-confirm-dialog button','Διαγραφή κανόνα');
     await waitFor("async function(){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();return !(payload.data?.state?.transactionRules||[]).some(item=>item.name==='Real Browser Rule Edited')}",'Rules delete committed in protected finance revision');
     await c.send('Page.reload',{ignoreCache:true});
-    await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'Settings after rule delete reload');
+    await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'Settings after rule delete reload');await revealFinancialAssertions();
     await clickText('.settings-tablist button','Κανόνες');
     await waitFor("function(){return ![...document.querySelectorAll('.rule-settings-list article')].some(row=>(row.textContent||'').includes('Real Browser Rule Edited'))}",'Rules deletion durable after reload');
     await shot('rule-delete-durable-persisted');
@@ -741,20 +746,20 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     // because its empty profile appeared; wait for vault + final finance receipt.
     await waitFor("function(){return !document.querySelector('.app-card-details-inline')}",'new card details closed after final durable save');
     await waitCardState('Real Browser Lifecycle Card',true,true,'4242');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Κάρτες')}",'cards reload after create');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Κάρτες')}",'cards reload after create');await revealFinancialAssertions();
     await waitFor("function(){return [...document.querySelectorAll('.prototype-payment-card')].some(card=>(card.textContent||'').includes('Real Browser Lifecycle Card')&&(card.textContent||'').includes('4242'))}",'created card after reload');
     const archiveCard=async()=>{const requested=await c!.call<boolean>("function(){const card=[...document.querySelectorAll('.prototype-payment-card')].find(node=>node.getClientRects().length>0&&(node.textContent||'').includes('Real Browser Lifecycle Card'));const button=card?.querySelector('button[aria-label=\"Αρχειοθέτηση κάρτας\"]');if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(requested,'Lifecycle card archive action is unavailable.');await waitFor("function(){const card=[...document.querySelectorAll('.prototype-payment-card')].find(node=>(node.textContent||'').includes('Real Browser Lifecycle Card'));return Boolean(card?.querySelector('.r-card-archive-confirm'))}",'card archive confirmation');const committed=await c!.call<boolean>("function(){const card=[...document.querySelectorAll('.prototype-payment-card')].find(node=>(node.textContent||'').includes('Real Browser Lifecycle Card'));const button=card?.querySelector('.r-card-archive-keyboard');if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(committed,'Card archive keyboard confirmation is unavailable.');await waitCardState('Real Browser Lifecycle Card',false)};
     await archiveCard();
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Κάρτες')}",'cards reload after archive');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Κάρτες')}",'cards reload after archive');await revealFinancialAssertions();
     const restoreCard=await c.call<boolean>("function(){const details=[...document.querySelectorAll('.cards-archive')].find(node=>(node.textContent||'').includes('Real Browser Lifecycle Card'));if(!(details instanceof HTMLDetailsElement))return false;details.open=true;const row=[...details.querySelectorAll('.card-archive-row')].find(node=>(node.textContent||'').includes('Real Browser Lifecycle Card'));const button=[...row?.querySelectorAll('button')||[]].find(node=>(node.textContent||'').includes('Επαναφορά'));if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(restoreCard,'Archived card restore action is unavailable.');
     await waitCardState('Real Browser Lifecycle Card',true);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Κάρτες')}",'cards reload after restore');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Κάρτες')}",'cards reload after restore');await revealFinancialAssertions();
     await waitFor("function(){return [...document.querySelectorAll('.prototype-payment-card')].some(card=>(card.textContent||'').includes('Real Browser Lifecycle Card')&&(card.textContent||'').includes('4242'))}",'restored card after reload');
     await shot('cards-lifecycle-persisted');
     await archiveCard();
     const deleteCard=await c.call<boolean>("function(){const details=[...document.querySelectorAll('.cards-archive')].find(node=>(node.textContent||'').includes('Real Browser Lifecycle Card'));if(!(details instanceof HTMLDetailsElement))return false;details.open=true;const row=[...details.querySelectorAll('.card-archive-row')].find(node=>(node.textContent||'').includes('Real Browser Lifecycle Card'));const button=[...row?.querySelectorAll('button')||[]].find(node=>(node.textContent||'').includes('Οριστική διαγραφή'));if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(deleteCard,'Archived card permanent-delete action is unavailable.');
     await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'card permanent-delete confirmation');await clickText('.app-confirm-dialog button','Οριστική διαγραφή');await waitCardState('Real Browser Lifecycle Card',false,false);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Κάρτες')}",'cards reload after permanent delete');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Κάρτες')}",'cards reload after permanent delete');await revealFinancialAssertions();
     await waitFor("function(){return ![...document.querySelectorAll('.prototype-payment-card,.card-archive-row')].some(node=>(node.textContent||'').includes('Real Browser Lifecycle Card'))}",'deleted card absent after reload');
 
     console.log('[real-browser] stage taxonomy-icons-reload');
@@ -770,7 +775,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return Boolean(document.querySelector('.owned-select-popover [role=listbox]'))}",'taxonomy move options');await clickText('.owned-select-popover [role=option]','Real Browser Target');await clickText('.taxonomy-move-editor .save-button','Μεταφορά');
     await waitExpenseCategory('Real Browser Target','Real Browser Sub');
     await clickAria('Απόσυρση κατηγορίας Real Browser Taxonomy');await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'taxonomy retirement confirmation');await clickText('.app-confirm-dialog button','Απόσυρση');await waitExpenseCategory('Real Browser Taxonomy',null,false);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after taxonomy');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after taxonomy');await revealFinancialAssertions();
     await clickText('.settings-tablist button','Κατηγορίες');await waitFor("function(){return Boolean(document.querySelector('.category-icons-workspace'))}",'taxonomy workspace after reload');
     await waitFor("function(){const target=[...document.querySelectorAll('.category-taxonomy-card')].find(node=>(node.querySelector('.category-taxonomy-title b')?.textContent||'').trim()==='Real Browser Target');return Boolean(target)&&[...target.querySelectorAll('.taxonomy-subcategory-main b')].some(node=>(node.textContent||'').trim()==='Real Browser Sub')&&![...document.querySelectorAll('.category-taxonomy-title b')].some(node=>(node.textContent||'').trim()==='Real Browser Taxonomy')}",'taxonomy persisted after reload');
     await shot('taxonomy-domain-persisted');
@@ -781,7 +786,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return Boolean(document.querySelector('.settings-icons-only [data-icon-selection-panel] .category-icon-picker'))}",'category icon picker');
     const iconChoice=await c.call<string>("function(){const buttons=[...document.querySelectorAll('.settings-icons-only [data-icon-selection-panel] .category-icon-options .category-icon-option')];const button=buttons[1]||buttons[0];const key=button?.querySelector('[data-category-icon]')?.getAttribute('data-category-icon')||'';if(!(button instanceof HTMLElement)||!key)return '';button.click();return key}");assert(iconChoice.startsWith('phosphor:'),'Expected a Phosphor category icon choice.');
     await waitIconChoice(iconChoice);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after icon preference');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after icon preference');await revealFinancialAssertions();
     await clickText('.settings-tablist button','Εικονίδια');await waitFor("function(){return Boolean(document.querySelector('.settings-icons-only .category-icon-assignment-workspace'))}",'icons workspace after reload');
     await waitFor("function(choice){const rows=[...document.querySelectorAll('.settings-icons-only .category-icon-unified-category .category-icon-unified-main')];const row=rows.find(item=>(item.querySelector('.category-icon-unified-copy b')?.textContent||'').trim()==='Real Browser Target');return row?.querySelector('[data-category-icon]')?.getAttribute('data-category-icon')===choice}",'icon preference after reload',[iconChoice]);
     await shot('icon-preference-persisted');
@@ -806,7 +811,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await clickText('.provider-editor-footer button','Δημιουργία παρόχου');
     await waitFor("function(){return !document.querySelector('.provider-editor-modal')&&(document.querySelector('.provider-management-message')?.textContent||'').includes('Real Browser Provider')}",'provider save success');
     await waitFor("async function(){const response=await fetch('/api/account-metadata?resource=financial-providers',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();const provider=(payload.providers||[]).find(item=>item.id==='real-browser-provider');if(!provider||provider.assets?.length!==1)return false;const logo=provider.bindings?.find(item=>item.role==='logo'&&item.variant==='universal');const wordmark=provider.bindings?.find(item=>item.role==='wordmark'&&item.variant==='universal');const asset=provider.assets[0];return Boolean(logo&&wordmark&&logo.assetKey===asset.assetKey&&wordmark.assetKey===asset.assetKey&&String(asset.url||'').includes('/storage/v1/object/public/financial-provider-assets/providers/real-browser-provider/'))}",'provider API + Storage binding');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after provider');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after provider');await revealFinancialAssertions();
     await clickText('.settings-tablist button','Λογαριασμοί');await waitFor("function(){return [...document.querySelectorAll('.provider-list-row')].some(row=>(row.textContent||'').includes('Real Browser Provider')&&(row.textContent||'').includes('1 εικόνα')&&(row.textContent||'').includes('2 χρήσεις'))}",'provider after hard reload');
     const reopenProvider=await c.call<boolean>("function(){const row=[...document.querySelectorAll('.provider-list-row')].find(node=>(node.textContent||'').includes('Real Browser Provider'));const button=row?.querySelector('.provider-edit-action');if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(reopenProvider,'Persisted provider edit action is unavailable.');
     await waitFor("function(){return Boolean(document.querySelector('.provider-editor-modal'))}",'persisted provider editor');await clickText('.provider-editor-tabs button','Εικόνες');
@@ -820,12 +825,12 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return Boolean(document.querySelector('.account-management-modal.is-new'))}",'new account editor');
     await clickText('.account-management-modal.is-new button','Μετρητά');await setByLabel('Όνομα λογαριασμού','Real Browser Temp Cash');await clickText('.account-management-modal.is-new button','Δημιουργία λογαριασμού');
     await waitStateText('Real Browser Temp Cash');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after account create');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after account create');await revealFinancialAssertions();
     await clickText('.settings-tablist button','Λογαριασμοί');await waitFor("function(){return [...document.querySelectorAll('.account-management-row')].some(row=>(row.textContent||'').includes('Real Browser Temp Cash'))}",'account after reload');
     await shot('account-domain-created');
     const deleteAccount=await c.call<boolean>("function(){const row=[...document.querySelectorAll('.account-management-row')].find(item=>(item.textContent||'').includes('Real Browser Temp Cash'));const button=row?.querySelector('button[aria-label=\"Διαγραφή Real Browser Temp Cash\"]');if(!(button instanceof HTMLElement))return false;button.click();return true}");assert(deleteAccount,'Temporary account delete action is unavailable.');
     await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'account delete confirmation');await clickText('.app-confirm-dialog button','Διαγραφή');await waitStateText('Real Browser Temp Cash',false);
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after account delete');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Ρυθμίσεις')}",'settings reload after account delete');await revealFinancialAssertions();
     await clickText('.settings-tablist button','Λογαριασμοί');await waitFor("function(){return ![...document.querySelectorAll('.account-management-row')].some(row=>(row.textContent||'').includes('Real Browser Temp Cash'))}",'account deletion after reload');
 
     console.log('[real-browser] stage data-management-backup-import');
@@ -860,7 +865,7 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await clickText('.app-confirm-dialog button','Εισαγωγή');
     await waitFor("function(){return (document.querySelector('.logic-note[role=status]')?.textContent||'').includes('Η εισαγωγή ολοκληρώθηκε')}",'valid import success');
     await waitFor("async function(){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();return payload.data?.state?.settings?.accountNames?.['qa-cash']==='Imported QA Cash'}",'persisted valid import');
-    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after valid import');
+    await c.send('Page.reload',{ignoreCache:true});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'reload after valid import');await revealFinancialAssertions();
     await clickText('.sidebar nav button','Dashboard');await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('λογαριασμοί')}",'dashboard after import');
     await waitFor("function(){return document.body.textContent.includes('Imported QA Cash')}",'imported account name after reload');
     const historyButton=await c.call<boolean>("function(){const button=document.querySelector('button[aria-label=\"Ιστορικό αλλαγών\"]');if(!(button instanceof HTMLButtonElement))return false;button.click();return true}");assert(historyButton,'Change History action is missing.');

@@ -41,8 +41,8 @@ export function ExpenseAnalysisPanel({data,month,asOf,privacyVisible,onEdit}:{da
   return <Surface as="section" variant="flat" className="panel" aria-label="Ανάλυση αναγκών και επιθυμιών" data-expense-analysis>
     <div className="panel-head"><div><span>Ανάγκες και επιθυμίες</span><small>Πραγματικά έξοδα της περιόδου μετά τις επιστροφές · χωρίς προβλέψεις ή υποχρεωτικούς στόχους.</small></div></div>
     <dl className="financial-position-grid">
-      {analysis.rows.map(row=><div key={row.classification}><dt>{classes[row.classification]}</dt><dd data-expense-class={row.classification}>{amount(row.amount)}</dd><small>{ratio(row.incomeRatio)}</small></div>)}
-      <div><dt>Αποταμίευση · χωριστή ροή</dt><dd data-expense-class="saving">{amount(analysis.saving)}</dd><small>{ratio(analysis.savingRatio)}</small></div>
+      {analysis.rows.map(row=><div key={row.classification}><dt>{classes[row.classification]}</dt><dd data-expense-class={row.classification}>{amount(row.amount)}</dd><dd><small>{ratio(row.incomeRatio)}</small></dd></div>)}
+      <div><dt>Αποταμίευση · χωριστή ροή</dt><dd data-expense-class="saving">{amount(analysis.saving)}</dd><dd><small>{ratio(analysis.savingRatio)}</small></dd></div>
     </dl>
     <p className="logic-note compact">Καθαρές δαπάνες: {amount(analysis.netExpense)}. Οι επιστροφές χωρίς ρητή ταξινόμηση παραμένουν στο μη ταξινομημένο μέρος και μπορεί να το μειώσουν κάτω από το μηδέν.</p>
     <details open={expanded} onToggle={event=>setExpanded(event.currentTarget.open)}>

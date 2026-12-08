@@ -114,6 +114,9 @@ describe('shared session privacy contract',()=>{
     expect(cards).toContain('privacyMoney(Math.abs(row.amount))');
     expect(credit).toContain('<AnimatedAmount hidden={!privacyVisible} value={debt}');
     expect(credit).toContain('privacyMoney(primaryStatement.remaining)');
+    expect(credit).toContain("{privacyVisible?`${Math.round(usage)}%`:'•••%'}");
+    expect(credit).toContain('{privacyVisible?<div className={`credit-usage');
+    expect(credit).toContain('{privacyVisible&&overLimit?<small');
     expect(settings).toContain('<TransactionRulesWorkspace privacyVisible={privacyVisible}');
     expect(reports).toContain('<BudgetRuleSettings privacyVisible={privacyVisible}');
     expect(reports).toContain('{privacyVisible?<ResponsiveContainer');
@@ -126,6 +129,13 @@ describe('shared session privacy contract',()=>{
     expect(position).toContain("privacyVisible?money.format(value):'•••••• €'");
     for(const field of ['available','assets','receivables','knownLiabilities','creditDebt','externalPrincipal','knownSubtotal'])expect(position).toContain(`amount(position.${field})`);
     expect(position).toContain('Καθαρή περιουσία · γνωστό μέρος');
+    for(const source of [position,readFileSync(new URL('../src/components/ExpenseAnalysisPanel.tsx',import.meta.url),'utf8')]){
+      const grid=source.slice(source.indexOf('<dl className="financial-position-grid">'),source.indexOf('</dl>'));
+      expect(grid).not.toContain('</dd><small>');
+      expect(grid).toContain('</dd><dd><small>');
+    }
+    const charts=readFileSync(new URL('../src/components/DashboardRecharts.tsx',import.meta.url),'utf8');
+    expect(charts.match(/<Pie rootTabIndex=\{\-1\}/g)).toHaveLength(2);
     expect(dashboard).toContain('{privacyVisible?<AccountBalanceChart series={series}');
     expect(dashboard).toContain('{privacyVisible?<Sparkline');
     expect(reports).toContain('style={privacyVisible?{background:categoryDonutBackground}:undefined}');

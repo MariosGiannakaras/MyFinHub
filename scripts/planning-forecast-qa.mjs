@@ -129,6 +129,7 @@ try{
   const rejectedUrl=new URL(urlFor());rejectedUrl.searchParams.set('scheduled-save-failure','1');
   await viewport(1440,1000);
   await c.send('Page.navigate',{url:rejectedUrl.href});
+  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Προγραμματισμός')}",'planning receipt fixture');await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Προγραμματισμός')}",'Planning rejected receipt fixture');
   await clickText('button','Νέα προγραμματισμένη');
   await waitFor("function(){return Boolean(document.querySelector('.planning-editor[role=dialog]'))}",'Planning create editor');
@@ -141,6 +142,7 @@ try{
   // followed by a resize would not prove the mobile alert is visible.
   await viewport(390,844);
   await c.send('Page.navigate',{url:rejectedUrl.href});
+  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Προγραμματισμός')}",'planning receipt fixture');await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');
   await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))&&[...document.querySelectorAll('button')].some(node=>(node.textContent||'').includes('Νέα προγραμματισμένη'))}",'mobile rejected receipt fixture');
   await clickText('button','Νέα προγραμματισμένη');
   await waitFor("function(){return Boolean(document.querySelector('.planning-editor[role=dialog]'))}",'mobile Planning create dialog');
@@ -152,6 +154,7 @@ try{
 
   await viewport(1440,1000);
   await c.send('Page.navigate',{url:rejectedUrl.href});
+  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Προγραμματισμός')}",'planning receipt fixture');await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');
   await waitFor("function(){return Boolean(document.querySelector('.scheduled-row'))}",'Planning scheduled row');
   await clickText('.scheduled-row .scheduled-actions button','Ολοκλήρωση');
   await waitFor("function(){return Boolean(document.querySelector('.completion-dialog'))}",'Planning completion editor');
@@ -161,6 +164,7 @@ try{
   await screenshot('planning-scheduled-complete-receipt-failure-desktop');
 
   await c.send('Page.navigate',{url:rejectedUrl.href});
+  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Προγραμματισμός')}",'planning receipt fixture');await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');
   await waitFor("function(){return Boolean(document.querySelector('[data-scheduled-id=qa-scheduled-transfer]'))}",'Planning lifecycle row');
   const failedSkip=await c.call("function(){const node=document.querySelector('[data-scheduled-id=qa-scheduled-transfer] button[aria-label^=Παράλειψη]');node?.click();return Boolean(node)}");
   assert(failedSkip,'Planning skip confirms correct row');
@@ -172,6 +176,7 @@ try{
   console.log('Planning QA: pending scheduled receipt keeps confirmation locked until durable success');
   const pendingUrl=new URL(urlFor());pendingUrl.searchParams.set('scheduled-save-pending','1');
   await c.send('Page.navigate',{url:pendingUrl.href});
+  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Προγραμματισμός')}",'planning receipt fixture');await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');
   await waitFor("function(){return Boolean(document.querySelector('[data-scheduled-id=qa-scheduled-transfer]'))}",'Planning pending fixture');
   const pendingSkip=await c.call("function(){const node=document.querySelector('[data-scheduled-id=qa-scheduled-transfer] button[aria-label^=Παράλειψη]');node?.click();return Boolean(node)}");
   assert(pendingSkip,'Planning pending skip exists');
