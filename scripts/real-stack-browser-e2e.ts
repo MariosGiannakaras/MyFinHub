@@ -922,6 +922,49 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     await waitFor("function(){return location.hash==='#/dashboard'&&Boolean(document.querySelector('#main-workspace h1')?.textContent?.includes('λογαριασμοί'))&&!document.querySelector('.not-found-screen')}",'actual lazy not-found return to Dashboard');
     assert(await currentRevision()===routeRevision,'Read-only route/focus proof changed canonical finance revision.');
 
+    console.log('[real-browser] stage shared-session-privacy');
+    const privacyRoutes=[['dashboard','Dashboard'],['transactions','Συναλλαγές'],['savings','Αποταμίευση'],['cards','Κάρτες'],['credit','Πιστωτική'],['loans','Δόσεις & Δάνεια'],['lending','Δανεικά / Οφειλές'],['recurring','Πάγια'],['planning','Προγραμματισμός'],['attention','Έλεγχος'],['reports','Αναφορές'],['settings','Ρυθμίσεις']] as const;
+    const waitPrivacy=async(page:string,visible:boolean)=>waitFor(`function(page,visible){const route=document.querySelector('.app-shell');const button=[...document.querySelectorAll('#main-workspace .privacy-toggle')].filter(node=>node.getClientRects().length>0);return route?.getAttribute('data-page')===page&&button.length===1&&button[0].getAttribute('aria-pressed')===String(visible)&&(button[0].textContent||'').includes(visible?'Απόκρυψη':'Εμφάνιση')}`,'actual privacy '+page+' '+visible,[page,visible]);
+    const togglePrivacy=async()=>assert(await c!.call<boolean>(`function(){const button=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length>0);if(!(button instanceof HTMLButtonElement))return false;button.click();return true}`),'Actual privacy control reachable.');
+    await waitPrivacy('dashboard',false);
+    for(const [width,height,mobile] of [[1440,1000,false],[834,1112,false],[390,844,true]] as const){
+      await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+      let visible=false;
+      for(const [page,label] of privacyRoutes){
+        if(mobile){
+          const direct=await c.call<boolean>(`function(label){const button=[...document.querySelectorAll('.mobile-nav button')].find(node=>node.getAttribute('aria-label')===label);if(!(button instanceof HTMLButtonElement))return false;button.click();return true}`,[label]);
+          if(!direct){
+            assert(await c.call<boolean>(`function(){const button=document.querySelector('.mobile-nav button[aria-label="Περισσότερες ενότητες"]');if(!(button instanceof HTMLButtonElement))return false;button.click();return true}`),'Actual mobile additional navigation reachable.');
+            await waitFor("function(){return !!document.querySelector('.mobile-more-menu')}",'actual mobile route menu');
+            await clickText('.mobile-more-menu nav button',label);
+          }
+        }else await clickText('.sidebar nav button',label);
+        await waitPrivacy(page,visible);
+        await togglePrivacy();visible=!visible;
+        await waitPrivacy(page,visible);
+      }
+      // Twelve toggles leave the session masked. Reveal from Settings, then a
+      // genuine hard reload must remount the app with its default mask.
+      await togglePrivacy();await waitPrivacy('settings',true);
+      await c.send('Page.reload',{ignoreCache:true});
+      await waitPrivacy('settings',false);
+      await shot('app-shared-privacy-reset-'+width);
+    }
+    await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+    assert(await currentRevision()===routeRevision,'Privacy toggles or read-only navigation changed finance revision.');
+    await togglePrivacy();await waitPrivacy('settings',true);
+    assert(await c.call<boolean>(`function(){const button=document.querySelector('.topbar button[aria-label="Αποσύνδεση"]');if(!(button instanceof HTMLButtonElement))return false;button.click();return true}`),'Actual logout reachable while amounts revealed.');
+    await waitFor("function(){return !!document.querySelector('#login-title')&&!document.querySelector('.app-shell')&&!document.querySelector('[data-expense-analysis]')}",'logout retires revealed finance workspace');
+    await navigateLogin();
+    await waitFor("function(){return !!document.querySelector('#login-title')}",'login after privacy retirement');
+    await setSelector('#login-email',email);await setSelector('#login-password',password);await clickText('.login-submit','Σύνδεση');
+    await waitFor("function(){return document.querySelector('#mfa-title')?.textContent==='Επαλήθευση'}",'MFA challenge after privacy retirement');
+    await setSelector('#mfa-code',await nextTotp());
+    await waitPrivacy('transactions',false);
+    assert(await currentRevision()===routeRevision,'Logout and new authenticated session changed finance revision.');
+    await shot('app-shared-privacy-new-session');
+
+
     assert(runtimeErrors.length===0,'Browser runtime errors: '+runtimeErrors.join(' | '));
     assert(apiFailures.length===0,'Unexpected browser API failures: '+apiFailures.join(' | '));
     console.log('[real-browser] PASS actual browser auth + modern/legacy/quick-intents/credit/savings/loans/lending/recurring/planning/attention/budgets/rules/cards/taxonomy/icons/providers/accounts/data-management persistence across hard reload');

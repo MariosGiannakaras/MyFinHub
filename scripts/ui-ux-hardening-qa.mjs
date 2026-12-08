@@ -80,8 +80,15 @@ try{
   await screenshot('mobile-pin-stale-verification-locked');
   assert(await enterPin(),'fresh PIN can be verified after stale receipt cleanup');
   await waitFor("function(){return Boolean(document.querySelector('[data-desktop-lock-probe=protected]'))}",'fresh PIN unlocks protected probe');
+  assert(await c.call("function(){const button=document.querySelector('[data-desktop-lock-probe=protected] .privacy-toggle');if(button?.getAttribute('aria-pressed')!=='false')return false;button.click();return true}"),'unlocked workspace starts masked and can be deliberately revealed');
+  await waitFor("function(){return document.querySelector('[data-lock-privacy]')?.textContent==='100,00 €'}",'synthetic protected amount revealed');
   await c.eval("window.dispatchEvent(new Event('myfinhub:app-lock-now'))");
   await waitFor("function(){return Boolean(document.querySelector('.desktop-app-lock-screen[data-phase=locked] input'))&&!document.querySelector('[data-desktop-lock-probe=protected]')}",'explicit lock removes protected probe');
+  assert(await enterPin(),'fresh PIN after explicit lock');
+  await waitFor("function(){return document.querySelector('[data-desktop-lock-probe=protected] .privacy-toggle')?.getAttribute('aria-pressed')==='false'&&document.querySelector('[data-lock-privacy]')?.textContent==='•••••• €'}",'lock remount resets revealed visibility');
+  await screenshot('mobile-pin-privacy-reset');
+  await c.eval("window.dispatchEvent(new Event('myfinhub:app-lock-now'))");
+  await waitFor("function(){return Boolean(document.querySelector('.desktop-app-lock-screen[data-phase=locked] input'))&&!document.querySelector('[data-desktop-lock-probe=protected]')}",'lock probe ready for interrupted-success regression');
   await c.eval(`(()=>{globalThis.__qaSawPinSuccess=false;const observer=new MutationObserver(()=>{if(document.querySelector('.desktop-app-lock-card.is-success')){observer.disconnect();globalThis.__qaSawPinSuccess=true;window.dispatchEvent(new Event('myfinhub:app-lock-now'))}});observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})})()`);
   assert(await enterPin(),'PIN ready for delayed success test');
   await waitFor("function(){return globalThis.__qaSawPinSuccess===true}",'success animation interrupted by lock');

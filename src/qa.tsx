@@ -1,3 +1,4 @@
+import { MoneyVisibilityToggle } from './components/MoneyVisibilityToggle';
 import type { ExpenseAnalysisEdit } from './types';
 import { preserveLoanLegacyBaseline } from './lib/loanLegacyBaseline';
 import { initializeTheme } from './lib/theme';
@@ -492,6 +493,33 @@ function buildQaData(params:URLSearchParams){
       ];
     }
   }
+  if(params.get('state')==='running-balance'){
+    next.seed.transactions=[];next.state.customTransactions=[];next.state.overrides={};next.state.deleted=[];
+    next.seed.snapshots=[{date:'2026-08-15',balances:{'piraeus-payroll':200,cash:100}}];
+    next.state.events=[
+      {...createEvent({kind:'transfer',date:'2026-08-16',amount:20,note:'QA Balance Exchange',fromAccountId:'piraeus-payroll',toAccountId:'cash'}),id:'qa-balance-a'},
+      {...createEvent({kind:'expense',date:'2026-08-16',amount:2.01,note:'QA Balance Purchase',category:'Άλλο',accountId:'cash'}),id:'qa-balance-b'},
+      {...createEvent({kind:'expense',date:'2026-08-17',amount:3,note:'QA Balance Bank Fee',category:'Άλλο',accountId:'piraeus-payroll'}),id:'qa-balance-c'},
+    ];
+  }
+  if(params.get('state')==='expense-analysis'){
+    // Exact synthetic income, actual expense and contribution flows; no historical or forecast mixing.
+    next.seed.transactions=[];next.state.customTransactions=[];next.state.overrides={};next.state.deleted=[];
+    next.state.reviewDecisions={};
+    next.state.settings.categoryIdentities={
+      'qa-needs':{id:'qa-needs',kind:'expense',label:'QA Ανάγκες',aliases:['QA Παλιές ανάγκες']},
+      'qa-wants':{id:'qa-wants',kind:'expense',label:'QA Επιθυμίες',aliases:[]},
+    };
+    next.state.settings.expenseAnalysis={categoryDefaults:{'qa-needs':'needs','qa-wants':'wants'},overrides:[]};
+    next.state.events=[
+      {...createEvent({kind:'income',date:'2026-08-15',amount:1000,note:'QA Income',accountId:'piraeus-payroll'}),id:'qa-analysis-income'},
+      {...createEvent({kind:'expense',date:'2026-08-16',amount:600,note:'QA Essential',category:'QA Παλιές ανάγκες',accountId:'piraeus-payroll'}),id:'qa-analysis-needs'},
+      {...createEvent({kind:'expense',date:'2026-08-17',amount:250,note:'QA Optional',category:'QA Επιθυμίες',accountId:'piraeus-payroll'}),id:'qa-analysis-wants'},
+      {...createEvent({kind:'saving_cash_offset',date:'2026-08-17',amount:150,note:'QA Contribution',fromAccountId:'piraeus-payroll',toAccountId:'piraeus-savings'}),id:'qa-analysis-saving'},
+      {...createEvent({kind:'transfer',date:'2026-08-17',amount:25,note:'QA Neutral',fromAccountId:'piraeus-payroll',toAccountId:'cash'}),id:'qa-analysis-neutral'},
+      {...createEvent({kind:'expense',date:'2026-08-25',amount:400,note:'QA Future',category:'QA Ανάγκες',accountId:'piraeus-payroll'}),id:'qa-analysis-future'},
+    ];
+  }
   if(params.get('state')==='budget-enhanced'){
     // Isolated deterministic owner-free budget fixture. No real finance data.
     const stamp='2026-08-17T12:00:00.000Z';
@@ -746,7 +774,13 @@ function QaWorkspace(){
     document.documentElement.dataset.qaScheduledCompletionAttempts=String(Number(document.documentElement.dataset.qaScheduledCompletionAttempts||0)+1);
     return withScheduledReceipt(()=>completeScheduled(item,event));
   };
-  const editExpenseAnalysis=async(edit:ExpenseAnalysisEdit)=>{const {applyExpenseAnalysisEdit}=await import('./lib/expenseAnalysis');update(current=>applyExpenseAnalysisEdit(current,edit))};
+  const editExpenseAnalysis=async(edit:ExpenseAnalysisEdit)=>{
+    const mode=new URLSearchParams(location.search).get('analysis-save');
+    if(mode==='conflict')throw new ApiError('Η αναθεώρηση άλλαξε πριν από την αποθήκευση.',409,'REVISION_CONFLICT');
+    const {applyExpenseAnalysisEdit}=await import('./lib/expenseAnalysis');
+    update(current=>applyExpenseAnalysisEdit(current,edit));
+    if(mode==='uncertain')throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την αποθήκευση.',0,'NETWORK_TIMEOUT');
+  };
   const upsertBudget=async(budget:MonthlyBudget)=>{
     const params=new URLSearchParams(location.search);
     if(params.get('budget-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση budget απέτυχε.');
@@ -881,8 +915,12 @@ function QaWorkspace(){
   </>;
 }
 
+function QaProtectedLockWorkspace(){
+  const [privacyVisible,setPrivacyVisible]=useState(false);
+  return <main className="boot-screen" data-desktop-lock-probe="protected"><h1>MyFinHub Windows protected workspace</h1><MoneyVisibilityToggle visible={privacyVisible} onChange={setPrivacyVisible}/><output data-lock-privacy>{privacyVisible?'100,00 €':'•••••• €'}</output></main>;
+}
 function QaDesktopLockProbe(){
-  return <DesktopAppLockGate><main className="boot-screen" data-desktop-lock-probe="protected"><h1>MyFinHub Windows protected workspace</h1></main></DesktopAppLockGate>;
+  return <DesktopAppLockGate><QaProtectedLockWorkspace/></DesktopAppLockGate>;
 }
 
 function QaPersistenceProbe(){

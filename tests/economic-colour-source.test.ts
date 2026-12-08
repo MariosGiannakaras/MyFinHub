@@ -30,5 +30,10 @@ describe('shared economic colour consumers',()=>{
     expect(recurring).toContain('.recurring-overdue{--recurring-state-color:var(--error)}');
     expect(read('src/components/FinanceIcon.tsx')).toContain('style={color?{color}:undefined}');
     expect(read('src/components/RecurringBrandMark.tsx')).toContain('if(asset&&!failed)return');
+    const loans=read('src/pages/LoansPage.tsx');
+    expect(loans).toContain("<Landmark style={{color:economicColor('installment')}}/>");
+    expect(loans).toContain("className=\"loan-completed-status\" style={{color:'var(--success)'}}");
+    expect(read('src/components/LongTermLoanSummary.tsx')).toContain("<Landmark size={18} style={{color:economicColor('installment')}}/>");
+    expect(read('src/styles/loans-approved-target.css')).toContain('linear-gradient(90deg,#1287ff 0%,#20a4f3 24%,#6657e8 56%,#8b5cf6 72%,#22c55e 100%)');
   });
 });

@@ -131,5 +131,52 @@ try{
  console.log('Reports visual QA: empty state');await navigate('empty',1440,1000,false,true);const empty=await c.call("function(){const budget=document.querySelector('.report-budget-overview'),history=document.querySelector('.report-account-history'),placeholder=document.querySelector('.private-report-placeholder');return {category:document.body.textContent.includes('Δεν υπάρχουν έξοδα για την επιλεγμένη περίοδο.'),budgetEmpty:budget?.classList.contains('is-empty')||false,budgetHeight:budget?.getBoundingClientRect().height||0,budgetAction:(budget?.querySelector('.report-budget-management>summary')?.textContent||''),privateState:history?.classList.contains('is-private')||false,privateHeight:history?.getBoundingClientRect().height||0,placeholderHeight:placeholder?.getBoundingClientRect().height||0}}");assert(empty.category,'empty category state remains explicit');assert(empty.budgetEmpty&&empty.budgetAction.includes('Ορισμός προϋπολογισμού')&&empty.budgetHeight<190,`empty budget state remains compact and actionable: ${JSON.stringify(empty)}`);assert(empty.privateState&&empty.placeholderHeight<=90&&empty.privateHeight<190,`privacy-hidden account history remains compact: ${JSON.stringify(empty)}`);shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/reports-empty-compact.png`,Buffer.from(shot.data,'base64'));
  console.log('Reports visual QA: wide desktop bounded measure');for(const [width,height,label] of [[1920,1080,'1920'],[2560,1440,'2560']]){await navigate('budget-rules',width,height,false);const wide=await c.call("function(){const root=document.querySelector('.reports-dashboard'),analytics=document.querySelector('.report-analytics-grid');return {root:root?.getBoundingClientRect().width||0,analytics:analytics?.getBoundingClientRect().width||0,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");assert(wide.root<=1681&&wide.analytics<=1681&&!wide.overflow,`${label}px Reports keeps bounded analytical measure: ${JSON.stringify(wide)}`);shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/reports-wide-${label}.png`,Buffer.from(shot.data,'base64'))}
   console.log('Reports visual QA: over-limit compatibility');await navigate('overlimit',1440,1000,false);const over=await c.call("function(){const summary=document.querySelector('.report-credit-portfolio-card');return {text:summary?.textContent||'',overLimit:summary?.classList.contains('over-limit')||false,legacyPressure:document.querySelectorAll('.report-pressure-card').length}}");assert(over.text.includes('135%'),'credit portfolio preserves actual over-limit utilization');assert(over.overLimit,'credit portfolio keeps explicit over-limit state');assert(over.legacyPressure===0,'legacy pressure-card composition is not reintroduced');
+
+ console.log('Reports visual QA: needs/wants classification, actual-only ratios and receipt safety');
+ const analysisState=()=>c.call(`function(){const panel=document.querySelector('[data-expense-analysis]');if(!panel)return null;const amounts=Object.fromEntries([...panel.querySelectorAll('[data-expense-class]')].map(node=>[node.dataset.expenseClass,(node.textContent||'').replace(/\\s/g,'')]));const ratios=[...panel.querySelectorAll('.financial-position-grid small')].map(node=>node.textContent||'');const bounds=panel.getBoundingClientRect();return {amounts,ratios,controls:panel.querySelectorAll('input[role=combobox]').length,entries:panel.querySelectorAll('[data-expense-source]').length,contained:[...panel.querySelectorAll('[data-expense-class]')].every(node=>{const rect=node.getBoundingClientRect();return rect.left>=bounds.left-1&&rect.right<=bounds.right+1&&node.scrollWidth<=node.clientWidth+1}),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2,disabled:[...panel.querySelectorAll('[data-expense-source] input')].every(node=>node.disabled),error:panel.querySelector('[role=alert]')?.textContent||'',text:panel.textContent||''}}`);
+ const waitAnalysis=async(predicate,label)=>{for(let i=0;i<80;i++){const state=await analysisState();if(state&&predicate(state))return state;await sleep(75)}throw new Error('Timed out waiting for '+label)};
+ const openAnalysis=async()=>{assert(await c.call(`function(){const details=document.querySelector('[data-expense-analysis] details');if(!details)return false;if(!details.open)details.querySelector('summary')?.click();return true}`),'analysis details reachable');await sleep(150)};
+ const selectAnalysis=async(selector,label)=>{
+   const aria=await c.call(`function(selector){const input=document.querySelector(selector);if(!input||input.disabled)return null;input.click();return input.getAttribute('aria-label')}`,[selector]);
+   assert(aria,'analysis shared selector opened: '+selector);
+   let chosen=false;
+   for(let i=0;i<60&&!chosen;i++){
+     chosen=await c.call(`function(aria,label){const dialog=[...document.querySelectorAll('.owned-select-popover')].find(node=>node.getAttribute('aria-label')===aria);const option=[...(dialog?.querySelectorAll('[role=option]')||[])].find(node=>(node.textContent||'').trim()===label);if(!option)return false;option.click();return true}`,[aria,label]);
+     if(!chosen)await sleep(75);
+   }
+   assert(chosen,'analysis explicit option '+label);
+ };
+ const analysisShot=async name=>{await c.call(`function(){document.querySelector('[data-expense-analysis] .panel-head')?.scrollIntoView({block:'center',behavior:'instant'});return true}`);await sleep(180);const picture=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/${name}.png`,Buffer.from(picture.data,'base64'))};
+ for(const [width,height,mobile,label] of [[1440,1000,false,'desktop'],[834,1112,false,'tablet'],[375,812,true,'mobile']]){
+   await navigate('expense-analysis',width,height,mobile,true);
+   await openAnalysis();
+   let masked=await waitAnalysis(state=>state.controls===0&&state.entries===0,'masked analysis editor');
+   assert(Object.values(masked.amounts).length===4&&Object.values(masked.amounts).every(value=>value==='••••••€')&&masked.ratios.every(value=>value==='•••%')&&!masked.text.includes('QA Essential'),'masked analysis excludes amounts, ratios and private row details');
+   await analysisShot('reports-analysis-masked-'+label);
+   assert(await c.call(`function(){const button=document.querySelector('#main-workspace .privacy-toggle');button?.click();return Boolean(button)}`),'reveal analysis');
+   const actual=await waitAnalysis(state=>state.amounts.needs==='600,00€'&&state.entries===2,'actual analysis totals');
+   assert(actual.amounts.wants==='250,00€'&&actual.amounts.unclassified==='0,00€'&&actual.amounts.saving==='150,00€'&&actual.ratios[0].includes('60%')&&actual.ratios[1].includes('25%')&&actual.ratios[3].includes('15%'),'actual allocation ratio uses 1000 EUR, not forecasts or transfers: '+JSON.stringify(actual));
+   assert(actual.contained&&!actual.overflow&&!actual.text.includes('QA Future')&&!actual.text.includes('QA Neutral'),'analysis geometry and actual-only editor '+label);
+   await analysisShot('reports-analysis-revealed-'+label);
+ }
+ await navigate('expense-analysis',1440,1000,false);
+ await openAnalysis();
+ await selectAnalysis('[data-expense-source="event:qa-analysis-needs"] input','Επιθυμίες');
+ await waitAnalysis(state=>state.amounts.needs==='0,00€'&&state.amounts.wants==='850,00€','explicit analytical override');
+ const historyClick=async label=>{assert(await c.call(`function(label){const button=[...document.querySelectorAll('button')].find(node=>node.getAttribute('aria-label')===label&&node.getClientRects().length&&!node.disabled);button?.click();return Boolean(button)}`,[label]),'analysis history '+label)};
+ await historyClick('Αναίρεση τελευταίας αλλαγής');
+ await waitAnalysis(state=>state.amounts.needs==='600,00€'&&state.amounts.wants==='250,00€','analysis undo');
+ await historyClick('Επαναφορά τελευταίας αναιρεμένης αλλαγής');
+ await waitAnalysis(state=>state.amounts.wants==='850,00€','analysis redo');
+ await selectAnalysis('[data-expense-analysis] input[aria-label="Κατηγορία αναγκών και επιθυμιών"]','QA Επιθυμίες');
+ await selectAnalysis('[data-expense-analysis] input[aria-label="Προεπιλογή αναγκών και επιθυμιών"]','Χωρίς ταξινόμηση');
+ await waitAnalysis(state=>state.amounts.wants==='600,00€'&&state.amounts.unclassified==='250,00€','category default updates only nonoverridden allocation');
+ await c.call(`function(){const url=new URL(location.href);url.searchParams.set('analysis-save','conflict');history.replaceState(history.state,'',url.href);return true}`);
+ await selectAnalysis('[data-expense-source="event:qa-analysis-needs"] input','Ανάγκες');
+ await waitAnalysis(state=>Boolean(state.error)&&state.amounts.wants==='600,00€','rejected analysis write keeps prior totals');
+ await c.call(`function(){const url=new URL(location.href);url.searchParams.set('analysis-save','uncertain');history.replaceState(history.state,'',url.href);return true}`);
+ await selectAnalysis('[data-expense-source="event:qa-analysis-needs"] input','Ανάγκες');
+ await waitAnalysis(state=>state.entries===2&&state.disabled&&state.error.includes('δεν επιβεβαιώθηκε'),'uncertain receipt disables replay');
+ await analysisShot('reports-analysis-receipt-unverified');
  c.close();console.log('Reports visual QA passed.');
 }finally{child.kill('SIGTERM');await sleep(250);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100})}

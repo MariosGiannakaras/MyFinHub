@@ -150,5 +150,13 @@ describe('shared session privacy contract',()=>{
     const recurringTag=qa.slice(qa.indexOf('<RecurringPage'),qa.indexOf('/>',qa.indexOf('<RecurringPage')));
     expect(recurringTag).toContain('privacyVisible={privacyVisible}');
     expect(recurringTag).toContain('onPrivacyVisibleChange={setPrivacyVisible}');
+    const browser=readFileSync(new URL('../scripts/real-stack-browser-e2e.ts',import.meta.url),'utf8');
+    expect(browser).toContain('stage shared-session-privacy');
+    expect(browser).toContain('await waitPrivacy(page,visible)');
+    expect(browser).toContain("await waitPrivacy('settings',false)");
+    expect(browser).toContain('Privacy toggles or read-only navigation changed finance revision.');
+    expect(browser).toContain('logout retires revealed finance workspace');
+    expect(browser).toContain("await waitPrivacy('transactions',false)");
+    expect(readFileSync(new URL('../scripts/ui-ux-hardening-qa.mjs',import.meta.url),'utf8')).toContain('lock remount resets revealed visibility');
   });
 });

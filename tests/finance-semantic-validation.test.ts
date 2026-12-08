@@ -600,6 +600,14 @@ describe('owner-authored expense analysis (E9)',()=>{
     data.state.deleted=['legacy'];
     expect(totals(data)).toEqual([0,0,0]);
   });
+  it('does not create an income ratio for negative historical income or infer a refund class from a default',()=>{
+    const data=fixture();
+    data.seed.transactions=[{id:'negative-income',date:day,type:'income',amount:-100,note:'QA negative income correction',accountId:'bank'}];
+    data.state.events=[event('refund',{kind:'refund',date:day,amount:2.01,note:'QA',category:'Food',accountId:'bank'})];
+    expect(expenseAnalysis(data,month,day)).toMatchObject({income:-100,netExpense:-2.01,savingRatio:null});
+    expect(totals(data)).toEqual([0,0,-2.01]);
+    expect(expenseAnalysis(data,month,day).rows.every(row=>row.incomeRatio===null)).toBe(true);
+  });
   it('preserves preferences across product migration and rejects old-client omission and stale edits',()=>{
     const data=fixture();
     data.state.events=[expense('x',10,'Food')];

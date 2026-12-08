@@ -7,6 +7,8 @@ describe('expense analysis owner and privacy',()=>{
     expect(read('src/pages/ReportsPage.tsx')).toContain('<ExpenseAnalysisPanel data={data} month={month} asOf={asOf} privacyVisible={privacyVisible}');
     expect(read('src/App.tsx')).toContain('await finance.updateDurably(current=>applyExpenseAnalysisEdit(current,edit))');
     expect(read('src/qa.tsx')).toContain('update(current=>applyExpenseAnalysisEdit(current,edit))');
+    const rendered=read('scripts/reports-visual-qa.mjs');
+    for(const evidence of ['actual analysis totals','analysis undo','analysis redo','uncertain receipt disables replay','category default updates only nonoverridden allocation','reports-analysis-masked-'])expect(rendered).toContain(evidence);
     const panel=read('src/components/ExpenseAnalysisPanel.tsx');
     expect(panel).toContain("expanded&&privacyVisible?");
     expect(panel).toContain("privacyVisible?money.format(value):'•••••• €'");

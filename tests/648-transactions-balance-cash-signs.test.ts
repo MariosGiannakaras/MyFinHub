@@ -14,6 +14,10 @@ describe('calculated running balances and lending cash signs (#648, #649)',()=>{
     expect(page).toContain('Υπόλ. μετά');
     expect(page).toContain('aria-label="Υπολογισμένο υπόλοιπο μετά τη συναλλαγή"');
     expect(page).toContain('Υπολογισμένο υπόλοιπο μετά τη συναλλαγή</span>');
+    expect(page).toContain('data-balance-account={rowBalanceAccount(r)}');
+    expect(page).toContain('data-balance-account={rowBalanceAccount(selected)}');
+    const rendered=readFileSync(new URL('../scripts/transactions-scanability-qa.mjs',import.meta.url),'utf8');
+    for(const proof of ['selected cash account chooses the other transfer leg','running balance undo','running balance redo','masked mobile running balances','running balance survives responsive'])expect(rendered).toContain(proof);
   });
   it('anchors same-day rows to canonical closing balance and recalculates without mutating history',()=>{
     const data=structuredClone(qaFinanceData());

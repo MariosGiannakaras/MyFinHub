@@ -446,5 +446,46 @@ try{
   await waitFor("function(){return document.querySelector('.transactions-detail-hero b')?.textContent==='Ακουστικά'}",'exact card purchase selected');
   assert(await c.call("function(){const actions=document.querySelector('.transactions-detail-actions');return Boolean(actions&&[...actions.querySelectorAll('button')].some(button=>button.getClientRects().length&&button.textContent.includes('Στην πιστωτική'))&&!actions.querySelector('button.edit,button.delete'))}"),'card mutation remains in its credit workspace');
   await shot('transactions-credit-history-desktop');
+
+  console.log('Transactions QA: selected-account running balances through edits, history, mobile and privacy');
+  await navigate(`${baseUrl}?page=transactions&state=running-balance`,1280,900);
+  const balanceState=()=>c.call(`function(){const read=id=>{const row=[...document.querySelectorAll('[data-transaction-id="'+id+'"]')].find(node=>node.getClientRects().length&&node.querySelector('[data-running-balance]'));const cell=row?.querySelector('[data-running-balance]');return cell?{account:cell.getAttribute('data-balance-account'),text:(cell.textContent||'').replace(/\\s/g,'')}:null};return {transfer:read('qa-balance-a'),purchase:read('qa-balance-b'),fee:read('qa-balance-c')}}`);
+  let balances=await balanceState();
+  assert(balances.transfer?.account==='piraeus-payroll'&&balances.transfer.text==='180,00€'&&balances.purchase?.text==='117,99€'&&balances.fee?.text==='177,00€','default deterministic account and exact after-event cents: '+JSON.stringify(balances));
+  await chooseOwned('Φίλτρο λογαριασμού','Μετρητά');
+  balances=await balanceState();
+  assert(balances.transfer?.account==='cash'&&balances.transfer.text==='120,00€'&&balances.purchase?.text==='117,99€'&&!balances.fee,'selected cash account chooses the other transfer leg');
+  assert(await c.call(`function(){const row=document.querySelector('.transactions-approved-table tr[data-transaction-id="qa-balance-b"]');row?.click();return Boolean(row)}`),'running balance detail reachable');
+  await waitFor(`function(){const cell=document.querySelector('.transactions-detail-panel [data-running-balance]');return cell?.getAttribute('data-balance-account')==='cash'&&(cell.textContent||'').includes('117,99')}`,'running balance detail matches selected account');
+  await clickText('.transactions-detail-actions button.edit','Επεξεργασία');
+  await waitFor("function(){return Boolean(document.querySelector('.quick-modal'))}",'running balance purchase editor');
+  await setInput('.quick-modal input[data-autofocus="true"]','4.01');
+  await clickText('.quick-modal footer button','Εφαρμογή αλλαγών');
+  await waitFor("function(){return !document.querySelector('.quick-modal')}",'running balance edit receipt');
+  assert((await balanceState()).purchase?.text==='115,99€','edit recomputes balance without changing transfer amount');
+  await clickAria('Αναίρεση τελευταίας αλλαγής');
+  await waitFor(`function(){return (document.querySelector('.transactions-approved-table tr[data-transaction-id="qa-balance-b"] [data-running-balance]')?.textContent||'').includes('117,99')}`,'running balance undo');
+  await clickAria('Επαναφορά τελευταίας αναιρεμένης αλλαγής');
+  await waitFor(`function(){return (document.querySelector('.transactions-approved-table tr[data-transaction-id="qa-balance-b"] [data-running-balance]')?.textContent||'').includes('115,99')}`,'running balance redo');
+  await clickAria('Αναίρεση τελευταίας αλλαγής');
+  await waitFor(`function(){return (document.querySelector('.transactions-approved-table tr[data-transaction-id="qa-balance-b"] [data-running-balance]')?.textContent||'').includes('117,99')}`,'running balance final undo');
+  assert(await c.call(`function(){const row=document.querySelector('.transactions-approved-table tr[data-transaction-id="qa-balance-b"]');row?.click();return Boolean(row)}`),'running balance deletion target reachable');
+  await clickText('.transactions-detail-actions button.delete','Διαγραφή');
+  await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'running balance deletion confirmation');
+  await clickText('.app-confirm-dialog[role=alertdialog] button','Διαγραφή');
+  await waitFor(`function(){return !document.querySelector('.transactions-approved-table tr[data-transaction-id="qa-balance-b"]')}`,'running balance purchase deleted');
+  balances=await balanceState();assert(balances.transfer?.text==='120,00€'&&!balances.purchase,'deletion preserves earlier transfer balance');
+  await clickAria('Αναίρεση τελευταίας αλλαγής');
+  await waitFor(`function(){return (document.querySelector('.transactions-approved-table tr[data-transaction-id="qa-balance-b"] [data-running-balance]')?.textContent||'').includes('117,99')}`,'running balance deletion undo');
+  await shotElement('transactions-running-balance-desktop','.transactions-approved-table tr[data-transaction-id="qa-balance-a"]');
+  for(const [width,height,label] of [[834,1112,'tablet'],[375,812,'mobile']]){
+    await viewport(width,height);await sleep(180);balances=await balanceState();
+    assert(balances.transfer?.account==='cash'&&balances.transfer.text.includes('120,00€')&&balances.purchase?.text.includes('117,99€'),'selected account running balance survives responsive '+label);
+    const selector=width<=680?'[data-mobile-transaction-kind=transfer][data-transaction-id="qa-balance-a"]':'.transactions-approved-table tr[data-transaction-id="qa-balance-a"]';
+    await shotElement('transactions-running-balance-'+label,selector);
+  }
+  assert(await c.call("function(){const button=document.querySelector('#main-workspace .privacy-toggle');button?.click();return Boolean(button)}"),'mask running balances on mobile');
+  await waitFor(`function(){const cells=[...document.querySelectorAll('.mobile-transaction-list [data-running-balance]')];return cells.length===2&&cells.every(cell=>cell.textContent.includes('••••••'))}`,'masked mobile running balances');
+  await shotElement('transactions-running-balance-masked','[data-mobile-transaction-kind=transfer][data-transaction-id="qa-balance-a"]');
   console.log('Transactions scanability rendered QA passed.');
 }finally{c?.close();child.kill('SIGTERM')}

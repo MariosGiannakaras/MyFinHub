@@ -42,7 +42,7 @@ export function ExpenseAnalysisPanel({data,month,asOf,privacyVisible,onEdit}:{da
     <div className="panel-head"><div><span>Ανάγκες και επιθυμίες</span><small>Πραγματικά έξοδα της περιόδου μετά τις επιστροφές · χωρίς προβλέψεις ή υποχρεωτικούς στόχους.</small></div></div>
     <dl className="financial-position-grid">
       {analysis.rows.map(row=><div key={row.classification}><dt>{classes[row.classification]}</dt><dd data-expense-class={row.classification}>{amount(row.amount)}</dd><small>{ratio(row.incomeRatio)}</small></div>)}
-      <div><dt>Αποταμίευση · χωριστή ροή</dt><dd>{amount(analysis.saving)}</dd><small>{ratio(analysis.savingRatio)}</small></div>
+      <div><dt>Αποταμίευση · χωριστή ροή</dt><dd data-expense-class="saving">{amount(analysis.saving)}</dd><small>{ratio(analysis.savingRatio)}</small></div>
     </dl>
     <p className="logic-note compact">Καθαρές δαπάνες: {amount(analysis.netExpense)}. Οι επιστροφές χωρίς ρητή ταξινόμηση παραμένουν στο μη ταξινομημένο μέρος και μπορεί να το μειώσουν κάτω από το μηδέν.</p>
     <details open={expanded} onToggle={event=>setExpanded(event.currentTarget.open)}>
@@ -55,9 +55,9 @@ export function ExpenseAnalysisPanel({data,month,asOf,privacyVisible,onEdit}:{da
           {selectedIdentity?<label><span>Προεπιλογή κατηγορίας</span><AppSelectInput aria-label="Προεπιλογή αναγκών και επιθυμιών" disabled={busy||uncertain} value={defaults[identityId]??''} onChange={event=>void submit({kind:'category',identityId,expected:defaults[identityId],classification:choice(event.target.value)})}><option value="">Χωρίς προεπιλογή</option>{choices}</AppSelectInput></label>:null}
         </div>
         <p className="logic-note compact">Οι προεπιλογές ισχύουν για την αναλυτική προβολή, όχι για τις λογιστικές εγγραφές. Ρητή ταξινόμηση κίνησης ή μέρους υπερισχύει. Για επιστροφή επίλεξε τάξη μόνο εφόσον γνωρίζεις την αρχική δαπάνη.</p>
-        <div className="settings-list">{visibleRows.map((row,index)=><div key={JSON.stringify([row.sourceId,row.partId,row.fingerprint,index])}>
+        <div className="settings-list">{visibleRows.map((row,index)=><div key={JSON.stringify([row.sourceId,row.partId,row.fingerprint,index])} data-expense-source={row.sourceId}>
           <div><b>{row.category}{row.subcategory?' › '+row.subcategory:''}</b><small>{shortDate(row.date)} · {row.cents<0?'Επιστροφή · ':''}{amount(row.cents/100)} · {classes[row.classification]}</small><small>{row.partLabel?row.partLabel+' · ':''}{row.note}</small></div>
-          <AppSelectInput aria-label={`Ταξινόμηση ${row.category} ${shortDate(row.date)} ${row.partId??row.sourceId}`} disabled={busy||uncertain||!row.editable} value={row.explicit??''} onChange={event=>void submit({kind:'allocation',month,asOf,sourceId:row.sourceId,partId:row.partId,fingerprint:row.fingerprint,expected:row.explicit,classification:choice(event.target.value)})}>
+          <AppSelectInput aria-label={`Ταξινόμηση ${row.category} ${shortDate(row.date)} · ${row.partLabel||row.note||'Κίνηση'}`} disabled={busy||uncertain||!row.editable} value={row.explicit??''} onChange={event=>void submit({kind:'allocation',month,asOf,sourceId:row.sourceId,partId:row.partId,fingerprint:row.fingerprint,expected:row.explicit,classification:choice(event.target.value)})}>
             <option value="">Αυτόματη (μόνο προεπιλογή)</option>{choices}
           </AppSelectInput>
         </div>)}</div>

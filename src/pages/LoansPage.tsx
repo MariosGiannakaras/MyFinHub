@@ -17,6 +17,7 @@ import { useModalFocus } from '../hooks/useModalFocus';
 import { allAccounts, createEvent } from '../lib/domain';
 import { isSavingsAccount } from '../lib/accountSelection';
 import { money, shortDate } from '../lib/format';
+import { economicColor } from '../lib/financeIcons';
 import { preserveLoanLegacyBaseline } from '../lib/loanLegacyBaseline';
 import { parseMoneyInputAmount } from '../lib/moneyInput';
 import { isLoanPrincipalBaseline } from '../lib/loanPrincipalEvidence';
@@ -156,8 +157,8 @@ export function LoansPage({data,asOf,privacyVisible,onPrivacyVisibleChange,comma
     const typical=typicalLoanPaymentDay(data,loan,asOf);
     return <article className={`panel ${historical?'surface-flat':'surface-raised'} loan-list-row ${self?'self-loan':''} ${historical?'is-complete':''}`} data-loan-lifecycle={historical?'completed':'active'} data-command-loan-id={loan.id} tabIndex={-1} key={loan.id}>
       <div className="loan-list-main">
-        <span className="account-mark">{self?<HandCoins/>:<Landmark/>}</span>
-        <div><h3>{loan.name}</h3><small>{loanKindLabel({...loan,kind:loan.kind??(isLongTermLoan(loan)?'loan':'installment')})}{loan.provider?` · ${loan.provider}`:''}{isLongTermLoan(loan)?' · Μακροχρόνιο':''}</small>{historical?<small className="loan-completed-status"><CheckCircle2 size={13}/> {external?'Ολοκληρώθηκαν οι καταγεγραμμένες δόσεις':'Ολοκληρώθηκε'}</small>:null}</div>
+        <span className="account-mark">{self?<HandCoins style={{color:economicColor('transfer')}}/>:<Landmark style={{color:economicColor('installment')}}/>}</span>
+        <div><h3>{loan.name}</h3><small>{loanKindLabel({...loan,kind:loan.kind??(isLongTermLoan(loan)?'loan':'installment')})}{loan.provider?` · ${loan.provider}`:''}{isLongTermLoan(loan)?' · Μακροχρόνιο':''}</small>{historical?<small className="loan-completed-status" style={{color:'var(--success)'}}><CheckCircle2 size={13}/> {external?'Ολοκληρώθηκαν οι καταγεγραμμένες δόσεις':'Ολοκληρώθηκε'}</small>:null}</div>
         <div className="loan-money"><b><AnimatedAmount hidden={!privacyVisible} value={outstanding}/></b><small>{external?'υπόλοιπο preset δόσεων':historical?'τελικό υπόλοιπο':'υπόλοιπο'}</small></div>
       </div>
       {!self&&visualProgress?<div className="installment-segments" role="progressbar" aria-label={`Πρόοδος δόσεων ${loan.name}`} aria-valuemin={0} aria-valuemax={loan.installments} aria-valuenow={paid} data-visual-segments={visualProgress.segments} data-visual-paid={visualProgress.paidSegments}>{Array.from({length:visualProgress.segments},(_,index)=><i key={index} className={index<visualProgress.paidSegments?'paid':''} title={loan.installments<=60?`Δόση ${index+1}${index<visualProgress.paidSegments?' πληρωμένη':''}`:`Οπτική πρόοδος ${Math.round(((index+1)/visualProgress.segments)*100)}%`}/>)}</div>:<div className="self-loan-progress"><span>Αρχικό <AnimatedAmount hidden={!privacyVisible} value={loan.total}/></span><span>Επιστράφηκαν <AnimatedAmount hidden={!privacyVisible} value={Math.max(0,loan.total-outstanding-Number(loan.forgivenAmount||0))}/></span>{Number(loan.forgivenAmount||0)>0?<span>Χαρίστηκαν <AnimatedAmount hidden={!privacyVisible} value={Number(loan.forgivenAmount)}/></span>:null}</div>}
