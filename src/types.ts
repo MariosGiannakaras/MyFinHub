@@ -382,7 +382,21 @@ export interface FinanceData {
   };
 }
 
+/** Analytical only; never alters an event kind, ledger leg or budget allocation. */
+export type ExpenseClass = 'needs' | 'wants' | 'unclassified';
+export interface ExpenseAnalysisPreferences {
+  /** Stable expense category/subcategory identity IDs, not display labels. */
+  categoryDefaults: Record<string, ExpenseClass>;
+  /** An explicit unclassified override suppresses any inherited default. */
+  overrides: Array<{ sourceId: string; partId?: string; direction: 'expense' | 'refund'; classification: ExpenseClass }>;
+}
+
+export type ExpenseAnalysisEdit =
+  | { kind: 'category'; identityId: string; expected?: ExpenseClass; classification?: ExpenseClass }
+  | { kind: 'allocation'; month: string; asOf: string; sourceId: string; partId?: string;
+      fingerprint: string; expected?: ExpenseClass; classification?: ExpenseClass };
 export interface FinanceSettings {
+  expenseAnalysis?: ExpenseAnalysisPreferences;
   excludedFromAvailable: string[];
   accountNames: Record<string, string>;
   customAccounts?: Account[];

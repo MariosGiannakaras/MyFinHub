@@ -107,7 +107,7 @@ describe('calculated running balances and lending cash signs (#648, #649)',()=>{
     expect(dashboard).toContain("const cashDirection=receivableCashDirection(item.kind)");
     expect(dashboard).toContain("if(cashDirection)return");
     expect(dashboard).toContain("cashDirection<0?'−':'+'");
-    expect(dashboard).toContain("receivableCashDirection(item.kind)<0?'negative':receivableCashDirection(item.kind)>0?'positive'");
+    expect(dashboard).toContain("receivableCashDirection(item.kind)<0?'expense':receivableCashDirection(item.kind)>0?'income'");
     expect(dashboard).toContain("privacyVisible?movementAmountLabel(item):'•••••• €'");
     expect(dashboard).toContain("if(item.neutral)return");
     expect(dashboard).toContain("money.format(Math.abs(item.amount))");

@@ -560,6 +560,33 @@ function validateSettings(value: unknown) {
   }
   stringArray(value.expenseCategories, 'state.settings.expenseCategories', 10_000, 1_000);
   stringArray(value.incomeCategories, 'state.settings.incomeCategories', 10_000, 1_000);
+  if(value.expenseAnalysis!==undefined){
+    const analysis=value.expenseAnalysis;
+    if(!object(analysis))invalid('Invalid expense analysis preferences.');
+    record(analysis.categoryDefaults,'state.settings.expenseAnalysis.categoryDefaults',20_000);
+    const identities=object(value.categoryIdentities)?value.categoryIdentities:{};
+    const classes=['needs','wants','unclassified'];
+    for(const [id,classification] of Object.entries(analysis.categoryDefaults)){
+      text(id,'expense analysis identity',200);
+      const identity=Object.hasOwn(identities,id)?identities[id]:undefined;
+      if(!object(identity)||identity.kind!=='expense')invalid('Invalid expense analysis category identity.');
+      oneOf(classification,classes,'expense analysis category default');
+    }
+    array(analysis.overrides,'state.settings.expenseAnalysis.overrides',100_000);
+    const seen=new Set<string>();
+    for(const override of analysis.overrides){
+      if(!object(override))invalid('Invalid expense analysis override.');
+      text(override.sourceId,'expense analysis source',207);
+      if(typeof override.sourceId!=='string'||! /^(legacy|event):.+$/s.test(override.sourceId))invalid('Invalid expense analysis source.');
+      optionalText(override.partId,'expense analysis part',200);
+      if(override.partId!==undefined&&(typeof override.partId!=='string'||!override.partId.trim()))invalid('Invalid expense analysis part.');
+      oneOf(override.direction,['expense','refund'],'expense analysis direction');
+      oneOf(override.classification,classes,'expense analysis classification');
+      const key=JSON.stringify([override.sourceId,override.partId??null,override.direction]);
+      if(seen.has(key))invalid('Duplicate expense analysis override.');
+      seen.add(key);
+    }
+  }
   if (value.categoryIcons !== undefined) validateStringRecord(value.categoryIcons, 'state.settings.categoryIcons');
   if (value.subcategoryIcons !== undefined) validateStringRecord(value.subcategoryIcons, 'state.settings.subcategoryIcons');
   if (value.categoryIconPack !== undefined) oneOf(value.categoryIconPack, CATEGORY_ICON_PACKS, 'state.settings.categoryIconPack');

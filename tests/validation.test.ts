@@ -57,6 +57,23 @@ describe('finance document validation', () => {
     expect(() => validateFinanceData(validState())).not.toThrow();
   });
 
+  it('validates analytical category IDs, source keys, explicit classes and unique component overrides',()=>{
+    const data=validState();
+    data.state.settings.categoryIdentities={cat:{id:'cat',kind:'expense',label:'QA',aliases:[]}};
+    data.state.settings.expenseAnalysis={categoryDefaults:{cat:'needs'},overrides:[{sourceId:'event:e',partId:'p',direction:'expense',classification:'unclassified'}]};
+    expect(()=>validateFinanceData(data)).not.toThrow();
+    for(const preferences of [
+      {categoryDefaults:{unknown:'needs'},overrides:[]},
+      {categoryDefaults:{cat:'guess'},overrides:[]},
+      {categoryDefaults:{},overrides:[{sourceId:'unknown:e',direction:'expense',classification:'needs'}]},
+      {categoryDefaults:{},overrides:[{sourceId:'event:e',partId:'',direction:'expense',classification:'needs'}]},
+      {categoryDefaults:{},overrides:[{sourceId:'event:e',direction:'expense',classification:'needs'},{sourceId:'event:e',direction:'expense',classification:'wants'}]},
+    ]){
+      data.state.settings.expenseAnalysis=preferences;
+      expect(()=>validateFinanceData(data)).toThrow();
+    }
+  });
+
   it('validates credit interest versions at the server finance boundary',()=>{
     const card={id:'rate-card',bankId:'piraeus',nickname:'Test',kind:'credit',network:'visa',active:true,createdAt:'2026-10-20T00:00:00Z',updatedAt:'2026-10-20T00:00:00Z',creditRateHistory:[{effectiveFrom:'2026-10-20',annualPercent:15.125},{effectiveFrom:'2026-12-01',annualPercent:17}]};
     const data=validState();data.state.cards=[card];

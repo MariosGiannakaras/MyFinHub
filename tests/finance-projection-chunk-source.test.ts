@@ -86,6 +86,12 @@ describe('finance projection eager bundle boundary',()=>{
     expect(app).toContain("const {canPermanentlyDeleteCreditCard,withCardSecretCleanupPending}=await import('./lib/cards')");
     expect(app.indexOf('await finance.updateDurably(current=>withCardSecretCleanupPending')).toBeLessThan(app.indexOf('await runCardCleanup(card.id)'));
   });
+  it('keeps expense analysis and its mutation owner outside bootstrap',()=>{
+    const analysis=resolve(root,'src/lib/expenseAnalysis.ts');
+    expect(eagerModules('src/main.tsx').has(analysis)).toBe(false);
+    expect(eagerModules('src/pages/ReportsPage.tsx').has(analysis)).toBe(true);
+    expect(readFileSync(resolve(root,'src/App.tsx'),'utf8')).toContain("await import('./lib/expenseAnalysis')");
+  });
   it('retains the existing hard initial JS ceiling',()=>{
     expect(readFileSync(resolve(root,'scripts/bundle-budget.mjs'),'utf8')).toContain('raw:528*1024,gzip:165*1024');
   });

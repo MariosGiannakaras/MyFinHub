@@ -1,4 +1,5 @@
 import { economicColor } from '../lib/financeIcons';
+import { ExpenseAnalysisPanel } from '../components/ExpenseAnalysisPanel';
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CalendarClock, CircleCheck, CreditCard, Eye, EyeOff, Landmark, ListChecks, PiggyBank, TriangleAlert, WalletCards } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -21,7 +22,7 @@ import { reportingPeriodEndDate } from '../lib/reportingPeriod';
 import { SAVING_SOURCE_LABELS } from '../lib/savings';
 import { accountDisplayName, eventKindLabel, transactionNoteParts } from '../lib/ui';
 import { sharedPurchaseViews } from '../lib/sharedPurchases';
-import type { FinanceData, MonthlyBudget } from '../types';
+import type { ExpenseAnalysisEdit, FinanceData, MonthlyBudget } from '../types';
 import '../styles/reports-dashboard.css';
 import './ReportsPage.css';
 
@@ -35,7 +36,7 @@ const ACCOUNT_COLORS=['#2f6fed','#14a77f','#7a5af8','#f59e0b','#8b95ad'];
 
 type ActivityRow={kind:string;id:string;date:string;title:string;category:string;subcategory?:string;amount:number;income:number;destination?:'credit';cardId?:string};
 
-export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChange,onUpsertBudget,onDeleteBudget,onOpenRules,onOpenCreditCard}:{data:FinanceData;month:string;asOf:string;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onUpsertBudget:(budget:MonthlyBudget)=>Promise<void>;onDeleteBudget:(id:string)=>Promise<void>;onOpenRules?:()=>void;onOpenCreditCard?:(cardId?:string)=>void}){
+export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChange,onUpsertBudget,onDeleteBudget,onOpenRules,onOpenCreditCard,onExpenseAnalysisEdit}:{data:FinanceData;month:string;asOf:string;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onUpsertBudget:(budget:MonthlyBudget)=>Promise<void>;onDeleteBudget:(id:string)=>Promise<void>;onOpenRules?:()=>void;onOpenCreditCard?:(cardId?:string)=>void;onExpenseAnalysisEdit:(edit:ExpenseAnalysisEdit)=>Promise<void>}){
  const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
  const privacyPercent=(value:number|null,digits=0)=>privacyVisible?percent(value,digits):'•••%';
  useEffect(()=>{
@@ -212,6 +213,7 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
 
   <FinancialPositionSummary data={data} asOf={periodEndDate} privacyVisible={privacyVisible}/>
 
+  <ExpenseAnalysisPanel data={data} month={month} asOf={asOf} privacyVisible={privacyVisible} onEdit={onExpenseAnalysisEdit}/>
   <section className={`panel surface-raised report-budget-overview ${budgetRows.length?'':'is-empty'}`} id="report-budget-overview" data-budget-overview aria-labelledby="report-budget-overview-title">
    <div className="panel-head"><div><span id="report-budget-overview-title">Προϋπολογισμοί · εικόνα περιόδου</span><small>Χρήση, σημεία προσοχής και πρόβλεψη τέλους μήνα εμφανίζονται πριν από τη διαχείριση.</small></div><ListChecks aria-hidden="true"/></div>
    {budgetRows.length?<>

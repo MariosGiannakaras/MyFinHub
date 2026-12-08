@@ -19,6 +19,7 @@ export function migrateProductData(input:FinanceData):FinanceData{
     expenseCategoryTree:sourceState.settings?.expenseCategoryTree??migrated.state.settings.expenseCategoryTree,
     incomeCategoryTree:sourceState.settings?.incomeCategoryTree??migrated.state.settings.incomeCategoryTree,
     categoryIdentities:sourceState.settings?.categoryIdentities??migrated.state.settings.categoryIdentities,
+    expenseAnalysis:sourceState.settings?.expenseAnalysis??migrated.state.settings.expenseAnalysis,
     categoryIcons:sourceState.settings?.categoryIcons??migrated.state.settings.categoryIcons,
     subcategoryIcons:sourceState.settings?.subcategoryIcons??migrated.state.settings.subcategoryIcons,
     categoryIconPack:sourceState.settings?.categoryIconPack??migrated.state.settings.categoryIconPack,

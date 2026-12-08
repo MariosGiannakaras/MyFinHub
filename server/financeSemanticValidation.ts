@@ -416,6 +416,10 @@ export function validateChangedFinanceEventCents(next:FinanceData,previous:Finan
  * newly added loans, obligations, goals, planned movements and budgets.
  */
 export function validateChangedFinanceDraftCents(next:FinanceData,previous:FinanceData){
+  // Old clients must not silently strip the entire owner-authored analytical extension.
+  // Deliberate clearing keeps an empty preferences object; history moves use their own RPC.
+  if(previous.state.settings.expenseAnalysis!==undefined&&next.state.settings.expenseAnalysis===undefined)
+    invalid('Existing expense analysis preferences must be preserved.');
   const check=<T extends {id:string}>(scope:string,fields:(keyof T)[],current:readonly T[],original:readonly T[])=>{
     const old=new Map(original.map(item=>[item.id,item]));
     for(const item of current){

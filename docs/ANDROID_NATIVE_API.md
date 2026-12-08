@@ -1,6 +1,6 @@
 # Android native API authentication contract
 
-Status: merged into `develop` via PR #197; included in the MyFinHub v1.2.0 release batch tracked by #199  
+Status: merged into `develop` via PR #197; included in the MyFinHub v1.2.0 release batch tracked by #199
 Consumer: `MariosGiannakaras/MyFinHub-Android-App`
 
 ## Purpose
@@ -181,3 +181,9 @@ Cycle identity for supported cadences is one service per due month; explicit due
 ## #713 draft complete/incomplete financial position
 
 Read-only Web/Windows projection uses canonical account balances, receivables, existing credit ownership/residual and evidenced external loan principal. No FinanceData shape or API change for this projection; numeric ledger-only legacy subtotal is not complete net worth when principal is unknown. A native UI must distinguish unknown principal from zero and avoid netting card debt twice, but no Android implementation is included or authorized by this change. Existing native compatibility and release gates for the other #713 contracts remain pending.
+
+### Needs/wants analytical metadata (E9 — candidate, not activated)
+
+Optional `state.settings.expenseAnalysis` contains `categoryDefaults` keyed by existing stable expense category/subcategory identity ID and `overrides` with `sourceId` (exact `legacy:<id>` or `event:<id>`), optional `partId`, `direction: 'expense'|'refund'` and `classification: 'needs'|'wants'|'unclassified'`. This is analytical metadata, never a ledger kind or posting leg. Explicit unclassified suppresses a category default; absence inherits a default only for actual expenses. Refunds require explicit owner evidence and do not inherit an expense override after an expense/refund direction change. Preserve stable historical IDs and aliases, including retired identities; deleted postings contribute nothing but metadata remains available to history. Actual monthly income is the ratio denominator only when positive. Savings is the canonical positive contribution flow, not expense or mandatory target; ordinary withdrawals/transfers out of savings do not create negative expense or alter that contribution metric.
+
+The current candidate uses the existing revisioned finance state and validates bounded preference shape, identity and duplicate keys on ordinary API writes/imports. The ordinary mutable API rejects omission of an existing preferences object; deliberate clearing keeps an empty object, and the dedicated history RPC is a separate path. No new SQL schema or posting mechanism. Native clients must demonstrate exact field preservation and authenticated roundtrip, unrelated edits, category rename/move/retire, deliberate clear, Undo/Redo, revision conflicts and receipt recovery before activation; API guard alone is not evidence that every direct database/native path preserves metadata. Android code is out of this PR. No new mandatory target or default classification is introduced.
