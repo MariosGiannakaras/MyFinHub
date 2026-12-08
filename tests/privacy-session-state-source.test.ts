@@ -120,6 +120,19 @@ describe('shared session privacy contract',()=>{
     expect(reports).toContain('privacyMoney(row.income)');
   });
 
+  it('masks every financial position amount on both reporting routes',()=>{
+    const position=readFileSync(new URL('../src/components/FinancialPositionSummary.tsx',import.meta.url),'utf8');
+    for(const source of [dashboard,reports])expect(source).toContain('<FinancialPositionSummary data={data} asOf={periodEndDate} privacyVisible={privacyVisible}/>');
+    expect(position).toContain("privacyVisible?money.format(value):'•••••• €'");
+    for(const field of ['available','assets','receivables','knownLiabilities','creditDebt','externalPrincipal','knownSubtotal'])expect(position).toContain(`amount(position.${field})`);
+    expect(position).toContain('Καθαρή περιουσία · γνωστό μέρος');
+    expect(dashboard).toContain('{privacyVisible?<AccountBalanceChart series={series}');
+    expect(dashboard).toContain('{privacyVisible?<Sparkline');
+    expect(reports).toContain('style={privacyVisible?{background:categoryDonutBackground}:undefined}');
+    expect(reports).toContain('className="report-account-bar">{privacyVisible?<i');
+    expect(reports).toContain('privacyPercent(row.ratio)');
+  });
+
   it('resets through the established session and lock unmount boundaries',()=>{
     const gate=readFileSync(new URL('../src/components/DesktopAppLockGate.tsx',import.meta.url),'utf8');
     expect(gate).toContain("const underlay=phase==='unlocked'");

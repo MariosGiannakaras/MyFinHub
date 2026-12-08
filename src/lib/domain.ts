@@ -387,15 +387,23 @@ function eventReceivables(data: FinanceData,asOf:string) {
   return (data.state.events ?? []).reduce((sum, e) => sum + (e.date<=asOf?Number(e.receivableDelta || 0):0), 0);
 }
 
+/** Existing canonical receivable projection, including the accepted legacy
+ * closing-balance fallback. Do not book a second asset for shared advances. */
+export function receivableAssets(data:FinanceData,asOf:string){
+  return legacyOutstandingReceivables(data,asOf)+eventReceivables(data,asOf);
+}
+
+/** Compatibility subtotal of the recorded account ledger and receivables.
+ * It excludes external principal evidence; user-facing complete/incomplete
+ * net worth is owned by financialPosition. */
 export function netWorth(data: FinanceData, asOf: string) {
   const balances = accountBalances(data, asOf);
   const assets = allAccounts(data).filter((a) => a.kind !== 'credit').reduce((sum, a) => sum + (balances[a.id] ?? 0), 0);
   const credit = Math.min(0, balances[CREDIT_ACCOUNT.id] ?? 0);
-  return assets + credit + legacyOutstandingReceivables(data,asOf) + eventReceivables(data,asOf);
+  return assets + credit + receivableAssets(data,asOf);
 }
 
-export function availableMoney(data: FinanceData, asOf: string) {
-  const balances = accountBalances(data, asOf);
+export function availableMoney(data: FinanceData, asOf: string, balances=accountBalances(data,asOf)) {
   const excluded = new Set(data.state.settings.excludedFromAvailable ?? []);
   return allAccounts(data)
     .filter((a) => a.kind !== 'credit' && !excluded.has(a.id) && !a.excludeFromAvailable)

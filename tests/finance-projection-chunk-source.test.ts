@@ -62,6 +62,12 @@ describe('finance projection eager bundle boundary',()=>{
     expect(eagerModules('src/components/QuickAdd.tsx').has(correction)).toBe(true);
     expect(eagerModules('src/components/ContextualQuickAdd.tsx').has(correction)).toBe(true);
   });
+  it('keeps the complete financial position projection in its lazy reporting consumers',()=>{
+    const position=resolve(root,'src/lib/financialPosition.ts');
+    expect(eagerModules('src/main.tsx').has(position)).toBe(false);
+    expect(eagerModules('src/pages/DashboardPage.tsx').has(position)).toBe(true);
+    expect(eagerModules('src/pages/ReportsPage.tsx').has(position)).toBe(true);
+  });
   it('retains the existing hard initial JS ceiling',()=>{
     expect(readFileSync(resolve(root,'scripts/bundle-budget.mjs'),'utf8')).toContain('raw:528*1024,gzip:165*1024');
   });

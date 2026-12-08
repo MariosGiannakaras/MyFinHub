@@ -1,4 +1,5 @@
 import { accountBalances, availableMoney, netWorth } from './domain.js';
+import { financialPosition } from './financialPosition.js';
 import { categoryTotals, dailyExpenseSeries, frequentDescriptions } from './financeProjections.js';
 import { operationalMonthlyFlow } from './savings.js';
 import type { FinanceData } from '../types.js';
@@ -7,6 +8,7 @@ type CacheBucket = {
   balances: Map<string, ReturnType<typeof accountBalances>>;
   available: Map<string, number>;
   netWorth: Map<string, number>;
+  position: Map<string,ReturnType<typeof financialPosition>>;
   monthlyFlow: Map<string, ReturnType<typeof operationalMonthlyFlow>>;
   categories: Map<string, ReturnType<typeof categoryTotals>>;
   dailyExpense: Map<string, ReturnType<typeof dailyExpenseSeries>>;
@@ -22,6 +24,7 @@ function bucket(data: FinanceData) {
       balances: new Map(),
       available: new Map(),
       netWorth: new Map(),
+      position: new Map(),
       monthlyFlow: new Map(),
       categories: new Map(),
       dailyExpense: new Map(),
@@ -47,8 +50,13 @@ export function selectAvailableMoney(data: FinanceData, asOf: string) {
   return memo(bucket(data).available, asOf, () => availableMoney(data, asOf));
 }
 
+/** Historical ledger-only subtotal retained for compatibility. */
 export function selectNetWorth(data: FinanceData, asOf: string) {
   return memo(bucket(data).netWorth, asOf, () => netWorth(data, asOf));
+}
+
+export function selectFinancialPosition(data:FinanceData,asOf:string){
+  return memo(bucket(data).position,asOf,()=>financialPosition(data,asOf,selectAccountBalances(data,asOf)));
 }
 
 export function selectMonthlyFlow(data: FinanceData, month: string, asOf?: string) {
