@@ -1909,6 +1909,21 @@ async function main(){
     const repayment=linkSharedAdvanceRepayment(grouped,createEvent({kind:'repayment',date:'2026-10-29',amount:8,note:'QA explicit return',person:'Synthetic explicit advance',accountId:'qa-bank-account'}),advance.root.id);
     grouped={...grouped,state:{...grouped.state,events:[...(grouped.state.events??[]),repayment]}};
     const saveGroup=async(candidate:FinanceData,revision:string,generation:string,label:string)=>primary.request('/api/data',{method:'PUT',headers:{'if-match':revision,'x-rheomiq-history-generation':generation},body:{state:candidate.state,updatedAt:new Date().toISOString(),historyLabel:label}});
+    validateCompleteFinanceData(grouped);
+    // Direct owner RPC must reject bad allocations before committing any
+    // finance/history revision. Keep both the HTTP and relational positive
+    // controls below; a blanket denial cannot satisfy the lifecycle proof.
+    const malformedGrouped=structuredClone(grouped);
+    const malformedChild=malformedGrouped.state.events!.find(event=>event.sharedPurchaseGroupId===createdGroups[0].root.id&&event.kind==='split');
+    assert(malformedChild?.parts?.length===2,'Missing grouped split direct-RPC fixture.');
+    malformedChild.parts[0].amount=1.24;
+    const rejectedSplit=await directRequest('POST','rpc/rheomiq_save_mutable_state_history',{
+      p_state:malformedGrouped.state,p_expected_revision:Number(groupBase.body.revision),p_expected_history_generation:Number(groupHistory.body.generation),p_updated_at:new Date().toISOString(),p_history_label:'Synthetic malformed grouped split'});
+    assert(rejectedSplit.status===400&&rejectedSplit.body?.code==='22023','Malformed grouped split did not fail closed at the direct RPC boundary.');
+    const afterRejectedSplit=await primary.request('/api/data'),afterRejectedSplitHistory=await primary.request('/api/history');
+    expect(afterRejectedSplit,200,undefined,'shared-group-denial-data');
+    expect(afterRejectedSplitHistory,200,undefined,'shared-group-denial-history');
+    assert(String(afterRejectedSplit.body.revision)===String(groupBase.body.revision)&&JSON.stringify(afterRejectedSplit.body.data)===JSON.stringify(groupBase.body.data)&&JSON.stringify(afterRejectedSplitHistory.body)===JSON.stringify(groupHistory.body),'Rejected grouped split changed finance/history.');
     const groupSaved=await saveGroup(grouped,String(groupBase.body.revision),String(groupHistory.body.generation),'Synthetic grouped operations');
     expect(groupSaved,200,undefined,'shared-group-save');
     const groupReload=await primary.request('/api/data');
