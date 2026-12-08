@@ -6,7 +6,7 @@ import { eventKindLabel } from '../lib/ui';
 import type { SplitPart } from '../types';
 import { Button } from './Button';
 
-export function TransactionSplitDetails({parts}:{parts:SplitPart[]}){
+export function TransactionSplitDetails({parts,privacyVisible=true}:{parts:SplitPart[];privacyVisible?:boolean}){
   const [open,setOpen]=useState(false);
   const contentId=useId();
   useEffect(()=>setOpen(false),[parts]);
@@ -19,7 +19,7 @@ export function TransactionSplitDetails({parts}:{parts:SplitPart[]}){
       {parts.map((part,index)=><span className="transaction-split-part" key={part.id||`${part.category}-${index}`}>
         <span>{part.label?.trim()||categoryPath(part.category,part.subcategory)}</span>
         <small>{categoryPath(part.category,part.subcategory)}{part.kind&&part.kind!=='expense'? ` · ${eventKindLabel(part.kind==='saving'?'saving_cash_offset':part.kind)}`:''}</small>
-        <b>{money.format(part.amount)}</b>
+        <b>{privacyVisible?money.format(part.amount):'•••••• €'}</b>
       </span>)}
     </div>:null}
   </div>;

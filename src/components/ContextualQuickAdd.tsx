@@ -24,11 +24,13 @@ import { creditPurchaseAmount, creditStatementById, creditStatementEvents, recom
 import { lendingOutstandingFor, lendingRepaymentLimit } from '../lib/lending';
 import { evidencedLoanPrincipal, isExternalLoanLiability, isSelfLoan, loanInstallmentPaymentPlan, loanOutstanding, loanRemainingInstallments, setLoanPaymentInstallmentCount, withExplicitLoanPayment } from '../lib/loans';
 import { loanPaymentAllocationCents } from '../lib/loanLiabilityContract';
-import { allRecurringItems, recurringAccountError } from '../lib/recurring';
+import { allRecurringItems, nextRecurringDate, recurringAccountError, recurringCycleRemaining, recurringOverdueDates } from '../lib/recurring';
+import { recurringPaymentWarning, recurringTargetError } from '../lib/recurringCycleEdit';
 import { installmentExpensePurpose, recurringExpensePurpose } from '../lib/linkedPaymentPurpose';
 import { pendingScheduled, scheduledToEvent, transitionScheduled } from '../lib/scheduled';
 import { accountDisplayName } from '../lib/ui';
 import { money } from '../lib/format';
+import { isValidDateOnly } from '../lib/dateOnly';
 // The fee contract is loaded only when a real card-payment commission is saved.
 import { parseMoneyInputAmount } from '../lib/moneyInput';
 import { accountMatchesFinancialProvider } from '../lib/financialProviders';
@@ -57,6 +59,9 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
     :undefined;
   const statementPurchases=selectedStatement?creditStatementEvents(data,selectedStatement.id).filter(event=>creditPurchaseAmount(event)>.005):[];
   const recurring=context.mode==='recurring'?allRecurringItems(data).find(item=>item.id===context.recurringId):undefined;
+  const [recurringDueDate,setRecurringDueDate]=useState(()=>recurring?(recurringOverdueDates(data,recurring,asOf)[0]??nextRecurringDate(data,recurring,asOf)??''):'');
+  const [recurringSettled,setRecurringSettled]=useState(true);
+  const [duplicateAcknowledgement,setDuplicateAcknowledgement]=useState('');
   const loans=useMemo(()=>[...(data.seed.loans??[]).map(item=>data.state.loanOverrides?.[item.id]??item),...(data.state.customLoans??[])],[data]);
   const loan=context.mode==='loan'?loans.find(item=>item.id===context.loanId):undefined;
   const liability=isExternalLoanLiability(loan);
@@ -87,7 +92,7 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
     :context.mode==='lending'
       ?(context.amount??(context.action!=='lend'&&context.person?lendingOutstandingFor(data,context.person,asOf):0))
       :context.mode==='recurring'
-        ?(context.amount??recurring?.amount??0)
+        ?(context.amount??(recurring&&recurringDueDate?recurringCycleRemaining(data,recurring,recurringDueDate,asOf)??0:0))
         :context.mode==='loan'
           ?(loan&&isSelfLoan(loan)?(context.amount??Math.min(Number(loan.installment||loanOutstandingAmount),loanOutstandingAmount)):(initialLoanPlan?.amount??0))
           :context.mode==='scheduled'
@@ -116,6 +121,8 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
   const [fromAccountId,setFromAccountId]=useState(initialFrom);
   const [toAccountId,setToAccountId]=useState(initialTo);
   const [note,setNote]=useState(editingPayment?.note??(context.mode==='credit'?(context.note??''):context.mode==='recurring'?(recurring?`Πληρωμή: ${recurring.name}`:''):context.mode==='loan'?(loan?`${isSelfLoan(loan)?'ΕΠΙΣΤΡΟΦΗ':'Δόση'}: ${loan.name}`:''):context.mode==='scheduled'?(scheduled?.note??''):context.mode==='savings'?(context.note??'Μεταφορά στην άκρη'):''));
+  const duplicatePayment=Boolean(recurring&&recurringPaymentWarning(data,recurring.id,recurringDueDate,date,parseMoneyInputAmount(amount)));
+  const duplicateKey=[recurringDueDate,date,amount,recurringSettled,accountId].join('|');
   const [person,setPerson]=useState(context.mode==='lending'?(context.person??''):'');
   const [repaymentRoot,setRepaymentRoot]=useState('');
   const advanceOptions=useMemo(()=>context.mode==='lending'&&context.action==='repay'?sharedAdvanceRepaymentOptions(data,person,date):[],[data,person,date,context]);
@@ -222,8 +229,11 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
         onClose();return;
       }else if(context.mode==='recurring'){
         if(!recurring)throw new Error('Το πάγιο δεν είναι πλέον διαθέσιμο.');const accountError=recurringAccountError(accounts.map(account=>account.id),accountId);if(accountError)throw new Error(accountError);
+        const targetError=recurringTargetError(data,recurring,recurringDueDate);if(targetError)throw new Error(targetError);
+        if(duplicatePayment&&duplicateAcknowledgement!==duplicateKey)
+          throw new Error('Υπάρχει πιθανή διπλή πληρωμή. Επιβεβαίωσε ότι πρόκειται για διαφορετική πραγματική χρέωση.');
         const purpose=recurringExpensePurpose(recurring);
-        event=createEvent({kind:'expense',date,amount:numeric,note:note.trim()||`Πληρωμή: ${recurring.name}`,category:purpose.category,accountId,recurringId:recurring.id});
+        event=createEvent({kind:'expense',date,amount:numeric,note:note.trim()||`Πληρωμή: ${recurring.name}`,category:purpose.category,accountId,recurringId:recurring.id,recurringCycle:{dueDate:recurringDueDate,settled:recurringSettled}});
         if(purpose.subcategory)event.subcategory=purpose.subcategory;
       }else{
         if(!savingsSources.some(account=>account.id===fromAccountId))throw new Error('Ο λογαριασμός προέλευσης δεν είναι πλέον διαθέσιμος.');
@@ -279,7 +289,9 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
           :`Από ${sourceLabel} προς ${targetLabel}. Η καταχώριση ενημερώνει την ίδια υποχρέωση χωρίς δεύτερη χειροκίνητη εγγραφή.`
       :context.mode==='recurring'&&recurring
         ?`Από ${sourceLabel} προς ${targetLabel}. Καταγράφεται μία πραγματική πληρωμή του παγίου και χρεώνεται μόνο ο επιλεγμένος λογαριασμός.`
-        :'';
+        :context.mode==='lending'&&context.action!=='writeoff'
+          ?context.action==='lend'?'Μειώνεται ο λογαριασμός πληρωμής και δημιουργείται απαίτηση από το πρόσωπο, όχι προσωπικό έξοδο.':'Αυξάνεται ο λογαριασμός είσπραξης και μειώνεται η απαίτηση από το πρόσωπο, όχι έσοδο.'
+          :'';
 
   return <><DialogShell
     open={true}
@@ -292,6 +304,10 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
     focusActive={!discardOpen}
     onRequestClose={requestClose}
   ><header><div><small>ΓΡΗΓΟΡΗ ΚΙΝΗΣΗ ΜΕ ΠΛΑΙΣΙΟ</small><h2 id="context-quick-title">{context.mode==='recurring'&&recurring?<RecurringBrandMark item={recurring} settings={data.state.settings} size={28}/>:<Icon size={20}/>} {title}</h2><p id="context-quick-description">Οι προεπιλογές εφαρμόζονται μόνο όταν ανοίγει αυτή η ενέργεια. Ό,τι αλλάξεις μέσα στη φόρμα παραμένει δική σου επιλογή μέχρι να κλείσεις ή να καταχωρίσεις.</p></div><IconButton type="button" aria-label="Κλείσιμο contextual καταχώρισης" disabled={saving} onClick={requestClose}><X/></IconButton></header><div className="entry-body" inert={saving}>{targetLabel?<div className="context-target" aria-label="Στόχος ενέργειας"><span>Στόχος</span><b>{targetLabel}</b></div>:null}{selectedStatement?<div className="rule-preview" data-credit-statement-payment-preview role="note" aria-label="Περιεχόμενο δήλωσης προς πληρωμή"><div className="logic-note compact"><ReceiptText/><span>Δήλωση {selectedStatement.openDate.split('-').reverse().join('/')}–{selectedStatement.closeDate.split('-').reverse().join('/')} · λήξη {selectedStatement.dueDate.split('-').reverse().join('/')} · υπόλοιπο {money.format(selectedStatement.remaining)}</span></div>{statementPurchases.length?<ul>{statementPurchases.slice(0,5).map(event=><li key={event.id}><span>{event.note}</span><b>{money.format(creditPurchaseAmount(event))}</b></li>)}</ul>:null}</div>:null}<div className="form-grid"><label><span>Ποσό</span><MoneyInput data-autofocus="true" value={amount} invalid={amountError} aria-describedby={amountError?'context-quick-error':undefined} onValueChange={value=>{setAmount(value);setWriteoffConfirmed(false);setDirty(true);setError('')}}/></label><label><span>Ημερομηνία</span><AppDateInput value={date} onChange={event=>{setDate(event.target.value);setWriteoffConfirmed(false);setDirty(true)}}/></label>
+  {context.mode==='recurring'&&recurring?<><label><span>Κύκλος υποχρέωσης · ημερομηνία λήξης</span><AppDateInput aria-label="Κύκλος υποχρέωσης" value={recurringDueDate} onChange={event=>{const due=event.target.value;setRecurringDueDate(due);if(isValidDateOnly(due)){const remaining=recurringCycleRemaining(data,recurring,due,asOf);setAmount(remaining!==null&&remaining>0?String(remaining):'')}setDirty(true);setError('')}}/></label>
+  <label><span>Κάλυψη κύκλου</span><AppSelectInput aria-label="Κάλυψη κύκλου" value={recurringSettled?'settled':'partial'} onChange={event=>{setRecurringSettled(event.target.value==='settled');setDirty(true)}}><option value="settled">Εξοφλήθηκε</option><option value="partial">Μερική πληρωμή</option></AppSelectInput></label>
+  <p className="logic-note compact wide">Η ημερομηνία πληρωμής είναι η πραγματική κίνηση του λογαριασμού. Η ημερομηνία κύκλου δηλώνει ποια υποχρέωση καλύπτει. Αν το υπολειπόμενο ποσό είναι άγνωστο, καταχώρισε το πραγματικό ποσό.</p>
+  {duplicatePayment?<div className="wide" role="note"><p>Υπάρχει ήδη εξόφληση του κύκλου ή παρόμοια καταχωρισμένη πληρωμή.</p><label><input type="checkbox" checked={duplicateAcknowledgement===duplicateKey} onChange={event=>setDuplicateAcknowledgement(event.target.checked?duplicateKey:'')}/> Πρόκειται για πρόσθετη πραγματική πληρωμή.</label></div>:null}</>:null}
   {context.mode==='loan'&&loan&&!liability&&!isSelfLoan(loan)&&remainingLoanInstallments>0?<label><span>Πόσες δόσεις</span><AppSelectInput value={String(installmentCount)} onChange={event=>{const count=Number(event.target.value);setInstallmentCount(count);const plan=loanInstallmentPaymentPlan(data,loan,count,asOf);setAmount(plan?String(plan.amount):'');setDirty(true)}}>{Array.from({length:remainingLoanInstallments},(_,index)=>index+1).map(count=><option key={count} value={count}>{count}</option>)}</AppSelectInput></label>:null}
   {context.mode==='loan'&&liability?<><label><span>Κεφάλαιο (€)</span><MoneyInput aria-label="Κεφάλαιο πληρωμής" value={principalText} onValueChange={value=>{setPrincipalText(value);setDirty(true);setError('')}}/></label><label><span>Τόκοι (€)</span><MoneyInput aria-label="Τόκοι πληρωμής" value={interestText} onValueChange={value=>{setInterestText(value);setDirty(true);setError('')}}/></label><label><span>Έξοδα (€)</span><MoneyInput aria-label="Έξοδα πληρωμής" value={loanFeeText} onValueChange={value=>{setLoanFeeText(value);setDirty(true);setError('')}}/></label><label><span>Δόσεις που ολοκληρώθηκαν</span><AppTextInput aria-label="Δόσεις που ολοκληρώθηκαν" type="number" min="0" max={remainingLoanInstallments} step="1" value={completedCount} onChange={event=>{setCompletedCount(event.target.value);setDirty(true)}}/></label><label className="wide"><span>Κατηγορία τόκων και εξόδων</span><CategorySelectInput settings={data.state.settings} kind="expense" category={loanCategory} subcategory={loanSubcategory} aria-label="Κατηγορία τόκων και εξόδων" onChange={selection=>{setLoanCategory(selection.category);setLoanSubcategory(selection.subcategory);setDirty(true)}}/></label><div className="logic-note compact wide" data-loan-allocation role="note">Καταχώρισε τα πραγματικά στοιχεία της πληρωμής, με 0 όπου δεν υπάρχει αντίστοιχο ποσό ή ολοκληρωμένη δόση. Κεφάλαιο τέλους επιλεγμένης ημέρας χωρίς την υπό επεξεργασία πληρωμή: {principalBefore?.status==='known'?money.format(principalBefore.principal):'άγνωστο'}. Η πληρωμή κεφαλαίου δεν είναι δαπάνη. Το υπόλοιπο του προκαθορισμένου συνόλου δόσεων είναι εκτίμηση, όχι όριο πραγματικής πληρωμής.</div></>:null}
   {context.mode==='loan'&&loan&&!liability&&!isSelfLoan(loan)?<p className="logic-note compact">Η προκαθορισμένη δόση είναι πρόταση. Μπορείς να καταχωρίσεις το ακριβές ποσό σε ευρώ και λεπτά μόνο για αυτή την πληρωμή.</p>:null}
@@ -309,7 +325,10 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
 }
 
 export function ContextualQuickAdd({open,data,asOf,context,initial,motionMode='system',onClose,onCreate,onCreateLinkedTransfer,onCreateSharedPurchase,onCompleteScheduled,onReceiptCleanupFailure,currentBalance}:{open:boolean;data:FinanceData;asOf:string;context:QuickActionContext|null;initial?:FinanceEvent|null;motionMode?:'system'|'reduced'|'full';onClose:()=>void;onCreate:(event:FinanceEvent,expectedUpdatedAt?:string)=>Promise<void>;onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>;onCompleteScheduled?:(item:ScheduledTransaction,event:FinanceEvent)=>Promise<void>;onCreateSharedPurchase?:(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>;onReceiptCleanupFailure?:(draftId:string)=>void;currentBalance:(accountId:string)=>number}){
+  const [lendingShortcut,setLendingShortcut]=useState<{token:string;action:'lend'|'repay'}|null>(null);
   if(!open||!context)return null;
-  if(context.mode==='generic')return <ReceiptAwareQuickAdd key={context.token} open={open} data={data} asOf={asOf} initial={initial} initialKind={context.kind||'expense'} prefill={context.prefill||null} motionMode={motionMode} onClose={onClose} onCreate={onCreate} onCreateLinkedTransfer={onCreateLinkedTransfer} onCreateSharedPurchase={onCreateSharedPurchase} onReceiptCleanupFailure={onReceiptCleanupFailure} currentBalance={currentBalance}/>;
+  if(context.mode==='generic'&&lendingShortcut?.token===context.token)
+    return <ContextModal key={context.token+'-lending'} data={data} asOf={asOf} context={{token:context.token,mode:'lending',action:lendingShortcut.action}} onClose={onClose} onCreate={onCreate} onCreateLinkedTransfer={onCreateLinkedTransfer} onCompleteScheduled={onCompleteScheduled}/>;
+  if(context.mode==='generic')return <ReceiptAwareQuickAdd key={context.token} open={open} data={data} asOf={asOf} initial={initial} initialKind={context.kind||'expense'} prefill={context.prefill||null} motionMode={motionMode} onClose={onClose} onCreate={onCreate} onCreateLinkedTransfer={onCreateLinkedTransfer} onCreateSharedPurchase={onCreateSharedPurchase} onReceiptCleanupFailure={onReceiptCleanupFailure} onOpenLending={action=>setLendingShortcut({token:context.token,action})} currentBalance={currentBalance}/>;
   return <ContextModal key={context.token} data={data} asOf={asOf} context={context} initial={initial} onClose={onClose} onCreate={onCreate} onCreateLinkedTransfer={onCreateLinkedTransfer} onCompleteScheduled={onCompleteScheduled}/>;
 }

@@ -186,6 +186,25 @@ describe('Quick Entry intent UI source contract',()=>{
     expect(quickAdd).not.toContain("label:'Πήρα μετρητά'");
   });
 
+  it('routes explicit shortcuts through existing receipt-aware and contextual writers without classifying scanned receipts',()=>{
+    const receipt=readFileSync(new URL('../src/components/ReceiptAwareQuickAdd.tsx',import.meta.url),'utf8');
+    expect(quickAdd).toContain('ENTRY_SHORTCUTS.find');
+    expect(quickAdd).toContain('cashExchangeDraftError(data,cashDirection,transferDraft)');
+    expect(quickAdd).toContain('event=createTransferEvent(data');
+    expect(quickAdd).toContain('!initial&&!prefill');
+    expect(quickAdd).toContain('setPendingLendingShortcut(shortcut.lendingAction);setDiscardOpen(true)');
+    expect(quickAdd).toContain('onOpenLending(action)');
+    expect(receipt).toContain('onOpenLending={!initial&&!receiptDraftId&&!prefill?onOpenLending:undefined}');
+    expect(contextual).toContain("mode:'lending',action:lendingShortcut.action");
+    expect(contextual).toContain('lendingRepaymentLimit(data,clean,date)');
+    expect(quickAdd).toContain('await onBeforeFinanceWrite?.();');
+    expect(receipt).toContain('saveFinanceThenCleanupReceipt(');
+    const browser=readFileSync(new URL('../scripts/ledger-foundations-qa.mjs',import.meta.url),'utf8');
+    expect(browser).toContain('cash-to-bank shortcut reverses the exact real roles');
+    expect(browser).toContain('choosing or cancelling shortcuts never attempts a finance write');
+    expect(browser).toContain('cash exchange sends exactly one canonical finance event');
+  });
+
   it('applies frequent suggestions as structured presets without turning the suggestion label into the user comment',()=>{
     expect(quickAdd).toContain('structuredPresetFromFrequent(f)');
     expect(quickAdd).not.toContain('setNote(f.label)');

@@ -6,7 +6,7 @@ describe('30/60/90 what-if scenario UI and finance nonposting boundaries (#588 #
     const page=read('src/pages/PlanningPage.tsx');
     const panel=read('src/components/ForecastScenarioPanel.tsx');
     expect(page).toContain('<PlanningApprovedDesktop');
-    expect(page).toContain('<ForecastScenarioPanel data={data} asOf={asOf}/>');
+    expect(page).toContain('<ForecastScenarioPanel privacyVisible={privacyVisible} data={data} asOf={asOf}/>');
     expect(panel).toContain('cashFlowScenario(data,asOf,horizon,assumptions)');
     expect(panel).toContain('Δοκιμή σεναρίου');
     expect(panel).toContain("const [open,setOpen]=useState(false)");

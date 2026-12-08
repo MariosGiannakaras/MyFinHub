@@ -23,15 +23,8 @@
   .mobile-transaction-filters select{width:100%;height:42px;border:1px solid #d4dfec;border-radius:11px;background:#f8fbff;color:var(--ink);padding:0 9px;font-size:16px}
 
   .mobile-transaction-list{gap:9px}
-  .mobile-transaction-row{--mobile-row-tint:rgba(82,98,125,.035);--mobile-row-accent:#8795aa;position:relative;border:1px solid var(--line);border-radius:var(--radius-md);padding:12px;background:color-mix(in srgb,var(--mobile-row-tint) 58%,var(--surface));box-shadow:var(--shadow-flat);overflow:hidden}
+  .mobile-transaction-row{--mobile-row-tint:color-mix(in srgb,var(--row-accent) 4%,transparent);--mobile-row-accent:var(--row-accent);position:relative;border:1px solid var(--line);border-radius:var(--radius-md);padding:12px;background:color-mix(in srgb,var(--mobile-row-tint) 58%,var(--surface));box-shadow:var(--shadow-flat);overflow:hidden}
   .mobile-transaction-row:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 4px 4px 0;background:var(--mobile-row-accent);opacity:.66}
-  .mobile-transaction-row.kind-expense,.mobile-transaction-row.kind-card_purchase{--mobile-row-tint:rgba(179,41,66,.045);--mobile-row-accent:#c34d62}
-  .mobile-transaction-row.kind-income{--mobile-row-tint:rgba(24,120,82,.045);--mobile-row-accent:#33906d}
-  .mobile-transaction-row.kind-transfer,.mobile-transaction-row.kind-withdrawal{--mobile-row-tint:rgba(23,78,166,.04);--mobile-row-accent:#4b79c5}
-  .mobile-transaction-row.kind-saving_cash_offset{--mobile-row-tint:rgba(20,124,149,.045);--mobile-row-accent:#3294aa}
-  .mobile-transaction-row.kind-refund{--mobile-row-tint:rgba(82,98,125,.045);--mobile-row-accent:#7d8da5}
-  .mobile-transaction-row.kind-lending,.mobile-transaction-row.kind-repayment,.mobile-transaction-row.kind-split{--mobile-row-tint:rgba(105,71,168,.04);--mobile-row-accent:#8063b6}
-  .mobile-transaction-row.kind-reconciliation{--mobile-row-tint:rgba(154,95,0,.045);--mobile-row-accent:#b37b24}
   .mobile-transaction-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);gap:10px;align-items:start}
   .mobile-transaction-identity{display:flex;gap:9px;align-items:flex-start;min-width:0}
   .mobile-transaction-identity>div{min-width:0;display:grid;gap:3px}
@@ -50,8 +43,9 @@
 
   .mobile-recurring-list{gap:9px}
   .mobile-recurring-row{border:1px solid #d7e2ef;border-radius:16px;padding:12px;background:linear-gradient(145deg,#fbfdff,#edf3fa);box-shadow:var(--shadow-soft);position:relative}
-  .mobile-recurring-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
-  .mobile-recurring-amount{display:grid;justify-items:end;gap:2px;font-variant-numeric:tabular-nums}
+  .mobile-recurring-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25%);gap:10px;align-items:start}
+  .mobile-recurring-amount{display:grid;justify-items:end;gap:2px;font-variant-numeric:tabular-nums;min-width:0;text-align:end;overflow-wrap:anywhere}
+  .mobile-recurring-head .semantic-list-title>div{flex:1;overflow-wrap:anywhere}
   .mobile-recurring-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:11px 0;padding:10px;border-radius:12px;background:#eef3fa;box-shadow:var(--shadow-inset)}
   .mobile-recurring-meta>span{display:grid;gap:3px;min-width:0}
   .mobile-recurring-meta b{font-size:var(--ux-dense-data-size);overflow-wrap:anywhere}

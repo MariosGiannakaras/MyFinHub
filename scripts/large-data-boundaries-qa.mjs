@@ -37,6 +37,8 @@ try{
   const results={};
 
   results.reportsLoadMs=await navigate('reports','Αναφορές');
+  await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');
+  await waitFor("function(){return document.querySelectorAll('.recharts-wrapper').length>0}",'revealed large Reports charts');
   await waitFor("function(){return Boolean(document.querySelector('.reports-dashboard .report-kpi-strip'))}",'large reports dashboard');
   const reports=await c.call("function(){return {charts:document.querySelectorAll('.recharts-wrapper').length,dom:document.getElementsByTagName('*').length,budgetAttention:document.querySelectorAll('.report-budget-attention-row').length,overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}}");
   assert(reports.charts>0&&reports.charts<=6,`large reports chart count is bounded (${reports.charts})`);
@@ -75,6 +77,7 @@ try{
   await screenshot('large-recurring-mobile');
 
   results.planningLoadMs=await navigate('planning','Προγραμματισμός & πρόβλεψη ρευστότητας');
+  await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');
   const planning=await c.call("function(){return {rows:document.querySelectorAll('.scheduled-row').length,more:Boolean(document.querySelector('.planning-scheduled-more')),legacyCharts:document.querySelectorAll('.forecast-chart .recharts-wrapper').length,approvedForecast:Boolean(document.querySelector('[data-planning-approved-desktop] .planning-approved-forecast')),approvedKpis:document.querySelectorAll('[data-planning-approved-desktop] .planning-forecast-kpi').length,history:document.querySelectorAll('.scheduled-history-list>div').length,dom:document.getElementsByTagName('*').length}}");
   assert(planning.rows>0&&planning.rows<=12,`planning scheduled DOM is bounded (${planning.rows})`);
   assert(planning.more,'large planning exposes scheduled progressive disclosure');
@@ -86,6 +89,7 @@ try{
   await screenshot('large-planning-desktop');
 
   results.dashboardLoadMs=await navigate('dashboard','Οι λογαριασμοί μου');
+  await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');
   assert(await c.call("function(){const button=document.querySelector('.top-actions button[aria-label=\"Ιστορικό αλλαγών\"]');button?.click();return Boolean(button)}"),'change history action exists');
   await waitFor("function(){return Boolean(document.querySelector('#change-history-title'))}",'large change history dialog');
   const history=await c.call("function(){return {rows:document.querySelectorAll('.history-row').length,meta:(document.querySelector('.command-result-meta')?.textContent||''),dom:document.getElementsByTagName('*').length,dialogFocused:Boolean(document.querySelector('#change-history-title')?.closest('[role=dialog]')===document.activeElement)}}");

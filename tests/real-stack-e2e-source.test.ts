@@ -129,6 +129,18 @@ describe('zero-cost real-stack E2E source contract',()=>{
     expect(script).toContain("String(stateRows[0]?.revision)===String(redone.body?.revision)");
     expect(script).not.toContain("String(stateRows[0]?.revision)===String(persisted.body?.revision)");
     expect(script).toContain("[real-stack] stage browser-finance-direct-read");
+    const reauth=script.indexOf("primary=new CookieClient('QA API after browser logout')");
+    const browserRead=script.indexOf('stage browser-finance-direct-read');
+    expect(reauth).toBeGreaterThan(script.indexOf('await runRealStackBrowserProof('));
+    expect(reauth).toBeLessThan(browserRead);
+    expect(script.slice(reauth,browserRead)).toContain('lastCode=await loginAndVerify(primary,email,TEST_PASSWORD,secret,browserPreviousCode)');
+    expect(script).toContain("const currentDirectToken=primary.snapshot().get('rheomiq_access')");
+    expect(script).toContain("authorization:'Bearer '+currentDirectToken");
+    expect(script).toContain("providerDeniedClient.request('/api/auth/devices')");
+    expect(script).toContain("sessionId:providerDeniedSession");
+    expect(script).toContain("401,'DEVICE_ACCESS_REVOKED','provider-binding-revoked-session'");
+    expect(script).toContain("authorization:'Bearer '+providerRevokedBearer");
+    expect(script).toContain('JSON.stringify([...primary.snapshot()])===providerCookieSnapshot');
     expect(script).toContain("Canonical API read-back is missing a unique edited Quick Entry intent or its exact amount.");
     expect(script).toContain("matches.length===1&&matches[0].kind===kind&&(amount===null||matches[0].amount===amount)");
     expect(script).toContain("Canonical API read-back is missing the persisted Attention dismissal decision.");

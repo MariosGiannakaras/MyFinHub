@@ -405,7 +405,7 @@ describe('completion UX contracts',()=>{
     expect(command).toContain("item.getAttribute('aria-label')===label&&item.getClientRects().length>0");
     expect(command).toContain('.quick-modal input[data-autofocus="true"]');
     expect(command).toContain('.quick-modal input:not([type="hidden"])');
-    expect(command).toContain("clickAria('Γρήγορη προσθήκη')");
+    expect(command).toContain("clickAria('Γρήγορη κίνηση')");
     expect(command).not.toContain("clickAria('Άνοιγμα γρήγορης καταχώρισης');await waitFor");
     expect(functional).toContain("new KeyboardEvent('keydown',{key,ctrlKey:true,bubbles:true,cancelable:true})");
     expect(functional).toContain('consumed:event.defaultPrevented');

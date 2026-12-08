@@ -216,6 +216,9 @@ export interface FinanceEvent {
   /** Zero is an explicitly partial payment only for loan_payment. */
   installmentCount?: number;
   recurringId?: string;
+  /** Owner-selected due cycle, independent of the actual date and amount.
+   * Older events have no cycle metadata; preserve their established fallback. */
+  recurringCycle?: { dueDate: string; settled: boolean };
   cardId?: string;
   statementId?: string;
   /** One economic purchase with multiple funding sources, not multiple expense events. */
@@ -223,7 +226,7 @@ export interface FinanceEvent {
   /** Separate expense fee linked to one non-spending principal operation. */
   feeForEventId?: string;
   /** Explicit shared purchase: the neutral settlement or advance is the root.
-   * The optional personal expense has its own posting ID and the same group ID. */
+   * The optional personal expense or expense-only split has its own posting ID and the same group ID. */
   sharedPurchaseGroupId?: string;
   /** Optional owner-confirmed attribution to a specific advance, not a second payment. */
   repaymentForEventId?: string;
@@ -379,7 +382,21 @@ export interface FinanceData {
   };
 }
 
+/** Analytical only; never alters an event kind, ledger leg or budget allocation. */
+export type ExpenseClass = 'needs' | 'wants' | 'unclassified';
+interface ExpenseAnalysisPreferences {
+  /** Stable expense category/subcategory identity IDs, not display labels. */
+  categoryDefaults: Record<string, ExpenseClass>;
+  /** An explicit unclassified override suppresses any inherited default. */
+  overrides: Array<{ sourceId: string; partId?: string; direction: 'expense' | 'refund'; classification: ExpenseClass }>;
+}
+
+export type ExpenseAnalysisEdit =
+  | { kind: 'category'; identityId: string; expected?: ExpenseClass; classification?: ExpenseClass }
+  | { kind: 'allocation'; month: string; asOf: string; sourceId: string; partId?: string;
+      fingerprint: string; expected?: ExpenseClass; classification?: ExpenseClass };
 export interface FinanceSettings {
+  expenseAnalysis?: ExpenseAnalysisPreferences;
   excludedFromAvailable: string[];
   accountNames: Record<string, string>;
   customAccounts?: Account[];
@@ -409,10 +426,22 @@ export interface FinanceSettings {
   textSize?: TextSizePreference;
 }
 
+export interface RecurringPricePoint {
+  effectiveDate: string;
+  amount: number;
+  amountMode: 'fixed' | 'variable';
+  estimateMin?: number;
+  estimateMax?: number;
+}
+
 export interface RecurringItem {
   id: string;
   name: string;
   amount: number;
+  /** Dated expected amounts, ordered by inclusive effective date.
+   * The top-level price mirrors the latest point for old read compatibility.
+   * With dated evidence, earlier unknown prices remain unknown. */
+  priceHistory?: RecurringPricePoint[];
   /** Legacy amount is fixed unless this field explicitly selects estimation. */
   amountMode?: 'fixed' | 'variable';
   estimateMin?: number;

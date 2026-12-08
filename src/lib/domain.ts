@@ -10,7 +10,7 @@ import type {
   SplitPart,
 } from '../types.js';
 import { calendarMonthRange, isValidDateOnly } from './dateOnly.js';
-import { legacyLendingSnapshot } from './lending.js';
+import { legacyLendingSnapshot } from './legacyLendingSnapshot.js';
 import { centsToMoney, isPositiveCentExactMoneyValue, isSafeMoneyValue, moneyToCents } from './money.js';
 import { isSavingsAccount } from './accountSemantics.js';
 import { loanLiabilityEventError, loanPaymentAllocationCents } from './loanLiabilityContract.js';
@@ -180,6 +180,7 @@ export function createEvent(args: {
   expectedReturnDate?: string;
   cardId?: string;
   recurringId?: string;
+  recurringCycle?: FinanceEvent['recurringCycle'];
   loanId?: string;
   loanAllocation?: LoanPaymentAllocation;
   installmentCount?: number;
@@ -302,10 +303,14 @@ export function createEvent(args: {
     updatedAt: now,
     cardId: args.cardId,
     recurringId: args.recurringId,
+    ...(args.recurringCycle?{recurringCycle:{...args.recurringCycle}}:{}),
     loanId: args.loanId,
     ...(args.kind==='loan_payment'?{loanAllocation:args.loanAllocation,installmentCount:args.installmentCount}:{}),
     ...(args.immediateSettlement?{sharedPurchaseGroupId:id}:{}),
   };
+  if(event.recurringCycle&&(event.kind!=='expense'||!event.recurringId||
+    !isValidDateOnly(event.recurringCycle.dueDate)||typeof event.recurringCycle.settled!=='boolean'))
+    throw new Error('Μη έγκυρος κύκλος παγίου.');
   const liabilityError=loanLiabilityEventError(event);
   if(liabilityError)throw new Error(liabilityError);
   return event;
@@ -332,24 +337,25 @@ export function monthlyFlow(data: FinanceData, month: string, asOf?: string) {
   return { income, expense: Math.max(0, expense), saving, refunds, net: income - expense };
 }
 
-function baseSnapshot(data: FinanceData, asOf: string) {
+export function baseSnapshot(data: FinanceData, asOf: string) {
   const snapshots = data.seed.snapshots.filter((s) => s.date <= asOf);
   if (snapshots.length) return snapshots.reduce((latest, current) => current.date > latest.date ? current : latest);
   return { date: '0000-00-00', balances: Object.fromEntries(data.seed.accounts.map((a) => [a.id, 0])) };
+}
+
+/** Raw historical cash legs, independent of reporting classification overlays. */
+export function legacyCashLegs(tx:LegacyTransaction):{accountId:string;amount:number}[]{
+  if(tx.type==='transfer'&&tx.fromAccountId&&tx.toAccountId)return [{accountId:tx.fromAccountId,amount:-tx.amount},{accountId:tx.toAccountId,amount:tx.amount}];
+  if(tx.accountId&&(tx.type==='income'||tx.type==='expense'||tx.type==='adjustment'))return [{accountId:tx.accountId,amount:tx.type==='expense'?-tx.amount:tx.amount}];
+  return [];
 }
 
 function legacyDeltaAgainstSeed(data: FinanceData, asOf: string, balances: Record<string, number>) {
   const baseById = new Map(data.seed.transactions.map((tx) => [tx.id, tx]));
   const deleted = deletedSet(data);
   const addTx = (tx: LegacyTransaction, sign = 1) => {
-    if (tx.date > asOf) return;
-    if (tx.type === 'income' && tx.accountId) balances[tx.accountId] = (balances[tx.accountId] ?? 0) + sign * tx.amount;
-    if (tx.type === 'expense' && tx.accountId) balances[tx.accountId] = (balances[tx.accountId] ?? 0) - sign * tx.amount;
-    if (tx.type === 'adjustment' && tx.accountId) balances[tx.accountId] = (balances[tx.accountId] ?? 0) + sign * tx.amount;
-    if (tx.type === 'transfer' && tx.fromAccountId && tx.toAccountId) {
-      balances[tx.fromAccountId] = (balances[tx.fromAccountId] ?? 0) - sign * tx.amount;
-      balances[tx.toAccountId] = (balances[tx.toAccountId] ?? 0) + sign * tx.amount;
-    }
+    if(tx.date>asOf)return;
+    for(const leg of legacyCashLegs(tx))balances[leg.accountId]=(balances[leg.accountId]??0)+sign*leg.amount;
   };
   for (const id of deleted) {
     const original = baseById.get(id); if (original) addTx(original, -1);
@@ -381,15 +387,23 @@ function eventReceivables(data: FinanceData,asOf:string) {
   return (data.state.events ?? []).reduce((sum, e) => sum + (e.date<=asOf?Number(e.receivableDelta || 0):0), 0);
 }
 
+/** Existing canonical receivable projection, including the accepted legacy
+ * closing-balance fallback. Do not book a second asset for shared advances. */
+export function receivableAssets(data:FinanceData,asOf:string){
+  return legacyOutstandingReceivables(data,asOf)+eventReceivables(data,asOf);
+}
+
+/** Compatibility subtotal of the recorded account ledger and receivables.
+ * It excludes external principal evidence; user-facing complete/incomplete
+ * net worth is owned by financialPosition. */
 export function netWorth(data: FinanceData, asOf: string) {
   const balances = accountBalances(data, asOf);
   const assets = allAccounts(data).filter((a) => a.kind !== 'credit').reduce((sum, a) => sum + (balances[a.id] ?? 0), 0);
   const credit = Math.min(0, balances[CREDIT_ACCOUNT.id] ?? 0);
-  return assets + credit + legacyOutstandingReceivables(data,asOf) + eventReceivables(data,asOf);
+  return assets + credit + receivableAssets(data,asOf);
 }
 
-export function availableMoney(data: FinanceData, asOf: string) {
-  const balances = accountBalances(data, asOf);
+export function availableMoney(data: FinanceData, asOf: string, balances=accountBalances(data,asOf)) {
   const excluded = new Set(data.state.settings.excludedFromAvailable ?? []);
   return allAccounts(data)
     .filter((a) => a.kind !== 'credit' && !excluded.has(a.id) && !a.excludeFromAvailable)

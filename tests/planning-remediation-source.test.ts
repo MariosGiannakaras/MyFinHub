@@ -19,7 +19,7 @@ describe('Planning post-v1.4 remediation contracts',()=>{
     expect(component).toContain('cashFlowForecast(data,asOf,30)');
     expect(component).toContain('cashFlowForecast(data,asOf,60)');
     expect(component).toContain('cashFlowForecast(data,asOf,90)');
-    expect(component).toContain('Τρέχουσα συνολική ρευστότητα: <b>{money.format(forecasts[30].currentPortfolio)}</b>');
+    expect(component).toContain('Τρέχουσα συνολική ρευστότητα: <b>{privacyMoney(forecasts[30].currentPortfolio)}</b>');
     expect(component).toContain('const portfolioTrend=forecasts[90].points.map(point=>({date:point.date,portfolio:point.portfolio}))');
     expect(component).toContain('Σήμερα</span><strong className={row.current<0');
     expect(component).toContain('sparklinePoints(forecasts[90].points,row.accountId)');
@@ -99,8 +99,8 @@ describe('Planning post-v1.4 remediation contracts',()=>{
     const qa=readFileSync(new URL('../scripts/planning-forecast-qa.mjs',import.meta.url),'utf8');
     expect(component).toContain('const portfolioAxisWidth=Math.max(82');
     expect(component).toContain('money.format(point.portfolio).length');
-    expect(component).toContain('<YAxis width={portfolioAxisWidth} tickFormatter={value=>money.format(Number(value))}');
-    expect(component).not.toContain('<YAxis width={82} tickFormatter={value=>money.format(Number(value))}');
+    expect(component).toContain('<YAxis width={portfolioAxisWidth} tickFormatter={value=>privacyMoney(Number(value))}');
+    expect(component).not.toContain('<YAxis width={82} tickFormatter={value=>privacyMoney(Number(value))}');
     expect(qa).toContain('1100px extreme negative portfolio axis must retain visible minus signs without clipping');
     expect(qa).toContain('tick.left>=negativeAxis.rootLeft+8');
     expect(qa).toContain("root.querySelectorAll('svg text')");

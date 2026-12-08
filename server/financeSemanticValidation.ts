@@ -251,6 +251,10 @@ function validateHistoricalRecurringLinks(data:FinanceData,ids:Set<string>){
   }
   for(const event of data.state.events??[]){
     if(event.parts?.some(part=>part.recurringId!==undefined))invalid('Historical recurring split link on modern event.');
+    if(event.recurringCycle&&(
+      event.kind!=='expense'||!recurringIds.has(event.recurringId??'')||
+      !isValidDateOnly(event.recurringCycle.dueDate)||typeof event.recurringCycle.settled!=='boolean'))
+      invalid('Invalid explicit recurring cycle attribution.');
   }
 }
 
@@ -388,6 +392,10 @@ export function validateChangedFinanceEventCents(next:FinanceData,previous:Finan
   };
   for(const event of next.state.events??[]){
     const old=prior.get(event.id);
+    // A client that cannot preserve the explicit cycle must not silently
+    // turn the same payment back into a legacy inferred-month settlement.
+    if(old?.recurringCycle&&(!event.recurringCycle||event.kind!=='expense'||event.recurringId!==old.recurringId))
+      invalid('Existing recurring cycle attribution must be preserved.');
     // Historical liability-as-card records are readable, but new or edited
     // generic loan settlements must not credit the synthetic card liability.
     if(event.kind==='card_payment'&&event.loanId&&!event.cardId&&JSON.stringify(old)!==JSON.stringify(event))
@@ -408,6 +416,10 @@ export function validateChangedFinanceEventCents(next:FinanceData,previous:Finan
  * newly added loans, obligations, goals, planned movements and budgets.
  */
 export function validateChangedFinanceDraftCents(next:FinanceData,previous:FinanceData){
+  // Old clients must not silently strip the entire owner-authored analytical extension.
+  // Deliberate clearing keeps an empty preferences object; history moves use their own RPC.
+  if(previous.state.settings.expenseAnalysis!==undefined&&next.state.settings.expenseAnalysis===undefined)
+    invalid('Existing expense analysis preferences must be preserved.');
   const check=<T extends {id:string}>(scope:string,fields:(keyof T)[],current:readonly T[],original:readonly T[])=>{
     const old=new Map(original.map(item=>[item.id,item]));
     for(const item of current){
@@ -424,6 +436,14 @@ export function validateChangedFinanceDraftCents(next:FinanceData,previous:Finan
     }
   };
   const nextState=next.state,oldState=previous.state;
+  const nextRecurring=new Map([...(next.seed.recurring??[]),...(nextState.recurringCustom??[]),...Object.values(nextState.recurringOverrides??{})].map(item=>[item.id,item]));
+  const oldRecurring=new Map([...(previous.seed.recurring??[]),...(oldState.recurringCustom??[]),...Object.values(oldState.recurringOverrides??{})].map(item=>[item.id,item]));
+  for(const before of oldRecurring.values()){
+    if(!before.priceHistory?.length)continue;
+    const after=nextRecurring.get(before.id);
+    if(!after?.priceHistory||before.priceHistory.some(point=>!after.priceHistory!.some(current=>current.effectiveDate===point.effectiveDate)))
+      invalid('Existing recurring price evidence must be preserved.');
+  }
   check('recurring',['amount','estimateMin','estimateMax'],
     [...(nextState.recurringCustom??[]),...Object.values(nextState.recurringOverrides??{})],
     [...(previous.seed.recurring??[]),...(oldState.recurringCustom??[]),...Object.values(oldState.recurringOverrides??{})]);

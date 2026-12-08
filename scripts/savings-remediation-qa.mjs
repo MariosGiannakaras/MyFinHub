@@ -21,7 +21,8 @@ try{
   const url=new URL(baseUrl);url.searchParams.set('page','savings');url.searchParams.set('state','savings-historical');
   await c.send('Page.navigate',{url:url.href});
   const waitFor=async(fn,label,args=[])=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(100)}throw new Error(`Timed out waiting for ${label}`)};
-  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'Savings heading');
+  const revealSavings=async()=>{await waitFor("function(){const button=document.querySelector('#main-workspace .privacy-toggle');return button?.getAttribute('aria-pressed')==='false'&&Boolean(document.querySelector('.savings-month-amount .masked'))&&!document.querySelector('.savings-trend-chart')}",'masked Savings reload and no numeric chart');assert(await c.call("function(){const button=document.querySelector('#main-workspace .privacy-toggle');button?.click();return Boolean(button)}"),'explicit Savings reveal');await waitFor("function(){return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='true'&&Boolean(document.querySelector('.savings-trend-chart'))}",'revealed Savings chart');await sleep(450)};
+  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'Savings heading');await revealSavings();
   const state=()=>c.call("function(){const label=[...document.querySelectorAll('.period-control>span')].find(node=>!node.classList.contains('app-tooltip'));const route=document.querySelector('.savings-route-target');const routeValues=[...route?.querySelectorAll('em')||[]].map(node=>(node.textContent||'').replace(/\\s+/g,' ').trim());const goal=[...document.querySelectorAll('.savings-goal-row.personal')].find(row=>(row.textContent||'').includes('Ταμείο ασφαλείας'));return {period:(label?.textContent||'').trim(),heading:(document.querySelector('.savings-month-card h2')?.textContent||'').trim(),routeValues,goalBalance:(goal?.querySelector('[data-goal-field=balance] [data-goal-value]')?.textContent||'').replace(/\\s+/g,' ').trim(),goalProgress:(goal?.querySelector('.savings-goal-progress b')?.textContent||'').trim()}}");
   // The selected reporting-month label updates synchronously; route balances
   // and goals can settle in a later render. Wait for the *actual finance values*
@@ -88,18 +89,18 @@ try{
   console.log('Savings remediation QA: future-dated saving does not affect current realized progress');
   const baselineUrl=new URL(baseUrl);baselineUrl.searchParams.set('page','savings');baselineUrl.searchParams.set('state','budget-rules');
   await c.send('Page.navigate',{url:baselineUrl.href});
-  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'budget-matched baseline Savings');
+  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'budget-matched baseline Savings');await revealSavings();
   await sleep(350);
   const activeSavings=await c.call("function(){return (document.querySelector('.savings-hero')?.textContent||'').replace(/\\s+/g,' ').trim()}");
   const futureUrl=new URL(baseUrl);futureUrl.searchParams.set('page','savings');futureUrl.searchParams.set('state','future-reporting');
   await c.send('Page.navigate',{url:futureUrl.href});
-  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'future activity Savings');
+  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'future activity Savings');await revealSavings();
   await sleep(430);
   const futureSavings=await c.call("function(){return (document.querySelector('.savings-hero')?.textContent||'').replace(/\\s+/g,' ').trim()}");
   assert(futureSavings===activeSavings,'future-dated savings transfer does not change current-month realized Savings hero');
   await screenshot('savings-future-dated-activity-ignored');
   await c.send('Page.navigate',{url:url.href});
-  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'return to baseline Savings');
+  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Αποταμίευση')}",'return to baseline Savings');await revealSavings();
   await sleep(350);
 
   await clickPeriod('previous');

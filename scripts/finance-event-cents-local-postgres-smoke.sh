@@ -29,6 +29,9 @@ sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" \
 sed -n '/^-- BEGIN M1 ISOLATED LOCAL POSTGRES HELPERS/,/^-- END M1 ISOLATED LOCAL POSTGRES HELPERS/p' \
   supabase/migrations/20261207094500_guard_shared_purchase_groups.sql | \
   sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" >/dev/null
+sed -n '/^-- BEGIN GROUPED PERSONAL ALLOCATIONS ISOLATED LOCAL POSTGRES HELPERS/,/^-- END GROUPED PERSONAL ALLOCATIONS ISOLATED LOCAL POSTGRES HELPERS/p' \
+  supabase/migrations/20261208200000_guard_grouped_personal_allocations.sql | \
+  sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" >/dev/null
 sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" \
   -f scripts/recovery-fixtures/shared-purchase-groups-local.sql
 sed -n '/^-- BEGIN M5 ISOLATED LOCAL POSTGRES HELPERS/,/^-- END M5 ISOLATED LOCAL POSTGRES HELPERS/p' \

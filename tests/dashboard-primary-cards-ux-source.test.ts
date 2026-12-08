@@ -53,7 +53,8 @@ describe('Desktop primary account card reconciliation (#597)',()=>{
 
   it('retains full text access to visually condensed finance activity',()=>{
     expect(dashboard).toContain('<b title={item.note}>{item.note}</b>');
-    expect(dashboard).toContain('<small title={item.category}>{item.category}</small>');
+    expect(dashboard).toContain("<small title={item.kind==='refund'?eventKindLabel('refund')+' · '+item.category:item.category}>");
+    expect(dashboard).toContain("{item.kind==='refund'?eventKindLabel('refund')+' · ':''}{item.category}");
     expect(dashboard).toContain('<b title={item.name}>{item.name}</b>');
     expect(dashboard).toContain('movements.slice(0,5)');
     expect(dashboard).toContain('Προβολή όλων των κινήσεων');

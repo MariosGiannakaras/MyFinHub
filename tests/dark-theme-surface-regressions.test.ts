@@ -79,7 +79,9 @@ describe('dark-theme surface regressions',()=>{
     expect(read('src/styles/mobile-finance-presentations.css')).toContain('.danger-text,.mobile-row-actions .danger-text{color:var(--error)!important}');
     expect(read('src/styles/credit-loans-workspaces.css')).toContain('border-radius:3px;background:var(--chart-grid)}.installment-segments i.paid');
     const recurring=read('src/styles/recurring-approved-target.css');
-    expect(recurring).toContain('background:color-mix(in srgb,var(--accent-soft) 68%,var(--surface))');
+    expect(recurring).toContain('background:color-mix(in srgb,var(--violet) 13%,var(--surface))');
+    expect(recurring).toContain('background:var(--accent-soft);color:var(--accent)');
+    expect(recurring).toContain('border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);background:var(--surface-2)');
     expect(recurring).toContain('background:var(--surface-2)');
 
     const planning=read('src/styles/planning-approved-target.css');

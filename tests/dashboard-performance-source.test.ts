@@ -17,6 +17,16 @@ describe('Dashboard first-paint performance contract',()=>{
     expect(recharts).not.toContain('<BarChart responsive');
   });
 
+  it('does not project hidden chart histories on masked first paint or fabricate a flat history',()=>{
+    expect(dashboard).toContain('if(!privacyVisible)return [];const days=');
+    expect(dashboard).toContain('()=>privacyVisible?dashboardAccountHistory(');
+    expect(dashboard).toContain('()=>privacyVisible?dashboardBalanceChanges(');
+    expect(dashboard).toContain('()=>privacyVisible&&savingsAccount?dashboardPreviousMonthValues(');
+    expect(dashboard).toContain('accountHistoryStart,periodEndDate,privacyVisible]');
+    expect(dashboard).toContain('const historyFlat=privacyVisible&&');
+    expect(dashboard).toContain("{privacyVisible?(change<-.005?'↓':change>.005?'↑':'→'):null}");
+  });
+
   it('defers below-the-fold analytics until after the first paint without removing their fixed wrappers',()=>{
     expect(dashboard).toContain('requestAnimationFrame(()=>{secondFrame=requestAnimationFrame(reveal)})');
     expect(dashboard).toContain('window.setTimeout(reveal,700)');

@@ -4,6 +4,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { validateCompleteFinanceData } from '../server/financeDataValidation.js';
 import { accountBalances, createEvent, monthlyFlow } from '../src/lib/domain.js';
 import { linkSharedAdvanceRepayment, removeSharedPurchase, replaceSharedPurchase, sharedPurchaseViews } from '../src/lib/sharedPurchases.js';
+import { recurringCycleRemaining } from '../src/lib/recurring.js';
+import { recurringPriceAt, recordRecurringPrice } from '../src/lib/recurringVariable.js';
 import { lendingOutstandingFor } from '../src/lib/lending.js';
 import { evidencedLoanPrincipal, loanPaidCount, withExplicitLoanPayment } from '../src/lib/loans.js';
 import { moneyToCents } from '../src/lib/money.js';
@@ -265,7 +267,7 @@ async function main(){
     await waitForHealth(server);
     console.log('[real-stack] local Supabase + MyFinHub API ready');
 
-    const primary=new CookieClient('QA Browser A');
+    let primary=new CookieClient('QA Browser A');
     const guardedAssetPath='/api/account-metadata?'+new URLSearchParams({resource:'recurring-service-assets',recurringId:'security-negative',fileName:'negative.svg'});
     const guardedAsset=Buffer.from("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><path d='M0 0'/></svg>",'utf8');
     console.log('[real-stack] stage service-storage-unauthenticated-denial');
@@ -1274,9 +1276,13 @@ async function main(){
       'Local owner AAL2 JWT was unavailable for direct RPC provenance proof.');
     const originalPath='services/'+serviceAssetKey+'.svg';
     const directRequest=async(method:'POST'|'PATCH',path:string,body:unknown)=>{
+      // Bind direct owner RPCs to the current authenticated QA client, not the
+      // earlier token that can be retired by the real browser logout proof.
+      const currentDirectToken=primary.snapshot().get('rheomiq_access');
+      assert(typeof currentDirectToken==='string'&&currentDirectToken.length>40,'Current local owner AAL2 JWT is unavailable for direct RPC proof.');
       const response=await fetch(local.apiUrl+'/rest/v1/'+path,{
         method,
-        headers:{apikey:local.publishable,authorization:'Bearer '+directToken,
+        headers:{apikey:local.publishable,authorization:'Bearer '+currentDirectToken,
           accept:'application/json','content-type':'application/json',
           prefer:'return=representation'},
         body:JSON.stringify(body),
@@ -1492,6 +1498,63 @@ async function main(){
     assert((varRestored.body?.data?.state?.events||[]).length===existingEventCount,
       'Variable estimate undo/redo changed the posted event count.');
 
+    // Persist the cycle target and dated estimate together through the
+    // existing revision/history path, without changing unrelated fixtures.
+    console.log('[real-stack] stage recurring-cycle-price-roundtrip');
+    const cycleBase=varRestored.body.data as FinanceData;
+    const serviceBefore=cycleBase.state.recurringCustom.find(row=>row.id===serviceId)!;
+    assert(serviceBefore?.amount===12,'Missing restored synthetic recurring definition.');
+    const serviceDated=recordRecurringPrice({...serviceBefore,amount:14.99},serviceBefore,'2026-09-18','2026-08-17');
+    const cyclePayment=createEvent({kind:'expense',date:'2026-08-19',amount:5,note:'QA partial renewal',category:serviceBefore.category,accountId:serviceBefore.accountId,recurringId:serviceId,recurringCycle:{dueDate:'2026-08-18',settled:false}});
+    const cycleState={...cycleBase.state,recurringCustom:cycleBase.state.recurringCustom.map(row=>row.id===serviceId?serviceDated:row),events:[...(cycleBase.state.events??[]),cyclePayment]};
+    const saveCycle=(state:FinanceData['state'],receipt:ApiResult,label:string)=>primary.request('/api/data',{method:'PUT',headers:{'if-match':String(receipt.body.revision),'x-rheomiq-history-generation':String(receipt.body.history.generation)},body:{state,updatedAt:new Date().toISOString(),historyLabel:label}});
+    const cycleSaved=await saveCycle(cycleState,varRestored,'Synthetic dated price and partial cycle');
+    expect(cycleSaved,200,undefined,'recurring-cycle-price-save');
+    const cycleReload=await restored.request('/api/data');expect(cycleReload,200,undefined,'recurring-cycle-price-reload');
+    const cycleRead=cycleReload.body.data as FinanceData;
+    const readService=cycleRead.state.recurringCustom.find(row=>row.id===serviceId)!;
+    const readPayment=cycleRead.state.events?.find(event=>event.id===cyclePayment.id);
+    assert(readPayment?.recurringCycle?.dueDate==='2026-08-18'&&readPayment.recurringCycle.settled===false&&readPayment.date==='2026-08-19'&&readPayment.amount===5,'Explicit partial due-cycle did not roundtrip.');
+    assert(recurringPriceAt(readService,'2026-08-18')?.amount===12&&recurringPriceAt(readService,'2026-09-18')?.amount===14.99&&recurringCycleRemaining(cycleRead,readService,'2026-08-18','2026-08-20')===7,'Dated expected prices or remaining obligation lost during storage.');
+    assert(moneyToCents(monthlyFlow(cycleRead,'2026-08').expense-monthlyFlow(cycleBase,'2026-08').expense)===500,'Dated recurring definition caused a phantom expense.');
+    const stripCycle=structuredClone(cycleRead.state);delete stripCycle.events!.find(event=>event.id===cyclePayment.id)!.recurringCycle;
+    expect(await saveCycle(stripCycle,cycleSaved,'Synthetic old client stripped cycle'),400,undefined,'recurring-cycle-strip-rejected');
+    const stripPrice=structuredClone(cycleRead.state);delete stripPrice.recurringCustom.find(row=>row.id===serviceId)!.priceHistory;
+    expect(await saveCycle(stripPrice,cycleSaved,'Synthetic old client stripped price history'),400,undefined,'recurring-price-strip-rejected');
+    const cycleUndo=await historyAction('undo',cycleSaved);expect(cycleUndo,200,undefined,'recurring-cycle-price-undo');
+    assert(!(cycleUndo.body.data as FinanceData).state.events?.some(event=>event.id===cyclePayment.id)&&!(cycleUndo.body.data as FinanceData).state.recurringCustom.find(row=>row.id===serviceId)?.priceHistory,'Undo did not restore original payment/price state.');
+    const cycleRedo=await historyAction('redo',cycleUndo);expect(cycleRedo,200,undefined,'recurring-cycle-price-redo');
+    assert((cycleRedo.body.data as FinanceData).state.events?.find(event=>event.id===cyclePayment.id)?.recurringCycle?.settled===false&&(cycleRedo.body.data as FinanceData).state.recurringCustom.find(row=>row.id===serviceId)?.priceHistory?.length===2,'Redo did not restore cycle and price evidence.');
+    const cycleRestored=await historyAction('undo',cycleRedo);expect(cycleRestored,200,undefined,'recurring-cycle-price-final-undo');
+
+    // Analytical metadata is deliberately independent of the posting ledger.
+    console.log('[real-stack] stage expense-analysis-roundtrip');
+    const analysisBase=cycleRestored.body.data as FinanceData;
+    const analysisState=structuredClone(analysisBase.state);
+    const analysisIdentity='qa-expense-analysis';
+    analysisState.settings.categoryIdentities={...analysisState.settings.categoryIdentities,[analysisIdentity]:{id:analysisIdentity,kind:'expense',label:'Synthetic analytical category',aliases:[]}};
+    analysisState.settings.expenseAnalysis={categoryDefaults:{[analysisIdentity]:'needs'},overrides:[]};
+    const analysisEvent=createEvent({kind:'expense',date:'2026-08-19',amount:3.21,note:'Synthetic analytical purchase',category:'Synthetic analytical category',accountId:serviceBefore.accountId});
+    analysisState.events=[...(analysisState.events??[]),analysisEvent];
+    analysisState.settings.expenseAnalysis.overrides=[{sourceId:'event:'+analysisEvent.id,direction:'expense',classification:'wants'}];
+    const analysisSaved=await saveCycle(analysisState,cycleRestored,'Synthetic analytical preferences');
+    expect(analysisSaved,200,undefined,'expense-analysis-save');
+    const analysisReload=await restored.request('/api/data');
+    expect(analysisReload,200,undefined,'expense-analysis-second-session-reload');
+    const analysisRead=analysisReload.body.data as FinanceData;
+    assert(analysisRead.state.settings.expenseAnalysis?.categoryDefaults[analysisIdentity]==='needs'&&analysisRead.state.settings.expenseAnalysis.overrides.some(row=>row.sourceId==='event:'+analysisEvent.id&&row.direction==='expense'&&row.classification==='wants'),'Analytical preferences did not roundtrip.');
+    assert(moneyToCents(monthlyFlow(analysisRead,'2026-08').expense-monthlyFlow(analysisBase,'2026-08').expense)===321,'Analytical preferences changed ledger spending.');
+    const analysisStrip=structuredClone(analysisRead.state);delete analysisStrip.settings.expenseAnalysis;
+    expect(await saveCycle(analysisStrip,analysisSaved,'Synthetic old client omitted analysis'),400,undefined,'expense-analysis-strip-rejected');
+    const analysisUndo=await historyAction('undo',analysisSaved);
+    expect(analysisUndo,200,undefined,'expense-analysis-undo');
+    assert(!(analysisUndo.body.data as FinanceData).state.settings.expenseAnalysis&&!(analysisUndo.body.data as FinanceData).state.events?.some(row=>row.id===analysisEvent.id),'Undo did not restore original analytical state.');
+    const analysisRedo=await historyAction('redo',analysisUndo);
+    expect(analysisRedo,200,undefined,'expense-analysis-redo');
+    assert((analysisRedo.body.data as FinanceData).state.settings.expenseAnalysis?.overrides.some(row=>row.sourceId==='event:'+analysisEvent.id&&row.classification==='wants'),'Redo did not restore analytical override.');
+    const analysisRestored=await historyAction('undo',analysisRedo);
+    expect(analysisRestored,200,undefined,'expense-analysis-final-undo');
+
     // Genuine owner+AAL2 revisioned JSON-state budget verification.
     // Creates only isolated synthetic budgets. The final Undo removes both
     // budget records, while preserving pre-existing finance events/history.
@@ -1640,6 +1703,14 @@ async function main(){
       },
     });
 
+    // The browser proof deliberately logs out and performs a new password +
+    // TOTP login. The existing upstream logout can retire the earlier QA
+    // client's session too. Start a distinct, genuinely authenticated API
+    // client for all remaining proofs, rather than retrying a failed assertion
+    // or transferring Chromium cookies or weakening the auth boundary.
+    console.log('[real-stack] stage post-browser-owner-aal2');
+    primary=new CookieClient('QA API after browser logout');
+    lastCode=await loginAndVerify(primary,email,TEST_PASSWORD,secret,browserPreviousCode);
     console.log('[real-stack] stage browser-finance-direct-read');
     const browserFinance=await primary.request('/api/data');
     expect(browserFinance,200,undefined,'browser-finance-direct-read');
@@ -1665,15 +1736,30 @@ async function main(){
     const providerBindings=await upstreamJson(local.apiUrl+'/rest/v1/rheomiq_financial_provider_asset_bindings?provider_id=eq.real-browser-provider&select=asset_role,variant,asset_key',local.serviceRole) as any[];
     assert(Array.isArray(providerBindings)&&providerBindings.length===2&&providerBindings.every(row=>row?.variant==='universal'&&row?.asset_key===providerAssetKey)&&new Set(providerBindings.map(row=>row?.asset_role)).size===2,'Provider reusable logo/wordmark bindings were not persisted.');
     console.log('[real-stack] stage provider-binding-revoked-bearer-no-cookie-fallback');
+    // Recreate the negative credential after the real logout. An expired or
+    // globally invalidated pre-browser token would not prove the registry's
+    // DEVICE_ACCESS_REVOKED branch against a genuinely live owner cookie.
+    const providerDeniedClient=new CookieClient('QA provider revoked device');
+    lastCode=await loginAndVerify(providerDeniedClient,email,TEST_PASSWORD,secret,lastCode);
+    const providerRevokedBearer=providerDeniedClient.snapshot().get('rheomiq_access');
+    assert(typeof providerRevokedBearer==='string'&&providerRevokedBearer.length>40,'Fresh provider AAL2 bearer unavailable.');
+    const deniedDevices=await providerDeniedClient.request('/api/auth/devices');
+    expect(deniedDevices,200,undefined,'provider-binding-revoke-target-devices');
+    const providerDeniedSession=deniedDevices.body?.devices?.find((row:any)=>row.current===true)?.sessionId;
+    assert(typeof providerDeniedSession==='string'&&providerDeniedSession.length>0,'Missing exact current provider negative session.');
+    expect(await primary.request('/api/auth/devices',{method:'POST',body:{action:'revoke',sessionId:providerDeniedSession}}),200,undefined,'provider-binding-revoke-target');
+    expect(await providerDeniedClient.request('/api/auth/session'),401,'DEVICE_ACCESS_REVOKED','provider-binding-revoked-session');
     // The revoked bearer must take precedence over the still-valid primary
     // owner's HttpOnly cookies. A rejected native request cannot borrow cookie
     // authorization, clear that browser session, or mutate a real bound slot.
+    const providerCookieSnapshot=JSON.stringify([...primary.snapshot()]);
     const rejectedBinding=await primary.request(
       '/api/account-metadata?resource=financial-provider-asset-binding',{
-        method:'PUT',headers:{authorization:'Bearer '+revokedDeviceBearer},
+        method:'PUT',headers:{authorization:'Bearer '+providerRevokedBearer},
         body:{providerId:'real-browser-provider',role:'logo',variant:'universal',assetKey:null},
       });
     expect(rejectedBinding,401,'DEVICE_ACCESS_REVOKED','provider-binding-revoked-bearer');
+    assert(JSON.stringify([...primary.snapshot()])===providerCookieSnapshot,'Rejected provider bearer changed unrelated owner cookies.');
     const afterRevokedBinding=await upstreamJson(local.apiUrl+
       '/rest/v1/rheomiq_financial_provider_asset_bindings?provider_id=eq.real-browser-provider&select=asset_role,variant,asset_key',
       local.serviceRole) as Array<{asset_role?:string;variant?:string;asset_key?:string}>;
@@ -1814,7 +1900,7 @@ async function main(){
     const groupHistory=await primary.request('/api/history');
     expect(groupHistory,200,undefined,'shared-group-baseline-history');
     const draft={mode:'immediate' as const,date:'2026-10-28',grossAmount:5,thirdPartyAmount:2.5,paymentAccountId:'qa-cash',reimbursementAccountId:'qa-bank-account',category:'Synthetic expense',note:'QA grouped settlement'};
-    let grouped=replaceSharedPurchase(baseFinance,draft);
+    let grouped=replaceSharedPurchase(baseFinance,{...draft,personalParts:[{id:'qa-food',label:'QA first part',category:'Synthetic expense',amount:1.25},{id:'qa-coffee',label:'QA second part',category:'Synthetic expense',amount:1.25}]});
     grouped=replaceSharedPurchase(grouped,{...draft,reimbursementAccountId:'qa-cash',note:'QA same-account settlement'});
     grouped=replaceSharedPurchase(grouped,{...draft,mode:'advance',grossAmount:25,thirdPartyAmount:20,reimbursementAccountId:undefined,person:'Synthetic explicit advance',note:'QA genuine advance'});
     const createdGroups=[...sharedPurchaseViews(grouped).values()].filter(group=>!sharedPurchaseViews(baseFinance).has(group.root.id));
@@ -1823,12 +1909,29 @@ async function main(){
     const repayment=linkSharedAdvanceRepayment(grouped,createEvent({kind:'repayment',date:'2026-10-29',amount:8,note:'QA explicit return',person:'Synthetic explicit advance',accountId:'qa-bank-account'}),advance.root.id);
     grouped={...grouped,state:{...grouped.state,events:[...(grouped.state.events??[]),repayment]}};
     const saveGroup=async(candidate:FinanceData,revision:string,generation:string,label:string)=>primary.request('/api/data',{method:'PUT',headers:{'if-match':revision,'x-rheomiq-history-generation':generation},body:{state:candidate.state,updatedAt:new Date().toISOString(),historyLabel:label}});
+    validateCompleteFinanceData(grouped);
+    // Direct owner RPC must reject bad allocations before committing any
+    // finance/history revision. Keep both the HTTP and relational positive
+    // controls below; a blanket denial cannot satisfy the lifecycle proof.
+    const malformedGrouped=structuredClone(grouped);
+    const malformedChild=malformedGrouped.state.events!.find(event=>event.sharedPurchaseGroupId===createdGroups[0].root.id&&event.kind==='split');
+    assert(malformedChild?.parts?.length===2,'Missing grouped split direct-RPC fixture.');
+    malformedChild.parts[0].amount=1.24;
+    const rejectedSplit=await directRequest('POST','rpc/rheomiq_save_mutable_state_history',{
+      p_state:malformedGrouped.state,p_expected_revision:Number(groupBase.body.revision),p_expected_history_generation:Number(groupHistory.body.generation),p_updated_at:new Date().toISOString(),p_history_label:'Synthetic malformed grouped split'});
+    assert(rejectedSplit.status===400&&rejectedSplit.body?.code==='22023','Malformed grouped split did not fail closed at the direct RPC boundary.');
+    const afterRejectedSplit=await primary.request('/api/data'),afterRejectedSplitHistory=await primary.request('/api/history');
+    expect(afterRejectedSplit,200,undefined,'shared-group-denial-data');
+    expect(afterRejectedSplitHistory,200,undefined,'shared-group-denial-history');
+    assert(String(afterRejectedSplit.body.revision)===String(groupBase.body.revision)&&JSON.stringify(afterRejectedSplit.body.data)===JSON.stringify(groupBase.body.data)&&JSON.stringify(afterRejectedSplitHistory.body)===JSON.stringify(groupHistory.body),'Rejected grouped split changed finance/history.');
     const groupSaved=await saveGroup(grouped,String(groupBase.body.revision),String(groupHistory.body.generation),'Synthetic grouped operations');
     expect(groupSaved,200,undefined,'shared-group-save');
     const groupReload=await primary.request('/api/data');
     expect(groupReload,200,undefined,'shared-group-reload');
     const persistedGroups=groupReload.body.data as FinanceData;
     const ids=createdGroups.map(group=>group.root.id);
+    const persistedSplit=sharedPurchaseViews(persistedGroups).get(ids[0])?.own;
+    assert(persistedSplit?.kind==='split'&&persistedSplit.parts?.length===2&&moneyToCents(persistedSplit.amount)===250,'Grouped personal allocations did not survive relational persistence.');
     assert(ids.every(id=>sharedPurchaseViews(persistedGroups).has(id))&&persistedGroups.state.events?.some(event=>event.id===repayment.id&&event.repaymentForEventId===advance.root.id),'Shared groups and explicit repayment did not survive relational roundtrip.');
     const beforeBalances=accountBalances(baseFinance,'2026-10-31'),afterBalances=accountBalances(persistedGroups,'2026-10-31');
     assert(moneyToCents(afterBalances['qa-cash']-beforeBalances['qa-cash'])===-3250&&moneyToCents(afterBalances['qa-bank-account']-beforeBalances['qa-bank-account'])===1050,'Grouped cash legs were lost or counted twice in relational persistence.');
@@ -1840,6 +1943,7 @@ async function main(){
     const redoGroup=await primary.request('/api/history',{method:'POST',headers:{'if-match':String(undoGroup.body.revision),'x-rheomiq-history-generation':String(undoGroup.body.history.generation)},body:{action:'redo',updatedAt:new Date().toISOString()}});
     expect(redoGroup,200,undefined,'shared-group-redo');
     assert(ids.every(id=>sharedPurchaseViews(redoGroup.body.data as FinanceData).has(id)),'Redo did not restore grouped identities.');
+    assert(sharedPurchaseViews(redoGroup.body.data as FinanceData).get(ids[0])?.own?.parts?.length===2,'Redo did not restore categorized personal allocations.');
     const groupRoot=createdGroups[0].root;
     const changedGroup=replaceSharedPurchase(redoGroup.body.data as FinanceData,{...draft,grossAmount:6,thirdPartyAmount:3},groupRoot.id,groupRoot.updatedAt);
     const groupEdited=await saveGroup(changedGroup,String(redoGroup.body.revision),String(redoGroup.body.history.generation),'Synthetic grouped edit');

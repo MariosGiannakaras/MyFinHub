@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { allAttentionItems } from '../src/lib/attention.js';
-import { nextRecurringDate } from '../src/lib/recurring.js';
+import { nextRecurringDate, recurringPaymentOrder } from '../src/lib/recurring.js';
+import { cashFlowForecast } from '../src/lib/forecast.js';
 import { createEvent } from '../src/lib/domain.js';
 import { qaFinanceData } from '../src/qaFixture.js';
 import type { RecurringItem } from '../src/types.js';
 
-describe('#649 I11.01 separate overdue reminders from future recurring forecast',()=>{
+describe('#649 I11.02 recognized overdue and upcoming cycles',()=>{
   it('keeps a missed quarterly cycle actionable while the forecast advances to the next actual cycle',()=>{
     const data=structuredClone(qaFinanceData());
     const item:RecurringItem={
@@ -26,8 +27,13 @@ describe('#649 I11.01 separate overdue reminders from future recurring forecast'
     expect(dueAt('2026-04-11')).toMatchObject({
       severity:'danger',dueDate:'2026-04-10',
     });
-    // The future forecast must not quietly convert the missed April cycle
-    // into a new April cash transaction or suppress the overdue advisory.
+    // Estimate the missed cycle as of today without booking actual spending.
+    const missed=cashFlowForecast(data,'2026-04-11',90).movements.filter(row=>row.source==='recurring');
+    expect(missed.map(row=>[row.date,row.originalDueDate])).toEqual([['2026-04-11','2026-04-10'],['2026-07-10',undefined]]);
+    const second={...item,id:'earlier-next',name:'Earlier upcoming',firstExpectedDate:'2026-05-01'};
+    data.state.recurringCustom.push(second);
+    expect(recurringPaymentOrder(data,'2026-04-11').map(row=>row.item.id)).toEqual([item.id,second.id]);
+    data.state.recurringCustom.pop();
     expect(nextRecurringDate(data,item,'2026-04-11')).toBe('2026-07-10');
 
     const paidApril=createEvent({
@@ -36,6 +42,7 @@ describe('#649 I11.01 separate overdue reminders from future recurring forecast'
     });
     data.state.events.push({...paidApril,recurringId:item.id});
     expect(dueAt('2026-04-13')).toBeUndefined();
+    expect(cashFlowForecast(data,'2026-04-13',90).movements.filter(row=>row.source==='recurring').map(row=>row.date)).toEqual(['2026-07-10']);
     expect(nextRecurringDate(data,item,'2026-04-13')).toBe('2026-07-10');
   });
 });

@@ -191,6 +191,10 @@ try{
     current=await state();
     assert(current.writes===1&&current.deletes===1&&current.brandedKey==='service-asset-bbbbbbbbbbbbbbbbbbbbbbbb',
       'Finance save remains committed, new logo retained and only one old asset release attempted: '+label);
+    // The added month-cycle summary increases the scroll distance on narrow viewports.
+    // Review the actual committed-finance warning in its visible scroll region.
+    assert(await c.call("function(){const el=document.querySelector('.recurring-approved-page>.action-status');if(!el)return false;el.scrollIntoView({block:'center',behavior:'instant'});return true}"),'committed-finance warning reachable');
+    await sleep(180);
     const notice=await c.call("function(){const el=document.querySelector('.recurring-approved-page>.action-status');if(!el)return {visible:false,text:'',overflow:999};const box=el.getBoundingClientRect();return {visible:box.top>=0&&box.bottom<=innerHeight&&box.width>0,text:el.textContent||'',overflow:Math.max(document.body.scrollWidth,document.documentElement.scrollWidth)-innerWidth}}");
     assert(notice.visible&&notice.overflow<=1&&notice.text.includes('προηγούμενο λογότυπο'),
       'A visible, contained cleanup warning must distinguish committed finance from uncertain Storage: '+label);

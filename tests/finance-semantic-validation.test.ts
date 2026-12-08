@@ -1,3 +1,5 @@
+import { applyExpenseAnalysisEdit, expenseAnalysis } from '../src/lib/expenseAnalysis.js';
+import { migrateProductData } from '../src/lib/productMigration.js';
 import { describe, expect, it } from 'vitest';
 import { accountBalances, createEvent, flowImpactEvent, monthlyFlow } from '../src/lib/domain.js';
 import { assertExplicitLoanMetadataChange, evidencedLoanPrincipal, loanPaidCount, loanOutstanding, withExplicitLoanPayment } from '../src/lib/loans.js';
@@ -520,5 +522,109 @@ describe('explicit non-card loan liability payments (#649 M4b)',()=>{
     expect(()=>validateChangedFinanceEventCents(changed,data)).not.toThrow();
     changed.state.events=[];
     expect(()=>validateChangedFinanceEventCents(changed,data)).not.toThrow();
+  });
+});
+
+describe('owner-authored expense analysis (E9)',()=>{
+  const day='2026-10-01',month='2026-10';
+  function fixture(){
+    const data=baseData();
+    data.state.settings.categoryIdentities={
+      food:{id:'food',kind:'expense',label:'Food',aliases:['Old food']},
+      leisure:{id:'leisure',kind:'expense',label:'Leisure',aliases:[]},
+      coffee:{id:'coffee',kind:'expense',label:'Coffee',aliases:['Old coffee'],parentId:'leisure',parentAliases:['food']},
+    };
+    data.state.settings.expenseAnalysis={categoryDefaults:{food:'needs',leisure:'wants',coffee:'wants'},overrides:[]};
+    return data;
+  }
+  const event=(id:string,args:Parameters<typeof createEvent>[0])=>({...createEvent(args),id});
+  const expense=(id:string,amount:number,category:string)=>event(id,{kind:'expense',date:day,amount,category,note:'QA',accountId:'bank'});
+  const totals=(data:FinanceData,asOf=day)=>expenseAnalysis(data,month,asOf).rows.map(row=>row.amount);
+  it('uses actual income, separate canonical savings and exact-cent personal spending, not transfers or principal',()=>{
+    const data=fixture();
+    data.state.events=[
+      event('income',{kind:'income',date:day,amount:1000,note:'QA',accountId:'bank'}),
+      expense('food',600,'Old food'),expense('leisure',250,'Leisure'),
+      event('saving',{kind:'saving_cash_offset',date:day,amount:150,note:'QA',fromAccountId:'bank',toAccountId:'savings'}),
+      event('transfer',{kind:'transfer',date:day,amount:10,note:'QA',fromAccountId:'bank',toAccountId:'cash'}),
+      event('advance',{kind:'lending',date:day,amount:5,note:'QA',accountId:'bank',person:'QA'}),
+      event('cardpay',{kind:'card_payment',date:day,amount:50,note:'QA',fromAccountId:'bank'}),
+      event('principal',{kind:'loan_payment',loanId:'qa-loan',date:day,amount:100,note:'QA',accountId:'bank',loanAllocation:{principal:100,interest:0,fee:0},installmentCount:0}),
+      {...expense('future',99,'Food'),date:'2026-10-02'},
+    ];
+    const before=JSON.stringify(data);
+    const model=expenseAnalysis(data,month,day);
+    expect(model.rows.map(row=>[row.amount,row.incomeRatio])).toEqual([[600,.6],[250,.25],[0,0]]);
+    expect(model).toMatchObject({income:1000,saving:150,savingRatio:.15,netExpense:850});
+    expect(JSON.stringify(data)).toBe(before);
+    expect(totals(data,'2026-10-02')).toEqual([699,250,0]);
+    expect(expenseAnalysis(data,'2026-11',day)).toMatchObject({income:0,saving:0,savingRatio:null,netExpense:0});
+  });
+  it('uses component overrides, moved historical child defaults and explicit refund evidence only',()=>{
+    const data=fixture();
+    const split=event('split',{kind:'split',date:day,amount:20,note:'QA',accountId:'bank',parts:[
+      {id:'p1',label:'Food',category:'Old food',amount:12},
+      {id:'p2',label:'Coffee',category:'Old food',subcategory:'Old coffee',amount:3},
+      {id:'p3',label:'Other',category:'Unmapped',amount:5},
+    ]});
+    const refund=event('refund',{kind:'refund',date:day,amount:2.01,note:'QA',category:'Food',accountId:'bank'});
+    data.state.events=[split,refund];
+    expect(totals(data)).toEqual([12,3,2.99]);
+    const edit=(current:FinanceData,id:string,partId:string|undefined,classification:'needs'|'wants'|'unclassified'|undefined)=>{
+      const row=expenseAnalysis(current,month,day).allocations.find(row=>row.sourceId==='event:'+id&&row.partId===partId)!;
+      return applyExpenseAnalysisEdit(current,{kind:'allocation',month,asOf:day,sourceId:row.sourceId,partId,expected:row.explicit,fingerprint:row.fingerprint,classification});
+    };
+    const next=edit(edit(data,'split','p1','unclassified'),'refund',undefined,'needs');
+    expect(totals(next)).toEqual([-2.01,3,17]);
+    expect(next.state.events).toEqual(data.state.events);
+    expect(monthlyFlow(next,month,day)).toEqual(monthlyFlow(data,month,day));
+    expect(totals(edit(next,'split','p1',undefined))).toEqual([9.99,3,5]);
+    expect(totals(JSON.parse(JSON.stringify(next)))).toEqual(totals(next));
+    expect(expenseAnalysis(next,month,day).rows.every(row=>row.incomeRatio===null)).toBe(true);
+    // An override to an expense does not silently become refund evidence after a kind correction.
+    const expenseOnly=fixture();expenseOnly.state.events=[expense('x',10,'Food')];
+    const classified=edit(expenseOnly,'x',undefined,'wants');
+    classified.state.events=[{...refund,id:'x'}];
+    expect(totals(classified)).toEqual([0,0,-2.01]);
+  });
+  it('reuses effective legacy mixed allocations and excludes nonconsumption components',()=>{
+    const data=fixture();
+    data.seed.transactions=[{id:'legacy',date:day,type:'expense',amount:20,note:'QA',accountId:'bank',category:'Food'}];
+    data.state.reviewDecisions={legacy:{status:'confirmed',semanticKind:'split',decidedAt:'2026-10-01T00:00:00Z',parts:[
+      {id:'a',label:'QA',category:'Food',amount:10,kind:'expense'},
+      {id:'b',label:'QA',category:'Food',amount:2,kind:'refund'},
+      {id:'c',label:'QA',category:'Food',amount:8,kind:'transfer'},
+    ]}};
+    expect(totals(data)).toEqual([10,0,-2]);
+    expect(expenseAnalysis(data,month,day).netExpense).toBe(8);
+    data.state.deleted=['legacy'];
+    expect(totals(data)).toEqual([0,0,0]);
+  });
+  it('does not create an income ratio for negative historical income or infer a refund class from a default',()=>{
+    const data=fixture();
+    data.seed.transactions=[{id:'negative-income',date:day,type:'income',amount:-100,note:'QA negative income correction',accountId:'bank'}];
+    data.state.events=[event('refund',{kind:'refund',date:day,amount:2.01,note:'QA',category:'Food',accountId:'bank'})];
+    expect(expenseAnalysis(data,month,day)).toMatchObject({income:-100,netExpense:-2.01,savingRatio:null});
+    expect(totals(data)).toEqual([0,0,-2.01]);
+    expect(expenseAnalysis(data,month,day).rows.every(row=>row.incomeRatio===null)).toBe(true);
+  });
+  it('preserves preferences across product migration and rejects old-client omission and stale edits',()=>{
+    const data=fixture();
+    data.state.events=[expense('x',10,'Food')];
+    const row=expenseAnalysis(data,month,day).allocations[0];
+    const edit={kind:'allocation' as const,month,asOf:day,sourceId:row.sourceId,partId:row.partId,expected:row.explicit,fingerprint:row.fingerprint,classification:'wants' as const};
+    const next=applyExpenseAnalysisEdit(data,edit);
+    expect(totals(next)).toEqual([0,10,0]);
+    expect(migrateProductData(next).state.settings.expenseAnalysis).toEqual(next.state.settings.expenseAnalysis);
+    expect(()=>applyExpenseAnalysisEdit(next,edit)).toThrow();
+    const changed=structuredClone(data);changed.state.events=[expense('x',11,'Food')];
+    expect(()=>applyExpenseAnalysisEdit(changed,edit)).toThrow();
+    const oldClient=structuredClone(next);delete oldClient.state.settings.expenseAnalysis;
+    expect(()=>validateChangedFinanceDraftCents(oldClient,next)).toThrow('Existing expense analysis preferences must be preserved.');
+    const cleared=structuredClone(next);cleared.state.settings.expenseAnalysis={categoryDefaults:{},overrides:[]};
+    expect(()=>validateChangedFinanceDraftCents(cleared,next)).not.toThrow();
+    const newDefault=applyExpenseAnalysisEdit(data,{kind:'category',identityId:'food',expected:'needs',classification:'unclassified'});
+    expect(totals(newDefault)).toEqual([0,0,10]);
+    expect(()=>applyExpenseAnalysisEdit(newDefault,{kind:'category',identityId:'food',expected:'needs',classification:'wants'})).toThrow();
   });
 });

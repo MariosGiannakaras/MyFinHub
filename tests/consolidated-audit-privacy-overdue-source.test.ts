@@ -36,10 +36,13 @@ describe('consolidated visual and finance privacy regressions (#646)',()=>{
   expect(dashboard).toContain('colors={chartColors}/></Suspense>:null):null}');
   expect(dashboard).toContain("privacyVisible?(flow.expense?safePercent(category.value/flow.expense*100):0):'•••'");
  });
- it('shares Attention overdue truth with Recurring but leaves forecast scheduler unmodified',()=>{
+ it('shares recognized overdue truth with Recurring and the forecast scheduler',()=>{
   expect(domain).toContain('export function recurringDue(data:FinanceData,item:RecurringItem,asOf:string)');
-  expect(recurring).toContain("import { recurringDue } from '../lib/attention'");
-  expect(recurring.match(/className="recurring-overdue"/g)).toHaveLength(2);
-  expect(recurring).toContain('Ληξιπρόθεσμο από {shortDate(due.date)}');
+  expect(recurring).toContain('recurringPaymentOrder(data,asOf)');
+  for(const section of [recurring.slice(recurring.indexOf('desktopUpcoming.map'),recurring.indexOf('desktop-recurring-more')),recurring.slice(recurring.indexOf('mobileUpcoming.map'),recurring.indexOf('mobile-recurring-more'))]){
+    expect(section).toContain('overdueDates.map(date=>');
+    expect(section).toContain('className="recurring-overdue"');
+  }
+  expect(recurring).toContain('Ληξιπρόθεσμο · {shortDate(date)}');
  });
 });

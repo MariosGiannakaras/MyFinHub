@@ -8,6 +8,8 @@ import { categoryKey } from './categories.js';
 // module so auth/bootstrap does not ship reporting or review-only code.
 interface ExpenseAllocation {
   sourceId:string;
+  partId?:string;
+  partLabel?:string;
   date:string;
   note:string;
   counterpartyId?:string;
@@ -24,7 +26,7 @@ export function expenseAllocations(data: FinanceData, month: string, asOf?: stri
   // historical parent; changing a taxonomy must not rewrite actual postings.
   const identities=Object.values(data.state.settings.categoryIdentities??{}).filter(record=>record.kind==='expense');
   const matches=(record:typeof identities[number],label:string)=>[record.label,...record.aliases].some(value=>categoryKey(value)===categoryKey(label));
-  const add=(source:{id:string;date:string;note:string;counterpartyId?:string},origin:'legacy'|'event',category:string|undefined,subcategory:string|undefined,amount:number)=>{
+  const add=(source:{id:string;date:string;note:string;counterpartyId?:string},origin:'legacy'|'event',category:string|undefined,subcategory:string|undefined,amount:number,part?:SplitPart)=>{
     const cents=moneyToCents(amount);
     if(!Number.isSafeInteger(cents)||cents===0)return;
     let cat=category?.trim()||'Άλλο',sub=subcategory?.trim()||undefined;
@@ -36,7 +38,7 @@ export function expenseAllocations(data: FinanceData, month: string, asOf?: stri
         if(children.length===1)sub=children[0].label;
       }
     }
-    rows.push({sourceId:origin+':'+source.id,date:source.date,note:source.note,counterpartyId:source.counterpartyId,category:cat,subcategory:sub,cents});
+    rows.push({sourceId:origin+':'+source.id,...(part?{partId:part.id,partLabel:part.label}:{}),date:source.date,note:source.note,counterpartyId:source.counterpartyId,category:cat,subcategory:sub,cents});
   };
   for(const tx of effectiveLegacyTransactions(data)){
     if(!includes(tx.date))continue;
@@ -44,8 +46,8 @@ export function expenseAllocations(data: FinanceData, month: string, asOf?: stri
     if(semantic.kind==='split'){
       for(const part of semantic.parts){
         const kind=part.kind??'expense';
-        if(kind==='expense')add(tx,'legacy',part.category,part.subcategory,part.amount);
-        else if(kind==='refund')add(tx,'legacy',part.category,part.subcategory,-part.amount);
+        if(kind==='expense')add(tx,'legacy',part.category,part.subcategory,part.amount,part);
+        else if(kind==='refund')add(tx,'legacy',part.category,part.subcategory,-part.amount,part);
       }
       continue;
     }
@@ -55,7 +57,7 @@ export function expenseAllocations(data: FinanceData, month: string, asOf?: stri
     if(!includes(event.date))continue;
     if(event.kind==='split'){
       // Modern split events are expense-only by the existing ledger contract.
-      for(const part of event.parts??[])add(event,'event',part.category,part.subcategory,part.amount);
+      for(const part of event.parts??[])add(event,'event',part.category,part.subcategory,part.amount,part);
       continue;
     }
     add(event,'event',event.category,event.subcategory,flowImpactEvent(event).expense);
