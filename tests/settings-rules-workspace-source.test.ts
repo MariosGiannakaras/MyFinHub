@@ -90,7 +90,7 @@ describe('Settings Rules workspace source contract',()=>{
 
   it('is the dedicated Settings Rules surface while budgets remain elsewhere',()=>{
     expect(settings).toContain("import { TransactionRulesWorkspace } from '../components/TransactionRulesWorkspace';");
-    expect(settings).toContain('<TransactionRulesWorkspace data={data}');
+    expect(settings).toContain('<TransactionRulesWorkspace privacyVisible={privacyVisible} data={data}');
     expect(settings).not.toContain('view="rules"');
   });
 

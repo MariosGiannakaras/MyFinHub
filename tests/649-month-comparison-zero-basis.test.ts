@@ -34,7 +34,7 @@ describe('#649 I04.04 Dashboard and Transactions zero-basis month comparison',()
     expect(monthComparisonLabel(0,'προηγ. μήνα')).toBe('→ 0% από προηγ. μήνα');
     expect(monthComparisonLabel(-25,'Οκτώβριο')).toBe('↓ 25% από Οκτώβριο');
   });
-  it('reuses one comparison owner in both finance surfaces and preserves EOD account labels',()=>{
+  it('reuses one comparison owner in both finance surfaces and preserves calculated after-transaction balance labels',()=>{
     const dashboard=readFileSync(new URL('../src/pages/DashboardPage.tsx',import.meta.url),'utf8');
     const transactions=readFileSync(new URL('../src/pages/TransactionsPage.tsx',import.meta.url),'utf8');
     for(const consumer of [dashboard,transactions]){
@@ -43,9 +43,9 @@ describe('#649 I04.04 Dashboard and Transactions zero-basis month comparison',()
       expect(consumer).not.toContain('function percentChange(');
     }
     expect(dashboard).toContain('Τελικό υπόλοιπο');
-    expect(transactions).toContain('Υπόλ. ημέρας');
-    expect(transactions).toContain('Υπόλοιπο τέλους ημέρας');
-    expect(transactions).toContain('selectAccountBalances(data,row.date)');
+    expect(transactions).toContain('Υπόλ. μετά');
+    expect(transactions).toContain('Υπολογισμένο υπόλοιπο μετά τη συναλλαγή');
+    expect(transactions).toContain('accountRunningBalances(data,month)');
     const focused=readFileSync(new URL('../.github/workflows/fb-focused-rendered-qa.yml',import.meta.url),'utf8');
     expect(focused).toContain('<!-- run-649-month-comparison-qa -->');
     expect(focused).toContain('shell-dashboard-hierarchy transactions-scanability');

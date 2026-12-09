@@ -143,10 +143,14 @@ describe('shared finance UI adoption contracts',()=>{
   it('adopts shared action primitives for Recurring generic actions while preserving row and menu composites',()=>{
     expect(recurring).toContain("from '../components/Button'");
     expect(recurring).toContain("from '../components/IconButton'");
-    expect(recurring.match(/<Button/g)).toHaveLength(10);
+    expect(recurring.match(/<Button/g)).toHaveLength(12);
+    expect(recurring).toContain('className="privacy-toggle" aria-pressed={privacyVisible}');
+    expect(recurring).toContain('</Button><Button type="button" variant="primary" onClick={startNew}');
+    expect(recurring).not.toContain('trailing={<Button type="button" variant="primary" onClick={startNew}');
+    expect(recurring).toContain('onClick={()=>setHistoryLimit(limit=>limit+24)}');
     expect(recurring.match(/<IconButton/g)).toHaveLength(6);
     expect(recurring.match(/<Button[^>]+variant="primary"/g)).toHaveLength(4);
-    expect(recurring.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(5);
+    expect(recurring.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(7);
     expect(recurring).toContain('<Button type="button" variant="primary" onClick={startNew}');
     expect(recurring).toContain('variant="primary" className="mobile-pay-action"');
     expect(recurring).toContain('<IconButton type="button" aria-label="Κλείσιμο επεξεργασίας παγίου"');
@@ -165,11 +169,13 @@ describe('shared finance UI adoption contracts',()=>{
   it('adopts shared action primitives for Loans page and row controls',()=>{
     expect(loans).toContain("from '../components/Button'");
     expect(loans).toContain("from '../components/IconButton'");
-    expect(loans.match(/<Button/g)).toHaveLength(9);
+    expect(loans.match(/<Button/g)).toHaveLength(10);
     expect(loans.match(/<IconButton/g)).toHaveLength(1);
     expect(loans.match(/<button/g)??[]).toHaveLength(0);
     expect(loans.match(/<Button[^>]+variant="primary"/g)).toHaveLength(3);
-    expect(loans.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(6);
+    expect(loans.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(7);
+    expect(loans).toContain('<Button type="button" variant="secondary" onClick={()=>{setReverifyPrincipal(!reverifyPrincipal)');
+    expect(loans).toContain("Επανεπιβεβαίωση κεφαλαίου");
     expect(loans).toContain('<Button type="button" variant="secondary" onClick={()=>startNew(\'self-loan\')}');
     expect(loans).toContain('<Button type="button" variant="primary" onClick={()=>startNew(\'installment\')}');
     expect(loans).toContain('<IconButton type="button" aria-label="Κλείσιμο επεξεργασίας δόσεων"');

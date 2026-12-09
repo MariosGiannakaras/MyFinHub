@@ -1,3 +1,4 @@
+import type { ExpenseAnalysisEdit } from './types';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { AppShell, type PageId } from './components/AppShell';
 import { AppSkeleton, PageSkeleton } from './components/AppSkeleton';
@@ -10,16 +11,16 @@ import { PageErrorBoundary } from './components/PageErrorBoundary';
 import { PeriodControl } from './components/PeriodControl';
 
 import type { QuickPrefill } from './components/QuickAdd';
+import type { SharedPurchaseDraft } from './lib/sharedPurchases';
 import { useFinance } from './hooks/useFinance';
 import { useReceiptCleanup } from './hooks/useReceiptCleanup';
 import { useDesktopAutoBackup } from './hooks/useDesktopAutoBackup';
 import { useLocalDate } from './hooks/useLocalDate';
 import { useSession } from './hooks/useSession';
 import type { AttentionItem } from './lib/attention';
-import { archiveCardRecord, canPermanentlyDeleteCreditCard, withCardSecretCleanupPending } from './lib/cards';
 import { preserveLoanLegacyBaseline } from './lib/loanLegacyBaseline';
 import type { RankedCommandSearchItem } from './lib/commandSearch';
-import { prepareCreditStatementEvent } from './lib/creditStatements';
+import { prepareCreditStatementEvent } from './lib/creditStatementPosting';
 import { accountBalances, allAccounts } from './lib/domain';
 import { isSavingsAccount } from './lib/accountSemantics';
 import { reportingMonthForDate } from './lib/localDate';
@@ -211,12 +212,20 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
   const withEvent=(current:FinanceData,event:FinanceEvent):FinanceData=>{
     const events=current.state.events??[];
     const exists=events.some(existing=>existing.id===event.id);
+    if(event.sharedPurchaseGroupId||events.some(existing=>existing.id===event.id&&existing.sharedPurchaseGroupId))
+      throw new Error('Η σύνθετη εξυπηρέτηση χρειάζεται επεξεργασία ολόκληρης της κίνησης.');
     const ruledEvent=exists?event:applyTransactionRules(current,event);
     const prepared=prepareCreditStatementEvent(current,ruledEvent);
     return {...current,state:{...current.state,creditStatements:prepared.statements,events:exists?events.map(existing=>existing.id===event.id?prepared.event:existing):[...events,prepared.event]}};
   };
   const addEvent=(event:FinanceEvent)=>finance.update(current=>withEvent(current,event));
-  const addEventDurably=(event:FinanceEvent)=>finance.updateDurably(current=>withEvent(current,event));
+  const addEventDurably=async(event:FinanceEvent,expectedUpdatedAt?:string)=>{
+    if(event.kind==='loan_payment'){
+      const {withExplicitLoanPayment}=await import('./lib/loans');
+      return finance.updateDurably(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));
+    }
+    return finance.updateDurably(current=>withEvent(current,event));
+  };
   const saveLendingPlan=async(draft:import('./lib/lendingPlans').LendingSettlementDraft)=>{
     const {withConfirmedLendingPlan}=await import('./lib/lendingPlans');
     await finance.updateDurably(current=>withConfirmedLendingPlan(current,draft,true));
@@ -225,21 +234,36 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     const {replaceLinkedTransferWithFee}=await import('./lib/linkedFees');
     return finance.updateDurably(current=>replaceLinkedTransferWithFee(current,principal,fee));
   };
-  const withoutEventGroup=(current:FinanceData,id:string):FinanceData=>({...current,state:{...current.state,
-    events:(current.state.events??[]).filter(event=>event.id!==id&&event.feeForEventId!==id)
-  }});
+  const saveSharedPurchase=async(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>{
+    const {replaceSharedPurchase}=await import('./lib/sharedPurchases');
+    await finance.updateDurably(current=>replaceSharedPurchase(current,draft,rootId,expectedUpdatedAt));
+  };
+  const withoutEventGroup=(current:FinanceData,id:string):FinanceData=>{
+    const groupId=(current.state.events??[]).find(event=>event.id===id)?.sharedPurchaseGroupId;
+    if(groupId&&(current.state.events??[]).some(event=>event.repaymentForEventId===groupId))
+      throw new Error('Η προκαταβολή έχει συνδεδεμένες επιστροφές. Διόρθωσε πρώτα αυτές τις κινήσεις.');
+    return {...current,state:{...current.state,
+      events:(current.state.events??[]).filter(event=>event.id!==id&&event.feeForEventId!==id&&(!groupId||event.sharedPurchaseGroupId!==groupId))
+    }};
+  };
   const deleteEvent=(id:string)=>finance.update(current=>withoutEventGroup(current,id));
   const editEvent = (id: string) => {
     const event = (data.state.events ?? []).find((item) => item.id === id);
-    setEditingEventId(event?.feeForEventId??id);
-    setQuickContext({ token: quickToken(), mode: 'generic', kind: event?.kind || 'expense', prefill: null });
+    setEditingEventId(event?.sharedPurchaseGroupId??event?.feeForEventId??id);
+    setQuickContext(event?.kind==='loan_payment'&&event.loanId?{token:quickToken(),mode:'loan',loanId:event.loanId,editEventId:event.id}:{ token: quickToken(), mode: 'generic', kind: event?.sharedPurchaseGroupId?'expense':event?.kind || 'expense', prefill: null });
     setQuickOpen(true);
   };
   // Transactions lifecycle waits for the exact revision/history receipt.
-  const deleteEventDurably=(id:string)=>finance.updateDurably(current=>{
-    if(!(current.state.events??[]).some(event=>event.id===id))throw new Error('Η κίνηση άλλαξε. Ανανέωσε πριν τη διαγράψεις.');
-    return withoutEventGroup(current,id);
-  });
+  const deleteEventDurably=async(id:string)=>{
+    const {assertLoanLiabilityMutation}=await import('./lib/loans');
+    return finance.updateDurably(current=>{
+      const event=(current.state.events??[]).find(item=>item.id===id);
+      if(!event)throw new Error('Η κίνηση άλλαξε. Ανανέωσε πριν τη διαγράψεις.');
+      const next=withoutEventGroup(current,id);
+      if(event.loanId)assertLoanLiabilityMutation(current,next);
+      return next;
+    });
+  };
   const editLegacy=async(transaction:LegacyTransaction)=>{const {withLegacyOverride}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyOverride(current,transaction))};
   const deleteLegacy=async(id:string)=>{const {withLegacyTombstone}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyTombstone(current,id))};
   const withRecurring=(current:FinanceData,item:RecurringItem):FinanceData=>{
@@ -259,6 +283,10 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     return { ...current, state: { ...current.state, customLoans: exists ? custom.map((existing) => existing.id === loan.id ? loan : existing) : [...custom, loan] } };
   };
   const upsertLoan = (loan: Loan) => finance.update((current) => withLoan(current, loan));
+  const upsertLoanDurably=async(loan:Loan,expected:Loan|null)=>{
+    const {assertExplicitLoanMetadataChange}=await import('./lib/loans');
+    return finance.updateDurably(current=>{const next=withLoan(current,loan);assertExplicitLoanMetadataChange(current,next,loan.id,expected);return next});
+  };
   const createSelfLoan = (loan: Loan, event: FinanceEvent) => finance.update((current) => {
     const next = withLoan(current, loan);
     const events = next.state.events ?? [];
@@ -277,8 +305,12 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
   const upsertCardDurably=(card:PaymentCard)=>finance.updateDurably(current=>withCard(current,card));
   const stageNewCard=(card:PaymentCard)=>finance.updateDurably(current=>
     (current.state.cards??[]).some(item=>item.id===card.id)?current:withCard(current,{...card,last4:undefined,vaultRef:undefined}));
-  const archiveCard = (card: PaymentCard) => upsertCardDurably(archiveCardRecord(card));
+  const archiveCard = async(card: PaymentCard) => {
+    const {archiveCardRecord}=await import('./lib/cards');
+    return upsertCardDurably(archiveCardRecord(card));
+  };
   const deleteCard=async(card:PaymentCard)=>{
+    const {canPermanentlyDeleteCreditCard,withCardSecretCleanupPending}=await import('./lib/cards');
     if(card.kind==='credit'&&!canPermanentlyDeleteCreditCard(data,card.id,today))throw new Error('CREDIT_CARD_HAS_OUTSTANDING_BALANCE');
     await finance.updateDurably(current=>withCardSecretCleanupPending(current,card,new Date().toISOString(),today));
     try{
@@ -298,6 +330,7 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     const nextEvent=applyTransactionRules(current,event);
     return { ...current, state: { ...current.state, scheduled: [...scheduled.filter((existing) => existing.id !== item.id), item], events: [...events.filter((existing) => existing.id !== nextEvent.id), nextEvent] } };
   });
+  const editExpenseAnalysis=async(edit:ExpenseAnalysisEdit)=>{const {applyExpenseAnalysisEdit}=await import('./lib/expenseAnalysis');await finance.updateDurably(current=>applyExpenseAnalysisEdit(current,edit))};
   const upsertBudget=(budget:MonthlyBudget)=>finance.updateDurably(current=>{const rows=current.state.budgets??[];const exists=rows.some(item=>item.id===budget.id);return {...current,state:{...current.state,budgets:exists?rows.map(item=>item.id===budget.id?budget:item):[...rows,budget]}}});
   const deleteBudget=(id:string)=>finance.updateDurably(current=>({...current,state:{...current.state,budgets:(current.state.budgets??[]).filter(item=>item.id!==id)}}));
   const updateSavingsTarget=(rate:number)=>finance.updateDurably(current=>({...current,state:{...current.state,settings:{...current.state.settings,savingsTargetRate:rate}}}));
@@ -383,17 +416,17 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
 
   const content = page === 'dashboard'
     ? <DashboardPage data={data} month={month} asOf={today} motionMode="full" privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onQuickAdd={(prefill?: QuickPrefill) => openGeneric('expense', prefill || null)} onAccountQuickAdd={(accountId, kind) => kind === 'savings' ? openSpecial({ mode: 'savings', toAccountId: accountId, savingSource: 'manual_transfer' }) : openGeneric('expense', { note: '', amount: 0, accountId })} onTransactions={(accountId)=>{setDashboardAccountId(accountId??null);setDashboardAccountFocusKey(nextFocusKey);navigate('transactions')}} onPlanning={() => navigate('planning')} onAttention={() => navigate('attention')} onReports={()=>navigate('reports')}/>
-    : page === 'transactions' ? <TransactionsPage data={data} month={month} dashboardAccountId={dashboardAccountId} dashboardAccountFocusKey={dashboardAccountFocusKey} commandFocusKey={commandFocusKey} onEditEvent={editEvent} onDeleteEvent={deleteEventDurably} onEditLegacy={editLegacy} onDeleteLegacy={deleteLegacy}/>
-    : page === 'savings' ? <SavingsPage data={data} month={month} asOf={today} onCreate={addEventDurably} onQuickAdd={openSpecial} onSavingsTargetChange={updateSavingsTarget} onUpsertGoal={upsertSavingsGoal} onDeleteGoal={deleteSavingsGoal}/>
-    : page === 'cards' ? <CardsPage data={data} commandCardId={commandDebitCardId} commandCardKey={commandDebitCardKey} onUpsertBank={upsertBank} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard}/>
-    : page === 'credit' ? <CreditCardPage data={data} asOf={today} commandCardId={commandCardId} commandCardKey={commandCardKey} onCreateEvent={addEvent} onEditEvent={editEvent} onDeleteEvent={deleteEvent} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard} onPayCard={(cardId,statementId)=>openSpecial({mode:'credit',action:'payment',cardId,statementId})}/>
-    : page === 'loans' ? <LoansPage data={data} asOf={today} commandLoanId={commandLoanId} commandLoanKey={commandLoanKey} onUpsertLoan={upsertLoan} onCreateSelfLoan={createSelfLoan} onPayLoan={(loanId)=>openSpecial({mode:'loan',loanId})}/>
+    : page === 'transactions' ? <TransactionsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} month={month} dashboardAccountId={dashboardAccountId} dashboardAccountFocusKey={dashboardAccountFocusKey} commandFocusKey={commandFocusKey} onEditEvent={editEvent} onDeleteEvent={deleteEventDurably} onEditLegacy={editLegacy} onDeleteLegacy={deleteLegacy} onOpenCreditCard={id=>{setCommandCardId(id);setCommandCardKey(nextFocusKey);navigate('credit')}}/>
+    : page === 'savings' ? <SavingsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} month={month} asOf={today} onCreate={addEventDurably} onQuickAdd={openSpecial} onSavingsTargetChange={updateSavingsTarget} onUpsertGoal={upsertSavingsGoal} onDeleteGoal={deleteSavingsGoal}/>
+    : page === 'cards' ? <CardsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} commandCardId={commandDebitCardId} commandCardKey={commandDebitCardKey} onUpsertBank={upsertBank} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard}/>
+    : page === 'credit' ? <CreditCardPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} asOf={today} commandCardId={commandCardId} commandCardKey={commandCardKey} onCreateEvent={addEvent} onEditEvent={editEvent} onDeleteEvent={deleteEvent} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard} onPayCard={(cardId,statementId)=>openSpecial({mode:'credit',action:'payment',cardId,statementId})}/>
+    : page === 'loans' ? <LoansPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} asOf={today} commandLoanId={commandLoanId} commandLoanKey={commandLoanKey} onUpsertLoan={upsertLoan} onUpsertLoanDurably={upsertLoanDurably} onCreateSelfLoan={createSelfLoan} onPayLoan={(loanId)=>openSpecial({mode:'loan',loanId})}/>
     : page === 'lending' ? <LendingPage data={data} asOf={today} commandPerson={commandLendingPerson} commandPersonKey={commandLendingKey} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onCreateEvent={addEvent} onQuickAdd={openSpecial} onSaveLendingPlan={saveLendingPlan}/>
-    : page === 'recurring' ? <RecurringPage data={data} asOf={today} commandRecurringId={commandRecurringId} commandRecurringKey={commandRecurringKey} financeState={finance} onUpsert={upsertRecurring} onUpsertDurably={upsertRecurringDurably} onOpenLoans={() => navigate('loans')} onPayLoan={(loanId)=>openSpecial({mode:'loan',loanId})} onPayRecurring={(recurringId)=>openSpecial({mode:'recurring',recurringId})}/>
-    : page === 'planning' ? <PlanningPage data={data} asOf={today} commandScheduledId={commandScheduledId} commandScheduledKey={commandScheduledKey} onUpsertScheduled={upsertScheduled} onCompleteScheduled={completeScheduled}/>
+    : page === 'recurring' ? <RecurringPage data={data} asOf={today} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} commandRecurringId={commandRecurringId} commandRecurringKey={commandRecurringKey} financeState={finance} onUpsert={upsertRecurring} onUpsertDurably={upsertRecurringDurably} onOpenLoans={() => navigate('loans')} onPayLoan={(loanId)=>openSpecial({mode:'loan',loanId})} onPayRecurring={(recurringId)=>openSpecial({mode:'recurring',recurringId})}/>
+    : page === 'planning' ? <PlanningPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} asOf={today} commandScheduledId={commandScheduledId} commandScheduledKey={commandScheduledKey} onUpsertScheduled={upsertScheduled} onCompleteScheduled={completeScheduled}/>
     : page === 'attention' ? <AttentionPage data={data} asOf={today} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onAction={handleAttention} onDecision={decideAttention} onReviewDecision={decide}/>
-    : page === 'reports' ? <ReportsPage data={data} month={month} asOf={today} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onUpsertBudget={upsertBudget} onDeleteBudget={deleteBudget} onOpenRules={()=>navigateSettingsTab('rules')} onOpenCreditCard={(cardId)=>{if(cardId){setCommandCardId(cardId);setCommandCardKey(nextFocusKey)}navigate('credit')}}/>
-    : <SettingsPage data={data} asOf={today} accountFocusId={commandAccountId} accountFocusKey={commandAccountKey} ruleFocusId={commandRuleId} ruleFocusKey={commandRuleKey} filePath={finance.filePath} lastSavedAt={finance.lastSavedAt} activeTab={settingsTab} onActiveTabChange={navigateSettingsTab} onImport={finance.importData} onBackup={finance.createBackup} onSettings={(settings) => finance.update((current) => ({ ...current, state: { ...current.state, settings } }))} onFinanceDurably={finance.updateDurably} onTaxonomyOperation={updateTaxonomy}/>;
+    : page === 'reports' ? <ReportsPage data={data} month={month} asOf={today} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onUpsertBudget={upsertBudget} onDeleteBudget={deleteBudget} onExpenseAnalysisEdit={editExpenseAnalysis} onOpenRules={()=>navigateSettingsTab('rules')} onOpenCreditCard={(cardId)=>{if(cardId){setCommandCardId(cardId);setCommandCardKey(nextFocusKey)}navigate('credit')}}/>
+    : <SettingsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} asOf={today} accountFocusId={commandAccountId} accountFocusKey={commandAccountKey} ruleFocusId={commandRuleId} ruleFocusKey={commandRuleKey} filePath={finance.filePath} lastSavedAt={finance.lastSavedAt} activeTab={settingsTab} onActiveTabChange={navigateSettingsTab} onImport={finance.importData} onBackup={finance.createBackup} onSettings={(settings) => finance.update((current) => ({ ...current, state: { ...current.state, settings } }))} onFinanceDurably={finance.updateDurably} onTaxonomyOperation={updateTaxonomy}/>;
 
   return <>
     <AppShell page={page} onPage={navigate} onQuickAdd={() => openGeneric('expense')} onCommand={openCommand} onRefresh={() => { void finance.reload(); }} onUndo={() => { finance.undo(); }} onRedo={() => { finance.redo(); }} onNavigateHistory={finance.goToHistoryPoint} canUndo={finance.canUndo} canRedo={finance.canRedo} undoDepth={finance.undoDepth} redoDepth={finance.redoDepth} historyAvailable={finance.historyAvailable} history={finance.changeHistory} saveState={finance.saveState} savePending={finance.savePending} saveReceiptCount={finance.saveReceiptCount} filePath={finance.filePath} motionMode="full" userEmail={userEmail} onLogout={onLogout}>
@@ -403,7 +436,7 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
       {finance.saveState === 'loading' ? <PageSkeleton/> : <PageErrorBoundary resetKey={page} onDashboard={() => navigate('dashboard')}><Suspense fallback={<PageLoading/>}>{content}</Suspense></PageErrorBoundary>}
     </AppShell>
     {commandOpen ? <Suspense fallback={null}><CommandPalette open={commandOpen} data={data} asOf={today} motionMode="full" onClose={()=>setCommandOpen(false)} onExecute={handleCommand}/></Suspense> : null}
-    {quickOpen ? <Suspense fallback={null}><ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} motionMode="full" initial={(data.state.events ?? []).find((event) => event.id === editingEventId) || null} onClose={() => { setQuickOpen(false); setEditingEventId(null); setQuickContext(null); }} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCompleteScheduled={completeScheduled} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={balance}/></Suspense> : null}
+    {quickOpen ? <Suspense fallback={null}><ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} motionMode="full" initial={(data.state.events ?? []).find((event) => event.id === editingEventId) || null} onClose={() => { setQuickOpen(false); setEditingEventId(null); setQuickContext(null); }} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCreateSharedPurchase={saveSharedPurchase} onCompleteScheduled={completeScheduled} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={balance}/></Suspense> : null}
     {recoverOpen ? <Suspense fallback={null}><ConfirmDialog open title="Φόρτωση τελευταίας αποθηκευμένης έκδοσης;" description="Η επαναφόρτωση θα απορρίψει τυχόν τοπικές αλλαγές που δεν αποθηκεύτηκαν και θα φορτώσει την τελευταία έκδοση από τη βάση." confirmLabel="Επαναφόρτωση" tone="destructive" motionMode="full" onConfirm={confirmRecover} onCancel={()=>setRecoverOpen(false)}/></Suspense> : null}
   </>;
 }

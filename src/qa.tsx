@@ -1,3 +1,5 @@
+import { MoneyVisibilityToggle } from './components/MoneyVisibilityToggle';
+import type { ExpenseAnalysisEdit } from './types';
 import { preserveLoanLegacyBaseline } from './lib/loanLegacyBaseline';
 import { initializeTheme } from './lib/theme';
 import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
@@ -17,6 +19,7 @@ import { PageErrorBoundary } from './components/PageErrorBoundary';
 import { PersistenceNotice } from './components/PersistenceNotice';
 import { ReceiptCleanupNotice } from './components/ReceiptCleanupNotice';
 import type { QuickPrefill } from './components/QuickAdd';
+import type { SharedPurchaseDraft } from './lib/sharedPurchases';
 import { financeChangeLabel, useFinance, type ChangeHistoryEntry, type SaveState } from './hooks/useFinance';
 import { SaveProgressBar } from './components/SaveProgressBar';
 import { ApiError } from './lib/api';
@@ -385,6 +388,11 @@ function buildQaData(params:URLSearchParams){
       next.state.cards=[...cards.filter(card=>card.kind!=='credit'||card.active===false),base,...generated];
     }
   }
+  if(params.get('state')==='loans-liability'){
+    next.seed.loans=[];next.state.loanOverrides={};next.state.loanExtra={};
+    next.state.customLoans=[{id:'qa-external-liability',name:'QA External Loan',total:120,installment:30,installments:4,kind:'loan',accountingMode:'liability-repayment',principalBaseline:{date:'2026-08-01',principal:100},firstExpectedDate:'2026-08-17',defaultAccountId:'piraeus-payroll'}];
+    next.state.events=[];
+  }
   if(params.get('state')==='loans-long'||params.get('state')==='loans-future'||params.get('state')==='loans-completed'){
     const longLoan:Loan={id:'qa-loan-120',name:'QA 120 δόσεις',total:12000,installment:100,installments:120,paidCount:params.get('state')==='loans-completed'?120:60,day:'15',provider:'QA Provider',source:'qa',kind:'loan',accountingMode:'expense-per-installment',defaultAccountId:'piraeus-payroll',firstExpectedDate:'2026-01-15',longTermRecurring:true};
     next.seed.loans=[];next.state.customLoans=[longLoan];next.state.loanOverrides={};next.state.loanExtra={};
@@ -411,6 +419,24 @@ function buildQaData(params:URLSearchParams){
       repayment.id='qa-lending-future-repaid';lending.id='qa-lending-future-lent';
       next.state.events=[...(next.state.events??[]),repayment,lending];
     }
+  }
+  if(params.get('state')==='recurring-cycles'){
+    // December/January rollover, explicitly linked actual dates, and a known
+    // missed November cycle. Synthetic only, isolated from the default fixture.
+    next.seed.transactions=[];next.state.customTransactions=[];next.state.overrides={};next.state.deleted=[];
+    next.seed.recurring=[];next.seed.subscriptions=[];next.state.recurringOverrides={};
+    const base={amount:12,accountId:'piraeus-payroll',category:'Σταθερά έξοδα',active:true,status:'active' as const,source:'qa',recurrenceUnit:'month' as const,recurrenceInterval:1};
+    next.state.recurringCustom=[
+      {...base,id:'qa-cycle-paid',name:'QA Δεκέμβριος',day:5,firstExpectedDate:'2026-12-05'},
+      {...base,id:'qa-cycle-missed',name:'QA Νοέμβριος — Πολύ μεγάλη ελληνική ονομασία επαναλαμβανόμενης υπηρεσίας',day:28,firstExpectedDate:'2026-11-28'},
+      {...base,id:'qa-cycle-partial',name:'QA Μεταβλητό',amount:20,amountMode:'variable',estimateMin:15,estimateMax:25,day:3,firstExpectedDate:'2026-12-03'},
+      {...base,id:'qa-cycle-paused',name:'QA Ανενεργό',active:false,status:'paused',day:1,firstExpectedDate:'2026-11-01'},
+    ];
+    next.state.events=[
+      {...createEvent({kind:'expense',date:'2026-12-06',amount:12,note:'QA Paid',category:base.category,accountId:base.accountId,recurringId:'qa-cycle-paid',recurringCycle:{dueDate:'2026-12-05',settled:true}}),id:'qa-dec-paid'},
+      {...createEvent({kind:'expense',date:'2026-12-04',amount:5,note:'QA Partial',category:base.category,accountId:base.accountId,recurringId:'qa-cycle-partial',recurringCycle:{dueDate:'2026-12-03',settled:false}}),id:'qa-dec-partial'},
+      {...createEvent({kind:'expense',date:'2026-11-02',amount:12,note:'QA Paused history',category:base.category,accountId:base.accountId,recurringId:'qa-cycle-paused',recurringCycle:{dueDate:'2026-11-01',settled:true}}),id:'qa-nov-paid'},
+    ];
   }
   if(params.get('state')==='recurring-rich'){
     const categories=['Τηλεπικοινωνίες','Διασκέδαση','Σταθερά έξοδα'];
@@ -484,6 +510,33 @@ function buildQaData(params:URLSearchParams){
         createEvent({kind:'saving_cash_offset',date:'2026-08-29',amount:730,note:'Future QA Saving',fromAccountId:'piraeus-payroll',toAccountId:'piraeus-savings'}),
       ];
     }
+  }
+  if(params.get('state')==='running-balance'){
+    next.seed.transactions=[];next.state.customTransactions=[];next.state.overrides={};next.state.deleted=[];
+    next.seed.snapshots=[{date:'2026-08-15',balances:{'piraeus-payroll':200,cash:100}}];
+    next.state.events=[
+      {...createEvent({kind:'transfer',date:'2026-08-16',amount:20,note:'QA Balance Exchange',fromAccountId:'piraeus-payroll',toAccountId:'cash'}),id:'qa-balance-a'},
+      {...createEvent({kind:'expense',date:'2026-08-16',amount:2.01,note:'QA Balance Purchase',category:'Άλλο',accountId:'cash'}),id:'qa-balance-b'},
+      {...createEvent({kind:'expense',date:'2026-08-17',amount:3,note:'QA Balance Bank Fee',category:'Άλλο',accountId:'piraeus-payroll'}),id:'qa-balance-c'},
+    ];
+  }
+  if(params.get('state')==='expense-analysis'){
+    // Exact synthetic income, actual expense and contribution flows; no historical or forecast mixing.
+    next.seed.transactions=[];next.state.customTransactions=[];next.state.overrides={};next.state.deleted=[];
+    next.state.reviewDecisions={};
+    next.state.settings.categoryIdentities={
+      'qa-needs':{id:'qa-needs',kind:'expense',label:'QA Ανάγκες',aliases:['QA Παλιές ανάγκες']},
+      'qa-wants':{id:'qa-wants',kind:'expense',label:'QA Επιθυμίες',aliases:[]},
+    };
+    next.state.settings.expenseAnalysis={categoryDefaults:{'qa-needs':'needs','qa-wants':'wants'},overrides:[]};
+    next.state.events=[
+      {...createEvent({kind:'income',date:'2026-08-15',amount:1000,note:'QA Income',accountId:'piraeus-payroll'}),id:'qa-analysis-income'},
+      {...createEvent({kind:'expense',date:'2026-08-16',amount:600,note:'QA Essential',category:'QA Παλιές ανάγκες',accountId:'piraeus-payroll'}),id:'qa-analysis-needs'},
+      {...createEvent({kind:'expense',date:'2026-08-17',amount:250,note:'QA Optional',category:'QA Επιθυμίες',accountId:'piraeus-payroll'}),id:'qa-analysis-wants'},
+      {...createEvent({kind:'saving_cash_offset',date:'2026-08-17',amount:150,note:'QA Contribution',fromAccountId:'piraeus-payroll',toAccountId:'piraeus-savings'}),id:'qa-analysis-saving'},
+      {...createEvent({kind:'transfer',date:'2026-08-17',amount:25,note:'QA Neutral',fromAccountId:'piraeus-payroll',toAccountId:'cash'}),id:'qa-analysis-neutral'},
+      {...createEvent({kind:'expense',date:'2026-08-25',amount:400,note:'QA Future',category:'QA Ανάγκες',accountId:'piraeus-payroll'}),id:'qa-analysis-future'},
+    ];
   }
   if(params.get('state')==='budget-enhanced'){
     // Isolated deterministic owner-free budget fixture. No real finance data.
@@ -614,9 +667,9 @@ function QaWorkspace(){
   const [quickContext,setQuickContext]=useState<QuickActionContext|null>(null);
   const [editing,setEditing]=useState<string|null>(null);
   const [crash,setCrash]=useState(false);
-  const [month,setMonth]=useState('2026-08');
+  const [month,setMonth]=useState(params.get('state')==='recurring-cycles'?'2026-12':'2026-08');
   const [privacyVisible,setPrivacyVisible]=useState(false);
-  const today='2026-08-17';
+  const today=params.get('state')==='recurring-cycles'?'2026-12-08':'2026-08-17';
   // Dashboard's account filter expires after leaving the Transactions route.
   useEffect(()=>{if(page!=='transactions')setDashboardAccountId(null)},[page]);
 
@@ -657,20 +710,25 @@ function QaWorkspace(){
     const {withConfirmedLendingPlan}=await import('./lib/lendingPlans');
     update(current=>withConfirmedLendingPlan(current,draft,true));
   };
-  const addEventDurably=async(event:FinanceEvent)=>{
+  const addEventDurably=async(event:FinanceEvent,expectedUpdatedAt?:string)=>{
     document.documentElement.dataset.qaQuickEventAttempts=String(Number(document.documentElement.dataset.qaQuickEventAttempts||0)+1);
     const params=new URLSearchParams(location.search);
     if(params.get('quick-event-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση κίνησης απέτυχε.');
     if(params.get('quick-event-save-rejected')==='1')throw new ApiError('Η αναθεώρηση άλλαξε πριν από την αποθήκευση.',409,'REVISION_CONFLICT');
+    if(params.get('state')==='recurring-cycles'&&params.get('quick-event-save-pending')==='1')setSaveState('saving');
     if(params.get('quick-event-save-pending')==='1')await new Promise<void>(resolve=>{
       (globalThis as typeof globalThis & {__myfinhubQaCompleteQuickEventReceipt?:()=>void}).__myfinhubQaCompleteQuickEventReceipt=resolve;
     });
-    addEvent(event);
+    if(event.kind==='loan_payment'){
+      const {withExplicitLoanPayment}=await import('./lib/loans');
+      update(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));
+    }else addEvent(event);
     if(params.get('receipt-persist-posted-qa')==='1'){
       try{sessionStorage.setItem('myfinhub:qa-receipt-confirmed-event',JSON.stringify(event))}
       catch{/* QA-only session may be unavailable; browser read-back will fail closed. */}
     }
     document.documentElement.dataset.qaFinanceWrites=String(Number(document.documentElement.dataset.qaFinanceWrites||0)+1);
+    if(params.get('state')==='recurring-cycles')setSaveState(params.get('quick-event-save-ambiguous')==='1'?'error':'saved');
     if(params.get('quick-event-save-ambiguous')==='1')
       throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την οικονομική εγγραφή.',0,'NETWORK_TIMEOUT');
   };
@@ -683,8 +741,28 @@ function QaWorkspace(){
     const {replaceLinkedTransferWithFee}=await import('./lib/linkedFees');
     update(current=>replaceLinkedTransferWithFee(current,principal,fee));
   };
-  const deleteEvent=(id:string)=>update(current=>({...current,state:{...current.state,events:(current.state.events??[]).filter(e=>e.id!==id&&e.feeForEventId!==id)}}));
-  const editEvent=(id:string)=>{const event=(data.state.events??[]).find(item=>item.id===id);setEditing(event?.feeForEventId??id);setQuickContext({token:quickToken(),mode:'generic',kind:event?.kind||'expense',prefill:null});setQuickOpen(true)};
+  const addSharedPurchaseDurably=async(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>{
+    document.documentElement.dataset.qaGroupedAttempts=String(Number(document.documentElement.dataset.qaGroupedAttempts||0)+1);
+    const params=new URLSearchParams(location.search);
+    if(params.get('group-save')==='conflict')throw new ApiError('Η αναθεώρηση άλλαξε πριν από την αποθήκευση.',409,'REVISION_CONFLICT');
+    if(params.get('group-save')==='pending')await new Promise<void>(resolve=>{
+      (globalThis as typeof globalThis & {__myfinhubQaReleaseGroup?:()=>void}).__myfinhubQaReleaseGroup=resolve;
+    });
+    await transactionReceipt();
+    const {replaceSharedPurchase}=await import('./lib/sharedPurchases');
+    update(current=>replaceSharedPurchase(current,draft,rootId,expectedUpdatedAt));
+    document.documentElement.dataset.qaGroupedWrites=String(Number(document.documentElement.dataset.qaGroupedWrites||0)+1);
+    if(params.get('group-save')==='uncertain')throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την οικονομική εγγραφή.',0,'NETWORK_TIMEOUT');
+  };
+  const deleteEvent=(id:string,guard?:(previous:FinanceData,next:FinanceData)=>void)=>update(current=>{
+    const groupId=(current.state.events??[]).find(event=>event.id===id)?.sharedPurchaseGroupId;
+    if(groupId&&(current.state.events??[]).some(event=>event.repaymentForEventId===groupId))
+      throw new Error('Η προκαταβολή έχει συνδεδεμένες επιστροφές.');
+    const next={...current,state:{...current.state,events:(current.state.events??[]).filter(e=>e.id!==id&&e.feeForEventId!==id&&(!groupId||e.sharedPurchaseGroupId!==groupId))}};
+    if((current.state.events??[]).find(event=>event.id===id)?.loanId)guard?.(current,next);
+    return next;
+  });
+  const editEvent=(id:string)=>{const event=(data.state.events??[]).find(item=>item.id===id);setEditing(event?.sharedPurchaseGroupId??event?.feeForEventId??id);setQuickContext(event?.kind==='loan_payment'&&event.loanId?{token:quickToken(),mode:'loan',loanId:event.loanId,editEventId:event.id}:{token:quickToken(),mode:'generic',kind:event?.sharedPurchaseGroupId?'expense':event?.kind||'expense',prefill:null});setQuickOpen(true)};
   const transactionReceipt=async()=>{
     const params=new URLSearchParams(location.search);
     if(params.get('transaction-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση συναλλαγής απέτυχε.');
@@ -692,7 +770,7 @@ function QaWorkspace(){
       (globalThis as typeof globalThis & {__myfinhubQaCompleteTransactionReceipt?:()=>void}).__myfinhubQaCompleteTransactionReceipt=resolve;
     });
   };
-  const deleteEventDurably=async(id:string)=>{await transactionReceipt();deleteEvent(id)};
+  const deleteEventDurably=async(id:string)=>{await transactionReceipt();const {assertLoanLiabilityMutation}=await import('./lib/loans');deleteEvent(id,assertLoanLiabilityMutation)};
   const editLegacy=async(transaction:LegacyTransaction)=>{await transactionReceipt();update(current=>withLegacyOverride(current,transaction))};
   const deleteLegacy=async(id:string)=>{await transactionReceipt();update(current=>withLegacyTombstone(current,id))};
   const openGeneric=(kind:EventKind='expense',prefill:QuickPrefill|null=null)=>{setEditing(null);setQuickContext({token:quickToken(),mode:'generic',kind,prefill});setQuickOpen(true)};
@@ -701,6 +779,7 @@ function QaWorkspace(){
   const upsertRecurring=(item:RecurringItem)=>update(current=>{const seeded=current.seed.recurring.some(seed=>seed.id===item.id);if(seeded)return {...current,state:{...current.state,recurringOverrides:{...current.state.recurringOverrides,[item.id]:item}}};return {...current,state:{...current.state,recurringCustom:[...(current.state.recurringCustom??[]).filter(r=>r.id!==item.id),item]}}});
   const withLoan=(current:FinanceData,nextLoan:Loan)=>{const loan=preserveLoanLegacyBaseline(current,nextLoan);if(current.seed.loans.some(item=>item.id===loan.id))return {...current,state:{...current.state,loanOverrides:{...current.state.loanOverrides,[loan.id]:loan}}};return {...current,state:{...current.state,customLoans:[...(current.state.customLoans??[]).filter(item=>item.id!==loan.id),loan]}}};
   const upsertLoan=(loan:Loan)=>update(current=>withLoan(current,loan));
+  const upsertLoanDurably=async(loan:Loan,expected:Loan|null)=>{const {assertExplicitLoanMetadataChange}=await import('./lib/loans');update(current=>{const next=withLoan(current,loan);assertExplicitLoanMetadataChange(current,next,loan.id,expected);return next})};
   const createSelfLoan=(loan:Loan,event:FinanceEvent)=>update(current=>{const next=withLoan(current,loan);return {...next,state:{...next.state,events:[...(next.state.events??[]).filter(existing=>existing.id!==event.id),event]}}});
   const upsertBank=(bank:CardBank)=>update(current=>({...current,state:{...current.state,cardBanks:[...(current.state.cardBanks??[]).filter(item=>item.id!==bank.id),bank]}}));
   const upsertCard=(card:PaymentCard)=>update(current=>({...current,state:{...current.state,cards:[...(current.state.cards??[]).filter(item=>item.id!==card.id),card]}}));
@@ -722,6 +801,13 @@ function QaWorkspace(){
   const completeScheduledDurably=(item:ScheduledTransaction,event:FinanceEvent)=>{
     document.documentElement.dataset.qaScheduledCompletionAttempts=String(Number(document.documentElement.dataset.qaScheduledCompletionAttempts||0)+1);
     return withScheduledReceipt(()=>completeScheduled(item,event));
+  };
+  const editExpenseAnalysis=async(edit:ExpenseAnalysisEdit)=>{
+    const mode=new URLSearchParams(location.search).get('analysis-save');
+    if(mode==='conflict')throw new ApiError('Η αναθεώρηση άλλαξε πριν από την αποθήκευση.',409,'REVISION_CONFLICT');
+    const {applyExpenseAnalysisEdit}=await import('./lib/expenseAnalysis');
+    update(current=>applyExpenseAnalysisEdit(current,edit));
+    if(mode==='uncertain')throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την αποθήκευση.',0,'NETWORK_TIMEOUT');
   };
   const upsertBudget=async(budget:MonthlyBudget)=>{
     const params=new URLSearchParams(location.search);
@@ -821,17 +907,17 @@ function QaWorkspace(){
   };
   const content=page==='dashboard'
     ?<DashboardPage data={data} month={month} asOf={today} motionMode="full" privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onQuickAdd={(prefill?:QuickPrefill)=>openGeneric('expense',prefill||null)} onAccountQuickAdd={(accountId,kind)=>kind==='savings'?openSpecial({mode:'savings',toAccountId:accountId,savingSource:'manual_transfer'}):openGeneric('expense',{note:'',amount:0,accountId})} onTransactions={(accountId)=>{setDashboardAccountId(accountId??null);setDashboardAccountFocusKey(key=>key+1);setPage('transactions')}} onPlanning={()=>setPage('planning')} onAttention={()=>setPage('attention')} onReports={()=>setPage('reports')}/>
-    :page==='transactions'?<TransactionsPage data={data} month={month} dashboardAccountId={dashboardAccountId} dashboardAccountFocusKey={dashboardAccountFocusKey} commandFocusKey={commandFocusKey} onEditEvent={editEvent} onDeleteEvent={deleteEventDurably} onEditLegacy={editLegacy} onDeleteLegacy={deleteLegacy}/>
-    :page==='savings'?<SavingsPage data={data} month={month} asOf={today} onCreate={addEventDurably} onQuickAdd={openSpecial} onSavingsTargetChange={updateSavingsTarget} onUpsertGoal={upsertSavingsGoal} onDeleteGoal={deleteSavingsGoal}/>
-    :page==='cards'?<CardsPage data={data} commandCardId={commandDebitCardId} commandCardKey={commandDebitCardKey} onUpsertBank={upsertBank} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard}/>
-    :page==='credit'?<CreditCardPage data={data} asOf={today} commandCardId={commandCardId} commandCardKey={commandCardKey} onCreateEvent={addEvent} onEditEvent={editEvent} onDeleteEvent={deleteEvent} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard} onPayCard={cardId=>openSpecial({mode:'credit',action:'payment',cardId})}/>
-    :page==='loans'?<LoansPage data={data} asOf={today} commandLoanId={commandLoanId} commandLoanKey={commandLoanKey} onUpsertLoan={upsertLoan} onCreateSelfLoan={createSelfLoan} onPayLoan={loanId=>openSpecial({mode:'loan',loanId})}/>
+    :page==='transactions'?<TransactionsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} month={month} dashboardAccountId={dashboardAccountId} dashboardAccountFocusKey={dashboardAccountFocusKey} commandFocusKey={commandFocusKey} onEditEvent={editEvent} onDeleteEvent={deleteEventDurably} onEditLegacy={editLegacy} onDeleteLegacy={deleteLegacy} onOpenCreditCard={id=>{setCommandCardId(id);setCommandCardKey(key=>key+1);setPage('credit')}}/>
+    :page==='savings'?<SavingsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} month={month} asOf={today} onCreate={addEventDurably} onQuickAdd={openSpecial} onSavingsTargetChange={updateSavingsTarget} onUpsertGoal={upsertSavingsGoal} onDeleteGoal={deleteSavingsGoal}/>
+    :page==='cards'?<CardsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} commandCardId={commandDebitCardId} commandCardKey={commandDebitCardKey} onUpsertBank={upsertBank} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard}/>
+    :page==='credit'?<CreditCardPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} asOf={today} commandCardId={commandCardId} commandCardKey={commandCardKey} onCreateEvent={addEvent} onEditEvent={editEvent} onDeleteEvent={deleteEvent} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard} onPayCard={cardId=>openSpecial({mode:'credit',action:'payment',cardId})}/>
+    :page==='loans'?<LoansPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} asOf={today} commandLoanId={commandLoanId} commandLoanKey={commandLoanKey} onUpsertLoan={upsertLoan} onUpsertLoanDurably={upsertLoanDurably} onCreateSelfLoan={createSelfLoan} onPayLoan={loanId=>openSpecial({mode:'loan',loanId})}/>
     :page==='lending'?<LendingPage data={data} asOf={today} commandPerson={commandLendingPerson} commandPersonKey={commandLendingKey} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onCreateEvent={addEvent} onQuickAdd={openSpecial} onSaveLendingPlan={saveLendingPlan}/>
-    :page==='recurring'?<RecurringPage data={data} asOf={today} commandRecurringId={commandRecurringId} commandRecurringKey={commandRecurringKey} onUpsert={upsertRecurring} onUpsertDurably={async item=>{const mode=new URLSearchParams(window.location.search).get('recurring-save-failure');if(mode==='1')throw new ApiError('Η δοκιμαστική έκδοση συγκρούστηκε.',409,'REVISION_CONFLICT');upsertRecurring(item);if(mode==='uncertain')throw new ApiError('Η οικονομική αποθήκευση δεν επιβεβαιώθηκε.',0,'NETWORK_TIMEOUT')}} onOpenLoans={()=>setPage('loans')} onPayLoan={loanId=>openSpecial({mode:'loan',loanId})} onPayRecurring={recurringId=>openSpecial({mode:'recurring',recurringId})}/>
-    :page==='planning'?<PlanningPage data={data} asOf={today} commandScheduledId={commandScheduledId} commandScheduledKey={commandScheduledKey} onUpsertScheduled={upsertScheduledDurably} onCompleteScheduled={completeScheduledDurably}/>
+    :page==='recurring'?<RecurringPage data={data} asOf={today} financeState={{saveState,savePending:saveState==='saving'}} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} commandRecurringId={commandRecurringId} commandRecurringKey={commandRecurringKey} onUpsert={upsertRecurring} onUpsertDurably={async item=>{const mode=new URLSearchParams(window.location.search).get('recurring-save-failure');if(mode==='1')throw new ApiError('Η δοκιμαστική έκδοση συγκρούστηκε.',409,'REVISION_CONFLICT');upsertRecurring(item);if(mode==='uncertain')throw new ApiError('Η οικονομική αποθήκευση δεν επιβεβαιώθηκε.',0,'NETWORK_TIMEOUT')}} onOpenLoans={()=>setPage('loans')} onPayLoan={loanId=>openSpecial({mode:'loan',loanId})} onPayRecurring={recurringId=>openSpecial({mode:'recurring',recurringId})}/>
+    :page==='planning'?<PlanningPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} asOf={today} commandScheduledId={commandScheduledId} commandScheduledKey={commandScheduledKey} onUpsertScheduled={upsertScheduledDurably} onCompleteScheduled={completeScheduledDurably}/>
     :page==='attention'?<AttentionPage data={data} asOf={today} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onAction={handleAttention} onDecision={decideAttention} onReviewDecision={(id,decision)=>update(current=>({...current,state:{...current.state,reviewDecisions:{...(current.state.reviewDecisions??{}),[id]:decision}}}))}/>
-    :page==='reports'?<ReportsPage data={data} month={month} asOf={today} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onUpsertBudget={upsertBudget} onDeleteBudget={deleteBudget} onOpenRules={()=>{setSettingsTab('rules');setPage('settings')}} onOpenCreditCard={(cardId)=>{if(cardId){setCommandCardId(cardId);setCommandCardKey(k=>k+1)}setPage('credit')}}/>
-    :<SettingsPage data={data} asOf={today} activeTab={settingsTab} onActiveTabChange={setSettingsTab} accountFocusId={commandAccountId} accountFocusKey={commandAccountKey} ruleFocusId={commandRuleId} ruleFocusKey={commandRuleKey} filePath="Synthetic QA" lastSavedAt={data.updatedAt} onImport={async incoming=>importData(incoming)} onBackup={async()=>{
+    :page==='reports'?<ReportsPage data={data} month={month} asOf={today} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onUpsertBudget={upsertBudget} onDeleteBudget={deleteBudget} onExpenseAnalysisEdit={editExpenseAnalysis} onOpenRules={()=>{setSettingsTab('rules');setPage('settings')}} onOpenCreditCard={(cardId)=>{if(cardId){setCommandCardId(cardId);setCommandCardKey(k=>k+1)}setPage('credit')}}/>
+    :<SettingsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} asOf={today} activeTab={settingsTab} onActiveTabChange={setSettingsTab} accountFocusId={commandAccountId} accountFocusKey={commandAccountKey} ruleFocusId={commandRuleId} ruleFocusKey={commandRuleKey} filePath="Synthetic QA" lastSavedAt={data.updatedAt} onImport={async incoming=>importData(incoming)} onBackup={async()=>{
       // QA-only counter proves a same-turn user double click invokes one backup action.
       document.documentElement.dataset.qaBackupCalls=String(Number(document.documentElement.dataset.qaBackupCalls||0)+1);
       const probe=globalThis as typeof globalThis & {__myfinhubQaLoseNextBackupReceipt?:boolean};
@@ -852,13 +938,17 @@ function QaWorkspace(){
       {saveState==='loading'?<div className="qa-loading-route"><h1 className="sr-only">{QA_PAGE_HEADINGS[page]}</h1><PageSkeleton/></div>:<PageErrorBoundary resetKey={page} onDashboard={()=>{setLazyFailure(false);setCrash(false);setPage('dashboard')}}><Suspense fallback={<PageSkeleton/>}>{lazyFailure?<LazyResourceFailure/>:crash?<Crash/>:content}</Suspense></PageErrorBoundary>}
     </AppShell>
     <CommandPalette open={commandOpen} data={data} asOf={today} motionMode="full" onClose={()=>setCommandOpen(false)} onExecute={handleCommand}/>
-    <ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} initial={(data.state.events??[]).find(event=>event.id===editing)||null} motionMode="full" onClose={()=>{setQuickOpen(false);setEditing(null);setQuickContext(null)}} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCompleteScheduled={completeScheduledDurably} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={id=>accountBalances(data,today)[id]||0}/>
+    <ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} initial={(data.state.events??[]).find(event=>event.id===editing)||null} motionMode="full" onClose={()=>{setQuickOpen(false);setEditing(null);setQuickContext(null)}} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCreateSharedPurchase={addSharedPurchaseDurably} onCompleteScheduled={completeScheduledDurably} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={id=>accountBalances(data,today)[id]||0}/>
     <ConfirmDialog open={recoverOpen} title="Φόρτωση τελευταίας αποθηκευμένης έκδοσης;" description="Η επαναφόρτωση θα απορρίψει τυχόν τοπικές αλλαγές που δεν αποθηκεύτηκαν και θα φορτώσει την τελευταία έκδοση από τη βάση." confirmLabel="Επαναφόρτωση" tone="destructive" motionMode="full" onConfirm={()=>{setRecoverOpen(false);setSaveState('saved')}} onCancel={()=>setRecoverOpen(false)}/>
   </>;
 }
 
+function QaProtectedLockWorkspace(){
+  const [privacyVisible,setPrivacyVisible]=useState(false);
+  return <main className="boot-screen" data-desktop-lock-probe="protected"><h1>MyFinHub Windows protected workspace</h1><MoneyVisibilityToggle visible={privacyVisible} onChange={setPrivacyVisible}/><output data-lock-privacy>{privacyVisible?'100,00 €':'•••••• €'}</output></main>;
+}
 function QaDesktopLockProbe(){
-  return <DesktopAppLockGate><main className="boot-screen" data-desktop-lock-probe="protected"><h1>MyFinHub Windows protected workspace</h1></main></DesktopAppLockGate>;
+  return <DesktopAppLockGate><QaProtectedLockWorkspace/></DesktopAppLockGate>;
 }
 
 function QaPersistenceProbe(){

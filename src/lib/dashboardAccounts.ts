@@ -77,13 +77,16 @@ export function dashboardAccountHistory(data:FinanceData,accountIds:string[],sta
   const deltas=dashboardAccountDeltas(data,accountIds,deltaStart,end);
   const closing=accountBalances(data,end);
   const snapshotBalances=new Map(snapshotsInRange.map(snapshot=>[snapshot.date,accountBalances(data,snapshot.date)]));
+  // The canonical balance lookup projects every account. Reuse the opening
+  // anchor rather than repeating the full projection once per account.
+  const priorBalances=priorSnapshot?accountBalances(data,priorSnapshot.date):undefined;
 
   for(const accountId of accountIds){
     const accountDeltas=deltas[accountId]!;
     let running:number;
 
     if(priorSnapshot){
-      running=accountBalances(data,priorSnapshot.date)[accountId]??0;
+      running=priorBalances?.[accountId]??0;
       for(const [date,delta] of accountDeltas){
         if(date<start)running+=delta;
       }
@@ -117,9 +120,13 @@ export function dashboardPreviousMonthValues(data:FinanceData,accountId:string,c
   return dashboardAccountHistory(data,[accountId],`${previousMonth}-01`,end)[accountId]??[];
 }
 
-export function dashboardBalanceChange(data:FinanceData,accountId:string,asOf:string,days=30){
+export function dashboardBalanceChanges(data:FinanceData,accountIds:string[],asOf:string,days=30){
+  if(!accountIds.length)return {};
   const previousDate=toIso(parseDate(asOf)-Math.max(1,days)*DAY);
-  const series=dashboardAccountHistory(data,[accountId],previousDate,asOf)[accountId]??[];
-  if(series.length<2)return 0;
-  return Number(((series.at(-1)?.value??0)-(series[0]?.value??0)).toFixed(2));
+  const histories=dashboardAccountHistory(data,accountIds,previousDate,asOf);
+  return Object.fromEntries(accountIds.map(accountId=>{
+    const series=histories[accountId]??[];
+    const change=series.length<2?0:Number(((series.at(-1)?.value??0)-(series[0]?.value??0)).toFixed(2));
+    return [accountId,change];
+  }));
 }

@@ -56,7 +56,7 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
   it('shows owner-entered multiline comments in the desktop detail rail',()=>{
     expect(page).toContain('transactions-detail-comment-row');
     expect(page).toContain('<span>Σχόλιο</span>');
-    expect(page).toContain('noteParts(selected.note).comment');
+    expect(page).toContain('transactionNoteParts(selected).comment');
     expect(css).toContain('.transactions-detail-comment-row b{white-space:pre-line;color:var(--text-secondary)}');
   });
 
@@ -145,7 +145,8 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
 
   it('restores keyboard focus on the exact visible command-selected transaction on desktop and mobile',()=>{
     expect(page).toContain('const [pendingCommandFocus,setPendingCommandFocus]');
-    expect(page).toContain('setPendingCommandFocus({id:focusId,source:focusSource})');
+    expect(page).toContain('sourceRows.find(row=>(row.id===focusId||row.sharedPurchase?.own?.id===focusId)&&row.source===focusSource)');
+    expect(page).toContain('setPendingCommandFocus({id:match.id,source:focusSource})');
     expect(page).toContain('target.focus({preventScroll:true})');
     expect(page).toContain("target.scrollIntoView({block:'center',inline:'nearest'})");
     expect(page).toContain('data-transaction-id={r.id}');
@@ -161,7 +162,11 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
     const lifecycle=readFileSync(new URL('../scripts/legacy-transaction-management-qa.mjs',import.meta.url),'utf8');
     const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
     const synthetic=readFileSync(new URL('../src/qa.tsx',import.meta.url),'utf8');
-    expect(app).toContain('const deleteEventDurably=(id:string)=>finance.updateDurably');
+    expect(app).toContain('const deleteEventDurably=async(id:string)=>{');
+    const durableDelete=app.slice(app.indexOf('const deleteEventDurably='),app.indexOf('const editLegacy='));
+    expect(durableDelete).toContain('return finance.updateDurably(current=>{');
+    expect(durableDelete).toContain('const next=withoutEventGroup(current,id);');
+    expect(durableDelete).toContain('if(event.loanId)assertLoanLiabilityMutation(current,next);\n      return next;');
     expect(app).toContain('withoutEventGroup(current,id)');
     expect(page).toContain("if(target.source==='event')await onDeleteEvent(target.id)");
     expect(page).toContain('else await onDeleteLegacy(target.id)');

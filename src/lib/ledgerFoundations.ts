@@ -38,6 +38,24 @@ export function withdrawalAccountChoices(data:FinanceData){
   return {sources,targets,from:source?.id??'',to:target?.id??''};
 }
 
+type CashExchangeDirection='bank-to-cash'|'cash-to-bank';
+
+/** The cash exchange is an ordinary transfer, not an ATM withdrawal or a loan.
+ * Reuse existing real bank/cash role choices; missing roles stay empty. */
+export function cashExchangeAccountChoices(data:FinanceData,direction:CashExchangeDirection){
+  const pair=withdrawalAccountChoices(data);
+  return direction==='bank-to-cash'?pair:{sources:pair.targets,targets:pair.sources,from:pair.to,to:pair.from};
+}
+
+export function cashExchangeDraftError(data:FinanceData,direction:CashExchangeDirection,draft:{fromAccountId:string;toAccountId:string;amount:number}){
+  const error=transferDraftError(data,draft);
+  if(error)return error;
+  const pair=cashExchangeAccountChoices(data,direction);
+  if(!pair.sources.some(account=>account.id===draft.fromAccountId)||!pair.targets.some(account=>account.id===draft.toAccountId))
+    return 'Διάλεξε πραγματικούς λογαριασμούς τράπεζας και μετρητών στη σωστή κατεύθυνση.';
+  return null;
+}
+
 export function withdrawalDraftError(data:FinanceData,draft:{fromAccountId:string;toAccountId:string;amount:number},initial?:FinanceEvent|null){
   const error=transferDraftError(data,draft);
   if(error)return error;

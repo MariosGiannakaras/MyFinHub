@@ -7,7 +7,7 @@ type CategoryTotal={name:string;value:number};
 export function DashboardSummaryChart({income,expense,animateCharts}:{income:number;expense:number;animateCharts:boolean}){
   return <ResponsiveContainer width="100%" height={74}>
     <PieChart accessibilityLayer={false}>
-      <Pie data={[{name:'Έσοδα',value:Math.max(income,0)},{name:'Έξοδα',value:Math.max(expense,0)}]} dataKey="value" innerRadius={21} outerRadius={31} strokeWidth={0} isAnimationActive={animateCharts}>
+      <Pie rootTabIndex={-1} data={[{name:'Έσοδα',value:Math.max(income,0)},{name:'Έξοδα',value:Math.max(expense,0)}]} dataKey="value" innerRadius={21} outerRadius={31} strokeWidth={0} isAnimationActive={animateCharts}>
         <Cell fill="#36c978"/><Cell fill="#ff5b62"/>
       </Pie>
     </PieChart>
@@ -39,7 +39,7 @@ export function DashboardFlowChart({data,month,animateCharts}:{data:DailyFlow[];
 export function DashboardCategoryChart({categories,animateCharts,colors}:{categories:CategoryTotal[];animateCharts:boolean;colors:string[]}){
   return <ResponsiveContainer width="100%" height="100%">
     <PieChart accessibilityLayer={false}>
-      <Pie data={categories} dataKey="value" nameKey="name" innerRadius={45} outerRadius={67} strokeWidth={0} isAnimationActive={animateCharts}>
+      <Pie rootTabIndex={-1} data={categories} dataKey="value" nameKey="name" innerRadius={45} outerRadius={67} strokeWidth={0} isAnimationActive={animateCharts}>
         {categories.map((_,index)=><Cell key={index} fill={colors[index%colors.length]}/>)}
       </Pie>
       <Tooltip formatter={value=>money.format(Number(value))}/>

@@ -116,6 +116,8 @@ export interface LegacyTransaction {
   cell?: string;
   sheet?: string;
   formula?: string | null;
+  /** Owner-confirmed historical recurring payment identity. */
+  recurringId?: string;
 }
 
 export type EventKind =
@@ -130,6 +132,7 @@ export type EventKind =
   | 'lending_writeoff'
   | 'card_purchase'
   | 'card_payment'
+  | 'loan_payment'
   | 'reconciliation'
   | 'split';
 
@@ -151,6 +154,8 @@ export interface SplitPart {
   subcategory?: string;
   amount: number;
   kind?: 'expense' | 'income' | 'refund' | 'saving' | 'transfer' | 'reconciliation';
+  /** Only a confirmed legacy expense component may carry this historical link. */
+  recurringId?: string;
 }
 
 /** Owner-created, immutable identity; the display label may be renamed without rewriting history. */
@@ -161,6 +166,24 @@ export interface CounterpartyRecord {
   aliases?: string[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** Actual EUR components of one non-card liability payment. */
+export interface LoanPaymentAllocation {
+  principal: number;
+  interest: number;
+  fee: number;
+}
+
+/** Explicit lender-evidenced outstanding principal at end of the given day. */
+export interface LoanPrincipalBaseline {
+  date: string;
+  principal: number;
+}
+
+/** Superseded evidence, retained with the owner's explicit reason. */
+export interface SupersededLoanPrincipalEvidence extends LoanPrincipalBaseline {
+  reason: string;
 }
 
 export interface FinanceEvent {
@@ -188,14 +211,25 @@ export interface FinanceEvent {
   createdAt: string;
   updatedAt: string;
   loanId?: string;
+  /** Present only on an explicit non-card loan_payment. */
+  loanAllocation?: LoanPaymentAllocation;
+  /** Zero is an explicitly partial payment only for loan_payment. */
   installmentCount?: number;
   recurringId?: string;
+  /** Owner-selected due cycle, independent of the actual date and amount.
+   * Older events have no cycle metadata; preserve their established fallback. */
+  recurringCycle?: { dueDate: string; settled: boolean };
   cardId?: string;
   statementId?: string;
   /** One economic purchase with multiple funding sources, not multiple expense events. */
   funding?: PurchaseFundingLeg[];
   /** Separate expense fee linked to one non-spending principal operation. */
   feeForEventId?: string;
+  /** Explicit shared purchase: the neutral settlement or advance is the root.
+   * The optional personal expense or expense-only split has its own posting ID and the same group ID. */
+  sharedPurchaseGroupId?: string;
+  /** Optional owner-confirmed attribution to a specific advance, not a second payment. */
+  repaymentForEventId?: string;
 }
 
 export interface ScheduledTransaction {
@@ -348,7 +382,21 @@ export interface FinanceData {
   };
 }
 
+/** Analytical only; never alters an event kind, ledger leg or budget allocation. */
+export type ExpenseClass = 'needs' | 'wants' | 'unclassified';
+interface ExpenseAnalysisPreferences {
+  /** Stable expense category/subcategory identity IDs, not display labels. */
+  categoryDefaults: Record<string, ExpenseClass>;
+  /** An explicit unclassified override suppresses any inherited default. */
+  overrides: Array<{ sourceId: string; partId?: string; direction: 'expense' | 'refund'; classification: ExpenseClass }>;
+}
+
+export type ExpenseAnalysisEdit =
+  | { kind: 'category'; identityId: string; expected?: ExpenseClass; classification?: ExpenseClass }
+  | { kind: 'allocation'; month: string; asOf: string; sourceId: string; partId?: string;
+      fingerprint: string; expected?: ExpenseClass; classification?: ExpenseClass };
 export interface FinanceSettings {
+  expenseAnalysis?: ExpenseAnalysisPreferences;
   excludedFromAvailable: string[];
   accountNames: Record<string, string>;
   customAccounts?: Account[];
@@ -378,10 +426,22 @@ export interface FinanceSettings {
   textSize?: TextSizePreference;
 }
 
+export interface RecurringPricePoint {
+  effectiveDate: string;
+  amount: number;
+  amountMode: 'fixed' | 'variable';
+  estimateMin?: number;
+  estimateMax?: number;
+}
+
 export interface RecurringItem {
   id: string;
   name: string;
   amount: number;
+  /** Dated expected amounts, ordered by inclusive effective date.
+   * The top-level price mirrors the latest point for old read compatibility.
+   * With dated evidence, earlier unknown prices remain unknown. */
+  priceHistory?: RecurringPricePoint[];
   /** Legacy amount is fixed unless this field explicitly selects estimation. */
   amountMode?: 'fixed' | 'variable';
   estimateMin?: number;
@@ -423,6 +483,10 @@ export interface Loan {
   legacyPaidAmount?: number;
   source?: string;
   accountingMode?: 'expense-per-installment' | 'liability-repayment';
+  /** Never inferred from total, installment or legacyPaidAmount. */
+  principalBaseline?: LoanPrincipalBaseline;
+  /** Append-only prior anchors; not active principal projections. */
+  principalEvidenceHistory?: SupersededLoanPrincipalEvidence[];
   /** Spending purpose for expense-per-installment, not a second charge on liability payments. */
   expenseCategory?: string;
   expenseSubcategory?: string;

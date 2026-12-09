@@ -15,7 +15,7 @@ describe('Reports post-v1.4 remediation contracts',()=>{
     expect(page).toContain('.filter(row=>row.balance>.005)');
     expect(page).toContain('Θετικά υπόλοιπα');
     expect(page).toContain('const budgetRows=useMemo(()=>budgetProgress(data,month,asOf)');
-    expect(page).toContain('<BudgetRuleSettings data={data} asOf={asOf} budgetMonth={month} budgetRows={budgetRows} onUpsertBudget={onUpsertBudget} onDeleteBudget={onDeleteBudget}/>');
+    expect(page).toContain('<BudgetRuleSettings privacyVisible={privacyVisible} data={data} asOf={asOf} budgetMonth={month} budgetRows={budgetRows} onUpsertBudget={onUpsertBudget} onDeleteBudget={onDeleteBudget}/>');
     expect(visual).toContain('future-dated expense and savings events do not mutate realized current-month Reports totals');
     expect(visual).toContain('Reports period moves to July 2026');
     expect(budgetQa).toContain('Budget');
@@ -163,7 +163,9 @@ describe('Reports post-v1.4 remediation contracts',()=>{
     expect(page).toContain("const accountDistributionTotal=accountDistribution.reduce((sum,row)=>sum+row.balance,0)");
     expect(page).toContain('Μεγαλύτερα θετικά υπόλοιπα');
     expect(page).toContain('έως 5 μη πιστωτικοί λογαριασμοί, όχι καθαρή περιουσία.');
-    expect(page).toContain('const creditPercent=snapshot.creditLimit>0?snapshot.creditUsage:null');
+    expect(page).toContain('const creditPercent=privacyVisible&&snapshot.creditLimit>0?snapshot.creditUsage:null');
+    expect(page).toContain("!privacyVisible?'•••%':creditPercent===null");
+    expect(page).toContain('privacyPercent(card.usage)');
     expect(page).toContain("const budgetRows=useMemo(()=>budgetProgress(data,month,asOf)");
     expect(page).toContain("toLocaleString('el-GR'");
     expect(reports).toContain('const limit=active.reduce((sum,card)=>sum+card.limit,0);');

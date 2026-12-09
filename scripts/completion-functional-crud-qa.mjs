@@ -28,7 +28,7 @@ try{
   await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   const visible="function(node){if(!node)return false;const s=getComputedStyle(node),r=node.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)!==0&&r.width>0&&r.height>0}";
   const waitFor=async(fn,label,args=[])=>{for(let i=0;i<140;i+=1){if(await c.call(fn,args))return;await sleep(80)}throw new Error(`Timed out waiting for ${label}`)};
-  const navigate=async page=>{const url=new URL(baseUrl);url.searchParams.set('page',page);await c.send('Page.navigate',{url:url.href});await waitFor("function(){return document.readyState==='complete'&&Boolean(document.querySelector('#main-workspace h1'))}",`${page} page`);await sleep(100)};
+  const navigate=async page=>{const url=new URL(baseUrl);url.searchParams.set('page',page);await c.send('Page.navigate',{url:url.href});await waitFor("function(){return document.readyState==='complete'&&Boolean(document.querySelector('#main-workspace h1'))}",`${page} page`);await sleep(100);if(page!=='lending'){await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');}};
   // A semantic control inside a collection can exist while the shared entrance
   // animation still makes its parent fully transparent. Wait for real visibility,
   // not a fixed sleep; never disable motion or click an invisible element.
@@ -200,7 +200,7 @@ try{
   const reconciliationActual=await c.call("function(){const text=document.querySelector('.reconcile-preview b')?.textContent||'';const normalized=text.replace(/\./g,'').replace(',','.').replace(/[^0-9.-]/g,'');const base=Number(normalized);return Number.isFinite(base)?(base+1).toFixed(2):'1.00'}");
   await setByLabel('Επαληθευμένο υπόλοιπο',reconciliationActual);
   await setByLabel('Σχόλιο','QA Generic Reconciliation');
-  const ownerConfirmed=await c.call("function(){const box=document.querySelector('.quick-modal .quick-field input[type=checkbox]');box?.click();return Boolean(box?.checked)}");
+  const ownerConfirmed=await c.call("function(){const box=document.querySelector('.quick-modal [data-reconciliation-form] .reconciliation-confirmation input[type=checkbox]');box?.click();return Boolean(box?.checked)}");
   assert(ownerConfirmed,'owner approves verified date-specific bank balance adjustment');
   await clickText('.quick-modal footer button','Καταχώριση');
   await waitFor("function(){return !document.querySelector('.quick-modal')&&[...document.querySelectorAll('[data-transaction-kind=reconciliation][data-transaction-source=event]')].some(row=>(row.textContent||'').includes('QA Generic Reconciliation'))}",'generic reconciliation created');
@@ -275,6 +275,18 @@ try{
   await waitFor("function(){return [...document.querySelectorAll('.loan-list-row')].some(row=>(row.textContent||'').includes('QA Audit Loan Updated'))}",'updated loan');
   await shot('loan-updated');
 
+  // The Transactions route defers its search query and animates the new rows.
+  // Wait for the actual filtered ledger to settle before reading any count.
+  // Do not wait for the expected count or transfer kind: those remain assertions.
+  const waitForSelfLoanLedger=async name=>{
+    try{
+      await waitFor(`function(name){const visible=${visible},entered=${entered};const search=[...document.querySelectorAll('input[aria-label="Αναζήτηση συναλλαγών"]')].find(visible);const rows=[...document.querySelectorAll('.transactions-approved-table tbody tr[data-transaction-source]')];return Boolean(search?.value===name&&rows.length&&rows.every(row=>visible(row)&&entered(row)&&(row.textContent||'').includes(name)))}`,'settled filtered self-loan ledger',[name]);
+    }catch(error){
+      await shot('self-loan-filter-failure');
+      throw error;
+    }
+  };
+
   console.log('Completion functional QA: self-loan create, partial return and forgiveness');
   await clickText('.page-heading button,.page-header button','ΒΟΗΘΕΙΑ');
   await waitFor("function(){return Boolean(document.querySelector('#loan-editor-title'))}",'self-loan editor');
@@ -287,8 +299,10 @@ try{
   await clickText('.sidebar nav button','Συναλλαγές');
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').trim()==='Συναλλαγές'}",'transactions after self-loan create');
   await setByLabel('Αναζήτηση συναλλαγών','QA Audit Self Loan');
+  await waitForSelfLoanLedger('QA Audit Self Loan');
   const selfCreateTransfer=await c.call(`function(){const visible=${visible};const rows=[...document.querySelectorAll('[data-transaction-kind=transfer][data-transaction-source=event]')].filter(node=>visible(node)&&(node.textContent||'').includes('ΒΟΗΘΕΙΑ: QA Audit Self Loan'));return rows.map(row=>(row.textContent||'').replace(/\\s+/g,' ').trim())}`);
-  assert(selfCreateTransfer.length===1&&selfCreateTransfer[0].includes('↔'),'self-loan creation produces exactly one neutral savings-to-current transfer');
+  await shot('self-loan-create-ledger');
+  assert(selfCreateTransfer.length===1&&selfCreateTransfer[0].includes('↔'),'self-loan creation produces exactly one neutral savings-to-current transfer: '+JSON.stringify(selfCreateTransfer));
   await clickText('.sidebar nav button','Δόσεις & Δάνεια');
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δόσεις & Δάνεια')}",'Loans after self-loan transfer check');
   await clickVisibleRowAction('.loan-list-row.self-loan[data-loan-lifecycle=active]','QA Audit Self Loan','.pay','self-loan exposes return action');
@@ -306,8 +320,10 @@ try{
   await clickText('.sidebar nav button','Συναλλαγές');
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').trim()==='Συναλλαγές'}",'transactions after self-loan lifecycle');
   await setByLabel('Αναζήτηση συναλλαγών','QA Audit Self Loan');
+  await waitForSelfLoanLedger('QA Audit Self Loan');
   const selfTransfers=await c.call(`function(){const visible=${visible};return [...document.querySelectorAll('[data-transaction-kind=transfer][data-transaction-source=event]')].filter(node=>visible(node)&&(node.textContent||'').includes('QA Audit Self Loan')).map(row=>(row.textContent||'').replace(/\\s+/g,' ').trim())}`);
-  assert(selfTransfers.length===2&&selfTransfers.some(row=>row.includes('ΒΟΗΘΕΙΑ: QA Audit Self Loan'))&&selfTransfers.some(row=>row.includes('ΕΠΙΣΤΡΟΦΗ: QA Audit Self Loan')),'self-loan lifecycle creates only the initial and actual-return money transfers; forgiveness creates none');
+  await shot('self-loan-final-ledger');
+  assert(selfTransfers.length===2&&selfTransfers.some(row=>row.includes('ΒΟΗΘΕΙΑ: QA Audit Self Loan'))&&selfTransfers.some(row=>row.includes('ΕΠΙΣΤΡΟΦΗ: QA Audit Self Loan')),'self-loan lifecycle creates only the initial and actual-return money transfers; forgiveness creates none: '+JSON.stringify(selfTransfers));
   await clickText('.sidebar nav button','Δανεικά');
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δανεικά')}",'Lending after self-loan lifecycle');
 

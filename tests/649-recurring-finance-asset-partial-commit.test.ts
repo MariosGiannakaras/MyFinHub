@@ -18,6 +18,10 @@ describe('#649 I19.04 recurring asset cleanup after finance receipt',()=>{
   ])('does not treat $label as rollback proof',({error})=>{
     expect(recurringFinanceWriteDefinitelyRejected(error)).toBe(false);
   });
+  it('keeps cycle payment evidence, dates and uncertain receipts in focused rendered coverage',()=>{
+    const qa=readFileSync('scripts/recurring-remediation-qa.mjs','utf8');
+    for(const evidence of ['oldest recognized overdue precedes later cycles','actual paid date, next cycle and missed/partial obligations stay independent','inactive service remains in November actual history','rejected recurring receipt never adds a payment','pending recurring write stays unconfirmed','late payment settles only its November target with December actual date','undo restores original November obligation','recurring redo restores actual payment','ambiguous recurring receipt prevents replay','unverified payment is never presented as confirmed green'])expect(qa).toContain(evidence);
+  });
   it('checks finance readiness before upload, retains ambiguous Storage and blocks repeat PUT',()=>{
     const page=readFileSync('src/pages/RecurringPage.tsx','utf8');
     const qa=readFileSync('scripts/recurring-service-brand-qa.mjs','utf8');
@@ -39,7 +43,12 @@ describe('#649 I19.04 recurring asset cleanup after finance receipt',()=>{
     expect(qa).toContain('facts.contained&&facts.noOverlap&&facts.overflow<=1&&facts.nameWidthShare>=.5&&facts.amountStacked&&facts.markAtStart');
     const presentation=readFileSync('src/styles/mobile-finance-presentations.css','utf8');
     const domain=readFileSync('src/styles/mobile-finance-domain-layouts.css','utf8');
-    expect(presentation).toContain('.mobile-recurring-amount{display:grid;justify-items:end;gap:2px;font-variant-numeric:tabular-nums}');
+    expect(presentation).toContain('.mobile-recurring-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,25%)');
+    expect(presentation).toContain('.mobile-recurring-amount{display:grid;justify-items:end;gap:2px;font-variant-numeric:tabular-nums;min-width:0;text-align:end;overflow-wrap:anywhere}');
+    expect(presentation).toContain('.mobile-recurring-head .semantic-list-title>div{flex:1;overflow-wrap:anywhere}');
+    const operations=readFileSync('src/styles/recurring-operations-workspace.css','utf8');
+    expect(operations).toContain('.recurring-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))');
+    expect(operations).not.toContain('.recurring-summary-grid>article:last-child{grid-column:1/-1}');
     expect(domain).toContain('.mobile-recurring-head .semantic-list-title{align-items:flex-start}');
     expect(domain).toContain('.recurring-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}');
     expect(domain).toContain('.recurring-summary-grid{grid-template-columns:1fr}');

@@ -22,7 +22,10 @@ describe('Command Palette source-to-selected-ledger reachability (DV-FB02/03)',(
     expect(search).toContain("type:'transaction_focus';id:string;source:'legacy'|'event';date:string");
     expect(search).toContain("type:'transaction_focus',id:tx.id,source:'legacy',date:tx.date");
     expect(search).toContain("type:'transaction_focus',id:event.id,source:'event',date:event.date");
-    expect(search).toContain("event.kind==='card_purchase'||event.kind==='card_payment'");
+    expect(search).toContain('for(const event of data.state.events??[])');
+    expect(search).toContain('if(event.sharedPurchaseGroupId&&event.sharedPurchaseGroupId!==event.id&&groups.has(event.sharedPurchaseGroupId))continue;');
+    expect(ledger).toContain("const creditHistory=e.kind==='card_purchase'||e.kind==='card_payment'");
+    expect(ledger).toContain('selected.creditHistory?creditAction(selected)');
   });
   it('selects the right month in web and synthetic QA, including same-route repeat clicks',()=>{
     expect(app).toContain("setMonth(action.date.slice(0,7));setMonthIsManual(true)");
@@ -34,7 +37,7 @@ describe('Command Palette source-to-selected-ledger reachability (DV-FB02/03)',(
     expect(ledger).toContain("focusMonth!==month");
     expect(ledger).toContain("setRenderLimit(Math.max(LEDGER_INITIAL_ROWS,index+1))");
     expect(ledger).toContain("const selectedIndex=rows.findIndex(row=>row.id===selectedId)");
-    expect(ledger).toContain("setSelectedId(focusId);setDetailOpen(true)");
+    expect(ledger).toContain("setSelectedId(match.id);setDetailOpen(true)");
     // StrictMode replays mount effects. A one-time command URL must survive
     // that replay until the selected month/detail can be committed together.
     expect(qa).toContain('<StrictMode><QaApp/></StrictMode>');

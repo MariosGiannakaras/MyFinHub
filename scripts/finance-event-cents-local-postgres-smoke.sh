@@ -26,4 +26,22 @@ sed -n '/^-- BEGIN I22.02 ISOLATED LOCAL POSTGRES HELPERS/,/^-- END I22.02 ISOLA
   sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" >/dev/null
 sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" \
   -f scripts/recovery-fixtures/finance-event-cents-local.sql
-echo "I22.02 disposable PostgreSQL changed-event cent proofs passed."
+sed -n '/^-- BEGIN M1 ISOLATED LOCAL POSTGRES HELPERS/,/^-- END M1 ISOLATED LOCAL POSTGRES HELPERS/p' \
+  supabase/migrations/20261207094500_guard_shared_purchase_groups.sql | \
+  sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" >/dev/null
+sed -n '/^-- BEGIN GROUPED PERSONAL ALLOCATIONS ISOLATED LOCAL POSTGRES HELPERS/,/^-- END GROUPED PERSONAL ALLOCATIONS ISOLATED LOCAL POSTGRES HELPERS/p' \
+  supabase/migrations/20261208200000_guard_grouped_personal_allocations.sql | \
+  sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" >/dev/null
+sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" \
+  -f scripts/recovery-fixtures/shared-purchase-groups-local.sql
+sed -n '/^-- BEGIN M5 ISOLATED LOCAL POSTGRES HELPERS/,/^-- END M5 ISOLATED LOCAL POSTGRES HELPERS/p' \
+  supabase/migrations/20261207100000_guard_confirmed_legacy_allocations.sql | \
+  sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" >/dev/null
+sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" \
+  -f scripts/recovery-fixtures/confirmed-legacy-allocations-local.sql
+sed -n '/^-- BEGIN M4B ISOLATED LOCAL POSTGRES HELPERS/,/^-- END M4B ISOLATED LOCAL POSTGRES HELPERS/p' \
+  supabase/migrations/20261207110000_guard_noncard_loan_payments.sql | \
+  sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" >/dev/null
+sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB" \
+  -f scripts/recovery-fixtures/noncard-loan-payments-local.sql
+echo "I22.02, M1, M5 and M4b disposable PostgreSQL finance proofs passed."

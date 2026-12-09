@@ -11,5 +11,12 @@ describe('manual bank reconciliation rendered regression (#588 B4)',()=>{
     expect(form).toContain('manualReconciliationDraftError(reconciliation,reconciliationConfirmed)');
     expect(form).toContain('reconciliation?.differenceCents');
     expect(form).toContain('checked={reconciliationConfirmed}');
+    const css=readFileSync('src/styles/quick-entry-desktop-composition.css','utf8');
+    expect(form).toContain('data-reconciliation-candidates');
+    expect(form).toContain('data-reconciliation-summary');
+    expect(form).toContain('className="reconciliation-confirmation"');
+    expect(css).toContain('[data-reconciliation-candidates]{grid-template-columns:minmax(0,1fr)}');
+    expect(qa).toContain('layout.labelsClear&&layout.fullPanels&&layout.listClear&&layout.consentClear&&layout.contained');
+    expect(qa).toContain("[320,780,'narrow']");
   });
 });

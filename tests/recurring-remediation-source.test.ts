@@ -31,11 +31,36 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
 
   it('removes repeated cadence from the next-payment helper while preserving schedule facts',()=>{
     expect(page).toContain("filter(Boolean).join(' · ')||'Χωρίς πρόσθετα στοιχεία'");
-    const desktopNext=page.slice(page.indexOf('recurringGroups.map'),page.indexOf('desktop-recurring-more'));
+    const desktopNext=page.slice(page.indexOf('desktopUpcoming.map'),page.indexOf('desktop-recurring-more'));
     expect(desktopNext.match(/recurringCadenceLabel\(item\)/g)?.length).toBe(1);
     expect(desktopNext).toContain('Συνήθης ημέρα');
-    expect(desktopNext).toContain('Τελευταία');
+    expect(desktopNext).toContain('Τελευταία πληρωμή');
+    expect(page).toContain('recurringPaymentOrder(data,asOf)');
+    expect(page).not.toContain('recurringGroups.map');
+    expect(desktopNext).toContain('privacyMoney(lastPayment.amount)');
     expect(desktopNext).toContain('Λήξη/ανανέωση');
+  });
+
+  it('keeps actual history and estimated obligations separate and chronologically ordered',()=>{
+    expect(page).toContain('recurringPaymentHistory(data,asOf)');
+    expect(page).toContain('data-recurring-payment-date={payment.date}');
+    expect(page).toContain('periodHistory.reduce((sum,row)=>sum+moneyToCents(row.payment.amount),0)');
+    expect(page).toContain('data-payment-order={overdueDate??nextDate');
+    expect(page).toContain('recurring-cycle-metrics');
+    expect(page).toContain('Προς πληρωμή · μήνας');
+    expect(page).toContain('Ληξιπρόθεσμα · εκτίμηση');
+    expect(page).toContain('pendingCents+overdueCents');
+    expect(page).toContain("paymentConfirmed?'recurring-paid':undefined");
+    expect(page).toContain("paymentConfirmed&&lastPayment.recurringCycle?.settled!==false?'recurring-paid':undefined");
+    expect(page).toContain("paymentConfirmed&&payment.recurringCycle?.settled!==false?'recurring-paid':undefined");
+    expect(page).toContain('edit.priceHistory?.find(entry=>entry.effectiveDate===effectiveDate)');
+    expect(page).toContain("financeState.saveState==='saved'&&!financeState.savePending");
+    expect(page).toContain('privacyMoney(payment.amount)');
+    expect(page).toContain('Ισχύς τιμής από');
+    expect(page).toContain('recordRecurringPrice(base,');
+    expect(page).toContain('recurringPriceAt(item,nextDate??asOf)');
+    expect(page).toContain('Άγνωστο ποσό');
+    expect(page).toContain('γνωστό μέρος');
   });
 
   it('makes zero inactive history visually subordinate and improves secondary contrast',()=>{

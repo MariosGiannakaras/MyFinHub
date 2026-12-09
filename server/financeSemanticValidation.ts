@@ -1,7 +1,11 @@
 import type { FinanceData, FinanceEvent, SplitPart } from '../src/types.js';
-import { moneyToCents } from '../src/lib/money.js';
+import { isPositiveCentExactMoneyValue, moneyToCents } from '../src/lib/money.js';
 import { isValidDateOnly } from '../src/lib/dateOnly.js';
 import { lendingOutstandingFor } from '../src/lib/lending.js';
+import { effectiveLegacySemantics, effectiveLegacyTransactions } from '../src/lib/domain.js';
+import { sharedPurchaseGroupsError, sharedPurchaseTransitionError } from '../src/lib/sharedPurchaseContract.js';
+import { loanLiabilityEventError } from '../src/lib/loanLiabilityContract.js';
+import { loanLiabilityStateError, loanLiabilityTransitionError } from '../src/lib/loans.js';
 import { ApiError } from './http.js';
 
 const CREDIT_ACCOUNT_ID='credit-card';
@@ -89,10 +93,17 @@ function validateFundedExpense(event:FinanceEvent,amount:number){
 }
 
 function validateEvent(event:FinanceEvent){
+  const liabilityError=loanLiabilityEventError(event);
+  if(liabilityError)invalid(liabilityError);
   const amount=requirePositiveAmount(event);
   if(event.funding&&event.kind!=='expense')invalid(`Invalid funding kind for ${event.id}.`);
   let fundedCredit=0;
   switch(event.kind){
+    case 'loan_payment':{
+      if(!event.accountId)invalid(`Missing loan payment account for event ${event.id}.`);
+      assertLegs(event,[[event.accountId,-amount]]);
+      break;
+    }
     case 'expense':{
       if(!event.accountId)invalid(`Missing account for event ${event.id}.`);
       if(event.funding)fundedCredit=validateFundedExpense(event,amount);
@@ -105,7 +116,20 @@ function validateEvent(event:FinanceEvent){
       assertLegs(event,[[event.accountId,amount]]);
       break;
     }
-    case 'transfer':
+    case 'transfer':{
+      if(event.sharedPurchaseGroupId===event.id){
+        // Ordered outgoing/incoming postings preserve both actual movements
+        // even when the immediately settled share uses the same account.
+        if(!event.fromAccountId||!event.toAccountId||event.legs.length!==2||
+          event.legs[0]?.accountId!==event.fromAccountId||event.legs[1]?.accountId!==event.toAccountId||
+          cents(event.legs[0].amount,'settlement outgoing')!==-amount||cents(event.legs[1].amount,'settlement incoming')!==amount)
+          invalid('Invalid immediate settlement legs.');
+      }else{
+        assertDistinctPair(event.fromAccountId,event.toAccountId,event);
+        assertLegs(event,[[event.fromAccountId!,-amount],[event.toAccountId!,amount]]);
+      }
+      break;
+    }
     case 'withdrawal':
     case 'saving_cash_offset':{
       assertDistinctPair(event.fromAccountId,event.toAccountId,event);
@@ -183,6 +207,8 @@ function validateLinkedFees(events:FinanceEvent[]){
 export function validateFinanceStateSemantics(state:FinanceData['state']){
   for(const event of state.events??[])validateEvent(event);
   validateLinkedFees(state.events??[]);
+  const groupError=sharedPurchaseGroupsError(state.events??[]);
+  if(groupError)invalid(groupError);
 }
 
 function accountIds(data:FinanceData){
@@ -202,6 +228,34 @@ function validateRecurringAccounts(data:FinanceData,ids:Set<string>){
   for(const [index,item] of data.seed.recurring.entries())requireAccount(ids,item.accountId,`seed.recurring[${index}]`);
   for(const [index,item] of (data.state.recurringCustom??[]).entries())requireAccount(ids,item.accountId,`state.recurringCustom[${index}]`);
   for(const [id,item] of Object.entries(data.state.recurringOverrides??{}))requireAccount(ids,item.accountId,`state.recurringOverrides.${id}`);
+}
+
+function validateHistoricalRecurringLinks(data:FinanceData,ids:Set<string>){
+  const recurringIds=new Set([...data.seed.recurring,...(data.state.recurringCustom??[])].map(item=>item.id));
+  for(const tx of effectiveLegacyTransactions(data)){
+    const semantic=effectiveLegacySemantics(data,tx);
+    if(tx.recurringId){
+      if(tx.type!=='expense'||semantic.kind!=='expense'||!tx.accountId||!recurringIds.has(tx.recurringId)||!isPositiveCentExactMoneyValue(tx.amount))
+        invalid('Invalid historical recurring payment attribution.');
+      requireAccount(ids,tx.accountId,'historical recurring payment');
+    }
+    const linked=semantic.parts.filter(part=>part.recurringId!==undefined);
+    if(linked.length){
+      if(tx.type!=='expense'||tx.recurringId||!tx.accountId||!isPositiveCentExactMoneyValue(tx.amount))
+        invalid('Invalid historical recurring split attribution.');
+      requireAccount(ids,tx.accountId,'historical recurring split');
+      validateSplitParts(semantic.parts,moneyToCents(tx.amount),'historical recurring split');
+      if(semantic.parts.some(part=>!isPositiveCentExactMoneyValue(part.amount))||linked.some(part=>(part.kind??'expense')!=='expense'||!recurringIds.has(part.recurringId??'')))
+        invalid('Invalid historical recurring split component.');
+    }
+  }
+  for(const event of data.state.events??[]){
+    if(event.parts?.some(part=>part.recurringId!==undefined))invalid('Historical recurring split link on modern event.');
+    if(event.recurringCycle&&(
+      event.kind!=='expense'||!recurringIds.has(event.recurringId??'')||
+      !isValidDateOnly(event.recurringCycle.dueDate)||typeof event.recurringCycle.settled!=='boolean'))
+      invalid('Invalid explicit recurring cycle attribution.');
+  }
 }
 
 function validateLoanAccounts(data:FinanceData,ids:Set<string>){
@@ -321,6 +375,10 @@ export function validateMutableReceivableChronology(next:FinanceData,previous:Fi
  * continues to validate event/leg relationships on the entire document.
  */
 export function validateChangedFinanceEventCents(next:FinanceData,previous:FinanceData){
+  const liabilityTransitionError=loanLiabilityTransitionError(previous,next);
+  if(liabilityTransitionError)invalid(liabilityTransitionError);
+  const transitionError=sharedPurchaseTransitionError(previous.state.events??[],next.state.events??[]);
+  if(transitionError)invalid(transitionError);
   const prior=new Map((previous.state.events??[]).map(event=>[event.id,event]));
   const moneyFields=(event:FinanceEvent)=>{
     const fields=new Map<string,number>([['amount',event.amount]]);
@@ -334,6 +392,14 @@ export function validateChangedFinanceEventCents(next:FinanceData,previous:Finan
   };
   for(const event of next.state.events??[]){
     const old=prior.get(event.id);
+    // A client that cannot preserve the explicit cycle must not silently
+    // turn the same payment back into a legacy inferred-month settlement.
+    if(old?.recurringCycle&&(!event.recurringCycle||event.kind!=='expense'||event.recurringId!==old.recurringId))
+      invalid('Existing recurring cycle attribution must be preserved.');
+    // Historical liability-as-card records are readable, but new or edited
+    // generic loan settlements must not credit the synthetic card liability.
+    if(event.kind==='card_payment'&&event.loanId&&!event.cardId&&JSON.stringify(old)!==JSON.stringify(event))
+      invalid('Generic loan liability payments require an explicit principal and interest contract.');
     const oldFields=old&&old.kind===event.kind?moneyFields(old):null;
     for(const [name,value] of moneyFields(event)){
       if(oldFields?.has(name)&&Object.is(oldFields.get(name),value))continue;
@@ -350,6 +416,10 @@ export function validateChangedFinanceEventCents(next:FinanceData,previous:Finan
  * newly added loans, obligations, goals, planned movements and budgets.
  */
 export function validateChangedFinanceDraftCents(next:FinanceData,previous:FinanceData){
+  // Old clients must not silently strip the entire owner-authored analytical extension.
+  // Deliberate clearing keeps an empty preferences object; history moves use their own RPC.
+  if(previous.state.settings.expenseAnalysis!==undefined&&next.state.settings.expenseAnalysis===undefined)
+    invalid('Existing expense analysis preferences must be preserved.');
   const check=<T extends {id:string}>(scope:string,fields:(keyof T)[],current:readonly T[],original:readonly T[])=>{
     const old=new Map(original.map(item=>[item.id,item]));
     for(const item of current){
@@ -366,6 +436,14 @@ export function validateChangedFinanceDraftCents(next:FinanceData,previous:Finan
     }
   };
   const nextState=next.state,oldState=previous.state;
+  const nextRecurring=new Map([...(next.seed.recurring??[]),...(nextState.recurringCustom??[]),...Object.values(nextState.recurringOverrides??{})].map(item=>[item.id,item]));
+  const oldRecurring=new Map([...(previous.seed.recurring??[]),...(oldState.recurringCustom??[]),...Object.values(oldState.recurringOverrides??{})].map(item=>[item.id,item]));
+  for(const before of oldRecurring.values()){
+    if(!before.priceHistory?.length)continue;
+    const after=nextRecurring.get(before.id);
+    if(!after?.priceHistory||before.priceHistory.some(point=>!after.priceHistory!.some(current=>current.effectiveDate===point.effectiveDate)))
+      invalid('Existing recurring price evidence must be preserved.');
+  }
   check('recurring',['amount','estimateMin','estimateMax'],
     [...(nextState.recurringCustom??[]),...Object.values(nextState.recurringOverrides??{})],
     [...(previous.seed.recurring??[]),...(oldState.recurringCustom??[]),...Object.values(oldState.recurringOverrides??{})]);
@@ -387,12 +465,47 @@ export function validateChangedFinanceDraftCents(next:FinanceData,previous:Finan
   }
 }
 
+/** Strict import-only boundary for confirmed legacy allocations. Stored reads and
+ * unrelated edits remain compatible with historical anomalies; a new replacement
+ * document must not introduce an unbalanced or fractional-cent confirmed split. */
+export function validateImportedReviewAllocations(data:FinanceData,previous?:FinanceData){
+  const seededIds=new Set((data.seed.transactions??[]).map(tx=>tx.id));
+  const customIds=new Set((data.state.customTransactions??[]).map(tx=>tx.id));
+  const transactions=new Map((data.seed.transactions??[]).map(tx=>[tx.id,data.state.overrides?.[tx.id]??tx]));
+  for(const tx of data.state.customTransactions??[])transactions.set(tx.id,tx);
+  const oldTransactions=new Map((previous?.seed.transactions??[]).map(tx=>[tx.id,previous?.state.overrides?.[tx.id]??tx]));
+  for(const tx of previous?.state.customTransactions??[])oldTransactions.set(tx.id,tx);
+  for(const [id,decision] of Object.entries(data.state.reviewDecisions??{})){
+    if(decision.status!=='confirmed'||decision.semanticKind!=='split')continue;
+    const tx=transactions.get(id);
+    const oldDecision=previous?.state.reviewDecisions?.[id],oldTx=oldTransactions.get(id);
+    // Keep imported anomalies readable and allow unrelated saves. Changing a
+    // confirmed allocation or its parent amount requires complete validation.
+    if(previous&&oldDecision&&JSON.stringify(oldDecision)===JSON.stringify(decision)&&JSON.stringify(oldTx)===JSON.stringify(tx)&&
+       (seededIds.has(id)&&customIds.has(id))===((previous.seed.transactions??[]).some(row=>row.id===id)&&(previous.state.customTransactions??[]).some(row=>row.id===id)))continue;
+    if(!tx||tx.id!==id)invalid('Confirmed allocation has no matching historical transaction.');
+    if(seededIds.has(id)&&customIds.has(id))invalid('Ambiguous historical transaction identity for confirmed allocation.');
+    const ids=accountIds(data);
+    for(const accountId of [tx.accountId,tx.fromAccountId,tx.toAccountId])requireAccount(ids,accountId,'confirmed allocation',{allowCredit:true});
+    const parent=cents(Math.abs(tx.amount),'import split parent amount');
+    if(parent<=0||Math.abs(Math.abs(tx.amount)*100-parent)>1e-6)invalid('Invalid cent-exact import split parent.');
+    validateSplitParts(decision.parts,parent,'confirmed import split');
+    for(const part of decision.parts??[]){
+      const value=cents(part.amount,'import split part');
+      if(Math.abs(part.amount*100-value)>1e-6)invalid('Sub-cent confirmed import split part.');
+    }
+  }
+}
+
 export function validateCompleteFinanceSemantics(data:FinanceData){
   validateFinanceStateSemantics(data.state);
+  const liabilityError=loanLiabilityStateError(data);
+  if(liabilityError)invalid(liabilityError);
   validateWriteoffOutstanding(data);
   const ids=accountIds(data);
   validateSettingsAccounts(data,ids);
   validateRecurringAccounts(data,ids);
+  validateHistoricalRecurringLinks(data,ids);
   validateLoanAccounts(data,ids);
   validateScheduledAccounts(data,ids);
   validateEventAccounts(data,ids);

@@ -7,7 +7,22 @@ export type FinanceIconKey =
   | 'cash' | 'refund' | 'reconciliation' | 'lending' | 'card' | 'subscription'
   | 'installment' | 'split' | 'fallback';
 
-type FinanceIconTone = 'red'|'green'|'blue'|'cyan'|'amber'|'violet'|'teal'|'gold'|'slate';
+type FinanceIconTone = 'red'|'green'|'blue'|'cyan'|'amber'|'violet'|'teal'|'gold'|'slate'|'indigo';
+
+/** Semantic economic colour is independent of payment state and category art.
+ * Use existing theme roles for text, glyphs and charts, never infer from sign. */
+export function economicColor(kind:string){
+  switch(kind){
+    case 'income':return 'var(--finance-positive)';
+    case 'expense':case 'card_purchase':case 'split':return 'var(--finance-negative)';
+    case 'transfer':case 'withdrawal':case 'card_payment':case 'shared_settlement':return 'var(--accent)';
+    case 'saving_cash_offset':return 'var(--finance-saving)';
+    case 'reconciliation':case 'adjustment':return 'var(--warning)';
+    case 'recurring':case 'lending':case 'repayment':case 'shared_advance':return 'var(--violet)';
+    case 'loan_payment':case 'installment':return 'var(--finance-installment)';
+    default:return 'var(--finance-neutral)';
+  }
+}
 
 export type FinanceIconInput = {
   kind?: string;
@@ -83,12 +98,14 @@ function matchSpecific(text:string){
 
 export function financeIconSpec(input:FinanceIconInput):FinanceIconSpec{
   const kind=normalize(input.kind);
-  if(kind==='transfer')return {key:'transfer',tone:'blue'};
-  if(kind==='saving cash offset'||kind==='saving_cash_offset')return {key:'saving',tone:'cyan'};
+  if(kind==='transfer'||kind==='shared settlement')return {key:'transfer',tone:'blue'};
+  if(kind==='saving cash offset'||kind==='saving_cash_offset')return {key:'saving',tone:'teal'};
   if(kind==='cash'||kind==='withdrawal')return {key:'cash',tone:'blue'};
   if(kind==='refund')return {key:'refund',tone:'slate'};
   if(kind==='reconciliation'||kind==='adjustment')return {key:'reconciliation',tone:'amber'};
-  if(kind==='lending'||kind==='repayment')return {key:'lending',tone:'violet'};
+  if(kind==='lending'||kind==='repayment'||kind==='shared advance')return {key:'lending',tone:'violet'};
+  if(kind==='loan payment'||kind==='installment')return {key:'installment',tone:'indigo'};
+  if(kind==='recurring')return {key:'subscription',tone:'violet'};
   if(kind==='card payment'||kind==='card_payment')return {key:'card',tone:'blue'};
 
   const note=normalize(input.note);

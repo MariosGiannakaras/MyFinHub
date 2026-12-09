@@ -4,6 +4,15 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
+### v1.7.6 release candidate — accepted finance, privacy and maintenance milestone (#649 / #701 / #704 / #713)
+
+- Canonical shared purchase groups, immediate neutral settlement versus genuine advance, exact personal expense splits, linked repayments, signed spending and credit history, stable category and merchant identity, explicit legacy confirmation and checked revisioned imports.
+- Evidenced non-card principal/interest/fee accounting and complete or explicitly incomplete net worth, distinct available funds, assets and liabilities. No inferred historic principal or new payoff simulator.
+- Common in-session amount visibility with safe reset; deterministic per-event running balances; explicit recurring due-cycle targets, partial/settled receipts, dated expected prices and overdue/upcoming/paid chronology; coherent forecast, budget and Attention. No invented postings or silent history rewrite.
+- Contextual bank/cash exchange, gift/refund and existing lending shortcuts; shared economic colors with textual states; optional needs/wants analysis and separate savings contributions. Exact metadata and history guards preserve revisions and receipts.
+- Accepted compatible dependency maintenance and Windows audit diagnostics (#655/#709–#711); retain deferred chart upgrade and known moderate build-chain advisory, unchanged bundle/security/performance limits. Preserve owner/AAL2, RLS, native contract safeguards and separate Android ownership.
+- Four forward-only migrations pending: `20261207094500`, `20261207100000`, `20261207110000`, `20261208200000`. Read-only ledger verified 70/74 applied. No production migration or release yet; public v1.7.5 stays immutable. Accepted develop and review evidence: [STATUS.md](STATUS.md). Exact release matrix, hosted recovery, rollout verification and publication remain pending.
+
 ## [1.7.5] — 2026-12-04 (Web production and Windows desktop)
 
 - **Desktop-first UI/UX (#649, #691):** consolidate finance badge geometry and theme ownership, shared input and quiet action controls, Dashboard hierarchy and IBAN copy, category labels, Planning account names, transaction filters, Attention surfaces and card editor presentation. Preserve responsive/accessibility, finance and security contracts. Accepted in develop.

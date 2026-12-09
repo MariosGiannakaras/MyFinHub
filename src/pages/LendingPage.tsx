@@ -121,8 +121,8 @@ export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,pri
               </div>
               <div className="lending-selected-note"><Info size={17}/><span>Οι κινήσεις και τα υπόλοιπα αφορούν αποκλειστικά το επιλεγμένο πρόσωπο. Τυχόν διαγραφή απαίτησης καταγράφεται ξεχωριστά.</span></div>
               {selectedPlan?<div className={!privacyVisible?"logic-note private-text":"logic-note"} data-confirmed-lending-plan role="note">
-                <b>Επιβεβαιωμένο πρόγραμμα επιστροφής · {money.format(selectedPlan.total)}</b>
-                <span>Πρώτη προγραμματισμένη ημερομηνία: {shortDate(selectedPlan.firstDueDate)} · {selectedPlan.installments} δόσεις. Πραγματικό υπόλοιπο σήμερα: {money.format(selectedRow.outstanding)}.</span>
+                <b>Επιβεβαιωμένο πρόγραμμα επιστροφής · {privacyVisible?money.format(selectedPlan.total):'•••••• €'}</b>
+                <span>Πρώτη προγραμματισμένη ημερομηνία: {shortDate(selectedPlan.firstDueDate)} · {selectedPlan.installments} δόσεις. Πραγματικό υπόλοιπο σήμερα: {privacyVisible?money.format(selectedRow.outstanding):'•••••• €'}.</span>
                 <small>Οι προγραμματισμένες δόσεις δεν είναι εισπράξεις. Κάθε επιστροφή καταχωρίζεται μόνο όταν πραγματοποιηθεί.</small>
               </div>:null}
             </>:<div className="empty-state lending-selected-empty">Δεν υπάρχει ακόμη πρόσωπο με ιστορικό δανεικών.</div>}

@@ -73,6 +73,24 @@ try{
   c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');await c.send('Runtime.enable');
   await c.send('Page.addScriptToEvaluateOnNewDocument',{source:'('+injectNativeBackupFixture.toString()+')();'});
   const wait=async(fn,label,args=[])=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await delay(100)}throw new Error('Timed out waiting for '+label)};
+  // Theme colors are animated by the shared control stylesheet. Capture the
+  // settled cascade, not the first two interpolated frames after a switch.
+  const waitForSettledTheme=async theme=>await wait(`async function(expected){
+    await document.fonts.ready;
+    const settled=()=>{
+      const panel=document.querySelector('.desktop-backup-panel');
+      if(document.documentElement.dataset.theme!==expected||!panel?.getClientRects().length)return false;
+      for(const button of panel.querySelectorAll('button'))void getComputedStyle(button).backgroundColor;
+      return document.getAnimations().every(animation=>{
+        const timing=animation.effect?.getComputedTiming();
+        return !timing||!Number.isFinite(timing.endTime)||(!animation.pending&&animation.playState!=='running');
+      });
+    };
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+    if(!settled())return false;
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+    return settled();
+  }`,'settled native backup '+theme+' theme',[theme]);
   const viewports=[{name:'desktop',width:1440,height:1000},{name:'tablet',width:768,height:1024},{name:'mobile',width:375,height:812}];
   for(const viewport of viewports){
     for(const mode of ['empty','populated','failure','invalid-only','retry','stale-revision']){
@@ -94,6 +112,7 @@ try{
       await wait("function(){return !document.querySelector('.desktop-backup-path')?.textContent?.includes('Έλεγχος')}",'native status');
       const themeApplied=await c.call("async function(){localStorage.setItem('myfinhub.theme','light');const mod=await import('/src/lib/theme.ts');mod.applyThemePreference('light');return document.documentElement.dataset.theme;}");
       assert(themeApplied==='light','light theme must apply to native backup panel');
+      await waitForSettledTheme('light');
       const result=await c.call("function(){const panel=document.querySelector('.desktop-backup-panel');const buttons=[...panel.querySelectorAll('button')];const rows=[...panel.querySelectorAll('.desktop-backup-entry')];const status=panel.textContent||'';const overflow=Math.max(document.body.scrollWidth,document.documentElement.scrollWidth)-innerWidth;const head=panel.querySelector('.panel-head')?.getBoundingClientRect();const health=panel.querySelector('.desktop-backup-health')?.getBoundingClientRect();const facts=panel.querySelector('.desktop-backup-facts')?.getBoundingClientRect();const panelWidth=panel.getBoundingClientRect().width;const layout={headBottom:head?.bottom,healthTop:health?.top,healthBottom:health?.bottom,factsTop:facts?.top,healthWidth:health?.width,factsWidth:facts?.width,panelWidth};const layoutOK=Boolean(head&&health&&facts&&health.top>=head.bottom-2&&facts.top>=health.bottom-2&&health.width>=panelWidth*.87&&facts.width>=panelWidth*.87);return {overflow,layoutOK,layout,rows:rows.length,invalid:rows.filter(row=>row.textContent.includes('Μη έγκυρο αρχείο')).length,disabledRestore:rows.filter(row=>row.textContent.includes('Μη έγκυρο αρχείο')&&row.querySelector('button')?.disabled).length,missingTouch:buttons.filter(el=>{const r=el.getBoundingClientRect();return r.width<40||r.height<40}).map(el=>el.textContent?.trim()),hasFolder:status.includes('MyFinHub')&&status.includes('Backups'),hasFailure:status.includes('Τελευταία αποτυχημένη προσπάθεια'),invalidOnlyAlert:Boolean(panel.querySelector('.desktop-backup-health[role=alert]')?.textContent?.includes('Δεν υπάρχει έγκυρο τοπικό αντίγραφο'))};}");
       assert(result.overflow<=1,viewport.name+'/'+mode+': overflow '+result.overflow+'px');
       assert(result.layoutOK,viewport.name+'/'+mode+': status and finance details must stack in a full-width panel '+JSON.stringify(result.layout));
@@ -125,9 +144,12 @@ try{
       if(mode==='populated'&&viewport.name!=='tablet'){
         const dark=await c.call("async function(){localStorage.setItem('myfinhub.theme','dark');const mod=await import('/src/lib/theme.ts');mod.applyThemePreference('dark');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return document.documentElement.dataset.theme;}");
         assert(dark==='dark','dark theme must apply to native backup panel');
-        const darkShot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:dims.width,height:dims.height,scale:1}});
+        await waitForSettledTheme('dark');
+        const darkDims=await c.call("function(){const root=document.documentElement;return {width:innerWidth,height:Math.min(2800,Math.ceil(Math.max(root.scrollHeight,document.body.scrollHeight)))}}");
+        const darkShot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:darkDims.width,height:darkDims.height,scale:1}});
         writeFileSync(evidenceDir+'/desktop-backup-populated-dark-'+viewport.name+'.png',Buffer.from(darkShot.data,'base64'));
         await c.call("async function(){localStorage.setItem('myfinhub.theme','light');const mod=await import('/src/lib/theme.ts');mod.applyThemePreference('light');return true;}");
+        await waitForSettledTheme('light');
       }
       if(mode==='populated'&&viewport.name==='desktop'){
         // Synthetic cancellation leaves the selected folder and catalog unchanged.

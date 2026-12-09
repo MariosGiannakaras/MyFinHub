@@ -124,7 +124,7 @@ describe('recurring service asset foundation',()=>{
     expect(store).toContain('rheomiq_register_recurring_service_asset');
   });
 
-  it('tracks the new migration as release-pending rather than production-applied history',()=>{
+  it('tracks both recurring service asset migrations as verified production-applied history',()=>{
     expect(ledger).toContain('"20261008165700_add_recurring_service_assets.sql"');
     expect(ledger).toContain('"20261009190000_allow_recurring_service_asset_storage_owner_read.sql"');
     expect(storageReadMigration).toContain('rheomiq_recurring_service_storage_owner_aal2_select');
@@ -134,7 +134,11 @@ describe('recurring service asset foundation',()=>{
     expect(storageReadMigration).toContain('(select public.rheomiq_is_owner_aal2())');
     expect(storageReadMigration).not.toMatch(/for\s+select\s+to\s+anon\b/i);
     const appliedBlock=ledger.slice(ledger.indexOf('const productionApplied=['),ledger.indexOf('const releasePending='));
-    expect(appliedBlock).not.toContain('20261008165700_add_recurring_service_assets.sql');
+    const pendingBlock=ledger.slice(ledger.indexOf('const releasePending='),ledger.indexOf("describe('production migration ledger source contract'"));
+    for(const name of ['20261008165700_add_recurring_service_assets.sql','20261009190000_allow_recurring_service_asset_storage_owner_read.sql']){
+      expect(appliedBlock).toContain(name);
+      expect(pendingBlock).not.toContain(name);
+    }
   });
 
   const uploadInput=()=>{

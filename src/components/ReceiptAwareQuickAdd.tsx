@@ -7,6 +7,7 @@ import { receiptSplitParts } from '../lib/receiptItemReview';
 import { saveFinanceThenCleanupReceipt } from '../lib/receiptPostSave';
 import type { FinanceData, FinanceEvent, EventKind } from '../types';
 import { QuickAdd, type QuickPrefill } from './QuickAdd';
+import type { SharedPurchaseDraft } from '../lib/sharedPurchases';
 import { ConfirmDialog } from './ConfirmDialog';
 const ReceiptInbox=lazy(async()=>({default:(await import('./ReceiptInbox')).ReceiptInbox}));
 
@@ -21,7 +22,9 @@ export function ReceiptAwareQuickAdd({
   onClose,
   onCreate,
   onCreateLinkedTransfer,
+  onCreateSharedPurchase,
   onReceiptCleanupFailure,
+  onOpenLending,
   currentBalance,
 }: {
   open: boolean;
@@ -34,7 +37,9 @@ export function ReceiptAwareQuickAdd({
   onClose: () => void;
   onCreate: (event: FinanceEvent) => Promise<void>;
   onCreateLinkedTransfer?: (principal: FinanceEvent, fee: FinanceEvent | null) => Promise<void>;
+  onCreateSharedPurchase?: (draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>;
   onReceiptCleanupFailure?: (draftId: string) => void;
+  onOpenLending?: (action:'lend'|'repay')=>void;
   currentBalance: (accountId: string) => number;
 }) {
   const [receiptOpen, setReceiptOpen] = useState(false);
@@ -146,7 +151,9 @@ export function ReceiptAwareQuickAdd({
         onClose={onClose}
         onCreate={create}
         onCreateLinkedTransfer={createLinked}
+        onCreateSharedPurchase={onCreateSharedPurchase?(draft,rootId,expectedUpdatedAt)=>completeWithReceipt(()=>onCreateSharedPurchase(draft,rootId,expectedUpdatedAt)):undefined}
         onBeforeFinanceWrite={verifyReceiptBeforeFinance}
+        onOpenLending={!initial&&!receiptDraftId&&!prefill?onOpenLending:undefined}
         currentBalance={currentBalance}
       />
       {!initial && receiptHost ? createPortal(<button type="button" className="receipt-quick-launch surface-raised" aria-label="Φωτογράφιση ή σάρωση απόδειξης" onClick={requestReceiptOpen}><ReceiptText size={18}/><span>Απόδειξη</span><small>Σάρωση & αυτόματη συμπλήρωση</small></button>, receiptHost) : null}

@@ -5,7 +5,7 @@ function channel(value:number){const normalized=value/255;return normalized<=.04
 function luminance(hex:string){const value=hex.replace('#','');const [r,g,b]=[0,2,4].map(index=>Number.parseInt(value.slice(index,index+2),16));return .2126*channel(r)+.7152*channel(g)+.0722*channel(b)}
 function contrast(a:string,b:string){const [bright,dark]=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (bright+.05)/(dark+.05)}
 
-const requiredRoles=['--canvas','--surface','--surface-elevated','--surface-inset','--ink','--muted','--line','--control-border','--accent','--success','--warning','--error','--info','--finance-positive','--finance-negative','--finance-neutral','--danger-solid','--chart-grid','--overlay','--focus-outline'] as const;
+const requiredRoles=['--canvas','--surface','--surface-elevated','--surface-inset','--ink','--muted','--line','--control-border','--accent','--success','--warning','--error','--info','--finance-positive','--finance-negative','--finance-neutral','--finance-saving','--finance-installment','--danger-solid','--chart-grid','--overlay','--focus-outline'] as const;
 
 describe('semantic theme system',()=>{
   it('keeps the same semantic roles in Light and Dark',()=>{
@@ -40,7 +40,7 @@ describe('semantic theme system',()=>{
         expect(contrast(tokens[`--${role}`],tokens[`--${role}-bg`]),role).toBeGreaterThanOrEqual(4.5);
       }
       for(const surface of ['--surface','--surface-2','--surface-elevated'] as const){
-        for(const role of ['--finance-positive','--finance-negative','--finance-neutral','--green','--red','--warning'] as const){
+        for(const role of ['--finance-positive','--finance-negative','--finance-neutral','--finance-saving','--finance-installment','--violet','--accent','--green','--red','--warning'] as const){
           expect(contrast(tokens[role],tokens[surface]),role+' / '+surface).toBeGreaterThanOrEqual(4.5);
         }
         expect(contrast(tokens['--focus-outline'],tokens[surface])).toBeGreaterThanOrEqual(3);

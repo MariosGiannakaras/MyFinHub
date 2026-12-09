@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppTextInput } from '../components/AppTextInput';
 import { Button } from '../components/Button';
 import { PageHeader } from '../components/PageHeader';
+import { MoneyVisibilityToggle } from '../components/MoneyVisibilityToggle';
 import { Surface } from '../components/Surface';
 import { CardCreateDialog } from '../components/CardCreateDialog';
 import { CardDetailsDialog } from '../components/CardDetailsDialog';
@@ -28,9 +29,9 @@ type RecentAccountRow={
 };
 
 export function CardsPage({
-  data,commandCardId=null,commandCardKey=0,onUpsertBank,onUpsertCard,onUpsertCardDurably,onStageNewCard,onArchiveCard,onDeleteCard,
+  data,privacyVisible,onPrivacyVisibleChange,commandCardId=null,commandCardKey=0,onUpsertBank,onUpsertCard,onUpsertCardDurably,onStageNewCard,onArchiveCard,onDeleteCard,
 }:{
-  data:FinanceData;
+  data:FinanceData;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;
   commandCardId?:string|null;
   commandCardKey?:number;
   onUpsertBank:(bank:CardBank)=>void;
@@ -41,6 +42,7 @@ export function CardsPage({
   onDeleteCard:(card:PaymentCard)=>Promise<void>;
 }){
   const providerCatalog=useFinancialProviders();
+  const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
   const banks=useMemo(()=>cardBanks(data,providerCatalog.providers),[data,providerCatalog.providers]);
   const workspaceBanks=useMemo(()=>cardWorkspaceBanks(data,providerCatalog.providers),[data,providerCatalog.providers]);
   const activeCards=useMemo(()=>banks.flatMap(bank=>cardsForBank(data,bank.id)),[banks,data]);
@@ -156,7 +158,7 @@ export function CardsPage({
   };
 
   return <div className="page-stack cards-prototype-page">
-    <PageHeader eyebrow="ΚΑΡΤΕΣ" title="Κάρτες" description={<><p className="cards-heading-desktop">Οι χρεωστικές και προπληρωμένες κάρτες σου, συγκεντρωμένες με ασφάλεια ανά τράπεζα.</p><p className="cards-heading-mobile">Χρεωστικές και προπληρωμένες κάρτες μόνο για ασφαλή αποθήκευση και προβολή των στοιχείων τους. Οι συναλλαγές καταχωρούνται στους αντίστοιχους λογαριασμούς, όχι στις κάρτες.</p></>} actions={<><Button type="button" variant="secondary" onClick={()=>{setBankName('');setError('');setBankOpen(true)}}><Landmark/> Προσθήκη τράπεζας</Button><Button type="button" variant="primary" onClick={()=>openCardCreate()}><Plus/> Προσθήκη κάρτας</Button></>}/>
+    <PageHeader eyebrow="ΚΑΡΤΕΣ" title="Κάρτες" description={<><p className="cards-heading-desktop">Οι χρεωστικές και προπληρωμένες κάρτες σου, συγκεντρωμένες με ασφάλεια ανά τράπεζα.</p><p className="cards-heading-mobile">Χρεωστικές και προπληρωμένες κάρτες μόνο για ασφαλή αποθήκευση και προβολή των στοιχείων τους. Οι συναλλαγές καταχωρούνται στους αντίστοιχους λογαριασμούς, όχι στις κάρτες.</p></>} actions={<><MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/><Button type="button" variant="secondary" onClick={()=>{setBankName('');setError('');setBankOpen(true)}}><Landmark/> Προσθήκη τράπεζας</Button><Button type="button" variant="primary" onClick={()=>openCardCreate()}><Plus/> Προσθήκη κάρτας</Button></>}/>
 
     <section className="cards-surrounding-summary" aria-label="Σύνοψη αποθηκευμένων καρτών">
       <Surface as="article" variant="flat" className="cards-surrounding-kpi"><span className="cards-surrounding-kpi-icon banks"><Landmark/></span><div><small>Τράπεζες με κάρτα</small><strong>{representedBankCount}</strong><span>με ενεργή ή αρχειοθετημένη κάρτα</span></div></Surface>
@@ -187,7 +189,7 @@ export function CardsPage({
           <FinanceIcon kind={row.kind} category={row.category} subcategory={row.subcategory} note={row.note} settings={data.state.settings} size={19} className="cards-surrounding-recent-icon"/>
           <div className="cards-surrounding-recent-main"><b>{recentTitle(row)}</b><small>{shortDate(row.date)}</small></div>
           <span className="cards-surrounding-recent-category">{recentCategory(row)}</span>
-          <strong className={positive?'positive':'negative'}>{positive?'+':'−'} {money.format(Math.abs(row.amount))}</strong>
+          <strong className={positive?'positive':'negative'}>{positive?'+':'−'} {privacyMoney(Math.abs(row.amount))}</strong>
         </article>;
       }):<div className="cards-surrounding-recent-empty">Δεν υπάρχουν ακόμη πρόσφατες οικονομικές κινήσεις στους λογαριασμούς.</div>}</div>
     </section>

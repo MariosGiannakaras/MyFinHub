@@ -126,6 +126,12 @@ describe('CI workflow optimization contracts',()=>{
     expect(agents).not.toContain('Tasks x/y · Subtasks x/y');
     expect(projectRules).toContain('AGENTS.md');
     expect(projectRules).toContain('durable owner/product decisions');
+    expect(agents).toContain('## Durable owner/product decisions');
+    expect(agents).toContain('canonical version-controlled home of durable owner/product decisions');
+    expect(agents).toContain('Mandatory post-release repository reconciliation');
+    expect(agents).not.toContain('durable owner/product decisions in #266 →');
+    expect(projectRules).not.toContain('Read GitHub issue **#266');
+    expect(projectRules).not.toContain('durable owner/product decisions in issue #266;');
     expect(projectRules).not.toContain('canonical mutable source of truth');
   });
 });

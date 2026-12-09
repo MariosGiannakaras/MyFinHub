@@ -25,6 +25,7 @@ const RULE_PAGE_SIZE=24;
 
 export function TransactionRulesWorkspace({
   data,
+  privacyVisible=true,
   focusRuleId,
   focusRuleKey,
   onUpsertRule,
@@ -32,6 +33,7 @@ export function TransactionRulesWorkspace({
   onReorderRule,
 }:{
   data:FinanceData;
+  privacyVisible?:boolean;
   focusRuleId?:string|null;
   focusRuleKey?:number;
   onUpsertRule:(rule:TransactionRule)=>Promise<void>;
@@ -253,7 +255,7 @@ export function TransactionRulesWorkspace({
 
         <div className="rule-preview" role="status" aria-live="polite">
           <div className="rules-preview-summary"><ListFilter size={17}/><span><b>Προεπισκόπηση μόνο</b> · {previewMatches.length} υπάρχουσες κινήσεις θα ταίριαζαν. Δεν αλλάζει καμία από αυτές.</span></div>
-          {previewMatches.length?<ul>{previewMatches.slice(0,3).map(event=><li key={event.id}><span>{event.note}</span><b>{money.format(event.amount)}</b></li>)}</ul>:<small>Δεν βρέθηκαν παραδείγματα στο υπάρχον ιστορικό.</small>}
+          {previewMatches.length?<ul>{previewMatches.slice(0,3).map(event=><li key={event.id}><span>{event.note}</span><b>{privacyVisible?money.format(event.amount):'•••••• €'}</b></li>)}</ul>:<small>Δεν βρέθηκαν παραδείγματα στο υπάρχον ιστορικό.</small>}
         </div>
         {ruleError?<FormError id="rule-editor-error">{ruleError}</FormError>:null}
         <div className="editor-actions rules-editor-actions"><Button type="button" variant="secondary" disabled={busy} onClick={dismissEditor}>Ακύρωση</Button><Button type="button" variant="primary" disabled={busy} onClick={()=>void saveRule()}>{busy?'Αποθήκευση…':editingRuleId?'Αποθήκευση αλλαγών':'Δημιουργία κανόνα'}</Button></div>

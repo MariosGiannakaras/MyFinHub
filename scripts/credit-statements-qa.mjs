@@ -26,6 +26,7 @@ try{
   const target=await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(url.href)}`,{method:'PUT'}).then(response=>response.json());
   const c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');await c.send('Runtime.enable');
   const waitFor=async(fn,label,args=[])=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(80)}throw new Error(`Timed out waiting for ${label}`)};
+  const revealCredit=async()=>{await waitFor("function(){const b=document.querySelector('#main-workspace .privacy-toggle');return b?.getAttribute('aria-pressed')==='false'&&[...document.querySelectorAll('.credit-card-stage-stats .animated-amount')].every(node=>node.classList.contains('masked'))}",'masked Credit reload');assert(await c.call("function(){const b=document.querySelector('#main-workspace .privacy-toggle');b?.click();return Boolean(b)}"),'explicit Credit reveal');await waitFor("function(){return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='true'}",'Credit revealed');await sleep(450)};
   // Align screenshot evidence below sticky AppShell chrome. A plain
   // scrollIntoView(start) had visually hidden the section title in 320/375px
   // captures; this measured framing asserts the complete Greek title is shown.
@@ -39,7 +40,7 @@ try{
   };
 
   await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
-  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Πιστωτική Κάρτα')&&Boolean(document.querySelector('[data-credit-statements]'))}",'credit statement page');
+  await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Πιστωτική Κάρτα')&&Boolean(document.querySelector('[data-credit-statements]'))}",'credit statement page');await revealCredit();
 
   const hierarchy=await c.call("function(){const statements=document.querySelector('[data-credit-statements]');const purchases=document.querySelector('.credit-purchases-table');const primary=document.querySelector('[data-primary-credit-statement]');return {statementBeforePurchases:Boolean(statements&&purchases&&(statements.compareDocumentPosition(purchases)&Node.DOCUMENT_POSITION_FOLLOWING)),primary:primary?.textContent||'',pay:primary?.querySelector('button.save-button')?.textContent||'',overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}}");
   const greekHeading=await c.call("function(){const title=document.querySelector('#credit-statements-title');return {text:title?.textContent?.trim()||'',overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}}");
@@ -62,7 +63,7 @@ try{
 
   await c.send('Emulation.setDeviceMetricsOverride',{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await c.send('Page.navigate',{url:url.href});
-  await waitFor("function(){return Boolean(document.querySelector('[data-primary-credit-statement]'))}",'mobile statement page');
+  await waitFor("function(){return Boolean(document.querySelector('[data-primary-credit-statement]'))}",'mobile statement page');await revealCredit();
   const mobile=await c.call("function(){const overflow=Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth;const controls=[...document.querySelectorAll('[data-credit-statements] button,[data-credit-statements] summary')].filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0});return {overflow,minTouch:controls.length?Math.min(...controls.map(el=>el.getBoundingClientRect().height)):99}}");
   assert(mobile.overflow<=1,`mobile horizontal overflow ${mobile.overflow}px`);
   assert(mobile.minTouch>=41,`mobile statement touch target ${mobile.minTouch}px`);
@@ -80,7 +81,7 @@ try{
 
   await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   await c.send('Page.navigate',{url:url.href});
-  await waitFor("function(){return Boolean(document.querySelector('.page-heading'))}",'credit page reset');
+  await waitFor("function(){return Boolean(document.querySelector('.page-heading'))}",'credit page reset');await revealCredit();
   assert(await c.call("function(){const button=document.querySelector('.page-heading button[aria-label^=\\\"Αρχείο καρτών\\\"]');button?.click();return Boolean(button)}"),'credit archive action remains semantically reachable');
   await waitFor("function(){return Boolean(document.querySelector('.card-archive-manager'))}",'archive manager');
   const archive=await c.call("function(){const row=[...document.querySelectorAll('.card-archive-row')].find(item=>(item.textContent||'').includes('QA Settled'));return {text:row?.textContent||'',deleteEnabled:Boolean(row?.querySelector('button.danger:not([disabled])'))}}");
@@ -116,7 +117,7 @@ try{
   await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   const futureUrl=new URL(baseUrl);futureUrl.searchParams.set('page','credit');futureUrl.searchParams.set('state','credit-future-payment');
   await c.send('Page.navigate',{url:futureUrl.href});
-  await waitFor("function(){return Boolean(document.querySelector('[data-primary-credit-statement]'))}",'historical statement with future payment');
+  await waitFor("function(){return Boolean(document.querySelector('[data-primary-credit-statement]'))}",'historical statement with future payment');await revealCredit();
   const earlierStatement=await c.call("function(){const panel=document.querySelector('[data-primary-credit-statement]');return {text:panel?.textContent||'',canPay:Boolean(panel?.querySelector('button.save-button'))}}");
   assert(earlierStatement.text.includes('90,00')&&earlierStatement.canPay,'future-dated payment prematurely settled historical statement');
   await c.call("function(){document.querySelector('[data-primary-credit-statement]')?.scrollIntoView({block:'start'});return true}");
@@ -125,7 +126,7 @@ try{
 
   console.log('Credit rate QA: rate modal, exact rate, advisory payment, duplicate and failed persistence');
   await c.send('Page.navigate',{url:url.href});
-  await waitFor("function(){return Boolean(document.querySelector('[data-credit-rates]'))}",'credit rate section');
+  await waitFor("function(){return Boolean(document.querySelector('[data-credit-rates]'))}",'credit rate section');await revealCredit();
   assert(await c.call("function(){return (document.querySelector('[data-credit-rates]')?.textContent||'').includes('Άγνωστο — δεν έχει καταχωριστεί')}"),'unknown legacy rate stays unknown');
   const beforeRows=await c.call("function(){return document.querySelectorAll('.credit-purchases-table tbody tr').length}");
   const openRate=async()=>{const clicked=await c.call("function(){const b=[...document.querySelectorAll('[data-credit-rates] button')].find(x=>x.textContent.includes('Νέο επιτόκιο'));b?.click();return Boolean(b)}");assert(clicked,'new rate action exists');await waitFor("function(){return Boolean(document.querySelector('#credit-rate-dialog-title'))}",'credit rate modal');await waitFor("function(){const node=document.querySelector('.credit-dialog'),backdrop=node?.closest('.editor-backdrop');if(!node||!backdrop)return false;const panel=getComputedStyle(node),overlay=getComputedStyle(backdrop),rgba=panel.backgroundColor.match(/[\\d.]+/g)||[];const alpha=rgba.length===4?Number(rgba[3]):1;return Number(panel.opacity)>=.999&&Number(overlay.opacity)>=.999&&alpha>=.999}",'rate dialog entrance settled and opaque')};
@@ -165,7 +166,7 @@ try{
   const failureUrl=new URL(baseUrl);failureUrl.searchParams.set('page','credit');failureUrl.searchParams.set('card-profile-save-failure','1');
   await c.send('Emulation.setDeviceMetricsOverride',{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await c.send('Page.navigate',{url:failureUrl.href});
-  await waitFor("function(){return Boolean(document.querySelector('[data-credit-rates]'))}",'rate failure fixture');
+  await waitFor("function(){return Boolean(document.querySelector('[data-credit-rates]'))}",'rate failure fixture');await revealCredit();
   // Each Page.navigate creates a new document; QA fixtures do not run the production theme bootstrap.
   // Initialize the same opaque semantic surface tokens as the real app before inspecting a mobile sheet.
   const mobileTheme=await c.call("async function(){const theme=await import('/src/lib/theme.ts');theme.applyThemePreference('light');return {resolved:document.documentElement.dataset.theme,surface:getComputedStyle(document.documentElement).getPropertyValue('--surface-elevated').trim()}}");

@@ -32,7 +32,7 @@ try{
   const viewport=(width,height)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<=680});
   const urlFor=(page,state='budget-rules')=>{const url=new URL(baseUrl);url.searchParams.set('page',page);if(state)url.searchParams.set('state',state);return url.href};
   const waitFor=async(fn,label,args=[])=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(100)}throw new Error(`Timed out waiting for ${label}`)};
-  const navigate=async(page,state='budget-rules',width=1440,height=1000)=>{await viewport(width,height);await c.send('Page.navigate',{url:urlFor(page,state)});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",`${page} heading`);await sleep(140)};
+  const navigate=async(page,state='budget-rules',width=1440,height=1000)=>{await viewport(width,height);await c.send('Page.navigate',{url:urlFor(page,state)});await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",`${page} heading`);await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');await sleep(140)};
   const screenshot=async name=>{if(name==='advanced-automations-desktop'||name==='advanced-automations-mobile')await c.call("function(){document.querySelector('[data-advanced-automations]')?.scrollIntoView({block:'start'});return true}");if(name==='advanced-automations-ordered-desktop')await c.call("function(){document.querySelector('.rule-settings-list')?.scrollIntoView({block:'center'});return true}");if(name.startsWith('reports-budget-overview-'))await c.call("function(){document.querySelector('#report-budget-overview')?.scrollIntoView({block:'start'});window.scrollBy(0,-84);return true}");else if(name.startsWith('reports-budget-'))await c.call("function(){document.querySelector('#report-budgets')?.scrollIntoView({block:'start'});window.scrollBy(0,-84);return true}");if(name.startsWith('reports-subcategory-rollover-')){const focused=await c.call("function(){const row=[...document.querySelectorAll('.budget-setting-row')].find(x=>(x.textContent||'').includes('Σούπερ μάρκετ'));if(!row)return false;row.scrollIntoView({block:'center',behavior:'instant'});return row.getBoundingClientRect().width>0&&row.getBoundingClientRect().height>0}");assert(focused,'subcategory budget evidence focuses actual saved budget row')} if(name.startsWith('savings-target-'))await c.call("function(){const node=[...document.querySelectorAll('[data-savings-target-editor]')].find(item=>item.getClientRects().length>0);node?.scrollIntoView({block:'center'});return true}");await sleep(120);const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/${name}.png`,Buffer.from(shot.data,'base64'))};
   const clickText=async(selector,text)=>{const ok=await c.call("function(selector,text){const node=[...document.querySelectorAll(selector)].find(item=>(item.textContent||'').trim().includes(text)&&item.getClientRects().length>0);node?.click();return Boolean(node)}",[selector,text]);assert(ok,`missing clickable ${text}`);await sleep(100)};
   const clickAria=async label=>{const ok=await c.call("function(label){const node=[...document.querySelectorAll(`button[aria-label=\"${CSS.escape(label)}\"]`)].find(item=>item.getClientRects().length>0);node?.click();return Boolean(node)}",[label]);assert(ok,`missing aria control ${label}`);await sleep(100)};
@@ -119,7 +119,7 @@ try{
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').trim()==='Συναλλαγές'}",'transactions after rules');
   await setLabelInput('Αναζήτηση συναλλαγών','QA Market Match');
   await waitFor("function(){const row=[...document.querySelectorAll('[data-transaction-source=event]')].find(node=>(node.textContent||'').includes('QA Market Match'));return Boolean(row&&(row.textContent||'').includes('Σταθερά έξοδα')&&!(row.textContent||'').includes('Τρόφιμα'))}",'existing matching transaction remains unchanged');
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   await waitFor("function(){return Boolean(document.querySelector('.quick-modal:not(.contextual-quick-modal)'))}",'Quick Entry for rule application');
   await setLabelInput('Ποσό','12.34');
   await setLabelInput('Σχόλιο','QA Market Fresh');
@@ -358,7 +358,7 @@ try{
 
   console.log('Budget/Rules QA: generic Quick Entry savings uses bank-savings destination, never source');
   await viewport(1440,1000);
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   await waitFor("function(){return Boolean(document.querySelector('.generic-quick-modal .generic-kind-grid'))}",'generic Quick Entry kind choices');
   await clickText('.generic-kind-grid button','Αποταμίευση');
   await waitFor("function(){const fields=[...document.querySelectorAll('.generic-quick-modal label')];const from=fields.find(row=>(row.querySelector(':scope > span')?.textContent||'').trim()==='Από');const to=fields.find(row=>(row.querySelector(':scope > span')?.textContent||'').trim()==='Προς');return from?.querySelector('input[role=combobox]')?.value==='Μισθοδοσία'&&to?.querySelector('input[role=combobox]')?.value==='Ταμιευτηρίου'}",'generic Savings selects eligible source and bank savings destination');
@@ -374,7 +374,7 @@ try{
 
   console.log('Budget/Rules QA: a missing operating bank cannot create fake Savings flow');
   await navigate('savings','savings-no-operating-bank',1440,1000);
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   await waitFor("function(){return Boolean(document.querySelector('.generic-quick-modal .generic-kind-grid'))}",'generic Quick Entry missing-bank fixture');
   await clickText('.generic-kind-grid button','Αποταμίευση');
   assert(await c.call("function(){const labels=[...document.querySelectorAll('.generic-quick-modal label')];const from=labels.find(node=>(node.querySelector(':scope > span')?.textContent||'').trim()==='Από');const list=from?.querySelector('input[role=combobox]');return Boolean(list)&&!list.value&&[...document.querySelectorAll('.generic-quick-modal label')].some(node=>(node.querySelector(':scope > span')?.textContent||'').trim()==='Προς')}"),'no bank source is fabricated from cash, terms or savings');
@@ -393,7 +393,7 @@ try{
   const quickEntryReceiptUrl=(value)=>{const url=new URL(urlFor('savings','budget-rules'));url.searchParams.set(value,'1');return url.href};
   await c.send('Page.navigate',{url:quickEntryReceiptUrl('quick-event-save-rejected')});
   await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'rejected Quick Entry receipt fixture');
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   await setLabelInput('Ποσό','26');
   await setLabelInput('Σχόλιο','QA Failed Durable Entry');
   await clickText('.generic-quick-modal footer button','Καταχώριση');
@@ -409,7 +409,7 @@ try{
   await viewport(1440,1000);
   await c.send('Page.navigate',{url:quickEntryReceiptUrl('quick-event-save-pending')});
   await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'pending Quick Entry receipt fixture');
-  await clickAria('Γρήγορη προσθήκη');
+  await clickAria('Γρήγορη κίνηση');
   // Deliberately submit once without an amount, then correct and retry.
   await clickText('.generic-quick-modal footer button','Καταχώριση');
   await waitFor("function(){return (document.querySelector('#quick-add-error[role=alert]')?.textContent||'').includes('θετικό ποσό')}",'initial Quick Entry validation error');
@@ -507,6 +507,8 @@ try{
   pendingBudgetUrl.searchParams.set('budget-save-pending','1');
   await c.send('Page.navigate',{url:pendingBudgetUrl.href});
   await waitFor("function(){return Boolean(document.querySelector('#report-budgets summary'))}",'Reports budget pending fixture');
+  assert(await c.call("function(){const b=document.querySelector('#main-workspace .privacy-toggle');if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for numeric budget receipt assertion');
+  await waitFor("function(){return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='true'}",'budget receipt amounts revealed');
   await clickText('#report-budgets summary','Διαχείριση προϋπολογισμών');
   await setLabelInput('Όριο €','175');
   await clickText('[data-budget-management] button','Αποθήκευση προϋπολογισμού');
