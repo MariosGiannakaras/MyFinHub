@@ -4,6 +4,17 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
+## [1.7.6] — 2026-12-09 (Web/API production; Windows publication pending)
+
+### Accepted finance, privacy and maintenance milestone (#649 / #701 / #704 / #713)
+
+- Canonical shared purchase groups, immediate neutral settlement versus genuine advance, exact personal expense splits, linked repayments, signed spending and credit history, stable category and merchant identity, explicit legacy confirmation and checked revisioned imports.
+- Evidenced non-card principal/interest/fee accounting and complete or explicitly incomplete net worth, distinct available funds, assets and liabilities. No inferred historic principal or new payoff simulator.
+- Common in-session amount visibility with safe reset; deterministic per-event running balances; explicit recurring due-cycle targets, partial/settled receipts, dated expected prices and overdue/upcoming/paid chronology; coherent forecast, budget and Attention. No invented postings or silent history rewrite.
+- Contextual bank/cash exchange, gift/refund and existing lending shortcuts; shared economic colors with textual states; optional needs/wants analysis and separate savings contributions. Exact metadata and history guards preserve revisions and receipts.
+- Accepted compatible dependency maintenance and Windows audit diagnostics (#655/#709–#711); retain deferred chart upgrade and known moderate build-chain advisory, unchanged bundle/security/performance limits. Preserve owner/AAL2, RLS, native contract safeguards and separate Android ownership.
+- **Schema and production:** all four ordered migrations applied and verified (74/74); unchanged aggregate finance/history/Storage counts, exact affected invoker functions/grants and validated constraint. Owner waived new hosted backup/independent restore for this release, not performed. [#702](https://github.com/MariosGiannakaras/MyFinHub/pull/702) merged to main `f0441fd31fb60b0b8bd82a83ef9588c86489c876`; [CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/48263757626) and [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/48263864165) SUCCESS. Actual production Vercel SHA matches. Windows publisher awaits tag at this exact main commit; public v1.7.5 remains immutable. [STATUS.md](STATUS.md) owns current release evidence.
+
 ## [1.7.5] — 2026-12-04 (Web production and Windows desktop)
 
 - **Desktop-first UI/UX (#649, #691):** consolidate finance badge geometry and theme ownership, shared input and quiet action controls, Dashboard hierarchy and IBAN copy, category labels, Planning account names, transaction filters, Attention surfaces and card editor presentation. Preserve responsive/accessibility, finance and security contracts. Accepted in develop.
