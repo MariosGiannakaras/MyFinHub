@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// Hosted migration version/name ledger verified read-only on 2026-12-09; recheck before production activation.
+// Hosted ledger 74/74 verified after ordered v1.7.6 production rollout on 2026-12-09 (#702). Recheck before any future schema change.
 const productionApplied=[
   "20260817063947_create_rheomiq_state.sql",
   "20260817070649_enable_pg_net.sql",
@@ -73,26 +73,25 @@ const productionApplied=[
   "20261125090000_add_artwork_upload_intents.sql",
   "20261202100000_android_shared_biometric_proof.sql",
   "20261205210000_android_independent_local_lock.sql",
-] as const;
-
-const releasePending=[
   "20261207094500_guard_shared_purchase_groups.sql",
   "20261207100000_guard_confirmed_legacy_allocations.sql",
   "20261207110000_guard_noncard_loan_payments.sql",
   "20261208200000_guard_grouped_personal_allocations.sql",
 ] as const;
 
+const releasePending=[] as const;
+
 describe('production migration ledger source contract',()=>{
   it('tracks production-applied and explicitly release-pending migration filenames',()=>{
     const local=readdirSync('supabase/migrations').filter(name=>name.endsWith('.sql')).sort();
     expect(local).toEqual([...productionApplied,...releasePending].sort());
     expect(new Set([...productionApplied,...releasePending]).size).toBe(local.length);
-    expect(releasePending).toEqual([
-      '20261207094500_guard_shared_purchase_groups.sql',
-      '20261207100000_guard_confirmed_legacy_allocations.sql',
-      '20261207110000_guard_noncard_loan_payments.sql',
-      '20261208200000_guard_grouped_personal_allocations.sql',
-    ]);
+    expect(releasePending).toEqual([]);
+    expect(productionApplied).toHaveLength(74);
+    expect(productionApplied).toContain('20261207094500_guard_shared_purchase_groups.sql');
+    expect(productionApplied).toContain('20261207100000_guard_confirmed_legacy_allocations.sql');
+    expect(productionApplied).toContain('20261207110000_guard_noncard_loan_payments.sql');
+    expect(productionApplied).toContain('20261208200000_guard_grouped_personal_allocations.sql');
   });
 
 
