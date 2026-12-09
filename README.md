@@ -5,11 +5,11 @@
 <h1 align="center">MyFinHub</h1>
 <p align="center"><strong>Smart. Clear. In Control.</strong></p>
 <p align="center">Private, single-owner personal finance workspace for Windows, web and mobile.</p>
-<p align="center"><strong>Web/API v1.7.6 live · latest verified public Windows installer v1.7.5</strong></p>
+<p align="center"><strong>Web/API and Windows v1.7.6 released</strong></p>
 
 <p align="center">
-  <a href="https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.5/MyFinHub-Setup-1.7.5-x64.exe"><img alt="Download MyFinHub for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-v1.7.5-2563EB?style=for-the-badge&logo=windows11&logoColor=white"></a>
-  <a href="https://github.com/MariosGiannakaras/MyFinHub/releases/latest"><img alt="Latest release" src="https://img.shields.io/badge/Release-v1.7.5-0F766E?style=for-the-badge"></a>
+  <a href="https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.6/MyFinHub-Setup-1.7.6-x64.exe"><img alt="Download MyFinHub for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-v1.7.6-2563EB?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/MariosGiannakaras/MyFinHub/releases/latest"><img alt="Latest release" src="https://img.shields.io/badge/Release-v1.7.6-0F766E?style=for-the-badge"></a>
   <a href="CHANGELOG.md"><img alt="Changelog" src="https://img.shields.io/badge/Changelog-View-475569?style=for-the-badge"></a>
 </p>
 
@@ -20,24 +20,24 @@
 
 <p align="center">
   <a href="https://github.com/MariosGiannakaras/MyFinHub/releases">All releases</a> ·
-  <a href="https://github.com/MariosGiannakaras/MyFinHub/releases/tag/myfinhub-v1.7.5">v1.7.5 release notes</a> ·
-  <a href="https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.5/MyFinHub-Setup-1.7.5-x64.exe.sha256">SHA-256</a> ·
+  <a href="https://github.com/MariosGiannakaras/MyFinHub/releases/tag/myfinhub-v1.7.6">v1.7.6 release notes</a> ·
+  <a href="https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.6/MyFinHub-Setup-1.7.6-x64.exe.sha256">SHA-256</a> ·
   <a href="docs/WINDOWS_DESKTOP.md">Windows documentation</a>
 </p>
 
-> **Windows release:** download only `MyFinHub-Setup-1.7.5-x64.exe`. You do not need to clone or download the repository. This personal-use build is unsigned, so Windows may display **Unknown publisher / Microsoft Defender SmartScreen**. Installer integrity is protected by the published SHA-256 checksum and controlled GitHub Release channel.
+> **Windows release:** download only `MyFinHub-Setup-1.7.6-x64.exe`. You do not need to clone or download the repository. This personal-use build is unsigned, so Windows may display **Unknown publisher / Microsoft Defender SmartScreen**. Installer integrity is protected by the published SHA-256 checksum and controlled GitHub Release channel.
 
 ## Download and install
 
 1. Click **Download for Windows** above.
-2. Run `MyFinHub-Setup-1.7.5-x64.exe`.
+2. Run `MyFinHub-Setup-1.7.6-x64.exe`.
 3. Choose the installation folder if desired; Setup creates Start Menu and Desktop shortcuts.
 4. On first launch, sign in with your MyFinHub account and complete TOTP verification. No Supabase or card-vault provisioning is required.
 5. Use **Ρυθμίσεις → Ενημερώσεις** for future desktop update checks.
 
 The installed application contains its own Electron host, bundled Node.js runtime and local backend. Normal use does not require Git, Node.js, a terminal or a browser.
 
-The v1.7.5 Windows package owns its public Supabase client configuration, so a normal user is never asked for infrastructure values. If the local backend cannot start, the recovery window remains available with a structured error code/stage, safe redacted diagnostics and retry capability rather than closing with a generic failure.
+The v1.7.6 Windows package owns its public Supabase client configuration, so a normal user is never asked for infrastructure values. If the local backend cannot start, the recovery window remains available with a structured error code/stage, safe redacted diagnostics and retry capability rather than closing with a generic failure.
 
 ## What MyFinHub manages
 
@@ -125,7 +125,7 @@ The **Dependency health** badge above shows the latest workflow result. **Run de
 
 ## Updates and release history
 
-The current stable Windows release is **v1.7.5**. See [`CHANGELOG.md`](CHANGELOG.md) for released and unreleased changes, or browse the complete [GitHub Releases](https://github.com/MariosGiannakaras/MyFinHub/releases) history.
+The current stable Windows release is **v1.7.6**. See [`CHANGELOG.md`](CHANGELOG.md) for released and unreleased changes, or browse the complete [GitHub Releases](https://github.com/MariosGiannakaras/MyFinHub/releases) history.
 
 Desktop releases use `myfinhub-v<version>` tags. The Windows release workflow verifies that the tag is already on `main`, builds and smoke-tests `MyFinHub.exe`, creates the interactive NSIS installer, generates SHA-256 metadata and publishes the controlled GitHub Release.
 

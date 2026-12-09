@@ -2,7 +2,7 @@
 
 **Source:** 132 original numbered proposed actions from the Phase-2 plan. **Authority:** latest owner #266 decisions, especially **2026-10-27 strict new card PAN** superseding older long-PAN language. **Macro-task 1 audit classification 23/23 areas + 132/132 proposed actions COMPLETE**; does not mean 132 code defects or all runtime tests PASS. **Macro-task 2 implementations 0/23 completed · sub-implementations 1/132 completed** (pre-existing #652 I18.01 in draft). Existing #648 2/2 · 3/3 separately staged; #646 accepted/merged.
 
-**2026-12-09 current repository acceptance: 23/23 categories · 132/132 entries.** The three previously open decisions are accepted in #713; see the [current roadmap checkpoint](WHOLE_APP_REMEDIATION_649_PLAN.md). Original classification, IDs and historical counts are retained as provenance. Production and hosted recovery remain separate.
+**2026-12-09 current repository acceptance: 23/23 categories · 132/132 entries.** The three previously open decisions are accepted in #713; see the [current roadmap checkpoint](WHOLE_APP_REMEDIATION_649_PLAN.md). Original classification, IDs and historical counts are retained as provenance. Web/API and Windows v1.7.6 released; 74/74 migrations verified. Hosted recovery was explicitly waived for this release, not performed. See [STATUS.md](../../STATUS.md) for release reconciliation and separate onboarding.
 
 This ledger is classification/acceptance triage, **not a pretense that all K/S/V tests were executed**. All source-confirmed cases require regression, all V cases should be reproduced before patching, all P cases need a decision, all S cases require non-destructive proof/permission as appropriate.
 
