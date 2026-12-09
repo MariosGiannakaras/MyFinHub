@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+// Hosted ledger 74/74 verified after ordered v1.7.6 production rollout on 2026-12-09 (#702). Recheck before any future schema change.
 const productionApplied=[
   "20260817063947_create_rheomiq_state.sql",
   "20260817070649_enable_pg_net.sql",
@@ -49,10 +50,7 @@ const productionApplied=[
   "20260930122418_index_relational_finance_foreign_keys.sql",
   "20260930195848_enable_user_managed_provider_assets.sql",
   "20261001192135_manage_financial_provider_assets.sql",
-  "20261001220945_reject_cross_account_id_collisions.sql"
-] as const;
-
-const releasePending=[
+  "20261001220945_reject_cross_account_id_collisions.sql",
   "20261008165700_add_recurring_service_assets.sql",
   "20261009190000_allow_recurring_service_asset_storage_owner_read.sql",
   "20261010013500_atomic_card_vault_cleanup.sql",
@@ -81,10 +79,19 @@ const releasePending=[
   "20261208200000_guard_grouped_personal_allocations.sql",
 ] as const;
 
+const releasePending=[] as const;
+
 describe('production migration ledger source contract',()=>{
   it('tracks production-applied and explicitly release-pending migration filenames',()=>{
     const local=readdirSync('supabase/migrations').filter(name=>name.endsWith('.sql')).sort();
     expect(local).toEqual([...productionApplied,...releasePending].sort());
+    expect(new Set([...productionApplied,...releasePending]).size).toBe(local.length);
+    expect(releasePending).toEqual([]);
+    expect(productionApplied).toHaveLength(74);
+    expect(productionApplied).toContain('20261207094500_guard_shared_purchase_groups.sql');
+    expect(productionApplied).toContain('20261207100000_guard_confirmed_legacy_allocations.sql');
+    expect(productionApplied).toContain('20261207110000_guard_noncard_loan_payments.sql');
+    expect(productionApplied).toContain('20261208200000_guard_grouped_personal_allocations.sql');
   });
 
 
@@ -94,7 +101,7 @@ describe('production migration ledger source contract',()=>{
     const smoke=readFileSync('scripts/app-lock-local-postgres-smoke.sh','utf8');
     const owner=readFileSync('scripts/recovery-fixtures/artwork-upload-intent-owner.sql','utf8');
     const denied=readFileSync('scripts/recovery-fixtures/artwork-upload-intent-denied.sql','utf8');
-    expect(releasePending).toContain('20261125090000_add_artwork_upload_intents.sql');
+    expect(productionApplied).toContain('20261125090000_add_artwork_upload_intents.sql');
     // A literal replacement string can collapse a paired SQL dollar quote.
     // Check the surrounding smoke driver as well as the included SQL files.
     for(const source of [sql,smoke,owner,denied]){
@@ -201,7 +208,7 @@ describe('production migration ledger source contract',()=>{
   it('guards legacy provider SELECT policies without mutating finance records or removing owner access',()=>{
     const sql=readFileSync('supabase/migrations/20261122080000_restrict_provider_catalog_to_owner_aal2.sql','utf8');
     const smoke=readFileSync('scripts/app-lock-local-postgres-smoke.sh','utf8');
-    expect(releasePending).toContain('20261122080000_restrict_provider_catalog_to_owner_aal2.sql');
+    expect(productionApplied).toContain('20261122080000_restrict_provider_catalog_to_owner_aal2.sql');
     for(const name of ['rheomiq_financial_providers','rheomiq_financial_provider_assets']){
       expect(sql).toContain('drop policy if exists '+name+'_authenticated_read');
       expect(sql).toContain('on public.'+name);
@@ -227,20 +234,20 @@ describe('production migration ledger source contract',()=>{
     expect(productionApplied).toContain('20260930122054_relational_finance_ledger_cutover.sql');
     expect(productionApplied).toContain('20260930195848_enable_user_managed_provider_assets.sql');
     expect(productionApplied).toContain('20261001192135_manage_financial_provider_assets.sql');
-    expect(releasePending).toContain('20261008165700_add_recurring_service_assets.sql');
-    expect(releasePending).toContain('20261009190000_allow_recurring_service_asset_storage_owner_read.sql');
-    expect(releasePending).toContain('20261010013500_atomic_card_vault_cleanup.sql');
-    expect(releasePending).toContain('20261010145500_guard_pending_card_secret_cleanup_intent.sql');
-    expect(releasePending).toContain('20261019110000_protect_irreversible_history_boundaries.sql');
-    expect(releasePending).toContain('20261022213500_expand_budget_scope_to_subcategories.sql');
-    expect(releasePending).toContain('20261024150000_add_device_details_and_nicknames.sql');
-    expect(releasePending).toContain('20261024160000_shared_owner_app_lock.sql');
-    expect(releasePending).toContain('20261105204000_guard_stale_import_revision.sql');
-    expect(releasePending).toContain('20261112220000_guard_mutable_receivable_chronology.sql');
-    expect(releasePending).toContain('20261119081500_guard_changed_event_cent_precision.sql');
-    expect(productionApplied).not.toContain('20261119081500_guard_changed_event_cent_precision.sql');
-    expect(productionApplied).not.toContain('20261112220000_guard_mutable_receivable_chronology.sql');
-    expect(productionApplied).not.toContain('20261105204000_guard_stale_import_revision.sql');
+    expect(productionApplied).toContain('20261008165700_add_recurring_service_assets.sql');
+    expect(productionApplied).toContain('20261009190000_allow_recurring_service_asset_storage_owner_read.sql');
+    expect(productionApplied).toContain('20261010013500_atomic_card_vault_cleanup.sql');
+    expect(productionApplied).toContain('20261010145500_guard_pending_card_secret_cleanup_intent.sql');
+    expect(productionApplied).toContain('20261019110000_protect_irreversible_history_boundaries.sql');
+    expect(productionApplied).toContain('20261022213500_expand_budget_scope_to_subcategories.sql');
+    expect(productionApplied).toContain('20261024150000_add_device_details_and_nicknames.sql');
+    expect(productionApplied).toContain('20261024160000_shared_owner_app_lock.sql');
+    expect(productionApplied).toContain('20261105204000_guard_stale_import_revision.sql');
+    expect(productionApplied).toContain('20261112220000_guard_mutable_receivable_chronology.sql');
+    expect(productionApplied).toContain('20261119081500_guard_changed_event_cent_precision.sql');
+    expect(releasePending).not.toContain('20261119081500_guard_changed_event_cent_precision.sql');
+    expect(releasePending).not.toContain('20261112220000_guard_mutable_receivable_chronology.sql');
+    expect(releasePending).not.toContain('20261105204000_guard_stale_import_revision.sql');
   });
 
   it('keeps formerly release-pending migrations represented as production-applied history',()=>{
