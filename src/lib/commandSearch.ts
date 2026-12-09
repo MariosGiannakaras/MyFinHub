@@ -73,7 +73,7 @@ export function buildCommandSearchIndex(data:FinanceData,asOf?:string):CommandSe
   const group=groups.get(event.id);
   const kind=group?(event.kind==='transfer'?'shared_settlement':'shared_advance'):event.kind;
   const own=group?.own;
-  rows.push(item({id:`event:${event.id}`,kind:'transaction',title:transactionNoteParts({...event,kind}).title,subtitle:`${event.date} · ${eventKindLabel(kind)}`,keywords:[event.note,own?.category??event.category??'',own?.subcategory??event.subcategory??'',event.person??'',accountName(data,event.accountId??event.fromAccountId),accountName(data,event.toAccountId),event.date,event.id,own?.id??''],action:{type:'transaction_focus',id:event.id,source:'event',date:event.date},priority:88}));
+  rows.push(item({id:`event:${event.id}`,kind:'transaction',title:transactionNoteParts({...event,kind}).title,subtitle:`${event.date} · ${eventKindLabel(kind)}`,keywords:[event.note,own?.category??event.category??'',own?.subcategory??event.subcategory??'',event.person??'',accountName(data,event.accountId??event.fromAccountId),accountName(data,event.toAccountId),event.date,event.id,own?.id??'',...(own?.parts??[]).flatMap(part=>[part.label,part.category,part.subcategory??''])],action:{type:'transaction_focus',id:event.id,source:'event',date:event.date},priority:88}));
  }
  const banks=new Map(cardBanks(data).map(bank=>[bank.id,bank.name]));
  for(const card of allCards(data).filter(card=>card.active!==false)){

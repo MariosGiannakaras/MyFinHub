@@ -111,7 +111,9 @@
         await new Promise(resolve=>setTimeout(resolve,16));
       }
       if(!document.querySelector('#root>*'))throw new Error('QA React surface did not mount before document readiness.');
-      const approvedEvidence=params.get('page')==='dashboard'&&params.get('motion')==='reduced'&&!params.get('state');
+      // Legacy approved-evidence capture reveals its synthetic data only. Privacy
+      // proofs explicitly opt out so the real initial state is observable.
+      const approvedEvidence=params.get('qaPrivacy')!=='masked'&&params.get('page')==='dashboard'&&params.get('motion')==='reduced'&&!params.get('state');
       if(approvedEvidence){
         for(let attempt=0;attempt<120&&!document.querySelector('.privacy-toggle');attempt+=1){
           await new Promise(resolve=>setTimeout(resolve,16));

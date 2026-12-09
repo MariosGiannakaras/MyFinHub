@@ -134,6 +134,18 @@ describe('Needs Attention deterministic engine',()=>{
     expect(allAttentionItems(data,'2026-08-30').some(row=>row.id==='loan:future-attention-loan')).toBe(false);
   });
 
+  it('does not mark an installment completed after an explicitly partial liability payment',()=>{
+    const data=clone();
+    data.state.customLoans=[{id:'partial-loan',name:'Partial loan',total:120,installment:30,installments:4,day:'10',firstExpectedDate:'2026-08-10',accountingMode:'liability-repayment',defaultAccountId:'piraeus-payroll'}];
+    const payment=createEvent({kind:'loan_payment',loanId:'partial-loan',accountId:'piraeus-payroll',date:'2026-08-05',amount:10,note:'',loanAllocation:{principal:10,interest:0,fee:0},installmentCount:0});
+    data.state.events=[...(data.state.events??[]),payment];
+    expect(allAttentionItems(data,'2026-08-17').find(row=>row.id==='loan:partial-loan')).toMatchObject({severity:'danger',dueDate:'2026-08-10',amount:30});
+    data.state.customLoans[0].total=25;
+    expect(allAttentionItems(data,'2026-08-17').find(row=>row.id==='loan:partial-loan')).toMatchObject({amount:15});
+    data.state.customLoans[0].total=10;
+    expect(allAttentionItems(data,'2026-08-17').some(row=>row.id==='loan:partial-loan')).toBe(false);
+  });
+
   it('only marks lending overdue when an explicit expected return date exists and deduplicates by person',()=>{
     const data=clone();
     const first=createEvent({kind:'lending',date:'2026-08-01',amount:20,note:'QA loan',accountId:'piraeus-payroll',person:'Μαρία',expectedReturnDate:'2026-08-10'});

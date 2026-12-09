@@ -16,11 +16,12 @@ import type { FinanceData, MonthlyBudget } from '../types';
 
 // Only Reports budgets; transaction automation CRUD is owned by Settings Rules.
 const now=()=>new Date().toISOString();
-export function BudgetRuleSettings({data,asOf,budgetMonth,budgetRows,onUpsertBudget,onDeleteBudget}:{
-  data:FinanceData;asOf:string;budgetMonth?:string;
+export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,budgetRows,onUpsertBudget,onDeleteBudget}:{
+  data:FinanceData;asOf:string;privacyVisible?:boolean;budgetMonth?:string;
   budgetRows?:ReturnType<typeof budgetProgress>;
   onUpsertBudget:(budget:MonthlyBudget)=>Promise<void>;onDeleteBudget:(id:string)=>Promise<void>;
 }){
+  const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
   const expenseTree=categoryTree(data.state.settings,'expense');
   const expenseFallback=expenseTree[0]?.name||data.state.settings.expenseCategories[0]||'Άλλο';
   const [internalMonth,setInternalMonth]=useState(asOf.slice(0,7));
@@ -112,9 +113,9 @@ export function BudgetRuleSettings({data,asOf,budgetMonth,budgetRows,onUpsertBud
       {editingBudgetId?<p className="logic-note compact" role="status">Επεξεργασία υπάρχοντος προϋπολογισμού · οι αλλαγές αποθηκεύονται μία φορά με δυνατότητα αναίρεσης.</p>:null}
       {budgetError?<FormError id="budget-editor-error">{budgetError}</FormError>:null}<Button type="button" variant="primary" disabled={busy} onClick={()=>void saveBudget()}><Plus size={16}/> {editingBudgetId?'Αποθήκευση αλλαγών':'Αποθήκευση προϋπολογισμού'}</Button>
       {budgets.length?<><div className="budget-settings-list">{visibleBudgets.map(row=><article key={row.id} className={`budget-setting-row ${row.status}`}><div><b>{row.scope==='overall'?'Συνολικό όριο':row.scope==='subcategory'?categoryPath(row.category,row.subcategory):row.category}</b>
-        <small>Πραγματική χρήση: {money.format(row.used)} από {money.format(row.limit)} · {Math.round(row.ratio*100)}%</small>
-        {row.carryover?<small>Βασικό όριο {money.format(row.baseLimit)} + μεταφορά {money.format(row.carried)}</small>:null}
-        {row.projectedDue>0?<small className="budget-forecast-note">Γνωστές εκκρεμείς υποχρεώσεις: {money.format(row.projectedDue)} · προβλεπόμενη χρήση {money.format(row.projectedUsed)} ({row.projectedStatus==='exceeded'?'πιθανή υπέρβαση':row.projectedStatus==='near'?'πλησιάζει το όριο':'εντός ορίου'}). Δεν έχουν καταχωριστεί ως δαπάνες.</small>:null}</div><div className="budget-meter" role="progressbar" aria-label={`Χρήση προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(row.ratio*100))} aria-valuetext={`${Math.round(row.ratio*100)}%`}><i style={{width:`${Math.min(100,row.ratio*100)}%`}}/></div><IconButton aria-label={`Επεξεργασία προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={busy} onClick={()=>editBudget(row.id)}><Pencil/></IconButton><IconButton aria-label={`Διαγραφή προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={busy} onClick={()=>void deleteBudget(row.id)}><Trash2/></IconButton></article>)}</div>{budgets.length>visibleBudgets.length?<Button type="button" variant="secondary" className="budget-settings-more" disabled={busy} onClick={()=>setBudgetListLimit(limit=>limit+24)}>Προβολή περισσότερων · {budgets.length-visibleBudgets.length} ακόμη</Button>:null}</>:<div className="empty-inline">Δεν υπάρχουν προϋπολογισμοί για την επιλεγμένη περίοδο.</div>}
+        <small>Πραγματική χρήση: {privacyMoney(row.used)} από {privacyMoney(row.limit)} · {Math.round(row.ratio*100)}%</small>
+        {row.carryover?<small>Βασικό όριο {privacyMoney(row.baseLimit)} + μεταφορά {privacyMoney(row.carried)}</small>:null}
+        {row.projectedDue>0?<small className="budget-forecast-note">Γνωστές εκκρεμείς υποχρεώσεις: {privacyMoney(row.projectedDue)} · προβλεπόμενη χρήση {privacyMoney(row.projectedUsed)} ({row.projectedStatus==='exceeded'?'πιθανή υπέρβαση':row.projectedStatus==='near'?'πλησιάζει το όριο':'εντός ορίου'}). Δεν έχουν καταχωριστεί ως δαπάνες.</small>:null}</div><div className="budget-meter" role="progressbar" aria-label={`Χρήση προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(row.ratio*100))} aria-valuetext={`${Math.round(row.ratio*100)}%`}><i style={{width:`${Math.min(100,row.ratio*100)}%`}}/></div><IconButton aria-label={`Επεξεργασία προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={busy} onClick={()=>editBudget(row.id)}><Pencil/></IconButton><IconButton aria-label={`Διαγραφή προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={busy} onClick={()=>void deleteBudget(row.id)}><Trash2/></IconButton></article>)}</div>{budgets.length>visibleBudgets.length?<Button type="button" variant="secondary" className="budget-settings-more" disabled={busy} onClick={()=>setBudgetListLimit(limit=>limit+24)}>Προβολή περισσότερων · {budgets.length-visibleBudgets.length} ακόμη</Button>:null}</>:<div className="empty-inline">Δεν υπάρχουν προϋπολογισμοί για την επιλεγμένη περίοδο.</div>}
     </section>
   </div>;
 }

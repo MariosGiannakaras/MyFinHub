@@ -2,7 +2,8 @@ import { expenseAllocations } from './financeProjections.js';
 import { categoryKey, categoryPath } from './categories.js';
 import { moneyToCents, centsToMoney } from './money.js';
 import { pendingScheduled } from './scheduled.js';
-import { activeRecurringItems, nextRecurringDate, recurringPayments } from './recurring.js';
+import { recurringPriceAt } from './recurringVariable.js';
+import { activeRecurringItems, nextRecurringDate, recurringCycleRemaining, recurringOverdueDates } from './recurring.js';
 import type { FinanceData, MonthlyBudget } from '../types.js';
 
 type BudgetStatus = 'ok' | 'near' | 'exceeded';
@@ -37,6 +38,7 @@ interface BudgetCommitment {
   subcategory?: string;
   amount: number;
   source: 'scheduled' | 'recurring';
+  originalDueDate?:string;
 }
 
 const DEFAULT_ALERT_THRESHOLD = .8;
@@ -129,7 +131,7 @@ function monthlyBudgets(data:FinanceData,month:string){
  * amounts are advisory estimates, not known exact due commitments. */
 export function budgetProjectedCommitments(data:FinanceData,month:string,asOf:string):BudgetCommitment[]{
   const end=`${month}-${new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).getUTCDate()}`;
-  if(end<=asOf)return [];
+  if(end<asOf)return [];
   const result:BudgetCommitment[]=[];
   const scheduled=pendingScheduled(data).filter(item=>item.kind==='expense'&&item.dueDate>asOf&&item.dueDate<=end&&
     item.dueDate.startsWith(month+'-')&&!item.completedEventId&&item.category&&Number(item.amount)>0);
@@ -140,12 +142,20 @@ export function budgetProjectedCommitments(data:FinanceData,month:string,asOf:st
   const monthStart=`${month}-01`;
   const targetAsOf=monthStart>asOf?monthStart:asOf;
   for(const item of activeRecurringItems(data)){
-    if(item.amountMode==='variable'||!item.category||Number(item.amount)<=0)continue;
+    if(!item.category)continue;
     const nextDate=nextRecurringDate(data,item,targetAsOf);
-    if(!nextDate||!nextDate.startsWith(month+'-')||nextDate<=asOf)continue;
-    if(recurringPayments(data,item.id).some(e=>e.date.slice(0,7)===month))continue;
-    result.push({id:item.id,date:nextDate,category:item.category,subcategory:item.subcategory,
-      amount:Number(item.amount),source:'recurring'});
+    // Current-period known fixed arrears are an assumed settlement today,
+    // just as in liquidity forecasting. Never rewrite a closed past budget.
+    const overdue=month===asOf.slice(0,7)?recurringOverdueDates(data,item,asOf):[];
+    for(const due of [...overdue,...(nextDate&&nextDate.startsWith(month+'-')&&nextDate>=asOf?[nextDate]:[])]){
+      const price=recurringPriceAt(item,due);
+      if(!price||price.amountMode==='variable')continue;
+      const remaining=recurringCycleRemaining(data,item,due,end);
+      if(remaining===null||remaining<=0)continue;
+      const past=due<asOf;
+      result.push({id:past?item.id+':'+due:item.id,date:past?asOf:due,category:item.category,subcategory:item.subcategory,
+        amount:remaining,source:'recurring',...(past?{originalDueDate:due}:{})});
+    }
   }
   return result;
 }

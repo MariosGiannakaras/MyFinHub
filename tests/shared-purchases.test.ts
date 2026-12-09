@@ -1,5 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import { migrateData, createEvent, accountBalances, monthlyFlow, netWorth } from '../src/lib/domain.js';
+import { accountRunningBalances } from '../src/lib/accountRunningBalances.js';
+import { categoryBudgetSpending } from '../src/lib/budgets.js';
 import { categoryTotals } from '../src/lib/financeProjections.js';
 import {lendingRows,lendingHistory,lendingOutstandingFor} from '../src/lib/lending.js';
 import {replaceSharedPurchase,removeSharedPurchase,linkSharedAdvanceRepayment,sharedAdvanceRepaymentOptions} from '../src/lib/sharedPurchases.js';
@@ -12,7 +14,7 @@ function fixture():FinanceData{
   return migrateData({
     app:'RheomIQ',schemaVersion:3,updatedAt:day+'T00:00:00Z',
     seed:{accounts:[{id:'cash',name:'Cash',kind:'cash'},{id:'bank',name:'Bank',kind:'bank'}],months:['2026-10'],transactions:[],snapshots:[{date:'2026-10-01',balances:{cash:100,bank:100}}],recurring:[],subscriptions:[],loans:[],lending:[],stats:{}},
-    state:{customTransactions:[],overrides:{},deleted:[],recurringCustom:[],recurringOverrides:{},loanExtra:{},loanOverrides:{},customLoans:[],lendingCustom:[],events:[],settings:{excludedFromAvailable:[],accountNames:{},expenseCategories:['Food'],incomeCategories:['Salary'],customPresets:[],pinnedPresets:[],defaultExpenseAccount:'cash',defaultIncomeAccount:'bank',defaultLoanAccount:'bank'}}
+    state:{customTransactions:[],overrides:{},deleted:[],recurringCustom:[],recurringOverrides:{},loanExtra:{},loanOverrides:{},customLoans:[],lendingCustom:[],events:[],settings:{excludedFromAvailable:[],accountNames:{},expenseCategories:['Food','Coffee'],incomeCategories:['Salary'],customPresets:[],pinnedPresets:[],defaultExpenseAccount:'cash',defaultIncomeAccount:'bank',defaultLoanAccount:'bank'}}
   } as FinanceData);
 }
 const draft={mode:'immediate' as const,date:day,grossAmount:5,thirdPartyAmount:2.5,paymentAccountId:'cash',reimbursementAccountId:'bank',person:'QA friend',category:'Food',note:''};
@@ -36,6 +38,46 @@ describe('explicit shared purchase accounting (#649 M1)',()=>{
     const roundtrip=JSON.parse(JSON.stringify(data)) as FinanceData;
     expect(sharedPurchaseGroupsError(roundtrip.state.events??[])).toBeNull();
     expect(accountBalances(roundtrip,day)).toEqual(accountBalances(data,day));
+  });
+  it('combines multiple personal categories with an immediate pass-through in one atomic group',()=>{
+    const personalParts=[{id:'food',label:'Food',category:'Food',amount:12},{id:'coffee',label:'Coffee',category:'Coffee',amount:3}];
+    const data=replaceSharedPurchase(fixture(),{...draft,grossAmount:20,thirdPartyAmount:5,personalParts});
+    const [root,own]=data.state.events!;
+    expect(own).toMatchObject({kind:'split',amount:15,sharedPurchaseGroupId:root.id,parts:personalParts});
+    expect(accountBalances(data,day)).toMatchObject({cash:80,bank:105});
+    expect(accountRunningBalances(data,'2026-10').get('event:'+root.id)).toEqual({cash:80,bank:105});
+    expect(accountRunningBalances(data,'2026-10').has('event:'+own.id)).toBe(false);
+    expect(monthlyFlow(data,'2026-10')).toMatchObject({income:0,expense:15,refunds:0});
+    expect(categoryTotals(data,'2026-10')).toEqual([{name:'Food',value:12},{name:'Coffee',value:3}]);
+    const spending=categoryBudgetSpending(data,'2026-10');
+    expect(spending.get('Food')).toBe(12);
+    expect(spending.get('Coffee')).toBe(3);
+    expect(lendingRows(data,day)).toEqual([]);
+    expect(()=>validateCompleteFinanceSemantics(JSON.parse(JSON.stringify(data)))).not.toThrow();
+    const edited=replaceSharedPurchase(data,{...draft,grossAmount:20,thirdPartyAmount:5,personalParts:[{...personalParts[0],amount:11},{...personalParts[1],amount:4}]},root.id,root.updatedAt);
+    expect(edited.state.events![1].id).toBe(own.id);
+    expect(sharedPurchaseTransitionError(data.state.events!,edited.state.events!)).toBeNull();
+    expect(sharedPurchaseTransitionError(data.state.events!,[root,{...own,parts:edited.state.events![1].parts}])).toMatch(/shared purchase editor/);
+    expect(categoryTotals(edited,'2026-10')).toEqual([{name:'Food',value:11},{name:'Coffee',value:4}]);
+    expect(accountBalances(removeSharedPurchase(edited,root.id),day)).toMatchObject({cash:100,bank:100});
+    expect(accountBalances(data,day)).toMatchObject({cash:80,bank:105});
+    for(const invalid of [[{...personalParts[0],amount:11},personalParts[1]],[{...personalParts[0],amount:12.001},personalParts[1]],[personalParts[0],{...personalParts[1],id:'food'}],[personalParts[0],{...personalParts[1],kind:'refund' as const}]]){
+      expect(()=>replaceSharedPurchase(fixture(),{...draft,grossAmount:20,thirdPartyAmount:5,personalParts:invalid})).toThrow();
+    }
+    expect(sharedPurchaseGroupsError([root,{...own,parts:undefined}])).toMatch(/split/);
+    expect(sharedPurchaseGroupsError([root,{...own,parts:[{...personalParts[0],kind:'refund'},personalParts[1]]}])).toMatch(/split/);
+  });
+  it('keeps categorized personal spending separate from genuine advance and linked later repayment',()=>{
+    const data=replaceSharedPurchase(fixture(),{...draft,mode:'advance',grossAmount:20,thirdPartyAmount:5,reimbursementAccountId:undefined,personalParts:[{id:'food',label:'Food',category:'Food',amount:12},{id:'coffee',label:'Coffee',category:'Coffee',amount:3}]});
+    const root=data.state.events![0];
+    const repayment=linkSharedAdvanceRepayment(data,createEvent({kind:'repayment',date:'2026-10-12',amount:2,note:'',person:'QA friend',accountId:'bank'}),root.id);
+    data.state.events!.push(repayment);
+    expect(lendingOutstandingFor(data,'QA friend','2026-10-12')).toBe(3);
+    expect(monthlyFlow(data,'2026-10')).toMatchObject({income:0,expense:15,refunds:0});
+    expect(accountRunningBalances(data,'2026-10').get('event:'+root.id)).toEqual({cash:80});
+    expect(accountRunningBalances(data,'2026-10').get('event:'+repayment.id)).toEqual({bank:102});
+    expect(()=>removeSharedPurchase(data,root.id)).toThrow();
+    expect(()=>validateCompleteFinanceSemantics(data)).not.toThrow();
   });
   it('supports direct same-account reimbursement including a fully third-party purchase',()=>{
     const data=replaceSharedPurchase(fixture(),{...draft,grossAmount:2.5,reimbursementAccountId:'cash'});

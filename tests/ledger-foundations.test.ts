@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { accountBalances, createEvent, migrateData, monthlyFlow, netWorth } from '../src/lib/domain.js';
 import { categoryTotals } from '../src/lib/financeProjections.js';
 import {
+  cashExchangeAccountChoices,
+  cashExchangeDraftError,
   createExpenseSplitEvent,
   createTransferEvent,
   defaultTransferPair,
@@ -45,6 +47,29 @@ const splitParts = (): SplitPart[] => [
 ];
 
 describe('ledger foundations', () => {
+  it('keeps explicitly selected cash exchanges neutral in both directions and rejects incorrect roles',()=>{
+    const data=minimal();
+    const date='2026-08-21',before=netWorth(data,date),flowBefore=monthlyFlow(data,'2026-08');
+    for(const direction of ['bank-to-cash','cash-to-bank'] as const){
+      const pair=cashExchangeAccountChoices(data,direction);
+      const draft={fromAccountId:pair.from,toAccountId:pair.to,amount:5,date,note:'QA cash exchange'};
+      expect([pair.from,pair.to]).toEqual(direction==='bank-to-cash'?['bank','cash']:['cash','bank']);
+      expect(cashExchangeDraftError(data,direction,draft)).toBeNull();
+      expect(cashExchangeDraftError(data,direction,{...draft,fromAccountId:pair.to,toAccountId:pair.from})).not.toBeNull();
+      expect(cashExchangeDraftError(data,direction,{...draft,amount:5.001})).not.toBeNull();
+      const event=createTransferEvent(data,draft);
+      expect(event).toMatchObject({kind:'transfer',receivableDelta:0,savingAmount:0,creditDelta:0,legs:[{accountId:pair.from,amount:-5},{accountId:pair.to,amount:5}]});
+      data.state.events=[...(data.state.events??[]),event];
+      expect(monthlyFlow(data,'2026-08')).toEqual(flowBefore);
+      expect(netWorth(data,date)).toBe(before);
+      expect(accountBalances(data,date)).toMatchObject(direction==='bank-to-cash'?{bank:995,cash:105}:{bank:1000,cash:100});
+    }
+    data.seed.accounts=data.seed.accounts.filter(account=>account.kind!=='cash');
+    expect(cashExchangeAccountChoices(data,'bank-to-cash').to).toBe('');
+    expect(cashExchangeAccountChoices(data,'cash-to-bank').from).toBe('');
+    expect(cashExchangeDraftError(data,'cash-to-bank',{fromAccountId:'',toAccountId:'bank',amount:5})).not.toBeNull();
+  });
+
   it('rejects missing/virtual account references and invalid withdrawal pairs before posting',()=>{
     const data=minimal();
     expect(singleAccountDraftError(data,'bank')).toBeNull();

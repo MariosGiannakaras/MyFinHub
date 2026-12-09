@@ -38,6 +38,8 @@ describe('consolidated Stage 2 shared action adoption',()=>{
     expect(contextual).toContain("onClose();return;");
     expect(contextual.indexOf("await onCompleteScheduled(transitionScheduled(scheduled,'completed',event.id),event);")).toBeLessThan(contextual.indexOf("onClose();return;"));
     expect(contextual).toContain('await onCreate(event);');
+    expect(contextual).toContain('if(editingPayment)await onCreate(event,editingPayment.updatedAt);');
+    expect(contextual.indexOf('await onCreate(event,editingPayment.updatedAt);')).toBeLessThan(contextual.indexOf('onClose();\n    }catch(reason)'));
     expect(contextual).toContain('setSaving(true);');
     expect(contextual).toContain('if(saving||submitInFlight.current||receiptUnverifiedRef.current)return;');
     expect(contextual).toContain('financeDispatched&&!financeWriteDefinitelyRejected(reason)');

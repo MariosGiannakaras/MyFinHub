@@ -6,7 +6,7 @@ import { isValidDateOnly, isValidDateStamp } from './dateOnly.js';
  * Stable explicit grouping of actual postings, never inferred from matching
  * descriptions or amounts. The root is either a neutral same-operation
  * settlement (transfer legs) or a genuine advance (lending receivable).
- * An optional personal expense is a separate canonical posting.
+ * An optional personal expense or expense-only split is a separate canonical posting.
  *
  * The contract uses existing event kinds so all financial projections keep
  * their established accounting semantics. No virtual clearing account,
@@ -50,8 +50,8 @@ export function sharedPurchaseGroupsError(events:readonly FinanceEvent[]):string
     for(const event of members){
       if(ids.get(event.id)!==1||!isValidDateOnly(event.date)||!isValidDateStamp(event.updatedAt)||!isPositiveCentExactMoneyValue(event.amount)||
         event.legs.some(leg=>!isPositiveCentExactMoneyValue(Math.abs(leg.amount)))||
-        event.funding!==undefined||event.parts!==undefined||event.feeForEventId||event.repaymentForEventId!==undefined||
-        event.cardId||event.statementId||event.loanId||event.recurringId||event.installmentCount!==undefined||
+        event.funding!==undefined||(event.kind!=='split'&&event.parts!==undefined)||event.feeForEventId||event.repaymentForEventId!==undefined||
+        event.cardId||event.statementId||event.loanId||event.recurringId||event.recurringCycle!==undefined||event.installmentCount!==undefined||
         event.savingSource||Number(event.savingAmount??0)!==0||Number(event.creditDelta??0)!==0)
         return 'Invalid shared purchase member.';
     }
@@ -73,12 +73,19 @@ export function sharedPurchaseGroupsError(events:readonly FinanceEvent[]):string
         return 'Invalid shared purchase advance.';
     }
     if(own){
-      if(own.kind!=='expense'||own.date!==root.date||own.accountId!==source||!own.category?.trim()||own.updatedAt!==root.updatedAt||
+      const split=own.kind==='split';
+      if(!['expense','split'].includes(own.kind)||own.date!==root.date||own.accountId!==source||(!split&&!own.category?.trim())||own.updatedAt!==root.updatedAt||
         own.fromAccountId||own.toAccountId||own.person||own.expectedReturnDate||
         Number(own.receivableDelta??0)!==0||own.legs.length!==1||
         own.legs[0]?.accountId!==source||moneyToCents(own.legs[0].amount)!==-moneyToCents(own.amount)||
         !Number.isSafeInteger(moneyToCents(own.amount)+moneyToCents(root.amount)))
         return 'Invalid personal expense in shared purchase.';
+      if(split){
+        const parts=own.parts??[];
+        if(parts.length<2||new Set(parts.map(part=>part.id)).size!==parts.length||
+          parts.some(part=>!part.id?.trim()||!part.category?.trim()||(part.kind!==undefined&&part.kind!=='expense')||part.recurringId!==undefined||!isPositiveCentExactMoneyValue(part.amount))||
+          parts.reduce((sum,part)=>sum+moneyToCents(part.amount),0)!==moneyToCents(own.amount))return 'Invalid personal expense split in shared purchase.';
+      }
     }
   }
   return null;
@@ -95,6 +102,12 @@ export function sharedPurchaseTransitionError(previous:readonly FinanceEvent[],n
     if(current&&current.sharedPurchaseGroupId!==old.sharedPurchaseGroupId)
       return 'Shared purchase membership cannot be changed by an individual event edit.';
     const id=old.sharedPurchaseGroupId;
+    const personalFields=(event:FinanceEvent)=>[event.kind,event.amount,event.date,event.accountId,event.note,event.category,event.subcategory,event.counterpartyId,
+      event.parts?.map(part=>[part.id,part.label,part.category,part.subcategory,part.amount,part.kind??'expense'])];
+    if(id&&old.id!==id&&current&&JSON.stringify(personalFields(current))!==JSON.stringify(personalFields(old))){
+      const root=after.get(id);
+      if(root&&root.updatedAt===before.get(id)?.updatedAt)return 'Edit the personal posting through its shared purchase editor.';
+    }
     if(id&&old.id!==id&&!current){
       const root=after.get(id);
       if(root&&root.updatedAt===before.get(id)?.updatedAt)

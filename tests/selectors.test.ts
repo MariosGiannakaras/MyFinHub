@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { accountBalances, availableMoney, createEvent, monthlyFlow, netWorth } from '../src/lib/domain.js';
 import { categoryTotals, dailyExpenseSeries } from '../src/lib/financeProjections.js';
-import { selectAccountBalances, selectAvailableMoney, selectCategoryTotals, selectDailyExpenseSeries, selectMonthlyFlow, selectNetWorth } from '../src/lib/selectors.js';
+import { selectAccountBalances, selectAvailableMoney, selectCategoryTotals, selectDailyExpenseSeries, selectFinancialPosition, selectMonthlyFlow, selectNetWorth } from '../src/lib/selectors.js';
 import type { FinanceData } from '../src/types.js';
 
 function fixture(): FinanceData {
@@ -58,6 +58,7 @@ describe('memoized finance selectors', () => {
     expect(selectAccountBalances(data, '2026-08-17')).toEqual(accountBalances(data, '2026-08-17'));
     expect(selectAvailableMoney(data, '2026-08-17')).toBe(availableMoney(data, '2026-08-17'));
     expect(selectNetWorth(data, '2026-08-17')).toBe(netWorth(data, '2026-08-17'));
+    expect(selectFinancialPosition(data,'2026-08-17')).toMatchObject({available:availableMoney(data,'2026-08-17'),netWorth:netWorth(data,'2026-08-17'),complete:true});
     expect(selectMonthlyFlow(data, '2026-08')).toEqual(monthlyFlow(data, '2026-08'));
     expect(selectCategoryTotals(data, '2026-08')).toEqual(categoryTotals(data, '2026-08'));
     expect(selectDailyExpenseSeries(data, '2026-08')).toEqual(dailyExpenseSeries(data, '2026-08'));
@@ -79,6 +80,7 @@ describe('memoized finance selectors', () => {
   it('reuses cached object results for unchanged data and reporting keys', () => {
     const data = fixture();
     expect(selectAccountBalances(data, '2026-08-17')).toBe(selectAccountBalances(data, '2026-08-17'));
+    expect(selectFinancialPosition(data,'2026-08-17')).toBe(selectFinancialPosition(data,'2026-08-17'));
     expect(selectMonthlyFlow(data, '2026-08')).toBe(selectMonthlyFlow(data, '2026-08'));
     expect(selectCategoryTotals(data, '2026-08')).toBe(selectCategoryTotals(data, '2026-08'));
     expect(selectDailyExpenseSeries(data, '2026-08')).toBe(selectDailyExpenseSeries(data, '2026-08'));

@@ -28,7 +28,11 @@ describe('Dashboard selected reporting-period contract',()=>{
     expect(dashboard).toContain('tx.date<=periodEndDate');
     expect(dashboard).toContain('event.date<=periodEndDate');
     expect(dashboard).toContain('dashboardAccountHistory(data,primary.map(account=>account.id),accountHistoryStart,periodEndDate)');
-    expect(dashboard).toContain('dashboardBalanceChange(data,account.id,periodEndDate)');
+    expect(dashboard).toContain('dashboardBalanceChanges(data,primary.map(account=>account.id),periodEndDate)');
+    const history=readFileSync(new URL('../src/lib/dashboardAccounts.ts',import.meta.url),'utf8');
+    expect(history).toContain('const priorBalances=priorSnapshot?accountBalances(data,priorSnapshot.date):undefined;');
+    expect(history).toContain('const histories=dashboardAccountHistory(data,accountIds,previousDate,asOf);');
+    expect(history).not.toContain('running=accountBalances(data,priorSnapshot.date)');
     expect(dashboard).toContain('dashboardPreviousMonthValues(data,savingsAccount.id,balanceMonth,periodEndDate)');
     expect(dashboard).toContain('const balanceMonth=month;');
     expect(dashboard).toContain('date:periodEndDate,value:balances[account.id]??0');

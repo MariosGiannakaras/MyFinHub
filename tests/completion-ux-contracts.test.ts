@@ -300,6 +300,11 @@ describe('completion UX contracts',()=>{
     expect(harness).toContain('self-loan creation produces exactly one neutral savings-to-current transfer');
     expect(harness).toContain("const selfCreateTransfer=await c.call(\`function(){const visible=\${visible};");
     expect(harness).toContain("const selfTransfers=await c.call(\`function(){const visible=\${visible};");
+    expect(harness).toContain('const waitForSelfLoanLedger=async name=>');
+    expect(harness).toContain('rows.every(row=>visible(row)&&entered(row)&&(row.textContent');
+    expect(harness.match(/await waitForSelfLoanLedger\('QA Audit Self Loan'\)/g)).toHaveLength(2);
+    expect(harness).toContain("await shot('self-loan-create-ledger')");
+    expect(harness).toContain("await shot('self-loan-final-ledger')");
     expect(harness).toContain('self-loan partial return updates outstanding');
     expect(harness).toContain('forgiven self-loan moves to completed history');
     expect(harness).toContain('forgiveness creates none');
@@ -400,7 +405,7 @@ describe('completion UX contracts',()=>{
     expect(command).toContain("item.getAttribute('aria-label')===label&&item.getClientRects().length>0");
     expect(command).toContain('.quick-modal input[data-autofocus="true"]');
     expect(command).toContain('.quick-modal input:not([type="hidden"])');
-    expect(command).toContain("clickAria('Γρήγορη προσθήκη')");
+    expect(command).toContain("clickAria('Γρήγορη κίνηση')");
     expect(command).not.toContain("clickAria('Άνοιγμα γρήγορης καταχώρισης');await waitFor");
     expect(functional).toContain("new KeyboardEvent('keydown',{key,ctrlKey:true,bubbles:true,cancelable:true})");
     expect(functional).toContain('consumed:event.defaultPrevented');

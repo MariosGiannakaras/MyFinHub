@@ -10,9 +10,10 @@ const scenarioLabel={none:'Χωρίς επιπλέον αποταμίευση',s
 const statusLabel={reached:'Ο στόχος έχει καλυφθεί από το κοινό υπόλοιπο.',undated:'Δεν υπάρχει προθεσμία για μηνιαία πρόταση.',overdue:'Η προθεσμία έχει παρέλθει.',due_today:'Ο στόχος λήγει σήμερα.',active:'Πρόταση έως τη δηλωμένη ημερομηνία.'} as const;
 
 /** Read-only advice: neither scenarios nor projections write FinanceData. */
-export function SavingsGoalProjectionPanel({id,data,goal,asOf,onClose}:{
-  id:string;data:FinanceData;goal:SavingsGoal;asOf:string;onClose:()=>void
+export function SavingsGoalProjectionPanel({id,data,goal,asOf,privacyVisible,onClose}:{
+  id:string;data:FinanceData;goal:SavingsGoal;asOf:string;privacyVisible:boolean;onClose:()=>void
 }){
+  const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
   const [customText,setCustomText]=useState('');
   const customValid=!customText.trim()||/^\d+(?:[.,]\d{1,2})?$/.test(customText.trim());
   const customValue=customText.trim()&&customValid?Number(customText.replace(',','.')):undefined;
@@ -28,10 +29,10 @@ export function SavingsGoalProjectionPanel({id,data,goal,asOf,onClose}:{
     </div><Button type="button" variant="secondary" onClick={onClose}>Κλείσιμο</Button></div>
     {projection?<><p className="savings-projection-status">{statusLabel[projection.status]}</p>
       <dl className="savings-projection-metrics">
-        <div><dt>Κοινό πραγματικό υπόλοιπο στις {asOf}</dt><dd>{money.format(projection.sharedSavingsBalance)}</dd></div>
-        <div><dt>Υπόλοιπο προς στόχο</dt><dd>{money.format(projection.remaining)}</dd></div>
-        <div><dt>Προτεινόμενο ανά μήνα</dt><dd>{projection.suggestedMonthly===null?'—':money.format(projection.suggestedMonthly)}</dd></div>
-        <div><dt>Γνωστό ελάχιστο λειτουργικών λογαριασμών · 90 ημέρες</dt><dd>{money.format(projection.operatingLiquidityMinimum90d)}</dd></div>
+        <div><dt>Κοινό πραγματικό υπόλοιπο στις {asOf}</dt><dd>{privacyMoney(projection.sharedSavingsBalance)}</dd></div>
+        <div><dt>Υπόλοιπο προς στόχο</dt><dd>{privacyMoney(projection.remaining)}</dd></div>
+        <div><dt>Προτεινόμενο ανά μήνα</dt><dd>{projection.suggestedMonthly===null?'—':privacyMoney(projection.suggestedMonthly)}</dd></div>
+        <div><dt>Γνωστό ελάχιστο λειτουργικών λογαριασμών · 90 ημέρες</dt><dd>{privacyMoney(projection.operatingLiquidityMinimum90d)}</dd></div>
       </dl>
       {projection.contributionMonths!==null?<p className="savings-projection-horizon">Εκτίμηση για {projection.contributionMonths} μηνιαίες συνεισφορές έως {projection.targetDate}. Η πρόταση δεν εξασφαλίζει ότι θα υπάρχουν τα χρήματα.</p>:null}
       <label className="savings-projection-custom">
@@ -41,8 +42,8 @@ export function SavingsGoalProjectionPanel({id,data,goal,asOf,onClose}:{
       {!customValid?<p role="alert" className="savings-projection-warning">Χρησιμοποίησε μη αρνητικό ποσό με έως δύο δεκαδικά.</p>:null}
       {projection.scenarios.length?<div className="savings-projection-scenarios" role="group" aria-label="Σενάρια χωρίς οικονομική καταχώριση">
         {projection.scenarios.map(scenario=><div className="savings-projection-scenario" key={scenario.label}>
-          <b>{scenarioLabel[scenario.label]}</b><span>{money.format(scenario.monthly)} ανά μήνα</span>
-          <strong>{money.format(scenario.totalAtDeadline)}</strong><small>Εκτιμώμενο κενό {money.format(scenario.gapAtDeadline)}</small>
+          <b>{scenarioLabel[scenario.label]}</b><span>{privacyMoney(scenario.monthly)} ανά μήνα</span>
+          <strong>{privacyMoney(scenario.totalAtDeadline)}</strong><small>Εκτιμώμενο κενό {privacyMoney(scenario.gapAtDeadline)}</small>
         </div>)}
       </div>:null}
       {projection.suggestedContributionRisk==='liquidity_warning'?<p className="savings-projection-warning" role="note">Προσοχή: οι γνωστές υποχρεώσεις 90 ημερών αφήνουν μικρότερο διαθέσιμο λειτουργικό υπόλοιπο από την προτεινόμενη μηνιαία συνεισφορά.</p>:null}

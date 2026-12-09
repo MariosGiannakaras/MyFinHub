@@ -13,5 +13,5 @@
 .tr>span:last-child{text-align:right;font-weight:800}
 .flow-pill{font-style:normal;font-size:7.5px;border-radius:99px;background:#e9eff9;padding:4px 7px;color:#516889}
 .flow-pill.expense,.flow-pill.card_purchase{color:#b42d45;background:#ffedf0}
-.flow-pill.income,.flow-pill.refund{color:#187852;background:#e9f9f2}
-.flow-pill.transfer,.flow-pill.withdrawal,.flow-pill.saving_cash_offset{color:#1b5ec5;background:#eaf1ff}
+.flow-pill.income{color:var(--success);background:var(--success-bg)}
+.flow-pill.transfer,.flow-pill.withdrawal{color:var(--info);background:var(--info-bg)}

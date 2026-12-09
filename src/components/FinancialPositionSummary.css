@@ -1,0 +1,1 @@
+.financial-position-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:12px}.financial-position-grid dd{margin:0;font-weight:700}.financial-position-grid dd:has(>small){font-weight:400}

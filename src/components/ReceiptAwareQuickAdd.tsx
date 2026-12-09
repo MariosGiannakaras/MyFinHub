@@ -24,6 +24,7 @@ export function ReceiptAwareQuickAdd({
   onCreateLinkedTransfer,
   onCreateSharedPurchase,
   onReceiptCleanupFailure,
+  onOpenLending,
   currentBalance,
 }: {
   open: boolean;
@@ -38,6 +39,7 @@ export function ReceiptAwareQuickAdd({
   onCreateLinkedTransfer?: (principal: FinanceEvent, fee: FinanceEvent | null) => Promise<void>;
   onCreateSharedPurchase?: (draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>;
   onReceiptCleanupFailure?: (draftId: string) => void;
+  onOpenLending?: (action:'lend'|'repay')=>void;
   currentBalance: (accountId: string) => number;
 }) {
   const [receiptOpen, setReceiptOpen] = useState(false);
@@ -151,6 +153,7 @@ export function ReceiptAwareQuickAdd({
         onCreateLinkedTransfer={createLinked}
         onCreateSharedPurchase={onCreateSharedPurchase?(draft,rootId,expectedUpdatedAt)=>completeWithReceipt(()=>onCreateSharedPurchase(draft,rootId,expectedUpdatedAt)):undefined}
         onBeforeFinanceWrite={verifyReceiptBeforeFinance}
+        onOpenLending={!initial&&!receiptDraftId&&!prefill?onOpenLending:undefined}
         currentBalance={currentBalance}
       />
       {!initial && receiptHost ? createPortal(<button type="button" className="receipt-quick-launch surface-raised" aria-label="Φωτογράφιση ή σάρωση απόδειξης" onClick={requestReceiptOpen}><ReceiptText size={18}/><span>Απόδειξη</span><small>Σάρωση & αυτόματη συμπλήρωση</small></button>, receiptHost) : null}

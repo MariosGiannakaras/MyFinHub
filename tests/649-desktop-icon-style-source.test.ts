@@ -27,7 +27,8 @@ describe('desktop-first finance icon presentation contract',()=>{
     const shared=read('src/styles/finance-icons-account-marks.css');
     expect(shared).toContain('.finance-icon.tone-red{--icon-tone:var(--finance-negative)}');
     expect(shared).toContain('.finance-icon.tone-green{--icon-tone:var(--finance-positive)}');
-    expect(shared).toContain('html[data-theme=dark] .finance-icon.tone-teal');
+    expect(shared).toContain('.finance-icon.tone-teal{--icon-tone:var(--finance-saving)}');
+    expect(shared).toContain('.finance-icon.tone-indigo{--icon-tone:var(--finance-installment)}');
     const dashboard=read('src/styles/dashboard-approved-target.css');
     expect(dashboard).not.toContain('.approved-account-delta.positive{color:#');
     expect(dashboard).toContain('.summary-income small,.summary-income b{color:var(--finance-positive)}');
@@ -78,7 +79,8 @@ describe('desktop-first finance icon presentation contract',()=>{
     expect(tx).toContain('.transactions-approved-table tbody tr:hover td{background:var(--surface-hover)}');
     expect(tx).toContain('.transactions-approved-table tbody tr.is-selected td{background:var(--surface-selected)}');
     expect(tx).not.toContain('.transactions-category-cell .finance-icon{flex:0 0 auto}');
-    expect(read('src/styles/recurring-approved-target.css')).toContain('.semantic-list-title>.finance-icon{--icon-size:34px');
+    expect(read('src/styles/recurring-approved-target.css')).toContain('.semantic-list-title>.recurring-brand-mark{width:34px!important;height:34px!important;flex-basis:34px!important}');
+    expect(read('src/pages/RecurringPage.tsx')).toContain('<RecurringBrandMark item={item}');
     expect(read('src/styles/row-action-controls.css')).toContain('.row-actions .danger{color:var(--error);background:var(--error-bg)}');
   });
 

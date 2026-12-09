@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// Hosted migration ledger verified read-only on 2026-12-07 before v1.7.6 rollout.
+// Hosted migration version/name ledger verified read-only on 2026-12-09; recheck before production activation.
 const productionApplied=[
   "20260817063947_create_rheomiq_state.sql",
   "20260817070649_enable_pg_net.sql",
@@ -78,6 +78,8 @@ const productionApplied=[
 const releasePending=[
   "20261207094500_guard_shared_purchase_groups.sql",
   "20261207100000_guard_confirmed_legacy_allocations.sql",
+  "20261207110000_guard_noncard_loan_payments.sql",
+  "20261208200000_guard_grouped_personal_allocations.sql",
 ] as const;
 
 describe('production migration ledger source contract',()=>{
@@ -88,6 +90,8 @@ describe('production migration ledger source contract',()=>{
     expect(releasePending).toEqual([
       '20261207094500_guard_shared_purchase_groups.sql',
       '20261207100000_guard_confirmed_legacy_allocations.sql',
+      '20261207110000_guard_noncard_loan_payments.sql',
+      '20261208200000_guard_grouped_personal_allocations.sql',
     ]);
   });
 
@@ -178,6 +182,7 @@ describe('production migration ledger source contract',()=>{
       'scripts/recovery-fixtures/shared-purchase-groups-local.sql',
       'scripts/recovery-fixtures/confirmed-legacy-allocations-local.sql',
       'supabase/migrations/20261207094500_guard_shared_purchase_groups.sql',
+      'supabase/migrations/20261208200000_guard_grouped_personal_allocations.sql',
       'supabase/migrations/20261207100000_guard_confirmed_legacy_allocations.sql',
     ]){
       const sql=readFileSync(file,'utf8');
@@ -188,6 +193,14 @@ describe('production migration ledger source contract',()=>{
         expect(sql.match(/^end [$][$];$/gmi),file).toHaveLength(1);
       }
     }
+    const grouped=readFileSync('supabase/migrations/20261208200000_guard_grouped_personal_allocations.sql','utf8');
+    const smoke=readFileSync('scripts/finance-event-cents-local-postgres-smoke.sh','utf8');
+    expect(smoke.indexOf('20261208200000_guard_grouped_personal_allocations.sql')).toBeGreaterThan(smoke.indexOf('20261207094500_guard_shared_purchase_groups.sql'));
+    expect(smoke.indexOf('20261208200000_guard_grouped_personal_allocations.sql')).toBeLessThan(smoke.indexOf('scripts/recovery-fixtures/shared-purchase-groups-local.sql'));
+    expect(grouped).toContain("coalesce(v_own->>'kind','') not in ('expense','split')");
+    expect(grouped).toContain('INVALID_SHARED_PURCHASE_SPLIT');
+    expect(grouped).toContain("v_total_cents<>round((v_own->>'amount')::numeric*100)");
+    expect(grouped).not.toMatch(/security\s+definer|delete\s+from|truncate\s+|drop\s+table/i);
     const allocations=readFileSync('supabase/migrations/20261207100000_guard_confirmed_legacy_allocations.sql','utf8');
     expect(allocations).toContain("elsif v_review is null and coalesce(v_row->>'category','') ~* '^\\s*pay\\s*(?:&\\s*)?save\\s*$' then");
     expect(allocations).not.toContain("concat_ws(' ',v_row->>'note',v_row->>'category')");
@@ -272,5 +285,29 @@ describe('production migration ledger source contract',()=>{
     expect(health).toContain("'unbalanced_internal_events'");
     expect(health).toContain("'history_current_point_state_mismatches'");
     expect(health).not.toContain('security definer');
+  });
+});
+
+
+describe('M4b non-card liability migration source boundary',()=>{
+  it('adds only the intended guards to the existing protected SQL writers',()=>{
+    const read=(name:string)=>readFileSync('supabase/migrations/'+name,'utf8');
+    const sql=read('20261207110000_guard_noncard_loan_payments.sql');
+    const previous=read('20261207100000_guard_confirmed_legacy_allocations.sql');
+    const writer=read('20261207094500_guard_shared_purchase_groups.sql');
+    const history=read('20261019110000_protect_irreversible_history_boundaries.sql');
+    const from=(text:string,start:string,end:string)=>text.slice(text.indexOf(start),text.lastIndexOf(end)).trim();
+    const publicStart='create or replace function public.rheomiq_save_mutable_state_history(';
+    const historyStart='create or replace function public.rheomiq_move_history(';
+    const writerStart='create or replace function private.rheomiq_ledger_apply_state(';
+    const withoutFullGuard=(text:string)=>text.split('\n').filter(line=>!line.includes('perform private.rheomiq_guard_loan_liability(')).join('\n');
+    expect(withoutFullGuard(from(sql,publicStart,historyStart))).toBe(from(previous,publicStart,'commit;'));
+    expect(from(sql,writerStart,publicStart).replace('  perform private.rheomiq_guard_loan_event_shape(p_state);\n\n','')).toBe(from(writer,writerStart,'commit;'));
+    expect(withoutFullGuard(from(sql,historyStart,'commit;'))).toBe(from(history,historyStart,'create or replace function public.rheomiq_history_payload('));
+    expect(sql.match(/perform private\.rheomiq_guard_loan_liability\(/g)).toHaveLength(4);
+    expect(sql).not.toMatch(/security\s+definer/i);
+    expect(sql).toContain("'card_payment','loan_payment','reconciliation'");
+    expect((sql.match(/[$][$]/g)??[]).length%2).toBe(0);
+    expect(readFileSync('scripts/finance-event-cents-local-postgres-smoke.sh','utf8')).toContain('scripts/recovery-fixtures/noncard-loan-payments-local.sql');
   });
 });

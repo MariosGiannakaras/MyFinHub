@@ -1,8 +1,10 @@
 import { accountBalances, allAccounts } from './domain.js';
 import { addCalendarDays } from './dateOnly.js';
-import { isSelfLoan, loanPaymentEvents, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
-import { activeRecurringItems, nextRecurringDate } from './recurring.js';
-import { addRecurringInterval } from './recurringCadence.js';
+import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaidAmount, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
+import { centsToMoney, moneyToCents } from './money.js';
+import { activeRecurringItems, nextRecurringDate, recurringOverdueDates, recurringCycleRemaining, typicalPaymentDay, recurringPayments, recurringCycleDate } from './recurring.js';
+import { recurringPriceAt } from './recurringVariable.js';
+import { addRecurringInterval, recurringCadence, validRecurringAnchor } from './recurringCadence.js';
 import { pendingScheduled } from './scheduled.js';
 import type { FinanceData, LedgerLeg, Loan } from '../types.js';
 
@@ -15,6 +17,7 @@ interface ForecastMovement {
   label: string;
   source: ForecastSource;
   category?: string;
+  originalDueDate?: string;
   legs: LedgerLeg[];
   portfolioDelta: number;
 }
@@ -98,22 +101,36 @@ function recurringMovements(data: FinanceData, asOf: string, endDate: string, id
       continue;
     }
     const first = nextRecurringDate(data, item, asOf);
-    if (!first) {
-      omitted.push(`Το πάγιο «${item.name}» δεν προβλήθηκε επειδή δεν υπάρχει αρκετή πληροφορία ημερομηνίας.`);
-      continue;
+    for(const overdue of recurringOverdueDates(data,item,asOf)) {
+      const remaining=recurringCycleRemaining(data,item,overdue,endDate);
+      if(overdue===first)continue;
+      if(remaining===null){omitted.push(`Άγνωστο υπολειπόμενο ποσό: ${item.name} · ${overdue}`);continue;}
+      if(remaining<=0)continue;
+      pushMovement(result,{
+        id:`forecast-recurring-${item.id}-${overdue}`,date:asOf,originalDueDate:overdue,
+        label:`Ληξιπρόθεσμο: ${item.name}${recurringPriceAt(item,overdue)?.amountMode==='variable'?' (εκτίμηση)':''}`,
+        source:'recurring',category:item.category,
+        legs:[{accountId:item.accountId,amount:-remaining}],
+      },ids);
     }
+    if(!first){omitted.push(`Δεν υπάρχει αρκετή πληροφορία επόμενης ημερομηνίας για το πάγιο «${item.name}».`);continue;}
     let date = first;
+    const payments=recurringPayments(data,item.id,asOf);
+    const day=recurringCadence(item).months===1?(typicalPaymentDay(data,item,asOf)??Number(first.slice(8))):Number((validRecurringAnchor(item.firstExpectedDate)??first).slice(8));
     let index = 0;
-    while (date <= endDate) {
-      pushMovement(result, {
-        id: `forecast-recurring-${item.id}-${date}`,
-        date,
-        label: item.amountMode==='variable'?`Εκτίμηση: ${item.name}`:item.name,
+    while (date.slice(0,7) <= endDate.slice(0,7)) {
+      const due=recurringCycleDate(payments,date);
+      const remaining=recurringCycleRemaining(data,item,due,endDate);
+      if(due>=asOf&&due<=endDate&&remaining===null)omitted.push(`Άγνωστο υπολειπόμενο ποσό: ${item.name} · ${due}`);
+      else if(due>=asOf&&due<=endDate&&remaining!==null&&remaining>0)pushMovement(result, {
+        id: `forecast-recurring-${item.id}-${due}`,
+        date:due,
+        label: recurringPriceAt(item,due)?.amountMode==='variable'?`Εκτίμηση: ${item.name}`:item.name,
         source: 'recurring',
         category: item.category,
-        legs: [{ accountId: item.accountId, amount: -Math.abs(Number(item.amount || 0)) }],
+        legs: [{ accountId: item.accountId, amount: -remaining }],
       }, ids);
-      const next = addRecurringInterval(date, item);
+      const next = addRecurringInterval(date, item,day);
       if (!next || next <= date) break;
       date = next;
       index += 1;
@@ -126,7 +143,17 @@ function recurringMovements(data: FinanceData, asOf: string, endDate: string, id
 function loanMovements(data: FinanceData, asOf: string, endDate: string, ids: Set<string>, omitted: string[]) {
   const result: ForecastMovement[] = [];
   for (const loan of effectiveLoans(data)) {
-    const remaining = loanRemainingInstallments(data, loan, asOf);
+    const external = isExternalLoanLiability(loan);
+    // Future dated postings already have their own ledger movements below.
+    // Reserve their gross and completed counts before estimating unbooked
+    // installments; do not change the preset or infer a partial cycle amount.
+    const remaining = loanRemainingInstallments(data, loan, external ? endDate : asOf);
+    let gross = external ? moneyToCents(loanOutstanding(data, loan, endDate)) : Infinity;
+    if (external && (remaining <= 0 || gross <= 0)) {
+      if ((remaining > 0) !== (gross > 0) || loanPaidAmount(data,loan,endDate)>loan.total-(loan.forgivenAmount??0)+.005)
+        omitted.push(`Η υποχρέωση «${loan.name}» έχει ασυμφωνία υπολειπόμενων δόσεων και συνολικού ποσού. Χρειάζεται επιβεβαίωση στοιχείων.`);
+      continue;
+    }
     if (remaining <= 0 || Number(loan.installment || 0) <= 0) continue;
     if (isSelfLoan(loan)) {
       omitted.push(`Το εσωτερικό δάνειο «${loan.name}» δεν προβλήθηκε επειδή δεν υπάρχει ρητός λογαριασμός προορισμού για ουδέτερη εσωτερική μεταφορά.`);
@@ -144,19 +171,28 @@ function loanMovements(data: FinanceData, asOf: string, endDate: string, ids: Se
     }
     let date = loan.firstExpectedDate && loan.firstExpectedDate >= asOf ? loan.firstExpectedDate : nextMonthlyDate(asOf, day, true);
     // Do not forecast another installment in a cycle already settled early.
-    if(date.slice(0,7)===asOf.slice(0,7)&&loanPaymentEvents(data,loan,asOf).some(e=>e.date<=asOf&&e.date.slice(0,7)===asOf.slice(0,7)))date=followingMonthlyDate(date,day);
+    if(date.slice(0,7)===asOf.slice(0,7)&&loanPaymentEvents(data,loan,asOf).some(e=>loanPaymentInstallmentCount(e)>0&&e.date<=asOf&&e.date.slice(0,7)===asOf.slice(0,7)))date=followingMonthlyDate(date,day);
+    const bookedMonths = external ? new Set(loanPaymentEvents(data,loan,endDate)
+      .filter(event=>loanPaymentInstallmentCount(event)>0)
+      .map(event=>event.date.slice(0,7))) : new Set<string>();
     let count = 0;
-    while (date <= endDate && count < remaining) {
+    while (date <= endDate && count < remaining && gross > 0) {
+      if (bookedMonths.has(date.slice(0,7))) { date = followingMonthlyDate(date,day); continue; }
+      const amount = external ? centsToMoney(Math.min(gross,moneyToCents(loan.installment))) : Math.abs(Number(loan.installment || 0));
+      if (!Number.isFinite(amount) || amount<=0) break;
       pushMovement(result, {
         id: `forecast-loan-${loan.id}-${date}-${count}`,
         date,
         label: loan.name,
         source: 'loan',
-        legs: [{ accountId, amount: -Math.abs(Number(loan.installment || 0)) }],
+        legs: [{ accountId, amount: -amount }],
       }, ids);
+      if(external)gross-=moneyToCents(amount);
       date = followingMonthlyDate(date, day);
       count += 1;
     }
+    if(external&&((gross<=0&&count<remaining)||(count===remaining&&gross>0)))
+      omitted.push(`Η πλήρης κάλυψη των δόσεων «${loan.name}» δεν συμφωνεί με το υπολειπόμενο συνολικό ποσό. Δεν εκτιμήθηκαν πρόσθετες δόσεις ή τόκοι.`);
   }
   return result;
 }

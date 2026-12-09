@@ -3,7 +3,8 @@ import { isValidDateOnly } from './dateOnly.js';
 import { centsToMoney, isPositiveCentExactMoneyValue, moneyToCents } from './money.js';
 import { sharedPurchaseGroupsError } from './sharedPurchaseContract.js';
 import { lendingRepaymentLimit } from './lending.js';
-import type { FinanceData, FinanceEvent } from '../types.js';
+import { createExpenseSplitEvent } from './ledgerFoundations.js';
+import type { FinanceData, FinanceEvent, SplitPart } from '../types.js';
 
 export type SharedPurchaseDraft={
   mode:'immediate'|'advance';
@@ -15,6 +16,8 @@ export type SharedPurchaseDraft={
   person?:string;
   category:string;
   subcategory?:string;
+  /** Optional canonical expense-only split of the personal share. */
+  personalParts?:SplitPart[];
   note:string;
   counterpartyId?:string;
 };
@@ -27,7 +30,7 @@ export function sharedPurchaseViews(data:FinanceData){
       groups.set(root.id,{root,grossAmount:root.amount,personalAmount:0});
   }
   for(const own of events){
-    if(!own.sharedPurchaseGroupId||own.kind!=='expense')continue;
+    if(!own.sharedPurchaseGroupId||!['expense','split'].includes(own.kind))continue;
     const group=groups.get(own.sharedPurchaseGroupId);
     if(!group)continue;
     group.own=own;group.personalAmount=own.amount;
@@ -59,7 +62,13 @@ export function replaceSharedPurchase(data:FinanceData,draft:SharedPurchaseDraft
     throw new Error('Διάλεξε τον λογαριασμό της άμεσης επιστροφής.');
   if(draft.mode==='advance'&&(!draft.person?.trim()||draft.reimbursementAccountId))
     throw new Error('Για πραγματική οφειλή χρειάζεται πρόσωπο, όχι καταχώριση ανύπαρκτης επιστροφής.');
-  if(personal>0&&!draft.category.trim())throw new Error('Διάλεξε κατηγορία για το δικό σου έξοδο.');
+  if(draft.personalParts!==undefined){
+    const parts=draft.personalParts;
+    if(personal<=0||parts.length<2||new Set(parts.map(part=>part.id)).size!==parts.length||
+      parts.some(part=>!part.id?.trim()||!part.category?.trim()||(part.kind!==undefined&&part.kind!=='expense')||part.recurringId!==undefined||!isPositiveCentExactMoneyValue(part.amount))||
+      parts.reduce((sum,part)=>sum+moneyToCents(part.amount),0)!==personal)
+      throw new Error('Τα επιμέρους προσωπικά έξοδα πρέπει να συμφωνούν ακριβώς με το δικό σου μερίδιο.');
+  }else if(personal>0&&!draft.category.trim())throw new Error('Διάλεξε κατηγορία για το δικό σου έξοδο.');
   const original=data.state.events??[];
   const previous=rootId?groupMembers(data,rootId):[];
   const oldRoot=previous.find(event=>event.id===rootId);
@@ -87,9 +96,10 @@ export function replaceSharedPurchase(data:FinanceData,draft:SharedPurchaseDraft
   root.updatedAt=new Date(Math.max(Date.now(),oldRoot?Date.parse(oldRoot.updatedAt)+1:0)).toISOString();
   const next=[root];
   if(personal>0){
-    const own=createEvent({kind:'expense',date:draft.date,amount:centsToMoney(personal),note,
+    const own=draft.personalParts?createExpenseSplitEvent(data,{date:draft.date,note,accountId:draft.paymentAccountId,parts:draft.personalParts}):createEvent({kind:'expense',date:draft.date,amount:centsToMoney(personal),note,
       category:draft.category.trim(),accountId:draft.paymentAccountId});
-    own.subcategory=draft.subcategory?.trim()||undefined;
+    own.note=note;
+    if(own.kind==='expense')own.subcategory=draft.subcategory?.trim()||undefined;
     own.counterpartyId=draft.counterpartyId||undefined;
     own.sharedPurchaseGroupId=root.id;
     preserve(own,previous.find(event=>event.id!==root.id));

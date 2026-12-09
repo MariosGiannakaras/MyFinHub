@@ -43,6 +43,17 @@ describe('#649 I18.03/I18.06 local Windows backups',()=>{
     expect(hook).not.toContain('currentRevision');
   });
 
+  it('captures native backup themes only after finite theme transitions settle',()=>{
+    const source=readFileSync('scripts/desktop-backup-rendered-qa.mjs','utf8');
+    expect(source).toContain('const waitForSettledTheme=async theme=>await wait');
+    expect(source).toContain('!Number.isFinite(timing.endTime)||(!animation.pending&&animation.playState!==\'running\')');
+    const darkWait=source.indexOf("await waitForSettledTheme('dark')");
+    const darkCapture=source.indexOf('const darkShot=await c.send');
+    expect(darkWait).toBeGreaterThan(0);
+    expect(darkCapture).toBeGreaterThan(darkWait);
+    expect(source.match(/await waitForSettledTheme\('light'\)/g)).toHaveLength(2);
+  });
+
   it('renders corrupt-only, retry and healthy states on actual desktop/tablet/mobile',()=>{
     const source=readFileSync('scripts/desktop-backup-rendered-qa.mjs','utf8');
     expect(source).toContain("['empty','populated','failure','invalid-only','retry','stale-revision']");

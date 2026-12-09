@@ -4,13 +4,14 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
-### v1.7.6 release candidate — finance semantics (#649 / #701)
+### v1.7.6 release candidate — accepted finance, privacy and maintenance milestone (#649 / #701 / #704 / #713)
 
-- Explicit shared purchase: personal expense and immediate neutral settlement (same or different reimbursement account), or a genuine advance with independently dated repayments. One grouped history item with gross, personal share and actual legs; atomic revisioned lifecycle and old-client partial-edit guards.
-- Canonical transaction titles, confirmed legacy semantics, component search/filter, credit history once with correct ownership and read-only archived identities; consistent signed spending, refunds, historical taxonomy aliases and explicit merchant identity across finance views.
-- Explicit recurring attribution and anchored annual/quarterly paid cycles; richer replacement preview and changed-record cent/reference/identity validation. Preserve undated legacy loan baselines; block unsupported generic loan-as-card writes, leaving genuine non-card principal/interest/fee accounting unfinished.
-- Candidate forward-only migrations `20261207094500` and `20261207100000` add private guards at established revision-locked RPC boundaries. No new posting kind, privilege expansion or historical rewrite. Prior 70 migrations verified as applied; the two candidate migrations are not yet production-applied. Android parity tracked separately in Android #638.
-- Accepted review head `f211b91` passed 2780 tests, all required CI, isolated database/Real Stack, security and Windows gates; all 14 affected captures directly reviewed. Integrated develop `444b3b1`. Post-merge CI retry passed. Initial release candidate CI failed one obsolete migration-ledger assertion, corrected to the verified applied recurring migration history; fresh exact-head release checks, hosted recovery/migration verification, deployment and immutable installer publication remain pending. Do not treat a candidate as a released artifact.
+- Canonical shared purchase groups, immediate neutral settlement versus genuine advance, exact personal expense splits, linked repayments, signed spending and credit history, stable category and merchant identity, explicit legacy confirmation and checked revisioned imports.
+- Evidenced non-card principal/interest/fee accounting and complete or explicitly incomplete net worth, distinct available funds, assets and liabilities. No inferred historic principal or new payoff simulator.
+- Common in-session amount visibility with safe reset; deterministic per-event running balances; explicit recurring due-cycle targets, partial/settled receipts, dated expected prices and overdue/upcoming/paid chronology; coherent forecast, budget and Attention. No invented postings or silent history rewrite.
+- Contextual bank/cash exchange, gift/refund and existing lending shortcuts; shared economic colors with textual states; optional needs/wants analysis and separate savings contributions. Exact metadata and history guards preserve revisions and receipts.
+- Accepted compatible dependency maintenance and Windows audit diagnostics (#655/#709–#711); retain deferred chart upgrade and known moderate build-chain advisory, unchanged bundle/security/performance limits. Preserve owner/AAL2, RLS, native contract safeguards and separate Android ownership.
+- Four forward-only migrations pending: `20261207094500`, `20261207100000`, `20261207110000`, `20261208200000`. Read-only ledger verified 70/74 applied. No production migration or release yet; public v1.7.5 stays immutable. Accepted develop and review evidence: [STATUS.md](STATUS.md). Exact release matrix, hosted recovery, rollout verification and publication remain pending.
 
 ## [1.7.5] — 2026-12-04 (Web production and Windows desktop)
 

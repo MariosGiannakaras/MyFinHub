@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const statements=readFileSync(new URL('../src/lib/creditStatements.ts',import.meta.url),'utf8');
+const statements=readFileSync(new URL('../src/lib/creditStatementPosting.ts',import.meta.url),'utf8');
 const types=readFileSync(new URL('../src/types.ts',import.meta.url),'utf8');
 const createDialog=readFileSync(new URL('../src/components/CardCreateDialog.tsx',import.meta.url),'utf8');
 const migration=readFileSync(new URL('../src/lib/productMigration.ts',import.meta.url),'utf8');

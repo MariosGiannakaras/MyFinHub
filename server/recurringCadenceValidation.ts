@@ -1,5 +1,6 @@
 import type { FinanceData, RecurringItem } from '../src/types.js';
 import { isValidDateOnly } from '../src/lib/dateOnly.js';
+import { recurringPriceHistoryError } from '../src/lib/recurringVariable.js';
 import { ApiError } from './http.js';
 
 type CadencedRecurring = RecurringItem & { recurrenceUnit?: unknown; recurrenceInterval?: unknown; endDate?: unknown };
@@ -10,6 +11,7 @@ function invalid(): never {
 
 function validateItem(value: RecurringItem) {
   const item = value as CadencedRecurring;
+  if(recurringPriceHistoryError(item))invalid();
   if (item.recurrenceUnit !== undefined && item.recurrenceUnit !== 'month' && item.recurrenceUnit !== 'year') invalid();
   if (item.recurrenceInterval !== undefined) {
     if (typeof item.recurrenceInterval !== 'number' || !Number.isInteger(item.recurrenceInterval) || item.recurrenceInterval < 1 || item.recurrenceInterval > 120) invalid();
