@@ -12,8 +12,8 @@ describe('optimistic finance edit feedback parity with durable save state (DV-FB
     // Planning now has receipt-backed completion rather than merely queued copy.
     expect(planning).toContain('Η ενημέρωση της προγραμματισμένης κίνησης αποθηκεύτηκε.');
     expect(planning).toContain('Η ακύρωση αποθηκεύτηκε.');
-    expect(planning).toContain('await onUpsertScheduled(transitionScheduled(item,status))');
-    expect(planning).toContain('await onCompleteScheduled(completed, event)');
+    expect(planning).toContain('await onUpsertScheduled(next,item.updatedAt)');
+    expect(planning).toContain('await onCompleteScheduled(completed, event,complete.updatedAt)');
     expect(planning).not.toContain('Η ενημέρωση της προγραμματισμένης κίνησης αποθηκεύεται.');
     expect(planning).not.toContain('Η ακύρωση αποθηκεύεται.');
     expect(attention).toContain('Η αναβολή της υπενθύμισης');

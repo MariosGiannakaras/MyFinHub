@@ -5,7 +5,7 @@ import { cashFlowForecast } from '../src/lib/forecast.js';
 import { forecastSourceSummary, completedScheduledDescription } from '../src/lib/forecastPresentation.js';
 import { shortDate } from '../src/lib/format.js';
 import { migrateProductData } from '../src/lib/productMigration.js';
-import { createScheduledTransaction, pendingScheduled, scheduledHistory, scheduledLifecycle, scheduledToEvent, transitionScheduled } from '../src/lib/scheduled.js';
+import { assertScheduledWrite, createScheduledTransaction, pendingScheduled, scheduledHistory, scheduledLifecycle, scheduledToEvent, transitionScheduled } from '../src/lib/scheduled.js';
 import type { FinanceData } from '../src/types.js';
 
 function baseData(): FinanceData {
@@ -67,7 +67,15 @@ describe('time-aware finance model', () => {
     expect(accountBalances(draft,'2026-08-21').bank).toBe(1000);
     const event=scheduledToEvent(draft,edited,{date:'2026-08-21',amount:90.25,accountId:'bank'});
     const completed=transitionScheduled(edited,'completed',event.id);
+    expect(()=>assertScheduledWrite(draft,completed,edited.updatedAt,event)).not.toThrow();
+    expect(()=>assertScheduledWrite(draft,completed,'2000-01-01T00:00:00Z',event)).toThrow(/άλλαξε/);
+    expect(()=>assertScheduledWrite(draft,completed,edited.updatedAt)).toThrow(/ενιαία/);
+    expect(()=>assertScheduledWrite(draft,edited,null)).toThrow(/υπάρχει/);
+    expect(()=>assertScheduledWrite(draft,completed,edited.updatedAt,{...event,id:'wrong'})).toThrow(/αντιστοιχεί/);
     const saved={...draft,state:{...draft.state,scheduled:[completed],events:[event]}};
+    expect(()=>assertScheduledWrite(saved,completed,edited.updatedAt,event)).toThrow(/έκλεισε/);
+    expect(()=>assertScheduledWrite(saved,edited,edited.updatedAt)).toThrow(/έκλεισε/);
+    expect(()=>transitionScheduled(completed,'skipped')).toThrow(/κλείσει/);
     expect(saved.state.events).toHaveLength(1);
     expect(saved.state.events?.[0]).toMatchObject({id:event.id,kind:'expense',amount:90.25,legs:[{accountId:'bank',amount:-90.25}]});
     expect(pendingScheduled(saved)).toEqual([]);

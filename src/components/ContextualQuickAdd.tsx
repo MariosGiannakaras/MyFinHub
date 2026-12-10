@@ -49,7 +49,7 @@ export type QuickActionContext =
 
 type SpecialContext=Exclude<QuickActionContext,{mode:'generic'}>;
 
-function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinkedTransfer,onCompleteScheduled}:{data:FinanceData;asOf:string;context:SpecialContext;initial?:FinanceEvent|null;onClose:()=>void;onCreate:(event:FinanceEvent,expectedUpdatedAt?:string)=>Promise<void>;onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>;onCompleteScheduled?:(item:ScheduledTransaction,event:FinanceEvent)=>Promise<void>}){
+function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinkedTransfer,onCompleteScheduled}:{data:FinanceData;asOf:string;context:SpecialContext;initial?:FinanceEvent|null;onClose:()=>void;onCreate:(event:FinanceEvent,expectedUpdatedAt?:string)=>Promise<void>;onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>;onCompleteScheduled?:(item:ScheduledTransaction,event:FinanceEvent,expectedUpdatedAt:string)=>Promise<void>}){
   const accounts=useMemo(()=>allAccounts(data).filter(account=>account.kind!=='credit'),[data]);
   const defaultExpense=accounts.some(account=>account.id===data.state.settings.defaultExpenseAccount)?data.state.settings.defaultExpenseAccount:accounts[0]?.id||'';
   const defaultIncome=accounts.some(account=>account.id===data.state.settings.defaultIncomeAccount)?data.state.settings.defaultIncomeAccount:accounts[0]?.id||'';
@@ -225,7 +225,7 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
         if(!onCompleteScheduled)throw new Error('Η ολοκλήρωση προγραμματισμένης κίνησης δεν είναι διαθέσιμη από αυτή την οθόνη.');
         event=scheduledToEvent(data,scheduled,{date,amount:numeric,accountId,fromAccountId,toAccountId});
         financeDispatched=true;
-        await onCompleteScheduled(transitionScheduled(scheduled,'completed',event.id),event);
+        await onCompleteScheduled(transitionScheduled(scheduled,'completed',event.id),event,scheduled.updatedAt);
         onClose();return;
       }else if(context.mode==='recurring'){
         if(!recurring)throw new Error('Το πάγιο δεν είναι πλέον διαθέσιμο.');const accountError=recurringAccountError(accounts.map(account=>account.id),accountId);if(accountError)throw new Error(accountError);
@@ -324,7 +324,7 @@ function ContextModal({data,asOf,context,initial,onClose,onCreate,onCreateLinked
   </>;
 }
 
-export function ContextualQuickAdd({open,data,asOf,context,initial,motionMode='system',onClose,onCreate,onCreateLinkedTransfer,onCreateSharedPurchase,onCompleteScheduled,onReceiptCleanupFailure,currentBalance}:{open:boolean;data:FinanceData;asOf:string;context:QuickActionContext|null;initial?:FinanceEvent|null;motionMode?:'system'|'reduced'|'full';onClose:()=>void;onCreate:(event:FinanceEvent,expectedUpdatedAt?:string)=>Promise<void>;onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>;onCompleteScheduled?:(item:ScheduledTransaction,event:FinanceEvent)=>Promise<void>;onCreateSharedPurchase?:(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>;onReceiptCleanupFailure?:(draftId:string)=>void;currentBalance:(accountId:string)=>number}){
+export function ContextualQuickAdd({open,data,asOf,context,initial,motionMode='system',onClose,onCreate,onCreateLinkedTransfer,onCreateSharedPurchase,onCompleteScheduled,onReceiptCleanupFailure,currentBalance}:{open:boolean;data:FinanceData;asOf:string;context:QuickActionContext|null;initial?:FinanceEvent|null;motionMode?:'system'|'reduced'|'full';onClose:()=>void;onCreate:(event:FinanceEvent,expectedUpdatedAt?:string)=>Promise<void>;onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>;onCompleteScheduled?:(item:ScheduledTransaction,event:FinanceEvent,expectedUpdatedAt:string)=>Promise<void>;onCreateSharedPurchase?:(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>;onReceiptCleanupFailure?:(draftId:string)=>void;currentBalance:(accountId:string)=>number}){
   const [lendingShortcut,setLendingShortcut]=useState<{token:string;action:'lend'|'repay'}|null>(null);
   if(!open||!context)return null;
   if(context.mode==='generic'&&lendingShortcut?.token===context.token)

@@ -19,10 +19,10 @@ describe('time-aware product integration', () => {
 
   it('posts scheduled completion and lifecycle updates only after an exact finance receipt', () => {
     expect(app).toMatch(/const\s+completeScheduled\s*=\s*\([^)]*\)\s*=>\s*finance\.updateDurably\(\s*\(current\)\s*=>\s*\{[^]*scheduled:[^]*events:/);
-    expect(app).toContain('const upsertScheduled = (item: ScheduledTransaction) => finance.updateDurably');
-    expect(planning).toContain('await onCompleteScheduled(completed, event)');
-    expect(planning).toContain('await onUpsertScheduled(item)');
-    expect(planning).toContain('await onUpsertScheduled(transitionScheduled(item,status))');
+    expect(app).toContain('const upsertScheduled = (item: ScheduledTransaction,expectedUpdatedAt:string|null) => finance.updateDurably');
+    expect(planning).toContain('await onCompleteScheduled(completed, event,complete.updatedAt)');
+    expect(planning).toContain('await onUpsertScheduled(item,draft.expectedUpdatedAt??null)');
+    expect(planning).toContain('await onUpsertScheduled(next,item.updatedAt)');
     expect(planning).toContain('busy={saving} error={lifecycleError}');
     expect(planning).toContain('aria-busy={saving||undefined}');
     expect(qa).toContain("params.get('scheduled-save-failure')==='1'");
@@ -39,16 +39,19 @@ describe('time-aware product integration', () => {
     const quick=readFileSync(new URL('../src/components/ContextualQuickAdd.tsx',import.meta.url),'utf8');
     const mutation=app.slice(app.indexOf('const upsertScheduled ='),app.indexOf('const upsertBudget='));
     expect(mutation).toContain('finance.updateDurably');
+    expect(mutation).toContain('assertScheduledWrite(current,item,expectedUpdatedAt,event)');
+    expect(qa).toContain('assertScheduledWrite(current,item,expectedUpdatedAt,event)');
+    expect(quick).toContain("await onCompleteScheduled(transitionScheduled(scheduled,'completed',event.id),event,scheduled.updatedAt)");
     expect(mutation).toContain('const nextEvent=applyTransactionRules(current,event)');
     expect(mutation).toContain('scheduled: [...scheduled.filter((existing) => existing.id !== item.id), item]');
     expect(mutation).toContain('events: [...events.filter((existing) => existing.id !== nextEvent.id), nextEvent]');
     expect(scheduled).toContain("if (item.status !== 'pending') throw new Error");
     expect(quick).toContain("context.mode==='scheduled'");
     expect(quick).toContain('onCompleteScheduled');
-    expect(planning).toContain("await onCompleteScheduled(completed, event)");
-    expect(planning).toContain("await onUpsertScheduled(transitionScheduled(item,status))");
-    expect(planning).toContain("catch(cause){setLifecycleError");
-    expect(planning).toContain("catch (cause) { setCompleteError");
+    expect(planning).toContain("await onCompleteScheduled(completed, event,complete.updatedAt)");
+    expect(planning).toContain("await onUpsertScheduled(next,item.updatedAt)");
+    expect(planning).toContain("catch(cause){if(writeInFlight.current&&!financeWriteDefinitelyRejected(cause))");
+    expect(planning).toContain("catch (cause) { if(writeInFlight.current&&!financeWriteDefinitelyRejected(cause))");
     expect(finance).toContain('const updateDurably=useCallback(async(recipe:');
     expect(finance).toContain("throw new Error('Επαναφόρτωσε πριν αποθηκεύσεις.')");
     expect(finance).toContain("setCurrentSaveState('conflict')");

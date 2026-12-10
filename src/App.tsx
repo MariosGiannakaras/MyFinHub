@@ -20,6 +20,7 @@ import { useSession } from './hooks/useSession';
 import type { AttentionItem } from './lib/attention';
 import { preserveLoanLegacyBaseline } from './lib/loanLegacyBaseline';
 import type { RankedCommandSearchItem } from './lib/commandSearch';
+import { assertScheduledWrite } from './lib/scheduled';
 import { prepareCreditStatementEvent } from './lib/creditStatementPosting';
 import { accountBalances, allAccounts, assertUnlinkedEventEdit } from './lib/domain';
 import { isSavingsAccount } from './lib/accountSemantics';
@@ -319,12 +320,14 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
       throw new Error('Το προφίλ διαγράφηκε και αποθηκεύτηκε, αλλά ο καθαρισμός των ασφαλών στοιχείων εκκρεμεί. Θα επαναληφθεί μετά από νέα σύνδεση.');
     }
   };
-  const upsertScheduled = (item: ScheduledTransaction) => finance.updateDurably((current) => {
+  const upsertScheduled = (item: ScheduledTransaction,expectedUpdatedAt:string|null) => finance.updateDurably((current) => {
+    assertScheduledWrite(current,item,expectedUpdatedAt);
     const items = current.state.scheduled ?? [];
     const exists = items.some((existing) => existing.id === item.id);
     return { ...current, state: { ...current.state, scheduled: exists ? items.map((existing) => existing.id === item.id ? item : existing) : [...items, item] } };
   });
-  const completeScheduled = (item: ScheduledTransaction, event: FinanceEvent) => finance.updateDurably((current) => {
+  const completeScheduled = (item: ScheduledTransaction, event: FinanceEvent,expectedUpdatedAt:string) => finance.updateDurably((current) => {
+    assertScheduledWrite(current,item,expectedUpdatedAt,event);
     const scheduled = current.state.scheduled ?? [];
     const events = current.state.events ?? [];
     const nextEvent=applyTransactionRules(current,event);

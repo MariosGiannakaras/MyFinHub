@@ -35,6 +35,7 @@ import './PlanningCompletion.css';
 type Draft = {
   id?: string;
   createdAt?: string;
+  expectedUpdatedAt?:string;
   kind: ScheduledKind;
   dueDate: string;
   amount: string;
@@ -57,8 +58,8 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
   onPrivacyVisibleChange:(visible:boolean)=>void;
   commandScheduledId?:string|null;
   commandScheduledKey?:number;
-  onUpsertScheduled: (item: ScheduledTransaction) => Promise<void>;
-  onCompleteScheduled: (item: ScheduledTransaction, event: FinanceEvent) => Promise<void>;
+  onUpsertScheduled: (item: ScheduledTransaction,expectedUpdatedAt:string|null) => Promise<void>;
+  onCompleteScheduled: (item: ScheduledTransaction, event: FinanceEvent,expectedUpdatedAt:string) => Promise<void>;
 }) {
   const accounts = allAccounts(data).filter((account) => account.kind !== 'credit');
   const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
@@ -125,7 +126,7 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
   const startEdit = (item: ScheduledTransaction) => {
     if (item.status !== 'pending') return;
     setError('');
-    setDraft({ id: item.id, createdAt: item.createdAt, kind: item.kind, dueDate: item.dueDate, amount: String(item.amount), note: item.note, category: item.category || (item.kind === 'income' ? defaultCategory(data.state.settings,'income') : defaultCategory(data.state.settings,'expense')) || 'Άλλο', subcategory: item.subcategory || '', accountId: item.accountId || data.state.settings.defaultExpenseAccount || accounts[0]?.id || '', fromAccountId: item.fromAccountId || pair.from, toAccountId: item.toAccountId || pair.to });
+    setDraft({ id: item.id, createdAt: item.createdAt, expectedUpdatedAt:item.updatedAt, kind: item.kind, dueDate: item.dueDate, amount: String(item.amount), note: item.note, category: item.category || (item.kind === 'income' ? defaultCategory(data.state.settings,'income') : defaultCategory(data.state.settings,'expense')) || 'Άλλο', subcategory: item.subcategory || '', accountId: item.accountId || data.state.settings.defaultExpenseAccount || accounts[0]?.id || '', fromAccountId: item.fromAccountId || pair.from, toAccountId: item.toAccountId || pair.to });
   };
   const closeDraft = () => { if(saving)return;setDraft(null);setError(''); };
   const changeKind = (kind: ScheduledKind) => {
@@ -141,7 +142,7 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
     try {
       const item = createScheduledTransaction(data, { id: draft.id, createdAt: draft.createdAt, kind: draft.kind, dueDate: draft.dueDate, amount, note: draft.note, category: draft.category, subcategory: draft.subcategory || undefined, accountId: draft.accountId, fromAccountId: draft.fromAccountId, toAccountId: draft.toAccountId });
       writeInFlight.current=true;setSaving(true);
-      await onUpsertScheduled(item);
+      await onUpsertScheduled(item,draft.expectedUpdatedAt??null);
       setMessage(draft.id ? 'Η ενημέρωση της προγραμματισμένης κίνησης αποθηκεύτηκε.' : 'Η νέα προγραμματισμένη κίνηση αποθηκεύτηκε. Δεν επηρεάζει το πραγματικό υπόλοιπο μέχρι να ολοκληρωθεί.');
       setDraft(null);setError('');
     } catch (cause) { if(writeInFlight.current&&!financeWriteDefinitelyRejected(cause)){setWriteUnverified(true);setError(FINANCE_RECEIPT_UNVERIFIED)}else setError(userErrorMessage(cause, 'Δεν μπορέσαμε να αποθηκεύσουμε την προγραμματισμένη κίνηση. Έλεγξε τα στοιχεία.')); }
@@ -161,7 +162,7 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
       const event = scheduledToEvent(data, complete, { date: actualDate, amount, accountId: actualAccount, fromAccountId: actualFrom, toAccountId: actualTo });
       const completed = transitionScheduled(complete, 'completed', event.id);
       writeInFlight.current=true;setSaving(true);
-      await onCompleteScheduled(completed, event);
+      await onCompleteScheduled(completed, event,complete.updatedAt);
       setMessage(`Η πραγματική κίνηση για «${complete.note}» αποθηκεύτηκε.`);
       setComplete(null);setCompleteError('');
     } catch (cause) { if(writeInFlight.current&&!financeWriteDefinitelyRejected(cause)){setWriteUnverified(true);setCompleteError(FINANCE_RECEIPT_UNVERIFIED)}else setCompleteError(userErrorMessage(cause, 'Δεν μπορέσαμε να ολοκληρώσουμε την κίνηση. Έλεγξε ποσό, ημερομηνία και λογαριασμό.')); }
@@ -176,7 +177,7 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
     try{
       const next=transitionScheduled(item,status);
       writeInFlight.current=true;setSaving(true);
-      await onUpsertScheduled(next);
+      await onUpsertScheduled(next,item.updatedAt);
       setMessage(status==='cancelled'?'Η ακύρωση αποθηκεύτηκε. Το ιστορικό διατηρείται.':'Η παράλειψη αποθηκεύτηκε στο ιστορικό.');
       setLifecycleTarget(null);setLifecycleError('');
     }catch(cause){if(writeInFlight.current&&!financeWriteDefinitelyRejected(cause)){setWriteUnverified(true);setLifecycleError(FINANCE_RECEIPT_UNVERIFIED)}else setLifecycleError(userErrorMessage(cause,'Δεν μπορέσαμε να αποθηκεύσουμε την αλλαγή κατάστασης.'))}

@@ -28,6 +28,7 @@ import { useReceiptCleanup } from './hooks/useReceiptCleanup';
 import type { AttentionItem } from './lib/attention';
 import { archiveCardRecord, withCardSecretCleanupPending, withCardSecretCleanupComplete } from './lib/cards';
 import type { RankedCommandSearchItem } from './lib/commandSearch';
+import { assertScheduledWrite } from './lib/scheduled';
 import type { SettingsTabId } from './lib/routing';
 import { accountBalances, allAccounts, assertUnlinkedEventEdit, createEvent } from './lib/domain';
 import { isSavingsAccount } from './lib/accountSemantics';
@@ -788,8 +789,8 @@ function QaWorkspace(){
   const stageNewCard=async(card:PaymentCard)=>{if(!(data.state.cards??[]).some(item=>item.id===card.id))upsertCard({...card,last4:undefined,vaultRef:undefined})};
   const archiveCard=(card:PaymentCard)=>upsertCardDurably(archiveCardRecord(card));
   const deleteCard=async(card:PaymentCard)=>{update(current=>withCardSecretCleanupComplete(withCardSecretCleanupPending(current,card,`${today}T12:00:00.000Z`,today),card.id))};
-  const upsertScheduled=(item:ScheduledTransaction)=>update(current=>({...current,state:{...current.state,scheduled:[...(current.state.scheduled??[]).filter(existing=>existing.id!==item.id),item]}}));
-  const completeScheduled=(item:ScheduledTransaction,event:FinanceEvent)=>update(current=>{const nextEvent=applyTransactionRules(current,event);return {...current,state:{...current.state,scheduled:[...(current.state.scheduled??[]).filter(existing=>existing.id!==item.id),item],events:[...(current.state.events??[]).filter(existing=>existing.id!==nextEvent.id),nextEvent]}}});
+  const upsertScheduled=(item:ScheduledTransaction,expectedUpdatedAt:string|null)=>update(current=>{assertScheduledWrite(current,item,expectedUpdatedAt);return {...current,state:{...current.state,scheduled:[...(current.state.scheduled??[]).filter(existing=>existing.id!==item.id),item]}}});
+  const completeScheduled=(item:ScheduledTransaction,event:FinanceEvent,expectedUpdatedAt:string)=>update(current=>{assertScheduledWrite(current,item,expectedUpdatedAt,event);const nextEvent=applyTransactionRules(current,event);return {...current,state:{...current.state,scheduled:[...(current.state.scheduled??[]).filter(existing=>existing.id!==item.id),item],events:[...(current.state.events??[]).filter(existing=>existing.id!==nextEvent.id),nextEvent]}}});
   const withScheduledReceipt=async(commit:()=>void)=>{
     const params=new URLSearchParams(location.search);
     if(params.get('scheduled-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση προγραμματισμένης απέτυχε.');
@@ -798,10 +799,10 @@ function QaWorkspace(){
     });
     commit();
   };
-  const upsertScheduledDurably=(item:ScheduledTransaction)=>withScheduledReceipt(()=>upsertScheduled(item));
-  const completeScheduledDurably=(item:ScheduledTransaction,event:FinanceEvent)=>{
+  const upsertScheduledDurably=(item:ScheduledTransaction,expectedUpdatedAt:string|null)=>withScheduledReceipt(()=>upsertScheduled(item,expectedUpdatedAt));
+  const completeScheduledDurably=(item:ScheduledTransaction,event:FinanceEvent,expectedUpdatedAt:string)=>{
     document.documentElement.dataset.qaScheduledCompletionAttempts=String(Number(document.documentElement.dataset.qaScheduledCompletionAttempts||0)+1);
-    return withScheduledReceipt(()=>completeScheduled(item,event));
+    return withScheduledReceipt(()=>completeScheduled(item,event,expectedUpdatedAt));
   };
   const editExpenseAnalysis=async(edit:ExpenseAnalysisEdit)=>{
     const mode=new URLSearchParams(location.search).get('analysis-save');

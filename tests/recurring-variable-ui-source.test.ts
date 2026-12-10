@@ -10,8 +10,8 @@ describe('variable recurring editor and status provenance (#588 #8)',()=>{
    expect(ui).toContain('value={minText} onValueChange={setMinText}');
    expect(ui).toContain('value={maxText} onValueChange={setMaxText}');
    expect(ui).toContain('<option value="variable">Μεταβλητό · εκτίμηση</option>');
-   expect(ui).toContain('estimateMin:value===\'\'?undefined:Number');
-   expect(ui).toContain('estimateMax:value===\'\'?undefined:Number');
+   expect(ui).toContain('amount,estimateMin:min,estimateMax:max,recurrenceUnit:');
+   expect(ui).toContain('min===null||max===null');
    expect(ui).toContain('data-variable-recurring-explainer');
    expect(ui).toContain('await onUpsertDurably(normalized)');
    expect(ui).toContain('setMessage(cleanupWarning.trim())');
