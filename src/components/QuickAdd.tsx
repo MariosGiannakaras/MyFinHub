@@ -92,7 +92,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
       {id:'funding-2',sourceKey:keys[1]||'',amountText:''}];
   };
   const fallbackAccount=quickAccounts[0]?.id||accounts[0]?.id||'cash';
-  const frequent = useMemo(()=>frequentDescriptions(data,'expense',10),[data]);
+  const frequent = useMemo(()=>frequentDescriptions(data,'expense',10,asOf),[data,asOf]);
   const [kind,setKind]=useState<EventKind>('expense');
   const [entryShortcut,setEntryShortcut]=useState('');
   const [pendingLendingShortcut,setPendingLendingShortcut]=useState<'lend'|'repay'|null>(null);

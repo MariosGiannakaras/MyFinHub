@@ -217,6 +217,7 @@ describe('Batch 3 safe CRUD & workflow upgrades', () => {
     expect(suppressedAttentionItems(data, '2026-08-17').map((s) => s.item.id)).toContain(schItem.id);
   });
 
+  it('frequent presets keep active subcategory and never use future or retired choices',()=>{const data=fixture();data.state.settings.expenseCategoryTree=[{name:'Καφές',subcategories:['Espresso']}];data.state.settings.expenseCategories=['Καφές'];data.state.events=[createEvent({kind:'expense',date:'2026-08-15',amount:3,note:'Morning coffee',category:'Καφές',subcategory:'Espresso',accountId:'payroll'}),createEvent({kind:'expense',date:'2026-09-01',amount:99,note:'Morning coffee',category:'Καφές',subcategory:'Espresso',accountId:'payroll'}),createEvent({kind:'expense',date:'2026-08-15',amount:7,note:'Retired',category:'Old',accountId:'payroll'})];expect(frequentDescriptions(data,'expense',10,'2026-08-17')).toEqual([expect.objectContaining({label:'Morning coffee',subcategory:'Espresso',lastAmount:3,count:1})]);});
   it('includes recent FinanceEvent expenses in frequentDescriptions while skipping linked transfer fees', () => {
     let data = fixture();
     const coffee1 = createEvent({ kind: 'expense', date: '2026-08-15', amount: 2.5, note: 'Freddo espresso', category: 'Καφές', accountId: 'payroll' });

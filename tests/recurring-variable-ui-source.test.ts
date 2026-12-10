@@ -4,6 +4,11 @@ describe('variable recurring editor and status provenance (#588 #8)',()=>{
  it('exposes a controlled fixed/estimated amount selector and optional exact cent range',()=>{
    const ui=readFileSync('src/pages/RecurringPage.tsx','utf8');
    expect(ui).toContain("value={edit.amountMode??'fixed'}");
+   expect(ui).toContain('parseMoneyInputAmount(editAmount)');
+   expect(ui).toContain('parseMoneyInputAmount(minText)');
+   expect(ui).toContain('parseMoneyInputAmount(maxText)');
+   expect(ui).toContain('value={minText} onValueChange={setMinText}');
+   expect(ui).toContain('value={maxText} onValueChange={setMaxText}');
    expect(ui).toContain('<option value="variable">Μεταβλητό · εκτίμηση</option>');
    expect(ui).toContain('estimateMin:value===\'\'?undefined:Number');
    expect(ui).toContain('estimateMax:value===\'\'?undefined:Number');

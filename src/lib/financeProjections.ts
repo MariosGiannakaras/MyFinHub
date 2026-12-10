@@ -2,7 +2,7 @@ import type { FinanceData, ReviewSuggestion, SplitPart } from '../types.js';
 import { effectiveLegacySemantics, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, monthRange } from './domain.js';
 import { cleanNote } from './format.js';
 import { centsToMoney, moneyToCents } from './money.js';
-import { categoryKey } from './categories.js';
+import { categoryKey, categoryTree } from './categories.js';
 
 // Route-level read projections. Keep these out of the eager ledger/migration
 // module so auth/bootstrap does not ship reporting or review-only code.
@@ -117,24 +117,30 @@ export function reviewSuggestions(data: FinanceData): ReviewSuggestion[] {
   return suggestions.sort((a, b) => ({ high: 0, medium: 1, low: 2 }[a.confidence] - { high: 0, medium: 1, low: 2 }[b.confidence]));
 }
 
-export function frequentDescriptions(data: FinanceData, type: 'expense' | 'income' = 'expense', limit = 12) {
-  const map = new Map<string, { label: string; count: number; category: string; accountId?: string; lastAmount: number; lastDate: string }>();
-  const record = (note: string, amount: number, date: string, category?: string, accountId?: string) => {
+export function frequentDescriptions(data: FinanceData, type: 'expense' | 'income' = 'expense', limit = 12, asOf?: string) {
+  const tree=categoryTree(data.state.settings,type);
+  const map = new Map<string, { label: string; count: number; category: string; subcategory?: string; accountId?: string; lastAmount: number; lastDate: string }>();
+  const record = (note: string, amount: number, date: string, category?: string, accountId?: string, subcategory?:string) => {
+    if(asOf&&date>asOf)return;
+    const active=tree.find(c=>categoryKey(c.name)===categoryKey(category??''));
+    if(!active)return;
+    const child=subcategory?active.subcategories.find(s=>categoryKey(s)===categoryKey(subcategory)):undefined;
+    if(subcategory&&!child)return;
     const label = cleanNote(note).split('\n')[0].replace(/:\s*[-+]?\d.*$/, '').trim().slice(0, 42);
     if (!label || label.length < 2) return;
-    const prev = map.get(label) ?? { label, count: 0, category: category || '', accountId, lastAmount: amount, lastDate: date };
+    const prev = map.get(label) ?? { label, count: 0, category: active.name, subcategory:child, accountId, lastAmount: amount, lastDate: date };
     prev.count += 1;
-    if (date >= prev.lastDate) { prev.lastDate = date; prev.lastAmount = amount; prev.category = category || prev.category; prev.accountId = accountId || prev.accountId; }
+    if (date >= prev.lastDate) { prev.lastDate = date; prev.lastAmount = amount; prev.category = active.name; prev.subcategory=child; prev.accountId = accountId; }
     map.set(label, prev);
   };
   for (const tx of effectiveLegacyTransactions(data)) {
     const semantic=effectiveLegacySemantics(data,tx);
     if (semantic.kind!==type||tx.recurringId||semantic.parts.length) continue;
-    record(tx.note, tx.amount, tx.date, semantic.category, tx.accountId);
+    record(tx.note, tx.amount, tx.date, semantic.category, tx.accountId,semantic.subcategory);
   }
   for (const event of data.state.events ?? []) {
     if (event.kind !== type || event.feeForEventId || event.recurringId || event.loanId || event.sharedPurchaseGroupId || event.funding?.length) continue;
-    record(event.note, event.amount, event.date, event.category, event.accountId);
+    record(event.note, event.amount, event.date, event.category, event.accountId,event.subcategory);
   }
   return [...map.values()].sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate)).slice(0, limit);
 }
