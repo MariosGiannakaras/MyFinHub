@@ -9,7 +9,7 @@ Audit denominator: 64 changed files (1223 additions / 174 removals); each row be
 Implementation plan (four groups / twelve subitems; 0/4 · 0/12 complete at initial checkpoint):
 - [x] A1: lending history protection; non-destructive cleanup; regression guard.
 - [x] A2: loan and recurring definition deletion guard against every historical/active reference; regression guards.
-- [ ] A3: taxonomy deletion guard for raw/overridden/deleted/confirmed historical references and analytical identity; regression guards.
+- [x] A3: taxonomy deletion guard for raw/overridden/deleted/confirmed historical references and analytical identity; regression guards.
 - [ ] B1: transaction scopes/running balances, signed filtered totals and group chronology.
 - [ ] B2: safe duplicate and legacy restoration, CSV privacy and numeric/formula handling.
 - [ ] B3: Quick Entry writeoff, fees, scheduled subcategory, custom accounts, save-and-new draft state and receipt.
@@ -122,3 +122,7 @@ Reconciled the 15 source-test files failing in CI 48648805720 against the inspec
 ### Checkpoint 7 — shared UI and suppression receipts
 
 Further source corrections: Attention restore uses one shared renderer for desktop/mobile, hides sensitive titles in privacy mode, waits for a durable receipt and checks the exact reviewed decision before deleting it; added deterministic stale-decision and ledger-preservation test. ExpenseAnalysis styles moved from lazy Reports CSS into shared component ownership and adapted to panel width (including Settings). Lending filters and selected detail now use the same visible rows, with search/hide-settled controls in both responsive layouts. All new changes pending exact-head runtime/visual verification. CI 48651828943 on 12f0eeb: 2856/2875 tests, 19 source assertions in 15 files, same known failures; CodeQL passed. Full implementation and acceptance counts unchanged. No merge or production/Android/database migration. Next: review exact-head CI and continue remaining UI/finance checks and per-change acceptance.
+
+### Checkpoint 8 — exact-head regression repair and taxonomy restoration
+
+CI 48653410120 on b5689ba: hygiene and CodeQL passed, 2873/2876 tests passed (3 source assertions still using old signatures, fixed in this batch without removing receipt ordering, action identity or shared controls). Independent taxonomy review found retirement discarded owner icon/color choices and restoration always appended approved items. Preserve preferences; use the existing owner-approved tree constants through a dependency-leaf module for relative insertion without reordering other entries; custom restored entries append. Added JSON roundtrip / stable identity / icon / approved order regression. A3 source complete, group A complete; 1/4 · 3/12 source-complete (pending new exact-head tests). Tooltip activation now has one React-owned visibility predicate and pointer exit respects keyboard focus-visible rather than mouse focus; existing lazy placement, hover bridge and Escape remain. D1 still partial; browser coverage for pointer-click exit and shared sibling consumers pending. No changes to DB schema or Android. Acceptance 0/64 until full evidence. Next inspect new CI, continue exact Dashboard drill-through and responsive/finance checks.

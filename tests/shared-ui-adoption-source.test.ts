@@ -212,7 +212,7 @@ describe('shared finance UI adoption contracts',()=>{
   it('keeps keyboard focus and pointer affordances visible without relying on hover alone',()=>{
     expect(sharedControls).toContain(':where(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:0;box-shadow:var(--focus)!important}');
     expect(hardening).not.toContain('button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible');
-    expect(hardening).toContain('.app-tooltip:hover .app-tooltip-bubble,.app-tooltip:focus-within .app-tooltip-bubble');
+    expect(hardening).toContain('.app-tooltip[data-tooltip-active="true"] .app-tooltip-bubble{display:block}');
     expect(baseStyles).toContain('cursor:pointer');
     const tooltip=read('src/lib/tooltipPlacement.ts');
     expect(tooltip).toContain('const candidates=[side,opposite[side]');
@@ -237,6 +237,8 @@ describe('shared finance UI adoption contracts',()=>{
     expect(tooltip).toContain("bubble.removeEventListener('click',stopClick)");
     expect(tooltip).not.toContain('preventDefault');
     expect(owner).not.toContain('tooltipDismissed');
+    expect(owner).toContain("querySelector(':focus-visible')");
+    expect(owner).toContain("data-tooltip-active={active?'true':undefined}");
     expect(owner).not.toContain('setDismissed');
     expect(owner).toContain("import('../lib/tooltipPlacement')");
     expect(read('src/styles/reporting-period-controls.css')).not.toContain('.period-control span');

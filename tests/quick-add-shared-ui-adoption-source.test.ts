@@ -19,7 +19,8 @@ describe('QuickAdd shared action primitive ownership',()=>{
     expect(quickAdd.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(2);
     expect(quickAdd).toContain('<IconButton type="button" aria-label="Κλείσιμο καταχώρισης" disabled={saving} onClick={requestClose}>');
     expect(quickAdd).toContain('<Button type="button" variant="secondary" disabled={saving} onClick={requestClose}>Ακύρωση</Button>');
-    expect(quickAdd).toContain('<Button type="button" variant="primary" disabled={saving||receiptUnverified} onClick={()=>void submit()}>');
+    expect(quickAdd).toContain('<Button type="button" variant="primary" disabled={saving||receiptUnverified} onClick={()=>void submit(false)}>');
+    expect(quickAdd).toContain('!initial&&!prefill&&allowSaveAndNew?<Button type="button" variant="secondary" disabled={saving||receiptUnverified} onClick={()=>void submit(true)}>');
     expect(quickAdd).toContain('<Button type="button" variant="ghost" onClick={()=>{const id=nextDraftRowId(\'part\',parts);setParts(');
     expect(quickAdd).not.toContain('className="icon-button"');
     expect(quickAdd).not.toContain('className="secondary"');

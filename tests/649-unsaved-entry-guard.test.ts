@@ -108,9 +108,9 @@ describe('#649 unsaved Quick Entry/receipt review protection',()=>{
     expect(shared).toBeGreaterThan(0);
     expect(linked).toBeGreaterThan(shared);
     expect(ordinary).toBeGreaterThan(linked);
-    expect(generic.slice(shared,linked)).toMatch(/await onCreateSharedPurchase\([^\n]+\);\s*reset\(\);onClose\(\);return;/);
+    expect(generic.slice(shared,linked)).toMatch(/await onCreateSharedPurchase\([^\n]+\);\s*reset\(\);if\(!keepOpen\|\|initial\|\|!allowSaveAndNew\|\|prefill\)onClose\(\);return;/);
     expect(generic.slice(linked,ordinary)).not.toContain('reset();');
-    expect(generic.slice(ordinary)).toMatch(/^await onCreate\(event\);\s*}\s*reset\(\);onClose\(\);/);
+    expect(generic.slice(ordinary)).toMatch(/^await onCreate\(event\);\s*}\s*reset\(\);if\(!keepOpen\|\|initial\|\|!allowSaveAndNew\|\|prefill\)onClose\(\);/);
     expect(budgetQa).toContain('rejected finance receipt cannot create a finance write or unlock synthetic Undo');
     expect(budgetQa).toContain('pending generic finance receipt locks portalled receipt launch');
     expect(budgetQa).toContain('real Chromium pointer cannot open receipt capture during pending finance save');

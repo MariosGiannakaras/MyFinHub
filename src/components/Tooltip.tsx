@@ -12,7 +12,7 @@ export function Tooltip({ label, children, side = 'bottom' }: { label: string; c
     return()=>{cancelled=true;release?.()};
   },[active,side,label]);
   const child=isValidElement(children)?cloneElement(children as DescribedElement,{'aria-describedby':[(children as DescribedElement).props['aria-describedby'],id].filter(Boolean).join(' ')}):children;
-  return <span ref={anchor} className={`app-tooltip app-tooltip-${side}`} onMouseEnter={()=>setActive(true)} onMouseLeave={event=>{if(!event.currentTarget.matches(':focus-within'))setActive(false)}} onFocus={event=>{if((event.target as HTMLElement).matches?.(':focus-visible'))setActive(true)}} onBlur={event=>{if(!event.currentTarget.matches(':hover'))setActive(false)}}>
+  return <span ref={anchor} className={`app-tooltip app-tooltip-${side}`} data-tooltip-active={active?'true':undefined} onMouseEnter={()=>setActive(true)} onMouseLeave={event=>{if(!event.currentTarget.querySelector(':focus-visible'))setActive(false)}} onFocus={event=>{if((event.target as HTMLElement).matches?.(':focus-visible'))setActive(true)}} onBlur={event=>{if(!event.currentTarget.matches(':hover'))setActive(false)}}>
     {child}<span className="app-tooltip-bubble" id={id} role="tooltip">{label}</span>
   </span>;
 }
