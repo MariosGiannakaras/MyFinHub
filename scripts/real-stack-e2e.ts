@@ -643,6 +643,7 @@ async function main(){
     nextState.settings={
       ...nextState.settings,
       accountNames:{...(nextState.settings?.accountNames||{}),'qa-cash':'Local Real Stack QA'},
+      archivedLendingPeople:['Synthetic QA Receivable'],
     };
     // A non-cash writeoff must survive the real revisioned RPC, relational
     // transaction table, API reload, Undo and Redo without touching cash.
@@ -680,6 +681,7 @@ async function main(){
     assert(persisted.body?.data?.state?.events?.some((event:any)=>event.id===writeoff.id&&
       event.kind==='lending_writeoff'&&event.receivableDelta===-2.5&&event.legs.length===0),
       'Noncash writeoff did not round-trip through revisioned API and relational finance storage.');
+    assert(persisted.body?.data?.state?.settings?.archivedLendingPeople?.includes('Synthetic QA Receivable'),'Lending archive preference lost on authenticated API reload.');
     const savedGeneration=String(saved.body?.history?.generation||'');
     assert(/^\d+$/.test(savedGeneration),'Mutable save did not return a history generation.');
     console.log('[real-stack] stage history-undo');
@@ -693,6 +695,7 @@ async function main(){
     assert(!(undone.body?.data?.state?.events??[]).some((event:any)=>event.id===writeoff.id),
       'Finance Undo did not reverse the noncash writeoff in the same revision.');
 
+    assert(!undone.body?.data?.state?.settings?.archivedLendingPeople?.includes('Synthetic QA Receivable'),'Lending archive preference did not undo.');
     console.log('[real-stack] stage history-redo');
     const redone=await primary.request('/api/history',{
       method:'POST',
@@ -704,6 +707,7 @@ async function main(){
     assert((redone.body?.data?.state?.events??[]).some((event:any)=>event.id===writeoff.id&&event.receivableDelta===-2.5),
       'Finance Redo did not restore the exact noncash writeoff.');
 
+    assert(redone.body?.data?.state?.settings?.archivedLendingPeople?.includes('Synthetic QA Receivable'),'Lending archive preference did not redo.');
     console.log('[real-stack] stage backup');
     const backup=await primary.request('/api/backup',{method:'POST',body:{}});
     expect(backup,200,undefined,'backup');

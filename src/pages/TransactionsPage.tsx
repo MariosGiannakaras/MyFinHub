@@ -99,8 +99,9 @@ export function TransactionsPage({
   // Account-card navigation is explicit app state, not a synthetic URL/one-shot query.
   // The existing user-editable account filter remains the single source of truth.
   useEffect(()=>{
-    if(!dashboardAccountId||!accounts.some(item=>item.id===dashboardAccountId))return;
-    setScope('month');setAccount(dashboardAccountId);setQuery('');setCategory('all');setType('all');
+    if(!dashboardAccountFocusKey)return;
+    if(dashboardAccountId&&!accounts.some(item=>item.id===dashboardAccountId))return;
+    setScope('month');setAccount(dashboardAccountId??'all');setQuery('');setCategory('all');setType('all');
     setDateStart(range.start);setDateEnd(range.end);
     setRenderLimit(LEDGER_INITIAL_ROWS);setSelectedId(null);
   },[dashboardAccountFocusKey,dashboardAccountId]);
@@ -169,6 +170,9 @@ export function TransactionsPage({
     const params=new URLSearchParams(location.search);
     const focusId=params.get('commandTx'),focusSource=params.get('commandSource'),focusMonth=params.get('commandMonth');
     if(!focusId||(focusSource!=='legacy'&&focusSource!=='event')||focusMonth!==month)return;
+    // Resolve against the target month before consuming the one-shot hint;
+    // otherwise a wider prior scope can calculate the wrong index and reset selection.
+    if(scope!=='month'){setScope('month');return;}
     // Under React StrictMode, mount effects are deliberately replayed. If the
     // URL hint is consumed synchronously during the first effect pass, the
     // later month-reset replay clears selection without restoring the target.
@@ -193,7 +197,7 @@ export function TransactionsPage({
       setMessage('Η αναζητούμενη συναλλαγή επιλέχθηκε στο ιστορικό της σωστής περιόδου.');
     });
     return()=>cancelAnimationFrame(frame);
-  },[sourceRows,month,sortDirection,range.start,range.end,commandFocusKey]);
+  },[sourceRows,month,scope,sortDirection,range.start,range.end,commandFocusKey]);
 
   const categoryLabel=(row:TransactionRow)=>row.kind==='split'||row.sharedPurchase?.own?.kind==='split'?'Επιμέρους κατηγορίες':row.category===row.kind?eventKindLabel(row.kind):categoryPath(row.category,row.subcategory);
   const displayedCategory=(row:TransactionRow)=>row.kind==='refund'&&row.category!==row.kind?`${eventKindLabel('refund')} · ${categoryLabel(row)}`:categoryLabel(row);

@@ -859,6 +859,18 @@ function QaWorkspace(){
     if(item.action==='open_forecast'){setPage('planning');return}
     if(item.action==='open_budgets'){const url=new URL(location.href);url.searchParams.set('reportSection','budgets');history.replaceState(history.state,'',url.toString());setPage('reports')}
   };
+  const focusTransaction=(action:Extract<RankedCommandSearchItem['action'],{type:'transaction_focus'}>)=>{
+      setDashboardAccountId(null);
+      setCommandFocusKey(key=>key+1);
+      setMonth(action.date.slice(0,7));
+      const url=new URL(location.href);
+      url.searchParams.delete('reportSection');
+      url.searchParams.set('commandTx',action.id);
+      url.searchParams.set('commandSource',action.source);
+      url.searchParams.set('commandMonth',action.date.slice(0,7));
+      history.replaceState(history.state,'',url.toString());
+      setPage('transactions');return;
+  };
   const handleCommand=(row:RankedCommandSearchItem)=>{
     setCommandOpen(false);const action=row.action;
     if(action.type==='navigate'){setPage(action.page);return}
@@ -875,17 +887,7 @@ function QaWorkspace(){
       setCommandLendingPerson(action.person);setCommandLendingKey(key=>key+1);setPage('lending');return;
     }
     if(action.type==='recurring_focus'){focusRecurringPayment(action.recurringId);return}
-    if(action.type==='transaction_focus'){
-      setCommandFocusKey(key=>key+1);
-      setMonth(action.date.slice(0,7));
-      const url=new URL(location.href);
-      url.searchParams.delete('reportSection');
-      url.searchParams.set('commandTx',action.id);
-      url.searchParams.set('commandSource',action.source);
-      url.searchParams.set('commandMonth',action.date.slice(0,7));
-      history.replaceState(history.state,'',url.toString());
-      setPage('transactions');return;
-    }
+    if(action.type==='transaction_focus'){focusTransaction(action);return}
     if(action.type==='budget_management'){
       setMonth(action.month);
       if(page==='reports'){
@@ -908,7 +910,7 @@ function QaWorkspace(){
     if(action.type==='scheduled_complete'){openSpecial({mode:'scheduled',scheduledId:action.scheduledId})}
   };
   const content=page==='dashboard'
-    ?<DashboardPage data={data} month={month} asOf={today} motionMode="full" privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onQuickAdd={(prefill?:QuickPrefill)=>openGeneric('expense',prefill||null)} onAccountQuickAdd={(accountId,kind)=>kind==='savings'?openSpecial({mode:'savings',toAccountId:accountId,savingSource:'manual_transfer'}):openGeneric('expense',{note:'',amount:0,accountId})} onTransactions={(accountId)=>{setDashboardAccountId(accountId??null);setDashboardAccountFocusKey(key=>key+1);setPage('transactions')}} onPlanning={()=>setPage('planning')} onAttention={()=>setPage('attention')} onReports={()=>setPage('reports')}/>
+    ?<DashboardPage data={data} month={month} asOf={today} motionMode="full" privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onQuickAdd={(prefill?:QuickPrefill)=>openGeneric('expense',prefill||null)} onAccountQuickAdd={(accountId,kind)=>kind==='savings'?openSpecial({mode:'savings',toAccountId:accountId,savingSource:'manual_transfer'}):openGeneric('expense',{note:'',amount:0,accountId})} onTransactions={(accountId)=>{setDashboardAccountId(accountId??null);setDashboardAccountFocusKey(key=>key+1);setPage('transactions')}} onTransactionFocus={focusTransaction} onPlanning={()=>setPage('planning')} onAttention={()=>setPage('attention')} onReports={()=>setPage('reports')}/>
     :page==='transactions'?<TransactionsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} month={month} dashboardAccountId={dashboardAccountId} dashboardAccountFocusKey={dashboardAccountFocusKey} commandFocusKey={commandFocusKey} onEditEvent={editEvent} onOpenGeneric={openGeneric} onDeleteEvent={deleteEventDurably} onEditLegacy={editLegacy} onDeleteLegacy={deleteLegacy} onFinanceDurably={async recipe=>update(recipe)} onOpenCreditCard={id=>{setCommandCardId(id);setCommandCardKey(key=>key+1);setPage('credit')}}/>
     :page==='savings'?<SavingsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} month={month} asOf={today} onCreate={addEventDurably} onQuickAdd={openSpecial} onOpenGeneric={openGeneric} onEditEvent={editEvent} onDeleteEvent={deleteEventDurably} onSavingsTargetChange={updateSavingsTarget} onUpsertGoal={upsertSavingsGoal} onDeleteGoal={deleteSavingsGoal}/>
     :page==='cards'?<CardsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} commandCardId={commandDebitCardId} commandCardKey={commandDebitCardKey} onUpsertBank={upsertBank} onFinanceDurably={async recipe=>update(recipe)} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard}/>

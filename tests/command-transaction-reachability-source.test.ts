@@ -5,6 +5,8 @@ const app=readFileSync('src/App.tsx','utf8'),qa=readFileSync('src/qa.tsx','utf8'
 const ledger=readFileSync('src/pages/TransactionsPage.tsx','utf8');
 const credit=readFileSync('src/pages/CreditCardPage.tsx','utf8');
 const browser=readFileSync('scripts/command-palette-qa.mjs','utf8');
+const dashboard=readFileSync('src/pages/DashboardPage.tsx','utf8');
+const dashboardQa=readFileSync('scripts/shell-dashboard-hierarchy-qa.mjs','utf8');
 
 describe('Command Palette source-to-selected-ledger reachability (DV-FB02/03)',()=>{
   it('selects exact credit card search hits, including repeated choices on the same route',()=>{
@@ -46,6 +48,18 @@ describe('Command Palette source-to-selected-ledger reachability (DV-FB02/03)',(
     expect(ledger.indexOf("history.replaceState(history.state,'',current.toString())"))
       .toBeGreaterThan(ledger.indexOf('const frame=requestAnimationFrame(()=>{'));
     expect(ledger).toContain("current.searchParams.get('commandTx')!==focusId");
+  });
+  it('reuses the exact ledger target for Dashboard movement rows and normalizes prior scope',()=>{
+    for(const owner of [app,qa]){
+      expect(owner).toContain("if(action.type==='transaction_focus'){focusTransaction(action);return}");
+      expect(owner).toContain('onTransactionFocus={focusTransaction}');
+    }
+    expect(dashboard).toContain('<button type="button" className="movement-row"');
+    expect(dashboard).toContain("onTransactionFocus({type:'transaction_focus',id:item.sourceId,source:item.source,date:item.date})");
+    expect(dashboard).not.toContain('className="upcoming-row" key={item.id} role="button"');
+    expect(dashboard).not.toContain('className="category-table-row" key={category.name} role="button"');
+    expect(ledger).toContain("if(scope!=='month'){setScope('month');return;}");
+    expect(dashboardQa).toContain('Dashboard movement selects exact ledger row');
   });
   it('uses a one-time hint and actionable missing-entry state',()=>{
     expect(ledger).toContain("current.searchParams.delete('commandTx')");
