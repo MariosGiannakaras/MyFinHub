@@ -55,7 +55,7 @@ describe('shared finance UI adoption contracts',()=>{
     expect(loans).toMatch(/Αριθμός δόσεων<\/span><AppTextInput type=\"number\"/);
     expect(budgetRules).toContain('Προειδοποίηση %');
     expect(budgetRules).toContain('<AppTextInput disabled={blocked} inputMode="decimal" value={budgetAlert}');
-    expect(budgetRules).toContain('await mutation.run(()=>onUpsertBudget(next)');
+    expect(budgetRules).toContain('await mutation.run(()=>onUpsertBudget(next,expected)');
     expect(rulesWorkspace).toContain('priority:editingRule?.priority??nextPriority');
     expect(budgetRules).not.toContain('nextPriority');
     expect(budgetRules).not.toContain('<span>Προτεραιότητα</span>');

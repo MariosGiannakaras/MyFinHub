@@ -36,7 +36,7 @@ const ACCOUNT_COLORS=['#2f6fed','#14a77f','#7a5af8','#f59e0b','#8b95ad'];
 
 type ActivityRow={kind:string;id:string;date:string;title:string;category:string;subcategory?:string;amount:number;income:number;destination?:'credit';cardId?:string};
 
-export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChange,onUpsertBudget,onDeleteBudget,onCopyPreviousBudgets,onOpenRules,onOpenCreditCard,onExpenseAnalysisEdit}:{data:FinanceData;month:string;asOf:string;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onUpsertBudget:(budget:MonthlyBudget)=>Promise<void>;onDeleteBudget:(id:string)=>Promise<void>;onCopyPreviousBudgets?:(fromMonth:string,toMonth:string)=>Promise<void>;onOpenRules?:()=>void;onOpenCreditCard?:(cardId?:string)=>void;onExpenseAnalysisEdit:(edit:ExpenseAnalysisEdit)=>Promise<void>}){
+export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChange,onUpsertBudget,onDeleteBudget,onCopyPreviousBudgets,onOpenRules,onOpenCreditCard,onExpenseAnalysisEdit}:{data:FinanceData;month:string;asOf:string;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onUpsertBudget:(budget:MonthlyBudget,expected:MonthlyBudget|null)=>Promise<void>;onDeleteBudget:(expected:MonthlyBudget)=>Promise<void>;onCopyPreviousBudgets?:(fromMonth:string,toMonth:string)=>Promise<void>;onOpenRules?:()=>void;onOpenCreditCard?:(cardId?:string)=>void;onExpenseAnalysisEdit:(edit:ExpenseAnalysisEdit)=>Promise<void>}){
  const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
  const privacyPercent=(value:number|null,digits=0)=>privacyVisible?percent(value,digits):'•••%';
  useEffect(()=>{

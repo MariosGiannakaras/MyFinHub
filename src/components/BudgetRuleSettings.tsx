@@ -10,9 +10,8 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { FormError } from './FormError';
 import { IconButton } from './IconButton';
 import { MoneyInput } from './MoneyInput';
-import { budgetProgress, budgetStableId, copyableBudgetDefinitions, normalizeBudget } from '../lib/budgets';
+import { activeBudgetPath, budgetProgress, budgetStableId, copyableBudgetDefinitions, matchingBudget, normalizeBudget, withBudgetDefinition, withoutBudgetDefinition } from '../lib/budgets';
 import { categoryPath, categoryTree } from '../lib/categories';
-import { resolveCategoryIdentity, resolveSubcategoryIdentity } from '../lib/categoryIdentity';
 import { money } from '../lib/format';
 import { shiftReportingMonth } from '../lib/reportingPeriod';
 import { userErrorMessage } from '../lib/userMessage';
@@ -23,7 +22,7 @@ const now=()=>new Date().toISOString();
 export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,budgetRows,onUpsertBudget,onDeleteBudget,onCopyPreviousBudgets}:{
   data:FinanceData;asOf:string;privacyVisible?:boolean;budgetMonth?:string;
   budgetRows?:ReturnType<typeof budgetProgress>;
-  onUpsertBudget:(budget:MonthlyBudget)=>Promise<void>;onDeleteBudget:(id:string)=>Promise<void>;onCopyPreviousBudgets?:(fromMonth:string,toMonth:string)=>Promise<void>;
+  onUpsertBudget:(budget:MonthlyBudget,expected:MonthlyBudget|null)=>Promise<void>;onDeleteBudget:(expected:MonthlyBudget)=>Promise<void>;onCopyPreviousBudgets?:(fromMonth:string,toMonth:string)=>Promise<void>;
 }){
   const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
   const expenseTree=categoryTree(data.state.settings,'expense');
@@ -34,7 +33,8 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
   const [budgetCategory,setBudgetCategory]=useState(expenseFallback);
   const [budgetSubcategory,setBudgetSubcategory]=useState('');
   const [budgetCarryover,setBudgetCarryover]=useState(false);
-  const [editingBudgetId,setEditingBudgetId]=useState<string|null>(null);
+  const [editingBudget,setEditingBudget]=useState<MonthlyBudget|null>(null);
+  const editingBudgetId=editingBudget?.id??null;
   const [budgetAmount,setBudgetAmount]=useState('');
   const [budgetAlert,setBudgetAlert]=useState('80');
   const [budgetError,setBudgetError]=useState('');
@@ -42,7 +42,7 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
   const {busy,unverified}=mutation;
   const blocked=busy||unverified;
   const [budgetListLimit,setBudgetListLimit]=useState(24);
-  const [confirmDeleteId,setConfirmDeleteId]=useState<string|null>(null);
+  const [confirmDelete,setConfirmDelete]=useState<MonthlyBudget|null>(null);
   const [budgetStatus,setBudgetStatus]=useState('');
   // The Reports overview owns this canonical snapshot. Reuse it across this
   // editor's busy/error renders; preserve standalone behavior when not supplied.
@@ -53,17 +53,17 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
   const editBudget=(id:string)=>{
     const current=(data.state.budgets??[]).find(item=>item.id===id);
     if(!current||blocked)return;
-    setEditingBudgetId(current.id);
+    setEditingBudget(current);
     setInternalMonth(current.month);
     setBudgetScope(current.scope);
     setBudgetCategory(current.category??expenseFallback);
     setBudgetSubcategory(current.subcategory??'');
     setBudgetAmount(current.amount.toFixed(2).replace('.',','));
-    setBudgetAlert(String(Math.round((current.alertThreshold??.8)*100)));
+    setBudgetAlert(String(Number(((current.alertThreshold??.8)*100).toFixed(2))));
     setBudgetCarryover(current.carryover===true);
     setBudgetError('');setBudgetStatus('');mutation.resetError();
   };
-  const cancelEdit=()=>{setEditingBudgetId(null);setBudgetAmount('');setBudgetError('');mutation.resetError()};
+  const cancelEdit=()=>{setEditingBudget(null);setBudgetAmount('');setBudgetError('');mutation.resetError()};
   const copyPreviousMonth=async()=>{
     if(blocked||!copyablePreviousBudgets.length||!onCopyPreviousBudgets)return;
     setBudgetError('');setBudgetStatus('');
@@ -78,37 +78,33 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
       const amount=parseMoneyInputAmount(budgetAmount);
       const alert=parseMoneyInputAmount(budgetAlert);
       if(amount===null||amount<=0||alert===null)throw new Error('Έλεγξε το ποσό και το ποσοστό προειδοποίησης.');
+      if(editingBudget&&editingBudget.month!==month)throw new Error('Ο επιλεγμένος μήνας άλλαξε. Ακύρωσε και άνοιξε ξανά την επεξεργασία.');
       const category=budgetScope==='overall'?undefined:budgetCategory;
       const subcategory=budgetScope==='subcategory'?budgetSubcategory:undefined;
-      const knownIdentities=data.state.settings.categoryIdentities??{};
-      const resolvedCategoryId=category?resolveCategoryIdentity(data.state.settings,'expense',category)?.id:undefined;
-      const resolvedSubcategoryId=category&&subcategory?resolveSubcategoryIdentity(data.state.settings,'expense',category,subcategory)?.id:undefined;
-      // Identity lookups may synthesize provisional IDs for legacy category
-      // trees; persist IDs only when the same identity is in canonical state.
-      const categoryIdentityId=resolvedCategoryId&&knownIdentities[resolvedCategoryId]?resolvedCategoryId:undefined;
-      const subcategoryIdentityId=resolvedSubcategoryId&&knownIdentities[resolvedSubcategoryId]?resolvedSubcategoryId:undefined;
-      const id=budgetStableId(month,budgetScope,category,subcategory,categoryIdentityId,subcategoryIdentityId);
-      const existing=(data.state.budgets??[]).find(item=>item.id===id||
-        (item.month===month&&item.scope===budgetScope&&
-          (item.categoryIdentityId&&categoryIdentityId?item.categoryIdentityId===categoryIdentityId:item.category===category)&&
-          (budgetScope!=='subcategory'||(item.subcategoryIdentityId&&subcategoryIdentityId
-            ?item.subcategoryIdentityId===subcategoryIdentityId:item.subcategory===subcategory))));
+      const unchanged=editingBudget&&editingBudget.scope===budgetScope&&editingBudget.category===category&&editingBudget.subcategory===subcategory;
+      const path=unchanged?{category,subcategory,categoryIdentityId:editingBudget.categoryIdentityId,subcategoryIdentityId:editingBudget.subcategoryIdentityId}
+        :activeBudgetPath(data,{scope:budgetScope,category,subcategory});
+      if(!path)throw new Error('Διάλεξε ενεργή κατηγορία ή υποκατηγορία.');
+      const id=budgetStableId(month,budgetScope,path.category,path.subcategory,path.categoryIdentityId,path.subcategoryIdentityId);
       const timestamp=now();
-      const next=normalizeBudget({id:existing?.id??id,month,scope:budgetScope,category,subcategory,
-        categoryIdentityId,subcategoryIdentityId,carryover:budgetCarryover,
-        amount,alertThreshold:alert/100,
-        createdAt:existing?.createdAt??timestamp,updatedAt:timestamp});
-      if(await mutation.run(()=>onUpsertBudget(next),'Δεν μπορέσαμε να αποθηκεύσουμε τον προϋπολογισμό.')){
+      const draft=normalizeBudget({id,month,scope:budgetScope,...path,carryover:budgetCarryover,amount,alertThreshold:alert/100,createdAt:timestamp,updatedAt:timestamp});
+      const matches=(data.state.budgets??[]).filter(item=>item.month===month&&matchingBudget(data,item,draft));
+      if(!editingBudget&&matches.length>1)throw new Error('Υπάρχουν πολλαπλά όρια για αυτή την κατηγορία. Επεξεργάσου το συγκεκριμένο όριο.');
+      const expected=editingBudget??matches[0]??null;
+      const next=normalizeBudget({...draft,id:expected&&matchingBudget(data,expected,draft)?expected.id:id,createdAt:expected?.createdAt??timestamp});
+      withBudgetDefinition(data,next,expected);
+      if(await mutation.run(()=>onUpsertBudget(next,expected),'Δεν μπορέσαμε να αποθηκεύσουμε τον προϋπολογισμό.')){
         setBudgetAmount('');
-        setEditingBudgetId(null);
+        setEditingBudget(null);
       }
     }catch(error){setBudgetError(userErrorMessage(error,'Δεν μπορέσαμε να αποθηκεύσουμε τον προϋπολογισμό. Έλεγξε τα στοιχεία και δοκίμασε ξανά.'))}
   };
-  const deleteBudget=async(id:string)=>{
+  const deleteBudget=async(expected:MonthlyBudget)=>{
     if(blocked)return;
-    setBudgetError('');setBudgetStatus('');
-    if(await mutation.run(()=>onDeleteBudget(id),'Δεν μπορέσαμε να διαγράψουμε τον προϋπολογισμό.')){
-      if(editingBudgetId===id)cancelEdit();setConfirmDeleteId(null);
+    setBudgetError('');setBudgetStatus('');mutation.resetError();
+    try{withoutBudgetDefinition(data,expected)}catch(error){setBudgetError(userErrorMessage(error,'Ο προϋπολογισμός έχει αλλάξει.'));return}
+    if(await mutation.run(()=>onDeleteBudget(expected),'Δεν μπορέσαμε να διαγράψουμε τον προϋπολογισμό.')){
+      if(editingBudgetId===expected.id)cancelEdit();setConfirmDelete(null);
     }
   };
   return <div className="budget-rule-settings">
@@ -136,8 +132,8 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
       {budgets.length?<><div className="budget-settings-list">{visibleBudgets.map(row=><article key={row.id} className={`budget-setting-row ${row.status}`}><div><b>{row.scope==='overall'?'Συνολικό όριο':row.scope==='subcategory'?categoryPath(row.category,row.subcategory):row.category}</b>
         <small>Πραγματική χρήση: {privacyMoney(row.used)} από {privacyMoney(row.limit)} · {Math.round(row.ratio*100)}%</small>
         {row.carryover?<small>Βασικό όριο {privacyMoney(row.baseLimit)} + μεταφορά {privacyMoney(row.carried)}</small>:null}
-        {row.projectedDue>0?<small className="budget-forecast-note">Γνωστές εκκρεμείς υποχρεώσεις: {privacyMoney(row.projectedDue)} · προβλεπόμενη χρήση {privacyMoney(row.projectedUsed)} ({row.projectedStatus==='exceeded'?'πιθανή υπέρβαση':row.projectedStatus==='near'?'πλησιάζει το όριο':'εντός ορίου'}). Δεν έχουν καταχωριστεί ως δαπάνες.</small>:null}</div><div className="budget-meter" role="progressbar" aria-label={`Χρήση προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(row.ratio*100))} aria-valuetext={`${Math.round(row.ratio*100)}%`}><i style={{width:`${Math.min(100,row.ratio*100)}%`}}/></div><IconButton aria-label={`Επεξεργασία προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={blocked} onClick={()=>editBudget(row.id)}><Pencil/></IconButton><IconButton aria-label={`Διαγραφή προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={blocked} onClick={()=>{mutation.resetError();setConfirmDeleteId(row.id)}}><Trash2/></IconButton></article>)}</div>{budgets.length>visibleBudgets.length?<Button type="button" variant="secondary" className="budget-settings-more" disabled={blocked} onClick={()=>setBudgetListLimit(limit=>limit+24)}>Προβολή περισσότερων · {budgets.length-visibleBudgets.length} ακόμη</Button>:null}</>:<div className="empty-inline">Δεν υπάρχουν προϋπολογισμοί για την επιλεγμένη περίοδο.</div>}
-      <ConfirmDialog open={Boolean(confirmDeleteId)} title="Διαγραφή προϋπολογισμού;" description="Το όριο αυτής της περιόδου θα διαγραφεί. Οι καταγεγραμμένες συναλλαγές δεν επηρεάζονται." confirmLabel="Διαγραφή" tone="destructive" busy={busy} error={mutation.error} confirmDisabled={unverified} onConfirm={()=>{if(confirmDeleteId)void deleteBudget(confirmDeleteId)}} onCancel={()=>{if(!busy)setConfirmDeleteId(null)}}/>
+        {row.projectedDue>0?<small className="budget-forecast-note">Γνωστές εκκρεμείς υποχρεώσεις: {privacyMoney(row.projectedDue)} · προβλεπόμενη χρήση {privacyMoney(row.projectedUsed)} ({row.projectedStatus==='exceeded'?'πιθανή υπέρβαση':row.projectedStatus==='near'?'πλησιάζει το όριο':'εντός ορίου'}). Δεν έχουν καταχωριστεί ως δαπάνες.</small>:null}</div><div className="budget-meter" role="progressbar" aria-label={`Χρήση προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(row.ratio*100))} aria-valuetext={`${Math.round(row.ratio*100)}%`}><i style={{width:`${Math.min(100,row.ratio*100)}%`}}/></div><IconButton aria-label={`Επεξεργασία προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={blocked} onClick={()=>editBudget(row.id)}><Pencil/></IconButton><IconButton aria-label={`Διαγραφή προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={blocked} onClick={()=>{mutation.resetError();setBudgetError('');setConfirmDelete((data.state.budgets??[]).find(item=>item.id===row.id)??null)}}><Trash2/></IconButton></article>)}</div>{budgets.length>visibleBudgets.length?<Button type="button" variant="secondary" className="budget-settings-more" disabled={blocked} onClick={()=>setBudgetListLimit(limit=>limit+24)}>Προβολή περισσότερων · {budgets.length-visibleBudgets.length} ακόμη</Button>:null}</>:<div className="empty-inline">Δεν υπάρχουν προϋπολογισμοί για την επιλεγμένη περίοδο.</div>}
+      <ConfirmDialog open={Boolean(confirmDelete)} title="Διαγραφή προϋπολογισμού;" description="Το όριο αυτής της περιόδου θα διαγραφεί. Οι καταγεγραμμένες συναλλαγές δεν επηρεάζονται." confirmLabel="Διαγραφή" tone="destructive" busy={busy} error={mutation.error||budgetError} confirmDisabled={unverified} onConfirm={()=>{if(confirmDelete)void deleteBudget(confirmDelete)}} onCancel={()=>{if(!busy)setConfirmDelete(null)}}/>
     </section>
   </div>;
 }

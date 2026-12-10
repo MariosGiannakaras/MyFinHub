@@ -1,5 +1,6 @@
 import { expenseAllocations } from './financeProjections.js';
 import { categoryKey, categoryPath, categoryTree } from './categories.js';
+import { resolveCategoryIdentity, resolveSubcategoryIdentity } from './categoryIdentity.js';
 import { moneyToCents, centsToMoney } from './money.js';
 import { pendingScheduled } from './scheduled.js';
 import { recurringPriceAt } from './recurringVariable.js';
@@ -100,14 +101,34 @@ function identities(data:FinanceData,budget:MonthlyBudget){
   return {cats,subs};
 }
 
-function matchingBudget(data:FinanceData,a:MonthlyBudget,b:MonthlyBudget){
+export function matchingBudget(data:FinanceData,a:MonthlyBudget,b:MonthlyBudget){
   if(a.scope!==b.scope)return false;
   if(a.scope==='overall')return true;
-  if(a.categoryIdentityId&&b.categoryIdentityId)return a.categoryIdentityId===b.categoryIdentityId&&
-    (a.scope!=='subcategory'||a.subcategoryIdentityId===b.subcategoryIdentityId);
   const aa=identities(data,a),bb=identities(data,b);
-  if(![...aa.cats].some(name=>bb.cats.has(name)))return false;
-  return a.scope!=='subcategory'||[...aa.subs].some(name=>bb.subs.has(name));
+  const parentMatches=a.categoryIdentityId&&b.categoryIdentityId
+    ?a.categoryIdentityId===b.categoryIdentityId:[...aa.cats].some(name=>bb.cats.has(name));
+  if(!parentMatches)return false;
+  if(a.scope!=='subcategory')return true;
+  return a.subcategoryIdentityId&&b.subcategoryIdentityId
+    ?a.subcategoryIdentityId===b.subcategoryIdentityId:[...aa.subs].some(name=>bb.subs.has(name));
+}
+
+/** Resolve historical labels/aliases to their still-active path without assigning
+ * an unrelated identity. Copies do not implicitly relocate a moved budget. */
+export function activeBudgetPath(data:FinanceData,budget:Pick<MonthlyBudget,'scope'|'category'|'subcategory'|'categoryIdentityId'|'subcategoryIdentityId'>){
+  if(budget.scope==='overall')return {category:undefined,subcategory:undefined,categoryIdentityId:undefined,subcategoryIdentityId:undefined};
+  const settings=data.state.settings,records=settings.categoryIdentities??{};
+  const parent=budget.categoryIdentityId?records[budget.categoryIdentityId]:resolveCategoryIdentity(settings,'expense',budget.category??'');
+  if(!parent||parent.kind!=='expense'||parent.parentId)return null;
+  const category=categoryTree(settings,'expense').find(item=>normalize(item.name)===normalize(parent.label));
+  if(!category)return null;
+  const categoryIdentityId=records[parent.id]?parent.id:undefined;
+  if(budget.scope==='category')return {category:category.name,subcategory:undefined,categoryIdentityId,subcategoryIdentityId:undefined};
+  const child=budget.subcategoryIdentityId?records[budget.subcategoryIdentityId]:resolveSubcategoryIdentity(settings,'expense',category.name,budget.subcategory??'');
+  if(!child||child.kind!=='expense'||child.parentId!==parent.id)return null;
+  const subcategory=category.subcategories.find(label=>normalize(label)===normalize(child.label));
+  if(!subcategory)return null;
+  return {category:category.name,subcategory,categoryIdentityId,subcategoryIdentityId:records[child.id]?child.id:undefined};
 }
 
 function useBudget(data:FinanceData,budget:MonthlyBudget,allocation:ReturnType<typeof spending>){
@@ -221,7 +242,9 @@ export function normalizeBudget(input:MonthlyBudget):MonthlyBudget{
     throw new Error('Διάλεξε έγκυρο τύπο προϋπολογισμού.');
   if(input.scope!=='overall'&&!category)throw new Error('Διάλεξε κατηγορία για το συγκεκριμένο budget.');
   if(input.scope==='subcategory'&&!subcategory)throw new Error('Διάλεξε υποκατηγορία για το όριο.');
-  const alertThreshold=Math.min(.99,Math.max(.5,Number(input.alertThreshold??DEFAULT_ALERT_THRESHOLD)));
+  const threshold=Number(input.alertThreshold??DEFAULT_ALERT_THRESHOLD);
+  if(!Number.isFinite(threshold))throw new Error('Συμπλήρωσε έγκυρο ποσοστό προειδοποίησης.');
+  const alertThreshold=Math.min(.99,Math.max(.5,threshold));
   return {...input,amount:money(cents(amount)),category,subcategory,
     categoryIdentityId:input.scope==='overall'?undefined:input.categoryIdentityId,
     subcategoryIdentityId:input.scope==='subcategory'?input.subcategoryIdentityId:undefined,
@@ -238,18 +261,16 @@ export function budgetStableId(month:string,scope:BudgetScope,category?:string,s
 /** Copy only active, absent budget identities; preserve existing limits and carryover semantics. */
 export function copyableBudgetDefinitions(data:FinanceData,fromMonth:string,toMonth:string){
   if(fromMonth===toMonth)return [];
-  const tree=categoryTree(data.state.settings,'expense');
   const rows=data.state.budgets??[];
   const target=rows.filter(row=>row.month===toMonth);
   const result:MonthlyBudget[]=[];
   for(const previous of rows.filter(row=>row.month===fromMonth)){
-    const labels=identities(data,previous);
-    const category=tree.find(item=>labels.cats.has(normalize(item.name)));
-    const subcategory=category?.subcategories.find(item=>labels.subs.has(normalize(item)));
-    if(previous.scope!=='overall'&&(!category||(previous.scope==='subcategory'&&!subcategory)))continue;
-    if([...target,...result].some(row=>matchingBudget(data,row,previous)))continue;
-    const next=normalizeBudget({...previous,month:toMonth,category:category?.name,subcategory,id:budgetStableId(toMonth,previous.scope,category?.name,subcategory,previous.categoryIdentityId,previous.subcategoryIdentityId)});
-    if([...target,...result].some(row=>row.id===next.id))continue;
+    const path=activeBudgetPath(data,previous);
+    if(!path)continue;
+    const next=normalizeBudget({...previous,...path,month:toMonth,id:budgetStableId(toMonth,previous.scope,path.category,path.subcategory,path.categoryIdentityId,path.subcategoryIdentityId)});
+    if([...target,...result].some(row=>row.id===next.id||matchingBudget(data,row,next)))continue;
+    // IDs must also be unique across the full collection.
+    if(rows.some(row=>row.id===next.id))continue;
     result.push(next);
   }
   return result;
@@ -258,5 +279,35 @@ export function copyableBudgetDefinitions(data:FinanceData,fromMonth:string,toMo
 export function withCopiedBudgetDefinitions(data:FinanceData,fromMonth:string,toMonth:string,now=new Date().toISOString()):FinanceData{
   const copies=copyableBudgetDefinitions(data,fromMonth,toMonth).map(row=>({...row,createdAt:now,updatedAt:now}));
   if(!copies.length)throw new Error('Δεν υπάρχουν διαθέσιμα όρια προς αντιγραφή.');
+  if((data.state.budgets??[]).length+copies.length>10000)throw new Error('Ξεπεράστηκε το όριο προϋπολογισμών.');
   return {...data,state:{...data.state,budgets:[...(data.state.budgets??[]),...copies]}};
+}
+
+function sameBudgetSnapshot(a:MonthlyBudget,b:MonthlyBudget){
+  return a.id===b.id&&a.month===b.month&&a.scope===b.scope&&a.category===b.category&&a.subcategory===b.subcategory&&
+    a.categoryIdentityId===b.categoryIdentityId&&a.subcategoryIdentityId===b.subcategoryIdentityId&&a.amount===b.amount&&
+    a.alertThreshold===b.alertThreshold&&a.carryover===b.carryover&&a.createdAt===b.createdAt&&a.updatedAt===b.updatedAt;
+}
+
+/** Replace precisely the reviewed definition, or create a new distinct one. */
+export function withBudgetDefinition(data:FinanceData,requested:MonthlyBudget,expected:MonthlyBudget|null):FinanceData{
+  const rows=data.state.budgets??[],next=normalizeBudget(requested);
+  const original=expected?rows.find(row=>row.id===expected.id):undefined;
+  if(expected&&(!original||!sameBudgetSnapshot(original,expected)))throw new Error('Ο προϋπολογισμός έχει αλλάξει. Ανανέωσε τα στοιχεία.');
+  const sameScope=original&&original.month===next.month&&matchingBudget(data,original,next);
+  // Existing historical/retired paths may be edited in place, never recreated as new ones.
+  const unchangedPath=original&&original.scope===next.scope&&original.month===next.month&&original.category===next.category&&original.subcategory===next.subcategory&&original.categoryIdentityId===next.categoryIdentityId&&original.subcategoryIdentityId===next.subcategoryIdentityId;
+  const path=unchangedPath?null:activeBudgetPath(data,next);
+  if(!unchangedPath&&!path)throw new Error('Η κατηγορία δεν είναι ενεργή. Διάλεξε διαθέσιμη κατηγορία.');
+  const candidate={...next,...(path??{}),id:sameScope?original.id:next.id,createdAt:original?.createdAt??next.createdAt};
+  if(rows.some(row=>row.id!==original?.id&&(row.id===candidate.id||(row.month===candidate.month&&matchingBudget(data,row,candidate)))))throw new Error('Υπάρχει ήδη όριο για αυτή την περίοδο και κατηγορία.');
+  if(!original&&rows.length>=10000)throw new Error('Ξεπεράστηκε το όριο προϋπολογισμών.');
+  return {...data,state:{...data.state,budgets:original?rows.map(row=>row.id===original.id?candidate:row):[...rows,candidate]}};
+}
+
+export function withoutBudgetDefinition(data:FinanceData,expected:MonthlyBudget):FinanceData{
+  const rows=data.state.budgets??[];
+  const original=rows.find(row=>row.id===expected.id);
+  if(!original||!sameBudgetSnapshot(original,expected))throw new Error('Ο προϋπολογισμός έχει αλλάξει. Ανανέωσε τα στοιχεία.');
+  return {...data,state:{...data.state,budgets:rows.filter(row=>row.id!==expected.id)}};
 }

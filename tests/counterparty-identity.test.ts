@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {counterpartyKindForEvent,counterpartyNameKey,findCounterpartySuggestion,withCounterparty,withEventCounterparty} from '../src/lib/counterparties.js';
+import {mergeCounterparties,withoutUnusedCounterparty,counterpartyKindForEvent,counterpartyNameKey,findCounterpartySuggestion,withCounterparty,withEventCounterparty} from '../src/lib/counterparties.js';
 import {describeFinanceChange} from '../src/lib/changeHistory.js';
 import {validateFinanceData} from '../server/validation.js';
 import type {FinanceData,FinanceEvent,CounterpartyRecord} from '../src/types.js';
@@ -65,4 +65,29 @@ describe('optional canonical counterparty identity / finance history',()=>{
     const badId={...good,state:{...good.state,counterparties:[{...merchant,id:'bad id'}]}};
     expect(()=>validateFinanceData(badId)).toThrow();
   });
+});
+
+describe('reviewed counterparty lifecycle',()=>{
+ it('rejects stale changes and preserves the exact linked posting and aliases during merge',()=>{
+  const target:CounterpartyRecord={...merchant,id:'cp-target',displayName:'Target',aliases:['TARGET ALIAS']};
+  const data=withEventCounterparty(withCounterparty(withCounterparty(base(),merchant),target),purchase.id,merchant.id,now);
+  const expected={source:merchant,target};
+  const updated=withCounterparty(data,{...target,displayName:'Changed',updatedAt:'2026-10-23T00:00:00Z'},target);
+  expect(()=>mergeCounterparties(updated,merchant.id,target.id,now,expected)).toThrow();
+  expect(()=>withCounterparty(updated,target,target)).toThrow();
+  expect(()=>withoutUnusedCounterparty(updated,target.id,target)).toThrow();
+  expect(()=>withoutUnusedCounterparty(data,merchant.id,merchant)).toThrow();
+  const merged=mergeCounterparties(data,merchant.id,target.id,now,expected);
+  expect(merged.state.counterparties).toEqual([{...target,aliases:['TARGET ALIAS',merchant.displayName,'MARKET']}]);
+  expect(merged.state.events).toEqual([{...purchase,counterpartyId:target.id,updatedAt:now}]);
+  expect(data.state.events?.[0].counterpartyId).toBe(merchant.id);
+  expect(()=>validateFinanceData(merged)).not.toThrow();
+ });
+ it('rejects alias overflow atomically rather than truncating provenance',()=>{
+  const target:CounterpartyRecord={...merchant,id:'cp-target',displayName:'Target',aliases:Array.from({length:16},(_,i)=>'Alias '+i)};
+  const data=withCounterparty(withCounterparty(base(),merchant),target);
+  const snapshot=JSON.stringify(data);
+  expect(()=>mergeCounterparties(data,merchant.id,target.id,now,{source:merchant,target})).toThrow(/16/);
+  expect(JSON.stringify(data)).toBe(snapshot);
+ });
 });

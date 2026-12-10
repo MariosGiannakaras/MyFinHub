@@ -811,16 +811,16 @@ function QaWorkspace(){
     update(current=>applyExpenseAnalysisEdit(current,edit));
     if(mode==='uncertain')throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την αποθήκευση.',0,'NETWORK_TIMEOUT');
   };
-  const copyPreviousBudgets=async(fromMonth:string,toMonth:string)=>{const {withCopiedBudgetDefinitions}=await import('./lib/budgets');if(new URLSearchParams(location.search).get('budget-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση budget απέτυχε.');update(current=>withCopiedBudgetDefinitions(current,fromMonth,toMonth))};
-  const upsertBudget=async(budget:MonthlyBudget)=>{
+  const copyPreviousBudgets=async(fromMonth:string,toMonth:string)=>{const {withCopiedBudgetDefinitions}=await import('./lib/budgets');if(new URLSearchParams(location.search).get('budget-save-failure')==='1')throw new ApiError('Η δοκιμαστική αποθήκευση budget απέτυχε.',409,'REVISION_CONFLICT');update(current=>withCopiedBudgetDefinitions(current,fromMonth,toMonth))};
+  const upsertBudget=async(budget:MonthlyBudget,expected:MonthlyBudget|null)=>{
     const params=new URLSearchParams(location.search);
-    if(params.get('budget-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση budget απέτυχε.');
+    if(params.get('budget-save-failure')==='1')throw new ApiError('Η δοκιμαστική αποθήκευση budget απέτυχε.',409,'REVISION_CONFLICT');
     if(params.get('budget-save-pending')==='1')await new Promise<void>(resolve=>{(globalThis as typeof globalThis & {__myfinhubQaCompleteBudgetReceipt?:()=>void}).__myfinhubQaCompleteBudgetReceipt=resolve});
-    update(current=>({...current,state:{...current.state,budgets:[...(current.state.budgets??[]).filter(item=>item.id!==budget.id),budget]}}));
+    const {withBudgetDefinition}=await import('./lib/budgets');update(current=>withBudgetDefinition(current,budget,expected));
   };
-  const deleteBudget=async(id:string)=>{
-    if(new URLSearchParams(location.search).get('budget-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση budget απέτυχε.');
-    update(current=>({...current,state:{...current.state,budgets:(current.state.budgets??[]).filter(item=>item.id!==id)}}));
+  const deleteBudget=async(expected:MonthlyBudget)=>{
+    if(new URLSearchParams(location.search).get('budget-save-failure')==='1')throw new ApiError('Η δοκιμαστική αποθήκευση budget απέτυχε.',409,'REVISION_CONFLICT');
+    const {withoutBudgetDefinition}=await import('./lib/budgets');update(current=>withoutBudgetDefinition(current,expected));
   };
   const updateSavingsTarget=async(rate:number)=>{
     const params=new URLSearchParams(location.search);

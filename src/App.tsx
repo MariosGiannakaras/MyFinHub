@@ -328,9 +328,9 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     return { ...current, state: { ...current.state, scheduled: [...scheduled.filter((existing) => existing.id !== item.id), item], events: [...events.filter((existing) => existing.id !== nextEvent.id), nextEvent] } };
   });
   const editExpenseAnalysis=async(edit:ExpenseAnalysisEdit)=>{const {applyExpenseAnalysisEdit}=await import('./lib/expenseAnalysis');await finance.updateDurably(current=>applyExpenseAnalysisEdit(current,edit))};
-  const upsertBudget=(budget:MonthlyBudget)=>finance.updateDurably(current=>{const rows=current.state.budgets??[];const exists=rows.some(item=>item.id===budget.id);return {...current,state:{...current.state,budgets:exists?rows.map(item=>item.id===budget.id?budget:item):[...rows,budget]}}});
+  const upsertBudget=async(budget:MonthlyBudget,expected:MonthlyBudget|null)=>{const {withBudgetDefinition}=await import('./lib/budgets');await finance.updateDurably(current=>withBudgetDefinition(current,budget,expected))};
   const copyPreviousBudgets=async(fromMonth:string,toMonth:string)=>{const {withCopiedBudgetDefinitions}=await import('./lib/budgets');await finance.updateDurably(current=>withCopiedBudgetDefinitions(current,fromMonth,toMonth))};
-  const deleteBudget=(id:string)=>finance.updateDurably(current=>({...current,state:{...current.state,budgets:(current.state.budgets??[]).filter(item=>item.id!==id)}}));
+  const deleteBudget=async(expected:MonthlyBudget)=>{const {withoutBudgetDefinition}=await import('./lib/budgets');await finance.updateDurably(current=>withoutBudgetDefinition(current,expected))};
   const updateSavingsTarget=(rate:number)=>finance.updateDurably(current=>({...current,state:{...current.state,settings:{...current.state.settings,savingsTargetRate:rate}}}));
   const upsertSavingsGoal=(goal:SavingsGoal)=>finance.updateDurably(current=>{const rows=current.state.savingsGoals??[];const exists=rows.some(item=>item.id===goal.id);return {...current,state:{...current.state,savingsGoals:exists?rows.map(item=>item.id===goal.id?goal:item):[...rows,goal]}}});
   const deleteSavingsGoal=(id:string)=>finance.updateDurably(current=>({...current,state:{...current.state,savingsGoals:(current.state.savingsGoals??[]).filter(item=>item.id!==id)}}));

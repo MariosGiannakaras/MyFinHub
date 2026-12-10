@@ -402,7 +402,7 @@ export function SettingsPage({
         {activeTab === 'rules' ? (
           <div className="settings-tab-stack settings-rules-only">
             <TransactionRulesWorkspace privacyVisible={privacyVisible} data={data} focusRuleId={ruleFocusId} focusRuleKey={ruleFocusKey} onUpsertRule={saveRule} onDeleteRule={deleteRule} onReorderRule={reorderRule} />
-            <CounterpartyDirectorySettings data={data} onSave={record=>onFinanceDurably(current=>withCounterparty(current,record))} onDelete={id=>onFinanceDurably(current=>withoutUnusedCounterparty(current,id))} onMerge={(sourceId,targetId)=>onFinanceDurably(current=>mergeCounterparties(current,sourceId,targetId))}/>
+            <CounterpartyDirectorySettings data={data} onSave={(record,expected)=>onFinanceDurably(current=>withCounterparty(current,record,expected))} onDelete={expected=>onFinanceDurably(current=>withoutUnusedCounterparty(current,expected.id,expected))} onMerge={expected=>onFinanceDurably(current=>mergeCounterparties(current,expected.source.id,expected.target.id,undefined,expected))}/>
           </div>
         ) : null}
 

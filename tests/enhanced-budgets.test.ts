@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
-import {budgetProgress,budgetProjectedCommitments,budgetStableId,categoryBudgetSpending,normalizeBudget,subcategoryBudgetSpending} from '../src/lib/budgets.js';
+import {activeBudgetPath,copyableBudgetDefinitions,withCopiedBudgetDefinitions,withBudgetDefinition,withoutBudgetDefinition,matchingBudget,budgetProgress,budgetProjectedCommitments,budgetStableId,categoryBudgetSpending,normalizeBudget,subcategoryBudgetSpending} from '../src/lib/budgets.js';
+import {ensureCategoryIdentities,resolveCategoryIdentity,resolveSubcategoryIdentity,renameCategoryIdentity,retireSubcategoryIdentity} from '../src/lib/categoryIdentity.js';
 import {createEvent,migrateData} from '../src/lib/domain.js';
 import {validateFinanceData} from '../server/validation.js';
 import type {FinanceData,MonthlyBudget} from '../src/types.js';
@@ -250,4 +251,42 @@ describe('#588 enhanced budgets: subcategory, rollover, nonposting commitments',
   expect(subcategoryBudgetSpending(d,'2026-08').get('Ιστορικά τρόφιμα › Παλιά αγορά')).toBe(16);
  });
 
+});
+
+describe('reviewed budget definition lifecycle',()=>{
+ it('copies renamed active identities once, retaining existing mixed legacy/current limits',()=>{
+  const d=fixture();
+  d.state.settings=ensureCategoryIdentities(d.state.settings);
+  const parent=resolveCategoryIdentity(d.state.settings,'expense','Τρόφιμα')!,child=resolveSubcategoryIdentity(d.state.settings,'expense','Τρόφιμα','Λαϊκή')!;
+  const old={...budget('2026-08','subcategory',100,'Τρόφιμα','Λαϊκή',true),categoryIdentityId:parent.id};
+  d.state.settings=renameCategoryIdentity(d.state.settings,'expense',parent.id,'QA νέα κατηγορία');
+  const current={...budget('2026-09','subcategory',200,'QA νέα κατηγορία','Λαϊκή'),categoryIdentityId:parent.id,subcategoryIdentityId:child.id};
+  d.state.budgets=[old,current];
+  expect(matchingBudget(d,old,current)).toBe(true);
+  expect(copyableBudgetDefinitions(d,'2026-08','2026-09')).toEqual([]);
+  d.state.budgets=[old];
+  const copied=withCopiedBudgetDefinitions(d,'2026-08','2026-09','2026-09-01T00:00:00Z');
+  expect(copied.state.budgets?.[1]).toMatchObject({category:'QA νέα κατηγορία',subcategory:'Λαϊκή',categoryIdentityId:parent.id,subcategoryIdentityId:child.id,amount:100,carryover:true});
+  expect(copied.state.budgets?.[0]).toEqual(old);
+  d.state.settings=retireSubcategoryIdentity(d.state.settings,'expense',child.id);
+  expect(copyableBudgetDefinitions(d,'2026-08','2026-09')).toEqual([]);
+ });
+ it('replaces only the reviewed definition and never overwrites a different or stale target',()=>{
+  const d=fixture();
+  const original=budget('2026-08','category',100,'Τρόφιμα');
+  const other=budget('2026-08','subcategory',20,'Τρόφιμα','Λαϊκή');
+  d.state.budgets=[original,other];
+  const edit={...original,amount:130,updatedAt:'2026-08-02T00:00:00Z'};
+  const saved=withBudgetDefinition(d,edit,original);
+  expect(saved.state.budgets?.map(row=>row.amount)).toEqual([130,20]);
+  expect(()=>withBudgetDefinition(saved,edit,original)).toThrow();
+  expect(()=>withoutBudgetDefinition(saved,original)).toThrow();
+  expect(()=>withBudgetDefinition(d,{...other,amount:45},original)).toThrow();
+  expect(()=>withBudgetDefinition(d,{...original,id:'different-id'},null)).toThrow();
+  const changed=withBudgetDefinition(d,budget('2026-08','overall',80),original);
+  expect(changed.state.budgets?.map(row=>row.scope)).toEqual(['overall','subcategory']);
+  expect(changed.state.events).toEqual(d.state.events);
+  expect(withoutBudgetDefinition(d,original).state.budgets).toEqual([other]);
+  expect(activeBudgetPath(d,{scope:'category',category:'Missing'})).toBeNull();
+ });
 });
