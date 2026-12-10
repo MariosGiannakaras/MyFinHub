@@ -112,10 +112,32 @@ export function activeLongTermLoanObligations(data:FinanceData,asOf?:string):Lon
 }
 
 export function preserveLoanPaymentLink(next: FinanceEvent, previous?: FinanceEvent | null) {
+  if(previous?.loanId&&next.kind!==previous.kind)throw new Error('Η συνδεδεμένη κίνηση δανείου δεν αλλάζει οικονομικό τύπο.');
   if (previous?.loanId) next.loanId = previous.loanId;
   const previousCount=previous?loanPaymentInstallmentCount(previous):1;
   if(previous&&previous.installmentCount!==undefined&&next.installmentCount===undefined)next.installmentCount=previousCount;
   return next;
+}
+
+/** Preserve the original self-loan advance/repayment direction on an edit.
+ * Unknown legacy roles may be kept but must not be silently reclassified. */
+export function assertLinkedLoanEdit(data:FinanceData,next:FinanceEvent,previous:FinanceEvent|undefined){
+  if(!previous?.loanId)return;
+  if(next.loanId!==previous.loanId||next.kind!==previous.kind||
+     loanPaymentInstallmentCount(next)!==loanPaymentInstallmentCount(previous)||
+     Boolean(next.funding?.length)!==Boolean(previous.funding?.length))
+    throw new Error('Η συνδεδεμένη κίνηση δανείου πρέπει να διατηρήσει τον τύπο, τη σύνδεση και τις δόσεις της.');
+  const loan=effectiveLiabilityLoans(data).get(previous.loanId);
+  if(!loan||!isSelfLoan(loan)||previous.kind!=='transfer')return;
+  if(next.fromAccountId===previous.fromAccountId&&next.toAccountId===previous.toAccountId){
+    if(loanPaymentEvents(data,loan).some(row=>row.id===previous.id)!==loanPaymentEvents({...data,state:{...data.state,events:[next]}},loan).some(row=>row.id===next.id))
+      throw new Error('Η διόρθωση δεν μπορεί να αλλάξει τη σημασία της μεταφοράς της ΒΟΗΘΕΙΑΣ.');
+    return;
+  }
+  const accounts=new Map(allAccounts(data).map(account=>[account.id,account]));
+  const direction=(event:FinanceEvent)=>{const from=accounts.get(event.fromAccountId??''),to=accounts.get(event.toAccountId??'');return from&&to&&isSavingsAccount(from)!==isSavingsAccount(to)?(isSavingsAccount(from)?'advance':'repayment'):null};
+  const oldDirection=direction(previous);
+  if(!oldDirection||oldDirection!==direction(next))throw new Error('Η μεταφορά της ΒΟΗΘΕΙΑΣ πρέπει να διατηρήσει την αρχική κατεύθυνση αποταμίευσης.');
 }
 
 /** Principal is independent of the existing gross installment balance. */

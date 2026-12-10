@@ -95,5 +95,43 @@ try{
  await waitFor("function(){return ![...document.querySelectorAll('[data-transaction-source=event]')].some(row=>(row.textContent||'').includes('Freddo espresso'))}",'modern deletion applied only after receipt');
  assert(await c.call("function(){return (document.querySelector('.action-status[role=status]')?.textContent||'').includes('αποθηκεύτηκε')}"),'modern delete only reports success after receipt');
  await screenshot('transactions-modern-delete-receipt-complete-mobile');
+ console.log('Canonical sibling routes: exact individual edit and deletion receipt');
+ const openSibling=async(page,id,width=1440,height=1000,mode='transaction-save-pending')=>{
+   const target=new URL(baseUrl);target.searchParams.set('page',page);target.searchParams.set('state','reviewed-event-deletion');target.searchParams.set(mode,'1');
+   await viewport(width,height);await c.send('Page.navigate',{url:target.href});
+   await waitFor("function(id){return Boolean(globalThis.__myfinhubQaReviewedEvent?.(id)&&document.querySelector('#main-workspace h1'))}",'synthetic reviewed event route '+page,[id]);
+   await c.call("function(page){if(page==='loans')document.querySelector('[data-command-loan-id=qa-reviewed-loan-definition] details summary')?.click();if(page==='savings')document.querySelector('[data-savings-period-history] summary')?.click()}",[page]);
+   await waitFor("function(id){return [...document.querySelectorAll('[data-event-edit-id='+CSS.escape(id)+']')].some(el=>el.getBoundingClientRect().width>0)}",'visible sibling edit '+page,[id]);
+   assert(await c.call("function(id){const button=[...document.querySelectorAll('[data-event-edit-id='+CSS.escape(id)+']')].find(el=>el.getBoundingClientRect().width>0);button?.click();return Boolean(button)}",[id]),'individual edit action reaches exact owner '+page);
+   await waitFor("function(){return Boolean(document.querySelector('#quick-add-title')?.textContent?.includes('Επεξεργασία κίνησης'))}",'canonical reviewed editor '+page);
+   await c.call("function(){document.querySelector('.generic-quick-modal button[aria-label=\\\"Κλείσιμο καταχώρισης\\\"]')?.click()}");
+   await waitFor("function(){return !document.querySelector('.generic-quick-modal')}",'reviewed editor closes without posting '+page);
+   const before=await c.call("function(){return Number(document.documentElement.dataset.qaReviewedDeleteAttempts||0)}");
+   assert(await c.call("function(id){const button=[...document.querySelectorAll('[data-event-delete-id='+CSS.escape(id)+']')].find(el=>el.getBoundingClientRect().width>0);button?.click();return Boolean(button)}",[id]),'individual delete action reaches exact owner '+page);
+   await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'sibling delete confirmation '+page);
+   assert(await c.call("function(){const button=[...document.querySelectorAll('.app-confirm-dialog button')].find(el=>el.textContent.trim()==='Διαγραφή');if(!button||button.disabled)return false;button.click();button.click();return true}"),'explicit sibling same-turn confirmation '+page);
+   return before;
+ };
+ for(const [page,id,width,height] of [['credit','qa-reviewed-credit',1440,1000],['credit','qa-reviewed-credit-payment',1440,1000],['loans','qa-reviewed-loan',1440,1000],['lending','qa-reviewed-lending',390,844],['recurring','qa-reviewed-recurring',1440,1000],['savings','qa-reviewed-savings',768,1024]]){
+   const before=await openSibling(page,id,width,height);
+   await waitFor("function(){return typeof globalThis.__myfinhubQaCompleteTransactionReceipt==='function'&&Boolean(document.querySelector('.app-confirm-dialog[aria-busy=true]'))}",'pending sibling receipt '+id);
+   assert(await c.call("function(id,before){return Boolean(globalThis.__myfinhubQaReviewedEvent?.(id))&&Number(document.documentElement.dataset.qaReviewedDeleteAttempts||0)===before+1&&[...document.querySelectorAll('.app-confirm-dialog button')].every(button=>button.disabled)}",[id,before]),'sibling pending retains exact event and one attempt '+id);
+   await noOverflow('pending '+page);await screenshot('reviewed-delete-pending-'+id);
+   await c.call("function(){globalThis.__myfinhubQaCompleteTransactionReceipt?.();return true}");
+   await waitFor("function(id){return !globalThis.__myfinhubQaReviewedEvent?.(id)&&Boolean(globalThis.__myfinhubQaReviewedEvent?.('qa-reviewed-control'))&&!document.querySelector('.app-confirm-dialog')}",'only reviewed sibling event removed after receipt '+id,[id]);
+   await c.call("function(){document.querySelector('.top-actions button[aria-label=\\\"Αναίρεση τελευταίας αλλαγής\\\"]')?.click()}");
+   await waitFor("function(id){return Boolean(globalThis.__myfinhubQaReviewedEvent?.(id))}",'one undo restores sibling event '+id,[id]);
+ }
+ const staleId='qa-reviewed-recurring';
+ await openSibling('recurring',staleId);
+ await waitFor("function(){return typeof globalThis.__myfinhubQaCompleteTransactionReceipt==='function'&&Boolean(document.querySelector('.app-confirm-dialog[aria-busy=true]'))}",'pending stale review');
+ assert(await c.call("function(id){return globalThis.__myfinhubQaAdvanceReviewedEvent?.(id)}",[staleId]),'synthetic concurrent reviewed event revision');
+ await c.call("function(){globalThis.__myfinhubQaCompleteTransactionReceipt?.();return true}");
+ await waitFor("function(id){const d=document.querySelector('.app-confirm-dialog');return globalThis.__myfinhubQaReviewedEvent?.(id)?.note==='QA newer concurrent review'&&d?.textContent.includes('συνδεδεμένα μέρη της άλλαξαν')}",'stale deletion rejects exact newer event',[staleId]);
+ await screenshot('reviewed-delete-stale-recurring');
+ const uncertainId='qa-reviewed-credit-payment';
+ await openSibling('credit',uncertainId,1440,1000,'transaction-save-uncertain');
+ await waitFor("function(id){const d=document.querySelector('.app-confirm-dialog');const confirm=[...d?.querySelectorAll('button')||[]].find(el=>el.textContent.trim()==='Διαγραφή');return !globalThis.__myfinhubQaReviewedEvent?.(id)&&Boolean(confirm?.disabled)&&d?.textContent.includes('Μην την καταχωρίσεις ξανά')}",'committed but unverified sibling deletion cannot retry',[uncertainId]);
+ await screenshot('reviewed-delete-uncertain-credit');
  assert(runtimeErrors.length===0,`runtime exceptions: ${runtimeErrors.join(' | ')}`);assert(failedRequests.length===0,`network loading failures: ${failedRequests.join(' | ')}`);c.close();console.log('Legacy transaction management rendered QA passed.');
 }finally{child.kill('SIGTERM')}

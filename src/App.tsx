@@ -225,7 +225,8 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
       return finance.updateDurably(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));
     }
     const {assertReviewedEvent,assertWriteoffEdit}=await import('./lib/eventEditProvenance');
-    return finance.updateDurably(current=>{if(expectedUpdatedAt!==undefined)assertReviewedEvent(current,event.id,expectedUpdatedAt);assertWriteoffEdit(current,event,expectedUpdatedAt);return withEvent(current,event)});
+    const {assertLinkedLoanEdit,assertLoanLiabilityMutation}=await import('./lib/loans');
+    return finance.updateDurably(current=>{if(expectedUpdatedAt!==undefined)assertReviewedEvent(current,event.id,expectedUpdatedAt);assertWriteoffEdit(current,event,expectedUpdatedAt);const previous=(current.state.events??[]).find(row=>row.id===event.id);assertLinkedLoanEdit(current,event,previous);const next=withEvent(current,event);if(previous?.loanId)assertLoanLiabilityMutation(current,next);return next});
   };
   const saveLendingPlan=async(draft:import('./lib/lendingPlans').LendingSettlementDraft)=>{
     const {withConfirmedLendingPlan}=await import('./lib/lendingPlans');

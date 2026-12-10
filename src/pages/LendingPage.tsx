@@ -161,7 +161,7 @@ export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,pri
     }
   };
 
-  const renderHistoryActions=(row:ReturnType<typeof lendingHistory>[number])=>row.origin==='event'&&hasRowActions?<span className="row-actions">{onEditEvent?<Tooltip label={`Επεξεργασία κίνησης ${shortDate(row.date)}`} side="left"><IconButton type="button" aria-label={`Επεξεργασία κίνησης ${shortDate(row.date)}`} onClick={()=>onEditEvent(row.id)}><Pencil/></IconButton></Tooltip>:null}{onDeleteEvent?<Tooltip label={`Διαγραφή κίνησης ${shortDate(row.date)}`} side="left"><IconButton type="button" className="danger" aria-label={`Διαγραφή κίνησης ${shortDate(row.date)}`} onClick={()=>{deletion.resetError();setDeleteEventId(reviewEventDeletion(data,row.id))}}><Trash2/></IconButton></Tooltip>:null}</span>:null;
+  const renderHistoryActions=(row:ReturnType<typeof lendingHistory>[number])=>row.origin==='event'&&hasRowActions?<span className="row-actions">{onEditEvent?<Tooltip label={`Επεξεργασία κίνησης ${shortDate(row.date)}`} side="left"><IconButton type="button" aria-label={`Επεξεργασία κίνησης ${shortDate(row.date)}`} data-event-edit-id={row.id} onClick={()=>onEditEvent(row.id)}><Pencil/></IconButton></Tooltip>:null}{onDeleteEvent?<Tooltip label={`Διαγραφή κίνησης ${shortDate(row.date)}`} side="left"><IconButton type="button" className="danger" aria-label={`Διαγραφή κίνησης ${shortDate(row.date)}`} data-event-delete-id={row.id} onClick={()=>{deletion.resetError();setDeleteEventId(reviewEventDeletion(data,row.id))}}><Trash2/></IconButton></Tooltip>:null}</span>:null;
 
   return <div className="page-stack lending-page">
     {lendingMessage?<div className="action-status" role="status" aria-live="polite">{lendingMessage}</div>:null}

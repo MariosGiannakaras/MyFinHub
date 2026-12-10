@@ -31,7 +31,7 @@ describe('Antigravity individual finance mutations',()=>{
     const fee={...createEvent({kind:'expense',date:principal.date,amount:1,note:'',accountId:'piraeus-payroll'}),feeForEventId:principal.id};
     data.state.events=[principal,fee];
     expect(eventDeletionImpact(data,principal.id)).toContain('προμήθεια');
-    expect(eventDeletionImpact(data,fee.id)).toBe('');
+    expect(eventDeletionImpact(data,fee.id)).toContain('μόνο η προμήθεια');
     data.state.events=[{...principal,sharedPurchaseGroupId:principal.id}];
     expect(eventDeletionImpact(data,principal.id)).toContain('συνδεδεμένα μέρη');
   });

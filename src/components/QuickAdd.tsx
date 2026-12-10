@@ -38,7 +38,7 @@ import {
   withdrawalAccountChoices,
   withdrawalDraftError,
 } from '../lib/ledgerFoundations';
-import { preserveLoanPaymentLink } from '../lib/loans';
+import { assertLinkedLoanEdit, preserveLoanPaymentLink } from '../lib/loans';
 import { preserveCreditEventEditLink } from '../lib/creditEventEdit';
 import { preserveEntryEditProvenance } from '../lib/eventEditProvenance';
 import { assertWriteoffEdit } from '../lib/eventEditProvenance';
@@ -246,6 +246,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
   },[data,kind,accountId,date,actualBalance,statementMovement,initial]);
   const reconciliationBase=(id:string)=>id===accountId?(reconciliation?.expectedBalance??0):manualReconciliationPreview(data,id,date,{editingEventId:initial?.kind==='reconciliation'?initial.id:undefined}).expectedBalance;
   const linkedRecurringPayment=Boolean(initial?.recurringId&&initial.kind==='expense');
+  const linkedLoanPayment=Boolean(initial?.loanId);
   const cycleItem=linkedRecurringPayment?allRecurringItems(data).find(item=>item.id===initial?.recurringId):undefined;
   const cycleChanged=Boolean(cycleDate&&(cycleDate!==initial?.recurringCycle?.dueDate||cycleSettled!==initial?.recurringCycle?.settled||date!==initial?.date||parseMoneyInputAmount(amount)!==initial?.amount||accountId!==initial?.accountId));
   const cycleWarning=Boolean(cycleItem&&cycleChanged&&recurringPaymentWarning(data,cycleItem.id,cycleDate,date,parseMoneyInputAmount(amount),initial?.id));
@@ -264,6 +265,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
   const reset=()=>{const defaults=defaultsFor(initialKind);setKind(initialKind);setDate(asOf);setCategory(defaults.category);setAccountId(defaults.accountId);setFrom(initialKind==='withdrawal'?withdrawal.from:initialKind==='saving_cash_offset'?savingDefaults.from:transferDefaults.from);setTo(initialKind==='withdrawal'?withdrawal.to:initialKind==='saving_cash_offset'?savingDefaults.to:transferDefaults.to);setPerson('');setEntryShortcut('');setPendingLendingShortcut(null);setCycleDate('');setCycleSettled(true);setCycleAcknowledgement('');setFeeCategory(defaultCategory(data.state.settings,'expense'));setFundingRows(freshFundingRows());setReimbursementAccount(defaultReimbursement());setAmount('');setNote('');setCounterpartyId('');setSubcategory('');setError('');setActualBalance('');setStatementMovement('');setReconciliationConfirmed(false);setFeeAmount('');setMultiFundingOpen(false);setSharedMode('');setSharedSplit(false);setThirdPartyAmount('');setParts(freshParts());setSplitAmountText({});setDirty(false)};
   const chooseKind=(next:EventKind)=>{
     if(next===kind&&!sharedMode&&!multiFundingOpen)return;
+    if(linkedLoanPayment&&next!==initial?.kind)return;
     if(reviewedFee&&initial?.kind!==next){setError('Αφαίρεσε ρητά την προμήθεια και αποθήκευσε πριν αλλάξεις τύπο κίνησης.');return}
     setFeeAmount('');setFeeCategory(defaultCategory(data.state.settings,'expense'));
     setEntryShortcut('');
@@ -316,6 +318,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
     try{
       if(initial&&linkedFeeFor(data,initial.id)&&initial.kind!==kind)throw new Error('Αφαίρεσε ρητά την προμήθεια και αποθήκευσε πριν αλλάξεις τύπο κίνησης.');
       if(initial?.kind==='loan_payment'||kind==='loan_payment')throw new Error('Η πληρωμή δανείου απαιτεί τον ειδικό επεξεργαστή δανείου. Δεν έγινε καμία αλλαγή.');
+      if(linkedLoanPayment&&(kind!==initial?.kind||Boolean(initial?.funding?.length)!==multiFundingOpen))throw new Error('Η συνδεδεμένη πληρωμή δανείου διατηρεί τον τύπο και τον τρόπο χρηματοδότησης.');
       if(linkedRecurringPayment&&(kind!=='expense'||multiFundingOpen))throw new Error('Η πληρωμή είναι συνδεδεμένη με πάγιο. Διατήρησε τον τύπο και τον έναν λογαριασμό της. Για νέα πληρωμή χρησιμοποίησε τα Πάγια.');
       const draftError=entryDraftError(kind,{amount,person,actualBalance,statementMovement,parts});
       if(draftError) throw new Error(draftError);
@@ -396,7 +399,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
         event.counterpartyId=counterpartyId;
       }else delete event.counterpartyId;
       if(kind!=='split')event.subcategory=subcategory||undefined;
-      if(initial){event.id=initial.id;event.createdAt=initial.createdAt;event.updatedAt=new Date().toISOString();preserveLoanPaymentLink(event,initial);preserveRecurringPaymentLink(event,initial);preserveCreditEventEditLink(event,initial);preserveEntryEditProvenance(event,initial);if(initial.repaymentForEventId){if(event.kind==='repayment'){delete event.fromAccountId;delete event.toAccountId}event=linkSharedAdvanceRepayment(data,event,initial.repaymentForEventId,initial.id)}}
+      if(initial){event.id=initial.id;event.createdAt=initial.createdAt;event.updatedAt=new Date().toISOString();preserveLoanPaymentLink(event,initial);assertLinkedLoanEdit(data,event,initial);preserveRecurringPaymentLink(event,initial);preserveCreditEventEditLink(event,initial);preserveEntryEditProvenance(event,initial);if(initial.repaymentForEventId){if(event.kind==='repayment'){delete event.fromAccountId;delete event.toAccountId}event=linkSharedAdvanceRepayment(data,event,initial.repaymentForEventId,initial.id)}}
       if(linkedRecurringPayment){
         if(initial?.recurringCycle&&!cycleDate)throw new Error('Η τεκμηριωμένη σύνδεση του κύκλου δεν μπορεί να αφαιρεθεί.');
         if(cycleDate){
@@ -451,7 +454,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
   return <><DialogShell open={open} busy={saving} className="generic-quick-modal" ariaLabelledBy="quick-add-title" ariaDescribedBy="quick-add-description" motionMode={motionMode} preferredFocus='[data-autofocus="true"]' focusActive={!discardOpen&&!externalConfirmationOpen} onRequestClose={requestClose}>
       <header><div><small>{initial?'ΕΠΕΞΕΡΓΑΣΙΑ':'ΓΡΗΓΟΡΗ ΚΙΝΗΣΗ'}</small><h2 id="quick-add-title">{initial?'Επεξεργασία κίνησης':'Τι θέλεις να καταγράψεις;'}</h2><p id="quick-add-description">Διάλεξε την ενέργεια που έκανες. Τις πληρωμές παγίων τις καταχωρίζεις στα «Πάγια», τις δόσεις στα «Δάνεια» και την πιστωτική στην οθόνη της. Εδώ καταγράφεις τις υπόλοιπες πραγματικές κινήσεις.</p></div><IconButton type="button" aria-label="Κλείσιμο καταχώρισης" disabled={saving} onClick={requestClose}><X/></IconButton></header>
       {linkedRecurringPayment?<p className="logic-note compact" role="note" data-linked-recurring-payment>Επεξεργάζεσαι πραγματική πληρωμή παγίου. Η σύνδεσή της με το πάγιο διατηρείται. Νέα πληρωμή παγίου γίνεται μόνο από τη σελίδα «Πάγια».</p>:null}
-      {!editingShared&&!linkedRecurringPayment&&genericKinds.some(item=>item.kind===kind)?<div className="kind-grid generic-kind-grid" inert={saving} role="group" aria-label="Τι θέλεις να καταγράψεις">{genericKinds.map(k=><button type="button" key={k.kind} className={kind===k.kind?'active':''} aria-pressed={kind===k.kind} onClick={()=>chooseKind(k.kind)}><span style={intentStyle(k.kind)}>{k.icon}</span><b>{k.label}</b><small>{k.description}</small></button>)}</div>:null}
+      {!editingShared&&!linkedRecurringPayment&&!linkedLoanPayment&&genericKinds.some(item=>item.kind===kind)?<div className="kind-grid generic-kind-grid" inert={saving} role="group" aria-label="Τι θέλεις να καταγράψεις">{genericKinds.map(k=><button type="button" key={k.kind} className={kind===k.kind?'active':''} aria-pressed={kind===k.kind} onClick={()=>chooseKind(k.kind)}><span style={intentStyle(k.kind)}>{k.icon}</span><b>{k.label}</b><small>{k.description}</small></button>)}</div>:null}
       <div className="entry-body" inert={saving}>
         {kind==='expense'?<div className="frequent-strip"><span>Συχνά</span>{frequent.slice(0,6).map(f=><button type="button" key={f.label} onClick={()=>{const preset=structuredPresetFromFrequent(f);setAmount(formatEditableMoney(preset.amount));setCategory(preset.category||category);setSubcategory(preset.subcategory||'');if(preset.accountId&&quickAccounts.some(account=>account.id===preset.accountId))setAccountId(preset.accountId);mark()}}><FinanceIcon settings={data.state.settings} kind="expense" note={f.label} category={f.category} size={14}/><span>{f.label}</span><small>{money.format(f.lastAmount)}</small></button>)}</div>:null}
         <div className="form-grid" data-reconciliation-form={kind==='reconciliation'||undefined}>
@@ -474,7 +477,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
             </>:null}
           </>:null}
           {kind==='expense'&&!sharedMode?<div className="multi-funding-editor wide" data-multi-funding>
-            <label className="multi-funding-choice"><input type="checkbox" disabled={linkedRecurringPayment} checked={multiFundingOpen} onChange={e=>{setMultiFundingOpen(e.target.checked);if(e.target.checked&&fundingRows.length<2)setFundingRows(freshFundingRows());mark()}}/><span>Πληρωμή από περισσότερες πηγές</span></label>
+            <label className="multi-funding-choice"><input type="checkbox" disabled={linkedRecurringPayment||linkedLoanPayment} checked={multiFundingOpen} onChange={e=>{setMultiFundingOpen(e.target.checked);if(e.target.checked&&fundingRows.length<2)setFundingRows(freshFundingRows());mark()}}/><span>Πληρωμή από περισσότερες πηγές</span></label>
             {multiFundingOpen?<><div className="split-head"><b>Πηγές χρηματοδότησης</b><span aria-live="polite">Άθροισμα: {fundingPreview===null?'—':money.format(fundingPreview)}</span></div>
             {fundingRows.map((row,index)=><div className="multi-funding-row" role="group" aria-label={`Πηγή πληρωμής ${index+1}`} key={row.id}>
               <AppSelectInput aria-label={`Λογαριασμός ή πιστωτική πηγής ${index+1}`} value={row.sourceKey} onChange={e=>{setFundingRows(rows=>rows.map(item=>item.id===row.id?{...item,sourceKey:e.target.value}:item));mark()}}>

@@ -2,7 +2,7 @@ import { MoneyVisibilityToggle } from './components/MoneyVisibilityToggle';
 import type { ExpenseAnalysisEdit } from './types';
 import { preserveLoanLegacyBaseline } from './lib/loanLegacyBaseline';
 import { initializeTheme } from './lib/theme';
-import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
+import { StrictMode, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppShell, type PageId } from './components/AppShell';
 import { CommandPalette } from './components/CommandPalette';
@@ -565,6 +565,26 @@ function buildQaData(params:URLSearchParams){
       category:'Τρόφιμα',subcategory:'Σούπερ μάρκετ',amount:50,carryover:false,
       alertThreshold:.8,createdAt:stamp,updatedAt:stamp}];
   }
+  if(params.get('state')==='reviewed-event-deletion'){
+    const category=next.state.settings.expenseCategories[0]??'Άλλο';
+    const make=(id:string,event:FinanceEvent)=>({...event,id:'qa-reviewed-'+id});
+    next.seed.transactions=[];next.seed.lending=[];next.seed.loans=[];next.seed.recurring=[];next.seed.subscriptions=[];
+    next.state.customTransactions=[];next.state.reviewDecisions={};next.state.overrides={};next.state.deleted=[];
+    next.state.loanOverrides={};next.state.loanExtra={};next.state.recurringOverrides={};next.state.lendingCustom=[];next.state.lendingPlans=[];
+    next.state.customLoans=[{id:'qa-reviewed-loan-definition',name:'QA reviewed installment',total:100,installment:25,installments:4,paidCount:0,kind:'installment',accountingMode:'expense-per-installment',defaultAccountId:'piraeus-payroll'}];
+    next.state.recurringCustom=[{id:'qa-reviewed-recurring-definition',name:'QA reviewed recurring',amount:12,day:12,firstExpectedDate:'2026-08-12',accountId:'piraeus-payroll',category,active:true,status:'active'}];
+    next.state.cards=(next.state.cards??[]).filter(card=>card.kind!=='credit'||card.id==='qa-card');
+    next.state.scheduled=[];
+    next.state.events=[
+      make('control',createEvent({kind:'expense',date:'2026-08-12',amount:10,note:'QA unrelated control',category,accountId:'piraeus-payroll'})),
+      make('loan',{...createEvent({kind:'expense',date:'2026-08-12',amount:25,note:'QA reviewed installment payment',category,accountId:'piraeus-payroll'}),loanId:'qa-reviewed-loan-definition',installmentCount:1}),
+      make('recurring',{...createEvent({kind:'expense',date:'2026-08-12',amount:12,note:'QA reviewed recurring payment',category,accountId:'piraeus-payroll'}),recurringId:'qa-reviewed-recurring-definition',recurringCycle:{dueDate:'2026-08-12',settled:true}}),
+      make('lending',createEvent({kind:'lending',date:'2026-08-12',amount:40,note:'QA reviewed lending',person:'QA isolated reviewed person',accountId:'piraeus-payroll'})),
+      make('savings',createEvent({kind:'saving_cash_offset',date:'2026-08-12',amount:15,note:'QA reviewed savings',fromAccountId:'piraeus-payroll',toAccountId:'piraeus-savings'})),
+      make('credit',{...createEvent({kind:'card_purchase',date:'2026-08-06',amount:50,note:'QA reviewed purchase',category,cardId:'qa-card'}),statementId:'qa-card:2026-08-12'}),
+      make('credit-payment',{...createEvent({kind:'card_payment',date:'2026-08-10',amount:10,note:'QA reviewed credit payment',cardId:'qa-card',fromAccountId:'piraeus-payroll'}),statementId:'qa-card:2026-08-12'}),
+    ];
+  }
   if(params.get('state')==='entry-edit-provenance'){
     // Synthetic, state-scoped records only. Exercise the actual Transactions
     // edit flow without adding financial data to the shared visual fixture.
@@ -607,7 +627,21 @@ function buildQaData(params:URLSearchParams){
 function QaWorkspace(){
   const params=new URLSearchParams(location.search);
   const [lazyFailure,setLazyFailure]=useState(()=>params.get('failure')==='lazy');
-  const [data,setData]=useState<FinanceData>(()=>buildQaData(params));
+  const [data,setDataState]=useState<FinanceData>(()=>buildQaData(params));
+  // Pending receipt closures must read the latest synthetic revision, just
+  // as production useFinance does. All data replacements share this owner.
+  const dataRef=useRef(data);
+  const setData=(incoming:FinanceData|((current:FinanceData)=>FinanceData))=>{const next=typeof incoming==='function'?incoming(dataRef.current):incoming;dataRef.current=next;setDataState(next)};
+  useEffect(()=>{
+    if(params.get('state')!=='reviewed-event-deletion')return;
+    const controls=globalThis as typeof globalThis & {__myfinhubQaReviewedEvent?:(id:string)=>FinanceEvent|null;__myfinhubQaAdvanceReviewedEvent?:(id:string)=>boolean};
+    controls.__myfinhubQaReviewedEvent=id=>id.startsWith('qa-reviewed-')?(dataRef.current.state.events??[]).find(row=>row.id===id)??null:null;
+    controls.__myfinhubQaAdvanceReviewedEvent=id=>{
+      if(!id.startsWith('qa-reviewed-')||!(dataRef.current.state.events??[]).some(row=>row.id===id))return false;
+      setData(current=>({...current,state:{...current.state,events:(current.state.events??[]).map(row=>row.id===id?{...row,note:'QA newer concurrent review',updatedAt:'2026-08-17T23:59:59Z'}:row)}}));return true;
+    };
+    return()=>{delete controls.__myfinhubQaReviewedEvent;delete controls.__myfinhubQaAdvanceReviewedEvent};
+  },[data]);
   const entryEditProbe=params.get('state')==='entry-edit-provenance';
   useEffect(()=>{
     if(!entryEditProbe)return;
@@ -678,7 +712,7 @@ function QaWorkspace(){
   useEffect(()=>{document.documentElement.dataset.textSize=data.state.settings.textSize??'normal';return()=>{delete document.documentElement.dataset.textSize}},[data.state.settings.textSize]);
 
   const recordHistory=(kind:ChangeHistoryEntry['kind'],label:string)=>{const entry:ChangeHistoryEntry={id:`qa-history-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,kind,label,at:new Date().toISOString()};setChangeHistory(items=>[entry,...items].slice(0,20))};
-  const update=(recipe:(current:FinanceData)=>FinanceData)=>{const current=data;const next=recipe(current);if(next===current)return;setUndoStack(stack=>[...stack.slice(-19),current]);setRedoStack([]);recordHistory('change',financeChangeLabel(current,next));setData(next)};
+  const update=(recipe:(current:FinanceData)=>FinanceData)=>{const current=dataRef.current;const next=recipe(current);if(next===current)return;setUndoStack(stack=>[...stack.slice(-19),current]);setRedoStack([]);recordHistory('change',financeChangeLabel(current,next));setData(next)};
   // Synthetic race only: simulate another finance writer referencing the
   // deletion candidate after the owner opened the confirmation dialog.
   useEffect(()=>{
@@ -699,14 +733,16 @@ function QaWorkspace(){
   const redo=()=>{const next=redoStack[0];if(!next)return;setRedoStack(stack=>stack.slice(1));setUndoStack(stack=>[...stack.slice(-19),data]);recordHistory('redo','Επαναφορά τελευταίας αναιρεμένης αλλαγής');setData(next)};
   const refresh=()=>{setSaveState('loading');window.setTimeout(()=>setSaveState('saved'),350)};
   const importData=(incoming:FinanceData)=>{setUndoStack(stack=>[...stack.slice(-19),data]);setRedoStack([]);setData(incoming)};
-  const addEvent=(event:FinanceEvent,check?:(current:FinanceData)=>void)=>update(current=>{
+  const addEvent=(event:FinanceEvent,check?:(current:FinanceData)=>void,checkNext?:(current:FinanceData,next:FinanceData)=>void)=>update(current=>{
     check?.(current);
     const events=current.state.events??[],exists=events.some(existing=>existing.id===event.id);
+    if(event.sharedPurchaseGroupId||events.some(existing=>existing.id===event.id&&existing.sharedPurchaseGroupId))throw new Error('Η σύνθετη εξυπηρέτηση χρειάζεται επεξεργασία ολόκληρης της κίνησης.');
     assertUnlinkedEventEdit(current,event);
     const ruledEvent=exists?event:applyTransactionRules(current,event);
     const prepared=prepareCreditStatementEvent(current,ruledEvent);
-    return {...current,state:{...current.state,creditStatements:prepared.statements,
+    const next={...current,state:{...current.state,creditStatements:prepared.statements,
       events:exists?events.map(existing=>existing.id===event.id?prepared.event:existing):[...events,prepared.event]}};
+    checkNext?.(current,next);return next;
   });
   const saveLendingPlan=async(draft:import('./lib/lendingPlans').LendingSettlementDraft)=>{
     await transactionReceipt();
@@ -727,7 +763,8 @@ function QaWorkspace(){
       update(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));
     }else{
       const {assertReviewedEvent,assertWriteoffEdit}=await import('./lib/eventEditProvenance');
-      addEvent(event,current=>{if(expectedUpdatedAt!==undefined)assertReviewedEvent(current,event.id,expectedUpdatedAt);assertWriteoffEdit(current,event,expectedUpdatedAt)});
+      const {assertLinkedLoanEdit,assertLoanLiabilityMutation}=await import('./lib/loans');
+      addEvent(event,current=>{if(expectedUpdatedAt!==undefined)assertReviewedEvent(current,event.id,expectedUpdatedAt);assertWriteoffEdit(current,event,expectedUpdatedAt);assertLinkedLoanEdit(current,event,(current.state.events??[]).find(row=>row.id===event.id))},(current,next)=>{if((current.state.events??[]).find(row=>row.id===event.id)?.loanId)assertLoanLiabilityMutation(current,next)});
     }
     if(params.get('receipt-persist-posted-qa')==='1'){
       try{sessionStorage.setItem('myfinhub:qa-receipt-confirmed-event',JSON.stringify(event))}
@@ -768,7 +805,7 @@ function QaWorkspace(){
       (globalThis as typeof globalThis & {__myfinhubQaCompleteTransactionReceipt?:()=>void}).__myfinhubQaCompleteTransactionReceipt=resolve;
     });
   };
-  const deleteEventDurably=async(id:string,expected:import('./lib/eventDeletionImpact').EventDeletionReview)=>{await transactionReceipt();const {withoutReviewedEvent}=await import('./lib/reviewedEventDeletion');update(current=>withoutReviewedEvent(current,id,expected));if(new URLSearchParams(location.search).get('transaction-save-uncertain')==='1')throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την αποθήκευση.',0,'NETWORK_TIMEOUT')};
+  const deleteEventDurably=async(id:string,expected:import('./lib/eventDeletionImpact').EventDeletionReview)=>{document.documentElement.dataset.qaReviewedDeleteAttempts=String(Number(document.documentElement.dataset.qaReviewedDeleteAttempts||0)+1);await transactionReceipt();const {withoutReviewedEvent}=await import('./lib/reviewedEventDeletion');update(current=>withoutReviewedEvent(current,id,expected));if(new URLSearchParams(location.search).get('transaction-save-uncertain')==='1')throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την αποθήκευση.',0,'NETWORK_TIMEOUT')};
   const editLegacy=async(transaction:LegacyTransaction)=>{await transactionReceipt();update(current=>withLegacyOverride(current,transaction))};
   const deleteLegacy=async(id:string)=>{await transactionReceipt();update(current=>withLegacyTombstone(current,id))};
   const openGeneric=(kind:EventKind='expense',prefill:QuickPrefill|null=null)=>{setEditing(null);setQuickContext({token:quickToken(),mode:'generic',kind,prefill});setQuickOpen(true)};

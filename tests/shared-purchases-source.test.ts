@@ -17,8 +17,8 @@ describe('shared purchase lifecycle source guards',()=>{
     expect(quick).toContain("if(own?.kind==='split'&&own.parts?.length)setParts(own.parts.map(part=>({...part})))");
     expect(receipt).toContain('completeWithReceipt(()=>onCreateSharedPurchase(draft,rootId,expectedUpdatedAt))');
     expect(app).toContain('finance.updateDurably(current=>replaceSharedPurchase(current,draft,rootId,expectedUpdatedAt))');
-    expect(app).toContain('event?.sharedPurchaseGroupId??event?.feeForEventId??id');
-    expect(app).toContain('(!groupId||event.sharedPurchaseGroupId!==groupId)');
+    expect(app).toContain('selected.sharedPurchaseGroupId??selected.feeForEventId??id');
+    expect(read('src/lib/reviewedEventDeletion.ts')).toContain('removeSharedPurchase(data,event.sharedPurchaseGroupId)');
   });
   it('shows one explicit group, including its gross payment, own expense and actual returned account',()=>{
     const ledger=read('src/pages/TransactionsPage.tsx'),details=read('src/components/SharedPurchaseDetails.tsx');

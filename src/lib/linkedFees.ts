@@ -1,5 +1,6 @@
 import {createEvent} from './domain.js';
 import {centsToMoney,moneyToCents} from './money.js';
+import {assertLinkedLoanEdit,assertLoanLiabilityMutation} from './loans.js';
 import type {FinanceData,FinanceEvent} from '../types.js';
 
 export function linkedFeeFor(data:FinanceData,principalId:string):FinanceEvent|null{
@@ -56,8 +57,11 @@ export function replaceLinkedTransferWithFee(data:FinanceData,principal:FinanceE
   const existingPrincipal=original.find(e=>e.id===principal.id);
   if(existingPrincipal&&existingPrincipal.kind!==principal.kind)
     throw new Error('Η υπάρχουσα κίνηση έχει διαφορετικό τύπο.');
-  return {...data,state:{...data.state,events:[
+  assertLinkedLoanEdit(data,principal,existingPrincipal);
+  const next={...data,state:{...data.state,events:[
     ...original.filter(e=>e.id!==principal.id&&e.id!==previous?.id),
     principal,...(fee?[fee]:[])
   ]}};
+  if(existingPrincipal?.loanId)assertLoanLiabilityMutation(data,next);
+  return next;
 }
