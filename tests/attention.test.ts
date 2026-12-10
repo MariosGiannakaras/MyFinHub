@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { qaFinanceData } from '../src/qaFixture.js';
-import { allAttentionItems, attentionDismissDecision, attentionSnoozeDecision, restoreAttentionDecision, visibleAttentionItems } from '../src/lib/attention.js';
+import { allAttentionItems, attentionDismissDecision, attentionSnoozeDecision, restoreAttentionDecision, suppressedAttentionItems, withAttentionDecision, visibleAttentionItems } from '../src/lib/attention.js';
 import { accountBalances, createEvent } from '../src/lib/domain.js';
 import { migrateProductData } from '../src/lib/productMigration.js';
 
@@ -219,4 +219,22 @@ describe('Needs Attention deterministic engine',()=>{
     const legacy=clone();delete legacy.state.attentionDecisions;
     expect(migrateProductData(legacy).state.attentionDecisions).toEqual({});
   });
+});
+
+it('applies only the reviewed visible alert and exact decision, with no ledger mutations',()=>{
+  const data=clone(),asOf='2026-08-17';
+  const item=allAttentionItems(data,asOf).find(row=>row.severity==='warning')!;
+  const decision=attentionDismissDecision(item);
+  const next=withAttentionDecision(data,asOf,item,decision,undefined);
+  expect(suppressedAttentionItems(next,asOf)).toContainEqual({item,decision});
+  expect(visibleAttentionItems(next,asOf).some(row=>row.id===item.id)).toBe(false);
+  expect(next.state.events).toBe(data.state.events);
+  expect(()=>withAttentionDecision(next,asOf,item,decision,undefined)).toThrow();
+  expect(()=>withAttentionDecision(next,asOf,item,decision,decision)).toThrow();
+  expect(()=>withAttentionDecision(data,asOf,{...item,fingerprint:'stale'},decision,undefined)).toThrow();
+  const danger=allAttentionItems(data,asOf).find(row=>row.severity==='danger')!;
+  expect(()=>withAttentionDecision(data,asOf,danger,{...decision,fingerprint:danger.fingerprint},undefined)).toThrow();
+  const snooze=attentionSnoozeDecision(danger,asOf);
+  expect(()=>withAttentionDecision(data,asOf,danger,{...snooze,snoozedUntil:'2026-12-31'},undefined)).toThrow();
+  expect(suppressedAttentionItems(withAttentionDecision(data,asOf,danger,snooze,undefined),asOf).some(row=>row.item.id===danger.id)).toBe(true);
 });

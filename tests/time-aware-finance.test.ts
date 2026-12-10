@@ -222,3 +222,17 @@ describe('time-aware finance model', () => {
     expect(migrated.state.scheduled).toEqual([item]);
   });
 });
+
+it('keeps the booked low balance and later worsening forecast distinct, without duplicate static negative alerts',()=>{
+  const data=baseData(),asOf='2026-08-17';
+  data.seed.snapshots=[{date:asOf,balances:{bank:50,savings:500}}];
+  expect(allAttentionItems(data,asOf).find(row=>row.id==='current-balance:bank')?.amount).toBe(50);
+  expect(allAttentionItems(data,asOf).some(row=>row.id==='forecast:bank')).toBe(false);
+  data.state.scheduled=[createScheduledTransaction(data,{kind:'expense',dueDate:'2026-08-22',amount:20,accountId:'bank',note:'Future bill'})];
+  expect(allAttentionItems(data,asOf).find(row=>row.id==='forecast:bank')).toMatchObject({severity:'warning',dueDate:'2026-08-22',amount:30});
+  data.state.scheduled=[createScheduledTransaction(data,{kind:'expense',dueDate:'2026-08-22',amount:80,accountId:'bank',note:'Future bill'})];
+  expect(allAttentionItems(data,asOf).find(row=>row.id==='forecast:bank')).toMatchObject({severity:'danger',dueDate:'2026-08-22',amount:-30});
+  data.seed.snapshots=[{date:asOf,balances:{bank:-10,savings:500}}];data.state.scheduled=[];
+  expect(allAttentionItems(data,asOf).some(row=>row.id==='forecast:bank')).toBe(false);
+  expect(allAttentionItems(data,asOf).find(row=>row.id==='current-balance:bank')?.amount).toBe(-10);
+});

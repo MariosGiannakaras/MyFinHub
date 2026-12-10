@@ -1,3 +1,6 @@
+import { qaFinanceData } from '../src/qaFixture.js';
+import { createEvent } from '../src/lib/domain.js';
+import { frequentDescriptions } from '../src/lib/financeProjections.js';
 import { describe, expect, it } from 'vitest';
 import { ENTRY_INTENTS, ENTRY_SHORTCUTS, entryIntentForKind, entryKindForIntent, structuredPresetFromFrequent } from '../src/lib/entryIntents.js';
 
@@ -40,4 +43,22 @@ describe('Quick Entry user intents',()=>{
     expect(preset).toEqual({amount:12.4,category:'Φαγητό',subcategory:'Καφές',accountId:'cash'});
     expect('note' in preset).toBe(false);
   });
+});
+
+it('uses only eligible ordinary booked presets and resolves same-date history deterministically',()=>{
+  const data=structuredClone(qaFinanceData());
+  data.seed.transactions=[];data.state.customTransactions=[];data.state.overrides={};data.state.deleted=[];data.state.reviewDecisions={};
+  data.state.settings.expenseCategoryTree=[{name:'QA groceries',subcategories:['Market']}];data.state.settings.expenseCategories=['QA groceries'];
+  data.state.settings.accountOverrides={...(data.state.settings.accountOverrides??{}),'alpha-main':{showInQuickChoices:false}};
+  const base=createEvent({kind:'expense',date:'2026-08-15',amount:12,note:'QA shop',category:'QA groceries',accountId:'piraeus-payroll'});
+  const old={...base,id:'a',subcategory:'Market',createdAt:'2026-08-15T10:00:00Z'};
+  const newest={...createEvent({kind:'expense',date:'2026-08-15',amount:18,note:'QA shop',category:'QA groceries',accountId:'piraeus-payroll'}),id:'b',subcategory:'Market',createdAt:'2026-08-15T11:00:00Z'};
+  const future={...newest,id:'future',date:'2026-08-19'};
+  const hidden={...newest,id:'hidden',accountId:'alpha-main',legs:[{accountId:'alpha-main',amount:-18}]};
+  const scheduled={...newest,id:'scheduled'};
+  data.state.scheduled=[{id:'done',kind:'expense',dueDate:'2026-08-15',amount:18,note:'QA shop',status:'completed',completedEventId:scheduled.id,createdAt:base.createdAt,updatedAt:base.updatedAt}];
+  data.state.events=[newest,old,future,hidden,scheduled,{...newest,id:'fee',feeForEventId:'transfer'},{...newest,id:'retired',subcategory:'Old'},{...newest,id:'multi',funding:[{kind:'account',sourceId:'piraeus-payroll',amount:18}]},{...newest,id:'bad',amount:18.001}];
+  const result=frequentDescriptions(data,'expense',10,'2026-08-17');
+  expect(result).toEqual([{label:'QA shop',count:2,category:'QA groceries',subcategory:'Market',accountId:'piraeus-payroll',lastAmount:18,lastDate:'2026-08-15'}]);
+  data.state.events.reverse();expect(frequentDescriptions(data,'expense',10,'2026-08-17')).toEqual(result);
 });

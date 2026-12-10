@@ -1,7 +1,7 @@
 import type { FinanceData, ReviewSuggestion, SplitPart } from '../types.js';
-import { effectiveLegacySemantics, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, monthRange } from './domain.js';
+import { allAccounts, effectiveLegacySemantics, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, monthRange } from './domain.js';
 import { cleanNote } from './format.js';
-import { centsToMoney, moneyToCents } from './money.js';
+import { centsToMoney, isPositiveCentExactMoneyValue, moneyToCents } from './money.js';
 import { categoryKey, categoryTree } from './categories.js';
 
 // Route-level read projections. Keep these out of the eager ledger/migration
@@ -119,9 +119,12 @@ export function reviewSuggestions(data: FinanceData): ReviewSuggestion[] {
 
 export function frequentDescriptions(data: FinanceData, type: 'expense' | 'income' = 'expense', limit = 12, asOf?: string) {
   const tree=categoryTree(data.state.settings,type);
+  const eligible=new Set(allAccounts(data).filter(account=>account.kind!=='credit'&&account.showInQuickChoices!==false).map(account=>account.id));
+  const scheduledIds=new Set((data.state.scheduled??[]).map(row=>row.completedEventId).filter(Boolean));
   const map = new Map<string, { label: string; count: number; category: string; subcategory?: string; accountId?: string; lastAmount: number; lastDate: string }>();
-  const record = (note: string, amount: number, date: string, category?: string, accountId?: string, subcategory?:string) => {
-    if(asOf&&date>asOf)return;
+  const latest=new Map<string,string>();
+  const record = (note: string, amount: number, date: string, order:string, category?: string, accountId?: string, subcategory?:string) => {
+    if((asOf&&date>asOf)||!isPositiveCentExactMoneyValue(amount)||!accountId||!eligible.has(accountId))return;
     const active=tree.find(c=>categoryKey(c.name)===categoryKey(category??''));
     if(!active)return;
     const child=subcategory?active.subcategories.find(s=>categoryKey(s)===categoryKey(subcategory)):undefined;
@@ -130,19 +133,22 @@ export function frequentDescriptions(data: FinanceData, type: 'expense' | 'incom
     if (!label || label.length < 2) return;
     const prev = map.get(label) ?? { label, count: 0, category: active.name, subcategory:child, accountId, lastAmount: amount, lastDate: date };
     prev.count += 1;
-    if (date >= prev.lastDate) { prev.lastDate = date; prev.lastAmount = amount; prev.category = active.name; prev.subcategory=child; prev.accountId = accountId; }
+    const key=date+'|'+order;
+    if (!latest.has(label)||key>latest.get(label)!) { prev.lastDate = date; prev.lastAmount = amount; prev.category = active.name; prev.subcategory=child; prev.accountId = accountId; latest.set(label,key); }
     map.set(label, prev);
   };
   for (const tx of effectiveLegacyTransactions(data)) {
     const semantic=effectiveLegacySemantics(data,tx);
     if (semantic.kind!==type||tx.recurringId||semantic.parts.length) continue;
-    record(tx.note, tx.amount, tx.date, semantic.category, tx.accountId,semantic.subcategory);
+    record(tx.note, tx.amount, tx.date, '0|'+tx.id, semantic.category, tx.accountId,semantic.subcategory);
   }
   for (const event of data.state.events ?? []) {
-    if (event.kind !== type || event.feeForEventId || event.recurringId || event.loanId || event.sharedPurchaseGroupId || event.funding?.length) continue;
-    record(event.note, event.amount, event.date, event.category, event.accountId,event.subcategory);
+    if (event.kind !== type || event.feeForEventId || event.recurringId || event.loanId || event.sharedPurchaseGroupId || event.funding?.length || event.cardId || event.statementId || event.parts?.length || scheduledIds.has(event.id)) continue;
+    const leg=event.legs[0];
+    if(event.legs.length!==1||!leg||leg.accountId!==event.accountId||moneyToCents(leg.amount)!==(type==='expense'?-1:1)*moneyToCents(event.amount))continue;
+    record(event.note, event.amount, event.date, '1|'+event.createdAt+'|'+event.id, event.category, event.accountId,event.subcategory);
   }
-  return [...map.values()].sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate)).slice(0, limit);
+  return [...map.values()].sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate) || a.label.localeCompare(b.label,'el') || a.label.localeCompare(b.label)).slice(0, limit);
 }
 
 export function dailyExpenseSeries(data: FinanceData, month: string) {

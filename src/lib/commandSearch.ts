@@ -112,7 +112,7 @@ function textScore(text:string,query:string){if(!query)return 0;if(text===query)
 function itemScore(row:CommandSearchItem,query:string){const normalized=normalizeCommandText(query);if(!normalized)return 0;const haystacks=[row.title,row.subtitle,...row.keywords].map(normalizeCommandText).filter(Boolean);const tokens=normalized.split(' ').filter(Boolean);let total=0;for(const token of tokens){const best=Math.max(...haystacks.map(value=>textScore(value,token)),0);if(best<=0)return 0;total+=best}const phrase=Math.max(...haystacks.map(value=>textScore(value,normalized)),0);return total+phrase+Math.max(0,80-row.priority)}
 
 export function searchCommandItems(data:FinanceData,query:string,{recentIds=[],limit=14,asOf}:{recentIds?:string[];limit?:number;asOf?:string}={}):RankedCommandSearchItem[]{
- const index=buildCommandSearchIndex(data,asOf);const recentRank=new Map(recentIds.map((id,index)=>[id,recentIds.length-index]));const normalized=normalizeCommandText(query);
+ const index=buildCommandSearchIndex(data,asOf);const uniqueRecent=[...new Set(recentIds)].slice(0,8);const recentRank=new Map(uniqueRecent.map((id,index)=>[id,uniqueRecent.length-index]));const normalized=normalizeCommandText(query);
  const ranked=index.flatMap(row=>{
   const recentPosition=recentRank.get(row.id)??0;
   if(normalized){const base=itemScore(row,normalized);if(base<=0)return [];return [{...row,score:base+recentPosition*8}]}

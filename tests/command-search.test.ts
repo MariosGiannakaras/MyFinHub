@@ -200,3 +200,13 @@ describe('unified command search',()=>{
     expect(filtered).not.toContain('navigate:reports');
   });
 });
+it('retains real short matches, permits close longer fuzzy matches and rejects scattered noise',()=>{
+  const data=clone();
+  const add=(id:string,note:string)=>({...createEvent({kind:'expense',date:'2026-08-17',amount:10,note,accountId:'piraeus-payroll'}),id});
+  data.state.events=[add('exact-qa','Xylophone'),add('noise-qa','Xaaaa Yaaaa Laaaa Paaaa Haaaa Naaaa')];
+  const matches=(query:string)=>searchCommandItems(data,query,{limit:1000,recentIds:['event:noise-qa']}).map(row=>row.id);
+  expect(matches('xylo')).toContain('event:exact-qa');
+  expect(matches('xlh')).not.toContain('event:exact-qa');
+  expect(matches('xylphn')).toContain('event:exact-qa');
+  expect(matches('xylphn')).not.toContain('event:noise-qa');
+});
