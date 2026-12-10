@@ -39,8 +39,10 @@ describe('Transactions scanability source contracts',()=>{
     expect(page).toContain('selected.creditHistory?creditAction(selected)');
     expect(filtered).toContain("(account==='all'||r.accountIds.includes(account))");
     expect(filtered).toContain('sourceRows.filter(r=>');
-    expect(page).toContain('<tr key={r.id}');
-    expect(page).toContain('<article key={r.id}');
+    expect(page).toContain('<tr key={transactionIdentityKey(r)}');
+    expect(page).toContain('<article key={transactionIdentityKey(r)}');
+    expect(page).toContain('transactionIdentityKey(selected)===transactionIdentityKey(r)');
+    expect(page).toContain('key={`semantic-${transactionIdentityKey(r)}`}');
   });
 
   it('proves exact canonical credit/date identities in both rendered ledgers',()=>{

@@ -19,7 +19,7 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
   });
   it('keeps the desktop filtered-row details button a truthful open/close toggle',()=>{
     const crudQa=readFileSync(new URL('../scripts/completion-functional-crud-qa.mjs',import.meta.url),'utf8');
-    expect(page).toContain("if(isSelected){setDetailOpen(false);return}setSelectedId(r.id);setDetailOpen(true)");
+    expect(page).toContain("if(isSelected){setDetailOpen(false);return}setSelectedId(transactionIdentityKey(r));setDetailOpen(true)");
     expect(crudQa).toContain('deferred Freddo search has settled in the visible ledger');
     expect(crudQa).toContain('selected modern event details close and expose collapsed ARIA state');
     expect(crudQa).toContain('filtered modern event detail panel reopens for edit');
