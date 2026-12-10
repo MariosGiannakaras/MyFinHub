@@ -1,13 +1,18 @@
 import type { CategoryDefinition, FinanceData, FinanceSettings, RecurringItem } from '../types.js';
 import { categoryKey, categoryTree } from './categories.js';
+import { effectiveLegacyTransactions } from './domain.js';
 import {
   categoryIdentityLabelAvailable,
+  deleteUnusedCategoryIdentity,
+  deleteUnusedSubcategoryIdentity,
   ensureCategoryIdentities,
   moveSubcategoryIdentity,
   renameCategoryIdentity,
   renameSubcategoryIdentity,
   resolveCategoryIdentity,
   resolveSubcategoryIdentity,
+  restoreCategoryIdentity,
+  restoreSubcategoryIdentity,
   retireCategoryIdentity,
   retireSubcategoryIdentity,
   subcategoryIdentityLabelAvailable,
@@ -24,7 +29,11 @@ export type TaxonomyOperation=
   | {type:'reorder-subcategory';kind:CategoryKind;identityId:string;direction:TaxonomyDirection}
   | {type:'move-subcategory';kind:CategoryKind;identityId:string;targetCategoryId:string}
   | {type:'retire-category';kind:CategoryKind;identityId:string}
-  | {type:'retire-subcategory';kind:CategoryKind;identityId:string};
+  | {type:'retire-subcategory';kind:CategoryKind;identityId:string}
+  | {type:'restore-category';kind:CategoryKind;identityId:string}
+  | {type:'restore-subcategory';kind:CategoryKind;identityId:string}
+  | {type:'delete-unused-category';kind:CategoryKind;identityId:string}
+  | {type:'delete-unused-subcategory';kind:CategoryKind;identityId:string};
 
 export type TaxonomyRetirementDependency={
   kind:'subcategory'|'recurring'|'scheduled'|'rule'|'budget';
@@ -166,6 +175,10 @@ export function applyTaxonomyOperationToSettings(settings:FinanceSettings,operat
   if(operation.type==='move-subcategory')return moveSubcategoryIdentity(normalized,operation.kind,operation.identityId,operation.targetCategoryId);
   if(operation.type==='retire-category')return retireCategoryIdentity(normalized,operation.kind,operation.identityId);
   if(operation.type==='retire-subcategory')return retireSubcategoryIdentity(normalized,operation.kind,operation.identityId);
+  if(operation.type==='restore-category')return restoreCategoryIdentity(normalized,operation.kind,operation.identityId);
+  if(operation.type==='restore-subcategory')return restoreSubcategoryIdentity(normalized,operation.kind,operation.identityId);
+  if(operation.type==='delete-unused-category')return deleteUnusedCategoryIdentity(normalized,operation.kind,operation.identityId);
+  if(operation.type==='delete-unused-subcategory')return deleteUnusedSubcategoryIdentity(normalized,operation.kind,operation.identityId);
 
   if(operation.type==='reorder-category'){
     const record=normalized.categoryIdentities?.[operation.identityId];
@@ -249,10 +262,65 @@ function reconcileSubcategoryBudgets(data:FinanceData,asOf:string,
   });
 }
 
+export function taxonomyIdentityUsageCount(data:FinanceData,kind:CategoryKind,identityId:string){
+  const settings=ensureCategoryIdentities(data.state.settings);
+  const records=settings.categoryIdentities??{};
+  const record=records[identityId];
+  if(!record||record.kind!==kind)return 0;
+  const labels=new Set([record.label,...(record.aliases??[])].map(categoryKey));
+  let count=0;
+  if(!record.parentId){
+    for(const item of Object.values(records)){
+      if(item.kind===kind&&(item.parentId===identityId||(item.parentAliases??[]).includes(identityId)))count+=1;
+    }
+    const matchesCat=(cat?:string)=>Boolean(cat&&labels.has(categoryKey(cat)));
+    for(const event of data.state.events??[]){
+      if(matchesCat(event.category))count+=1;
+      for(const part of event.parts??[])if(matchesCat(part.category))count+=1;
+    }
+    for(const tx of effectiveLegacyTransactions(data))if(matchesCat(tx.category))count+=1;
+    for(const item of effectiveRecurringItems(data))if(matchesCat(item.category))count+=1;
+    for(const item of data.state.scheduled??[])if(matchesCat(item.category))count+=1;
+    for(const rule of data.state.transactionRules??[])if(matchesCat(rule.action.category))count+=1;
+    if(kind==='expense'){
+      for(const budget of data.state.budgets??[]){
+        if(budget.categoryIdentityId===identityId||matchesCat(budget.category))count+=1;
+      }
+    }
+    return count;
+  }
+  const parentIds=new Set([record.parentId,...(record.parentAliases??[])]);
+  const parentLabels=new Set<string>();
+  for(const pid of parentIds){
+    const parent=records[pid];
+    if(!parent)continue;
+    for(const lbl of [parent.label,...(parent.aliases??[])])parentLabels.add(categoryKey(lbl));
+  }
+  const matchesSub=(cat?:string,sub?:string)=>Boolean(cat&&sub&&parentLabels.has(categoryKey(cat))&&labels.has(categoryKey(sub)));
+  for(const event of data.state.events??[]){
+    if(matchesSub(event.category,event.subcategory))count+=1;
+    for(const part of event.parts??[])if(matchesSub(part.category,part.subcategory))count+=1;
+  }
+  for(const item of effectiveRecurringItems(data))if(matchesSub(item.category,item.subcategory))count+=1;
+  for(const item of data.state.scheduled??[])if(matchesSub(item.category,item.subcategory))count+=1;
+  for(const rule of data.state.transactionRules??[])if(matchesSub(rule.action.category,rule.action.subcategory))count+=1;
+  if(kind==='expense'){
+    for(const budget of data.state.budgets??[]){
+      if(budget.subcategoryIdentityId===identityId||matchesSub(budget.category,budget.subcategory))count+=1;
+    }
+  }
+  return count;
+}
+
 export function applyTaxonomyOperation(data:FinanceData,operation:TaxonomyOperation,asOf:string):FinanceData{
   if(operation.type==='retire-category'||operation.type==='retire-subcategory'){
     const dependencies=taxonomyRetirementDependencies(data,operation,asOf);
     if(dependencies.length)throw new Error(dependencySummary(dependencies));
+  }
+  if(operation.type==='delete-unused-category'||operation.type==='delete-unused-subcategory'){
+    if(taxonomyIdentityUsageCount(data,operation.kind,operation.identityId)>0){
+      throw new Error('Η κατηγορία έχει ιστορικές ή ενεργές αναφορές και δεν μπορεί να διαγραφεί οριστικά. Μπορείς να την επαναφέρεις.');
+    }
   }
   const before=ensureCategoryIdentities(data.state.settings);
   const nextSettings=applyTaxonomyOperationToSettings(before,operation);

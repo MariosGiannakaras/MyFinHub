@@ -23,7 +23,7 @@ import { PageHeader } from '../components/PageHeader';
 import { IconButton } from '../components/IconButton';
 import { LegacyConfirmationPanel } from '../components/LegacyConfirmationPanel';
 import { Tooltip } from '../components/Tooltip';
-import { attentionDismissDecision, attentionSnoozeDecision, visibleAttentionItems, type AttentionItem } from '../lib/attention';
+import { attentionDismissDecision, attentionSnoozeDecision, suppressedAttentionItems, visibleAttentionItems, type AttentionItem } from '../lib/attention';
 import { shortDate } from '../lib/format';
 import { accountDisplayName } from '../lib/ui';
 import type { AttentionDecision, FinanceData, ReviewDecision } from '../types';
@@ -89,11 +89,12 @@ function ApprovedGroup({title,subtitle,tone,items,data,visible,asOf,onAction,onS
   </section>;
 }
 
-export function AttentionPage({data,asOf,privacyVisible,onPrivacyVisibleChange,onAction,onDecision,onReviewDecision}:{data:FinanceData;asOf:string;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onAction:(item:AttentionItem)=>void;onDecision:(id:string,decision:AttentionDecision)=>void;onReviewDecision:(id:string,decision:ReviewDecision)=>void}){
+export function AttentionPage({data,asOf,privacyVisible,onPrivacyVisibleChange,onAction,onDecision,onFinanceUpdate,onReviewDecision}:{data:FinanceData;asOf:string;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onAction:(item:AttentionItem)=>void;onDecision:(id:string,decision:AttentionDecision)=>void;onFinanceUpdate?:(recipe:(current:FinanceData)=>FinanceData)=>void;onReviewDecision:(id:string,decision:ReviewDecision)=>void}){
   const visible=privacyVisible;
   const [message,setMessage]=useState('');
   const [mobileExpanded,setMobileExpanded]=useState(false);
   const items=useMemo(()=>visibleAttentionItems(data,asOf),[data,asOf]);
+  const suppressed=useMemo(()=>suppressedAttentionItems(data,asOf),[data,asOf]);
   const groups=useMemo(()=>{
     const danger=items.filter(item=>item.severity==='danger');
     const warning=items.filter(item=>item.severity==='warning');
@@ -160,6 +161,7 @@ export function AttentionPage({data,asOf,privacyVisible,onPrivacyVisibleChange,o
       </section>
 
       <LegacyConfirmationPanel data={data} onDecision={onReviewDecision} idPrefix="desktop-confirmation"/>
+      {suppressed.length&&onFinanceUpdate?<details className="panel surface-flat" style={{padding:'10px 14px',borderRadius:12}}><summary style={{cursor:'pointer',fontWeight:650,fontSize:'.9rem'}}>Απορριφθέντα / Αναβληθέντα · {suppressed.length}</summary><div style={{display:'grid',gap:8,marginTop:10}}>{suppressed.map(({item,decision})=><div key={item.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,fontSize:'.85rem'}}><span><b>{item.title}</b> · {decision.status==='snoozed'?'Αναβολή':'Απόκρυψη'}</span><Button type="button" variant="secondary" onClick={()=>{onFinanceUpdate(c=>{const rest={...(c.state.attentionDecisions??{})};delete rest[item.id];return {...c,state:{...c.state,attentionDecisions:rest}}});setMessage(`Η ειδοποίηση «${item.title}» επαναφέρθηκε.`)}}>Επαναφορά</Button></div>)}</div></details>:null}
     </div>
 
     <div className="attention-canonical-mobile">
@@ -169,6 +171,7 @@ export function AttentionPage({data,asOf,privacyVisible,onPrivacyVisibleChange,o
       <section className="panel surface-raised attention-list-panel"><div className="panel-head"><div><span>Ενεργές εκκρεμότητες</span><small>Ταξινομημένες πρώτα κατά σοβαρότητα και μετά κατά ημερομηνία.</small></div><ListChecks size={18}/></div>{items.length?<><div className="attention-list" role="list">{mobileItems.map(item=><article role="listitem" className={`attention-row ${item.severity}`} data-attention-id={item.id} key={item.id}><span className="attention-severity-icon" aria-hidden="true"><SeverityIcon severity={item.severity}/></span><div className="attention-copy"><div className="attention-title-line"><span className={`attention-badge ${item.severity}`}>{severityLabel(item.severity)}</span><b className={!visible&&(item.kind==='lending'||item.kind==='credit')?'private-text':''}>{item.title}</b></div><p>{!visible&&item.kind==='credit'?'Η χρήση της κάρτας χρειάζεται έλεγχο.':item.reason}</p><div className="attention-meta">{item.dueDate?<span><CalendarClock size={14}/> {shortDate(item.dueDate)}</span>:null}{item.amount!==undefined?<span><AnimatedAmount value={item.amount} hidden={!visible}/></span>:null}</div></div><div className="attention-actions"><Button type="button" variant="primary" className="compact" onClick={()=>activate(item)}>{actionLabel(item)}</Button><Tooltip label="Προσωρινή αναβολή" side="left"><IconButton type="button" aria-label={`Αναβολή ${item.title}`} onClick={()=>decide(item,'snooze')}><Clock3/></IconButton></Tooltip>{item.severity!=='danger'?<Tooltip label="Απόκρυψη όσο δεν αλλάζει η κατάσταση" side="left"><IconButton type="button" aria-label={`Απόκρυψη ${item.title}`} onClick={()=>decide(item,'dismiss')}><XCircle/></IconButton></Tooltip>:null}</div></article>)}</div>{items.length>6?<Button type="button" variant="secondary" className="attention-mobile-more" aria-expanded={mobileExpanded} onClick={()=>setMobileExpanded(value=>!value)}>{mobileExpanded?'Προβολή λιγότερων':`Προβολή όλων (${items.length})`}</Button>:null}</>:<div className="attention-empty"><CheckCircle2/><div><b>Δεν υπάρχει κάτι που χρειάζεται άμεση ενέργεια.</b><span>Το MyFinHub θα εμφανίσει εδώ γνωστές υποχρεώσεις, πραγματικά χαμηλά υπόλοιπα, κινήσεις προς κατηγοριοποίηση ή έλεγχο και προβλεπόμενους κινδύνους όταν προκύψουν από τα δεδομένα σου.</span></div></div>}</section>
       <section className="forecast-assumption-note"><b>Πώς λειτουργεί:</b> η λίστα βασίζεται μόνο σε αποθηκευμένα και υπολογίσιμα στοιχεία του MyFinHub. Δεν δημιουργούνται εικονικές ειδοποιήσεις συγχρονισμού τράπεζας όταν δεν υπάρχει πραγματική πηγή συγχρονισμού.</section>
       <LegacyConfirmationPanel data={data} onDecision={onReviewDecision} idPrefix="mobile-confirmation"/>
+      {suppressed.length&&onFinanceUpdate?<details className="panel surface-flat" style={{padding:'10px 14px',borderRadius:12}}><summary style={{cursor:'pointer',fontWeight:650,fontSize:'.9rem'}}>Απορριφθέντα / Αναβληθέντα · {suppressed.length}</summary><div style={{display:'grid',gap:8,marginTop:10}}>{suppressed.map(({item,decision})=><div key={item.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,fontSize:'.85rem'}}><span><b>{item.title}</b> · {decision.status==='snoozed'?'Αναβολή':'Απόκρυψη'}</span><Button type="button" variant="secondary" onClick={()=>{onFinanceUpdate(c=>{const rest={...(c.state.attentionDecisions??{})};delete rest[item.id];return {...c,state:{...c.state,attentionDecisions:rest}}});setMessage(`Η ειδοποίηση «${item.title}» επαναφέρθηκε.`)}}>Επαναφορά</Button></div>)}</div></details>:null}
     </div>
   </div>;
 }

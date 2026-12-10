@@ -24,10 +24,12 @@ const typeLabels: Record<LegacyTransaction['type'], string> = {
   adjustment: 'Διόρθωση υπολοίπου',
 };
 
-export function LegacyTransactionEditor({ data, transaction, onSave, onClose }: {
+export function LegacyTransactionEditor({ data, transaction, overridden = false, onSave, onRestoreOriginal, onClose }: {
   data: FinanceData;
   transaction: LegacyTransaction;
+  overridden?: boolean;
   onSave: (transaction: LegacyTransaction) => Promise<void>;
+  onRestoreOriginal?: (id: string) => Promise<void>;
   onClose: () => void;
 }) {
   const accounts = useMemo(() => allAccounts(data).filter((account) => account.kind !== 'credit'), [data]);
@@ -116,6 +118,6 @@ export function LegacyTransactionEditor({ data, transaction, onSave, onClose }: 
       <label className="full"><span>Περιγραφή / σχόλιο</span><AppTextarea aria-label="Περιγραφή ιστορικής κίνησης" value={note} onChange={(event) => setNote(event.target.value)} rows={4}/></label>
     </div>
     {error ? <FormError id="legacy-transaction-edit-error">{error}</FormError> : null}
-    <footer className="editor-actions"><Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Ακύρωση</Button><Button type="button" variant="primary" disabled={saving} onClick={()=>void submit()}>{saving?'Αποθήκευση…':'Αποθήκευση διόρθωσης'}</Button></footer>
+    <footer className="editor-actions">{overridden&&onRestoreOriginal?<Button type="button" variant="ghost" disabled={saving} onClick={async()=>{if(saving)return;setSaving(true);setError('');try{await onRestoreOriginal(transaction.id);onClose()}catch(cause){setError(userErrorMessage(cause,'Δεν ήταν δυνατή η επαναφορά της αρχικής κίνησης.'))}finally{setSaving(false)}}}>Επαναφορά αρχικής</Button>:null}<Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Ακύρωση</Button><Button type="button" variant="primary" disabled={saving} onClick={()=>void submit()}>{saving?'Αποθήκευση…':'Αποθήκευση διόρθωσης'}</Button></footer>
   </DialogShell>;
 }

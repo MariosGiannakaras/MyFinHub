@@ -1,4 +1,4 @@
-import { AlertCircle, Eye, EyeOff, KeyRound, LoaderCircle, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { AppInputShell } from './AppInputShell';
 import { AppTextInput } from './AppTextInput';
@@ -41,7 +41,7 @@ export function LoginScreen({ onLogin, error }:{ onLogin:(email:string,password:
       <form onSubmit={submit} className="login-form" noValidate={false}>
         <div className="login-field">
           <label htmlFor="login-email">Email</label>
-          <AppInputShell className="login-input" leading={<KeyRound size={17}/>} invalid={invalid}><AppTextInput id="login-email" type="email" autoComplete="username" inputMode="email" required maxLength={254} value={email} onChange={e=>{setEmail(e.target.value);setErrorDismissed(true)}} disabled={busy} invalid={invalid} aria-describedby={visibleError?'login-error':undefined}/></AppInputShell>
+          <AppInputShell className="login-input" leading={<Mail size={17}/>} invalid={invalid}><AppTextInput id="login-email" type="email" autoComplete="username" inputMode="email" required maxLength={254} value={email} onChange={e=>{setEmail(e.target.value);setErrorDismissed(true)}} disabled={busy} invalid={invalid} aria-describedby={visibleError?'login-error':undefined}/></AppInputShell>
         </div>
         <div className="login-field">
           <label htmlFor="login-password">Κωδικός</label>

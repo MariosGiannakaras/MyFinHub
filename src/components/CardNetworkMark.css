@@ -27,6 +27,7 @@
   object-fit:contain;
 }
 .prototype-payment-card .card-network-assets .visa-logo{max-width:46px;max-height:15px}
+.prototype-payment-card[data-card-tone="dark"] .visa-logo{filter:brightness(0) invert(1)}
 .prototype-payment-card .card-network-assets .mastercard-logo{max-width:39px;max-height:20px}
 .prototype-payment-card .card-network-assets .card-network-type{margin-top:0}
 @media(max-width:680px){

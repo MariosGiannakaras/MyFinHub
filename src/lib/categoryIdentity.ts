@@ -217,3 +217,87 @@ export function retireCategoryIdentity(settings:FinanceSettings,kind:CategoryKin
   const cleaned=removeCategoryIconPreferences(normalized,kind,record.label);
   return withTree({...cleaned,categoryIdentities:records},kind,tree);
 }
+
+export function retiredCategoryIdentities(settings:FinanceSettings,kind:CategoryKind):CategoryIdentityRecord[]{
+  const normalized=ensureCategoryIdentities(settings);
+  const records=Object.values(normalized.categoryIdentities??{});
+  const activeLabels=new Set(categoryTree(normalized,kind).map(item=>categoryKey(item.name)));
+  return records
+    .filter(record=>record.kind===kind&&!record.parentId&&!activeLabels.has(categoryKey(record.label)))
+    .sort((a,b)=>a.label.localeCompare(b.label,'el'));
+}
+
+export function retiredSubcategoryIdentities(settings:FinanceSettings,kind:CategoryKind):Array<{record:CategoryIdentityRecord;parent:CategoryIdentityRecord}>{
+  const normalized=ensureCategoryIdentities(settings);
+  const recordsById=normalized.categoryIdentities??{};
+  const tree=categoryTree(normalized,kind);
+  const activePairs=new Set<string>();
+  for(const parentItem of tree){
+    const pKey=categoryKey(parentItem.name);
+    for(const childLabel of parentItem.subcategories)activePairs.add(`${pKey}::${categoryKey(childLabel)}`);
+  }
+  return Object.values(recordsById)
+    .flatMap(record=>{
+      if(record.kind!==kind||!record.parentId)return [];
+      const parent=recordsById[record.parentId];
+      if(!parent||activePairs.has(`${categoryKey(parent.label)}::${categoryKey(record.label)}`))return [];
+      return [{record,parent}];
+    })
+    .sort((a,b)=>a.parent.label.localeCompare(b.parent.label,'el')||a.record.label.localeCompare(b.record.label,'el'));
+}
+
+export function restoreCategoryIdentity(settings:FinanceSettings,kind:CategoryKind,identityId:string):FinanceSettings{
+  const normalized=ensureCategoryIdentities(settings);
+  const records={...(normalized.categoryIdentities??{})};
+  const record=records[identityId];
+  if(!record||record.kind!==kind||record.parentId)throw new Error('Η κατηγορία δεν βρέθηκε.');
+  const tree=categoryTree(normalized,kind).map(item=>({...item,subcategories:[...item.subcategories]}));
+  if(tree.some(item=>sameLabel(item.name,record.label)))throw new Error('Η κατηγορία είναι ήδη ενεργή.');
+  if(conflictingRecord(records,kind,undefined,record.label,identityId))throw new Error('Το όνομα συγκρούεται με ενεργή ή δεσμευμένη κατηγορία.');
+  tree.push({name:record.label,subcategories:[]});
+  return withTree({...normalized,categoryIdentities:records},kind,tree);
+}
+
+export function restoreSubcategoryIdentity(settings:FinanceSettings,kind:CategoryKind,identityId:string):FinanceSettings{
+  const normalized=ensureCategoryIdentities(settings);
+  const records={...(normalized.categoryIdentities??{})};
+  const record=records[identityId];
+  if(!record||record.kind!==kind||!record.parentId)throw new Error('Η υποκατηγορία δεν βρέθηκε.');
+  const parent=records[record.parentId];
+  if(!parent)throw new Error('Η γονική κατηγορία δεν βρέθηκε.');
+  const tree=categoryTree(normalized,kind).map(item=>({...item,subcategories:[...item.subcategories]}));
+  const parentIndex=tree.findIndex(item=>sameLabel(item.name,parent.label));
+  if(parentIndex<0)throw new Error(`Επανάφερε πρώτα τη γονική κατηγορία «${parent.label}».`);
+  if(tree[parentIndex].subcategories.some(label=>sameLabel(label,record.label)))throw new Error('Η υποκατηγορία είναι ήδη ενεργή.');
+  if(conflictingRecord(records,kind,parent.id,record.label,identityId))throw new Error('Το όνομα συγκρούεται με άλλη υποκατηγορία.');
+  tree[parentIndex]={...tree[parentIndex],subcategories:[...tree[parentIndex].subcategories,record.label]};
+  return withTree({...normalized,categoryIdentities:records},kind,tree);
+}
+
+export function deleteUnusedCategoryIdentity(settings:FinanceSettings,kind:CategoryKind,identityId:string):FinanceSettings{
+  const normalized=ensureCategoryIdentities(settings);
+  const records={...(normalized.categoryIdentities??{})};
+  const record=records[identityId];
+  if(!record||record.kind!==kind||record.parentId)throw new Error('Η κατηγορία δεν βρέθηκε.');
+  const tree=categoryTree(normalized,kind);
+  if(tree.some(item=>sameLabel(item.name,record.label)))throw new Error('Απέσυρε πρώτα την κατηγορία από τις ενεργές επιλογές.');
+  if(Object.values(records).some(item=>item.kind===kind&&(item.parentId===identityId||(item.parentAliases??[]).includes(identityId))))
+    throw new Error('Η κατηγορία έχει ακόμα αποσυρμένες υποκατηγορίες. Διάγραψέ τες πρώτα.');
+  delete records[identityId];
+  return {...normalized,categoryIdentities:records};
+}
+
+export function deleteUnusedSubcategoryIdentity(settings:FinanceSettings,kind:CategoryKind,identityId:string):FinanceSettings{
+  const normalized=ensureCategoryIdentities(settings);
+  const records={...(normalized.categoryIdentities??{})};
+  const record=records[identityId];
+  if(!record||record.kind!==kind||!record.parentId)throw new Error('Η υποκατηγορία δεν βρέθηκε.');
+  const parent=records[record.parentId];
+  const tree=categoryTree(normalized,kind);
+  if(parent){
+    const parentTree=tree.find(item=>sameLabel(item.name,parent.label));
+    if(parentTree?.subcategories.some(label=>sameLabel(label,record.label)))throw new Error('Απέσυρε πρώτα την υποκατηγορία από τις ενεργές επιλογές.');
+  }
+  delete records[identityId];
+  return {...normalized,categoryIdentities:records};
+}

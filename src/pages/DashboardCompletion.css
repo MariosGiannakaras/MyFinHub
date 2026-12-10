@@ -160,15 +160,17 @@
   /* IBAN copy button participates in layout: no absolute overlap with delta/goal. */
   .dashboard-approved .approved-account-card .account-iban-dashboard{
     display:grid;
-    grid-template-columns:minmax(0,1fr) 48px;
+    grid-template-columns:minmax(0,1fr) 34px;
     align-items:center;
-    gap:2px;
+    gap:0;
     width:min(100%,215px);
     min-width:0;
   }
   .dashboard-approved .approved-account-card .account-iban-dashboard .account-iban-value{
     width:100%;
     min-width:0;
+    font-size:10px;
+    letter-spacing:0;
     overflow:hidden;
     text-overflow:ellipsis;
   }
@@ -180,7 +182,7 @@
     height:48px;
     min-width:48px;
     min-height:48px;
-    justify-self:end;
+    justify-self:center;
     opacity:1;
   }
   .dashboard-approved .approved-account-card .account-iban-dashboard:has(.account-iban-copy){

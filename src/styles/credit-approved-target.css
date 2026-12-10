@@ -38,6 +38,7 @@
   .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats b{display:block;color:var(--ink);font-size:27px;line-height:1.08;font-weight:840;letter-spacing:-.025em}
   .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats>[data-credit-stat=available]>b{color:var(--green)}
   .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats small{display:block;margin-top:5px;color:var(--text-secondary);font-size:var(--ux-dense-label-size);line-height:1.4}
+  .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats small.credit-limit-inline{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap}
   .credit-card-redesign-page>.credit-card-stage .credit-usage{height:10px;margin-top:9px;border-radius:999px;overflow:hidden}
   .credit-card-redesign-page>.credit-card-stage .credit-usage>i{border-radius:999px}
 

@@ -173,6 +173,7 @@ export function createEvent(args: {
   amount: number;
   note: string;
   category?: string;
+  subcategory?: string;
   accountId?: string;
   fromAccountId?: string;
   toAccountId?: string;
@@ -288,6 +289,7 @@ export function createEvent(args: {
     amount,
     note: args.note,
     category: args.category,
+    ...(args.subcategory ? { subcategory: args.subcategory } : {}),
     accountId: args.accountId,
     fromAccountId: args.fromAccountId,
     toAccountId: args.toAccountId,

@@ -107,7 +107,7 @@ export function buildCommandSearchIndex(data:FinanceData,asOf?:string):CommandSe
  return rows;
 }
 
-function subsequenceScore(text:string,query:string){let cursor=0,gaps=0,last=-1;for(const char of query){const next=text.indexOf(char,cursor);if(next<0)return 0;if(last>=0)gaps+=Math.max(0,next-last-1);last=next;cursor=next+1}return Math.max(80,300-gaps*4-Math.max(0,text.length-query.length))}
+function subsequenceScore(text:string,query:string){if(query.length<=4)return 0;let cursor=0,gaps=0,last=-1;for(const char of query){const next=text.indexOf(char,cursor);if(next<0)return 0;if(last>=0)gaps+=Math.max(0,next-last-1);last=next;cursor=next+1}return gaps>6?0:Math.max(80,300-gaps*4-Math.max(0,text.length-query.length))}
 function textScore(text:string,query:string){if(!query)return 0;if(text===query)return 1000;if(text.startsWith(query))return 900;if(text.split(' ').some(word=>word.startsWith(query)))return 780;if(text.includes(query))return 680;return subsequenceScore(text,query)}
 function itemScore(row:CommandSearchItem,query:string){const normalized=normalizeCommandText(query);if(!normalized)return 0;const haystacks=[row.title,row.subtitle,...row.keywords].map(normalizeCommandText).filter(Boolean);const tokens=normalized.split(' ').filter(Boolean);let total=0;for(const token of tokens){const best=Math.max(...haystacks.map(value=>textScore(value,token)),0);if(best<=0)return 0;total+=best}const phrase=Math.max(...haystacks.map(value=>textScore(value,normalized)),0);return total+phrase+Math.max(0,80-row.priority)}
 

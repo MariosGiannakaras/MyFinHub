@@ -8,7 +8,7 @@ import { IconButton } from './IconButton';
 function compactIban(value:string){
   const normalized=value.replace(/\s+/g,'');
   if(normalized.length<=8)return value;
-  return `${normalized.slice(0,4)} •••• •••• •••• ${normalized.slice(-4)}`;
+  return `${normalized.slice(0,4)} •••• ${normalized.slice(-4)}`;
 }
 
 export function AccountIban({accountId,variant='default',fallback}:{accountId:string;variant?:'default'|'dashboard';fallback?:string}){

@@ -54,3 +54,39 @@ export function withEventCounterparty(data:FinanceData,eventId:string,counterpar
   return {...data,state:{...data.state,events:events.map(event=>event.id===eventId?
     {...event,counterpartyId,updatedAt:now}:event)}};
 }
+
+export function counterpartyUsageCount(data:FinanceData,counterpartyId:string){
+  return (data.state.events??[]).filter(event=>event.counterpartyId===counterpartyId).length;
+}
+
+export function withoutUnusedCounterparty(data:FinanceData,counterpartyId:string):FinanceData{
+  const records=data.state.counterparties??[];
+  if(!records.some(row=>row.id===counterpartyId))throw new Error('Η ταυτότητα δεν βρέθηκε.');
+  if(counterpartyUsageCount(data,counterpartyId)>0){
+    throw new Error('Η ταυτότητα χρησιμοποιείται σε καταγεγραμμένες συναλλαγές. Χρησιμοποίησε «Συγχώνευση» για να τη μεταφέρεις.');
+  }
+  return {...data,state:{...data.state,counterparties:records.filter(row=>row.id!==counterpartyId)}};
+}
+
+export function mergeCounterparties(data:FinanceData,sourceId:string,targetId:string,now=new Date().toISOString()):FinanceData{
+  if(sourceId===targetId)throw new Error('Επίλεξε διαφορετική ταυτότητα προορισμού.');
+  const records=data.state.counterparties??[];
+  const source=records.find(row=>row.id===sourceId);
+  const target=records.find(row=>row.id===targetId);
+  if(!source||!target)throw new Error('Μία από τις επιλεγμένες ταυτότητες δεν βρέθηκε.');
+  if(source.kind!==target.kind)throw new Error('Η συγχώνευση επιτρέπεται μόνο μεταξύ ταυτοτήτων του ίδιου τύπου.');
+  const targetKeys=new Set([target.displayName,...(target.aliases??[])].map(counterpartyNameKey));
+  const mergedAliases=[...(target.aliases??[])];
+  for(const candidate of [source.displayName,...(source.aliases??[])]){
+    const clean=candidate.trim();
+    const key=counterpartyNameKey(clean);
+    if(!clean||key.length<2||targetKeys.has(key))continue;
+    if(mergedAliases.length>=16)break;
+    targetKeys.add(key);
+    mergedAliases.push(clean);
+  }
+  const updatedTarget:CounterpartyRecord={...target,aliases:mergedAliases,updatedAt:now};
+  const nextCounterparties=records.filter(row=>row.id!==sourceId).map(row=>row.id===targetId?updatedTarget:row);
+  const nextEvents=(data.state.events??[]).map(event=>event.counterpartyId===sourceId?{...event,counterpartyId:targetId,updatedAt:now}:event);
+  return {...data,state:{...data.state,counterparties:nextCounterparties,events:nextEvents}};
+}

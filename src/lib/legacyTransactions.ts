@@ -1,4 +1,5 @@
 import type { FinanceData, LegacyTransaction } from '../types.js';
+import { allAccounts } from './domain.js';
 
 function deletedIds(value: FinanceData['state']['deleted']) {
   if (Array.isArray(value)) return new Set(value);
@@ -30,7 +31,7 @@ function validIsoDate(value: string) {
 }
 
 function requireKnownAccount(data: FinanceData, id: string | undefined, label: string) {
-  if (!id || !data.seed.accounts.some((account) => account.id === id)) throw new Error(`${label} δεν είναι πλέον διαθέσιμος.`);
+  if (!id || !allAccounts(data).some((account) => account.id === id)) throw new Error(`${label} δεν είναι πλέον διαθέσιμος.`);
   return id;
 }
 

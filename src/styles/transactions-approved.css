@@ -39,6 +39,7 @@
 .transactions-approved-table-wrap{display:block;box-sizing:border-box;min-width:0;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;contain:inline-size}
 .transactions-approved-table{width:100%;min-width:900px;border-collapse:collapse;table-layout:auto;color:var(--text-secondary)}
 .transactions-approved-table th{height:38px;text-align:left;font-weight:760;color:var(--text-secondary);padding:0 8px;border-bottom:1px solid var(--chart-grid);background:var(--surface-inset);box-sizing:border-box}
+.transactions-approved-table th.amount,.transactions-approved-table th.balance{text-align:right}
 .transactions-approved-table th:first-child,.transactions-approved-table td:first-child{width:38px;text-align:center}
 /* Superseded 2–4 header widths removed: their later auto-width owner wins. */
 .transactions-approved-table th:nth-child(5){width:14%}.transactions-approved-table th:nth-child(6){width:12%}.transactions-approved-table th:nth-child(7){width:10%}.transactions-approved-table th:last-child,.transactions-approved-table td:last-child{width:40px;text-align:center}
@@ -64,7 +65,8 @@
 .transactions-approved-table td:nth-child(2),.transactions-approved-table td:nth-child(3),.transactions-approved-table td:nth-child(4){min-width:145px}
 .transactions-approved .mobile-account-path{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .transactions-approved .mobile-transaction-progress{display:none}
-.transactions-detail-panel{min-height:560px;display:flex;flex-direction:column}
+.transactions-detail-panel{min-height:420px;display:flex;flex-direction:column}
+@media(min-width:1181px){.transactions-detail-panel{position:sticky;top:88px;align-self:start;max-height:calc(100vh - 104px);overflow-y:auto}}
 .transactions-detail-head{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #e1e8f1}
 .transactions-detail-head strong{font-size:14px;color:#172b60}
 .transactions-detail-head button{width:30px;height:30px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;color:#37517d;cursor:pointer}

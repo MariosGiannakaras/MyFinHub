@@ -65,8 +65,8 @@
   flex:1;min-width:0;display:block;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   color:inherit;font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
-  font-size:clamp(1.08rem,1.4vw,1.48rem);font-weight:650;line-height:1.1;
-  letter-spacing:.09em;font-variant-numeric:tabular-nums;
+  font-size:clamp(.92rem,1.08vw,1.14rem);font-weight:650;line-height:1.1;
+  letter-spacing:.05em;font-variant-numeric:tabular-nums;
   text-shadow:0 2px 5px rgba(0,0,0,.19);user-select:text;
 }
 .prototype-payment-card .card-fields{

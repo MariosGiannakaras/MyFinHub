@@ -31,6 +31,8 @@
 
   .loan-list{display:grid;gap:16px}
   .loan-list-row{
+    width:min(100%,1368px);
+    margin-inline:auto;
     min-height:208px;
     padding:22px 24px 20px;
     border:1px solid var(--line);

@@ -175,7 +175,7 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
  const [mobileSupportExpanded,setMobileSupportExpanded]=useState(false);
 
  return <div className="page-stack reports-dashboard reports-composite reports-dense">
-  <PageHeader id="report-overview" className="report-heading" eyebrow="ΑΝΑΦΟΡΕΣ" title="Αναφορές" description={<p>Οικονομική εικόνα για <span className="report-selected-period" aria-label={`Επιλεγμένη περίοδος ${monthLabel}`}>{monthLabel}</span>, με τάσεις και προϋπολογισμούς από τα canonical δεδομένα της περιόδου.</p>} actions={<MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/>}/>
+  <PageHeader id="report-overview" className="report-heading" eyebrow="ΑΝΑΦΟΡΕΣ" title="Αναφορές" description={<p>Οικονομική εικόνα για <span className="report-selected-period" aria-label={`Επιλεγμένη περίοδος ${monthLabel}`}>{monthLabel}</span>, με τάσεις και προϋπολογισμούς από τα καταγεγραμμένα δεδομένα της περιόδου.</p>} actions={<MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/>}/>
 
   <nav className="report-section-nav" aria-label="Ενότητες αναφορών" onClick={event=>{
     const link=(event.target as HTMLElement).closest<HTMLAnchorElement>('a[data-report-section]');
@@ -263,6 +263,6 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
    <article className="panel surface-raised savings-report-breakdown report-savings-sources"><div className="panel-head"><div><span>Πηγές αποταμίευσης</span><small>Πώς σχηματίστηκε η αποταμίευση.</small></div><PiggyBank aria-hidden="true"/></div>{Object.entries(snapshot.savings.bySource).map(([source,value])=><div key={source}><span>{SAVING_SOURCE_LABELS[source as keyof typeof SAVING_SOURCE_LABELS]}</span><b><AnimatedAmount hidden={!privacyVisible} value={value}/></b></div>)}<div className="savings-total-row"><span><WalletCards size={16} aria-hidden="true"/> Σύνολο</span><b><AnimatedAmount hidden={!privacyVisible} value={snapshot.savings.total}/></b></div></article>
   </section>
 
-  <section className="report-footnote surface-raised" aria-label="Σημείωση αναφορών"><CircleCheck aria-hidden="true"/><div><b>Σημείωση</b><span>Οι αναφορές χρησιμοποιούν τα canonical οικονομικά δεδομένα του MyFinHub. Μεταφορές, αποπληρωμές πιστωτικών και άλλες ουδέτερες κινήσεις δεν διπλομετρώνται ως έξοδα.</span></div></section>
+  <section className="report-footnote surface-raised" aria-label="Σημείωση αναφορών"><CircleCheck aria-hidden="true"/><div><b>Σημείωση</b><span>Οι αναφορές χρησιμοποιούν τα καταγεγραμμένα οικονομικά δεδομένα του MyFinHub. Μεταφορές, αποπληρωμές πιστωτικών και άλλες ουδέτερες κινήσεις δεν διπλομετρώνται ως έξοδα.</span></div></section>
  </div>
 }

@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+import { createEvent, migrateData } from '../src/lib/domain.js';
+import { allAttentionItems, attentionDismissDecision, suppressedAttentionItems, visibleAttentionItems } from '../src/lib/attention.js';
+import { counterpartyUsageCount, mergeCounterparties, withoutUnusedCounterparty } from '../src/lib/counterparties.js';
+import { buildTransactionsCsv, escapeCsvCell } from '../src/lib/csvExport.js';
+import { frequentDescriptions } from '../src/lib/financeProjections.js';
+import { canDeleteLendingPerson, deleteLendingPerson, isSeededLendingPerson, lendingRows, renameLendingPerson } from '../src/lib/lending.js';
+import { withConfirmedLendingPlan, withoutConfirmedLendingPlan } from '../src/lib/lendingPlans.js';
+import { canDeleteCustomLoan, withoutCustomLoan } from '../src/lib/loans.js';
+import { validateFinanceStateSemantics } from '../server/financeSemanticValidation.js';
+import type { CounterpartyRecord, FinanceData, Loan } from '../src/types.js';
+
+function fixture(): FinanceData {
+  return migrateData({
+    app: 'MyFinHub',
+    schemaVersion: 3,
+    updatedAt: '2026-08-17T00:00:00Z',
+    seed: {
+      accounts: [
+        { id: 'payroll', name: 'Μισθοδοσίας', kind: 'bank', bankAccountCategory: 'payroll' },
+        { id: 'savings', name: 'Αποταμιευτικός', kind: 'savings', bankAccountCategory: 'savings' },
+      ],
+      months: [],
+      transactions: [],
+      snapshots: [{ date: '2026-08-01', balances: { payroll: 40, savings: 1000 } }],
+      recurring: [],
+      subscriptions: [],
+      loans: [{ id: 'seed-loan', name: 'Αρχικό δάνειο', total: 500, installments: 5, installment: 100 }],
+      lending: [{ person: 'Ιστορικό Άτομο', outstanding: 60, entries: [{ date: '2026-07-01', lent: 80, repaid: 20 }] }],
+      stats: {},
+    },
+    state: {
+      customTransactions: [],
+      overrides: {},
+      deleted: [],
+      recurringCustom: [],
+      recurringOverrides: {},
+      loanExtra: {},
+      loanOverrides: {},
+      customLoans: [],
+      lendingCustom: [],
+      settings: {
+        excludedFromAvailable: [],
+        accountNames: {},
+        customAccounts: [],
+        accountOverrides: {},
+        expenseCategories: ['Τρόφιμα', 'Καφές', 'Άλλο'],
+        incomeCategories: ['Μισθός'],
+        customPresets: [],
+        pinnedPresets: [],
+        defaultExpenseAccount: 'payroll',
+        defaultIncomeAccount: 'payroll',
+        defaultLoanAccount: 'payroll',
+      },
+      events: [],
+      reviewDecisions: {},
+    },
+  } as FinanceData);
+}
+
+describe('Batch 3 safe CRUD & workflow upgrades', () => {
+  it('supports complete custom lending lifecycle while protecting seeded and shared-purchase records', () => {
+    let data = fixture();
+    expect(isSeededLendingPerson(data, 'Ιστορικό Άτομο')).toBe(true);
+    expect(canDeleteLendingPerson(data, 'Ιστορικό Άτομο').ok).toBe(false);
+    expect(() => renameLendingPerson(data, 'Ιστορικό Άτομο', 'Άλλο')).toThrow();
+
+    const lend1 = createEvent({ kind: 'lending', date: '2026-08-10', amount: 120, note: 'Δάνειο', accountId: 'payroll', person: 'Νίκος' });
+    const repay1 = createEvent({ kind: 'repayment', date: '2026-08-12', amount: 20, note: 'Επιστροφή', accountId: 'payroll', person: 'Νίκος' });
+    data = { ...data, state: { ...data.state, events: [lend1, repay1] } };
+    data = withConfirmedLendingPlan(data, { person: 'Νίκος', asOf: '2026-08-17', firstDueDate: '2026-09-01', amount: 100, installments: 2, everyMonths: 1 }, true);
+
+    expect(canDeleteLendingPerson(data, 'Νίκος').ok).toBe(true);
+    data = renameLendingPerson(data, 'Νίκος', 'Νίκος Π.');
+    expect(lendingRows(data, '2026-08-17').find((r) => r.person === 'Νίκος Π.')?.outstanding).toBe(100);
+    expect(data.state.lendingPlans?.some((p) => p.person === 'Νίκος Π.')).toBe(true);
+
+    data = withoutConfirmedLendingPlan(data, 'Νίκος Π.');
+    expect(data.state.lendingPlans).toHaveLength(0);
+
+    data = deleteLendingPerson(data, 'Νίκος Π.');
+    expect(lendingRows(data, '2026-08-17').some((r) => r.person === 'Νίκος Π.')).toBe(false);
+    expect(lendingRows(data, '2026-08-17').some((r) => r.person === 'Ιστορικό Άτομο')).toBe(true);
+
+    // Shared purchase linked lending cannot be bulk-deleted from Lending
+    const sharedRoot = { ...lend1, id: 'shared-1', sharedPurchaseGroupId: 'shared-1' };
+    const withShared: FinanceData = { ...data, state: { ...data.state, events: [sharedRoot] } };
+    expect(canDeleteLendingPerson(withShared, 'Νίκος').ok).toBe(false);
+  });
+
+  it('guards custom loan deletion against linked payment events and deletes unused custom loans cleanly', () => {
+    const unusedLoan: Loan = { id: 'custom-loan-1', name: 'Κινητό', total: 300, installments: 3, installment: 100 };
+    const linkedLoan: Loan = { id: 'custom-loan-2', name: 'Λάπτοπ', total: 600, installments: 6, installment: 100 };
+    const linkedPay = createEvent({ kind: 'expense', date: '2026-08-15', amount: 100, note: 'Δόση', category: 'Άλλο', accountId: 'payroll', loanId: 'custom-loan-2' });
+    let data = fixture();
+    data = { ...data, state: { ...data.state, customLoans: [unusedLoan, linkedLoan], events: [linkedPay] } };
+
+    expect(canDeleteCustomLoan(data, 'seed-loan')).toBe(false);
+    expect(canDeleteCustomLoan(data, 'custom-loan-2')).toBe(false);
+    expect(() => withoutCustomLoan(data, 'custom-loan-2')).toThrow();
+    expect(canDeleteCustomLoan(data, 'custom-loan-1')).toBe(true);
+
+    data = withoutCustomLoan(data, 'custom-loan-1');
+    expect(data.state.customLoans?.map((l) => l.id)).toEqual(['custom-loan-2']);
+  });
+
+  it('supports safe counterparty deletion and merging with event reassignment and semantic validation', () => {
+    const cpA: CounterpartyRecord = { id: 'cp-a', kind: 'merchant', displayName: 'Σκλαβενίτης', aliases: ['SKLAVENITIS'], createdAt: '2026-08-01T00:00:00Z', updatedAt: '2026-08-01T00:00:00Z' };
+    const cpB: CounterpartyRecord = { id: 'cp-b', kind: 'merchant', displayName: 'Σκλαβενίτης Express', aliases: [], createdAt: '2026-08-02T00:00:00Z', updatedAt: '2026-08-02T00:00:00Z' };
+    const cpUnused: CounterpartyRecord = { id: 'cp-unused', kind: 'merchant', displayName: 'Μη χρησιμοποιημένο', aliases: [], createdAt: '2026-08-03T00:00:00Z', updatedAt: '2026-08-03T00:00:00Z' };
+    const ev = { ...createEvent({ kind: 'expense', date: '2026-08-14', amount: 30, note: 'Αγορά', category: 'Τρόφιμα', accountId: 'payroll' }), counterpartyId: 'cp-b' };
+
+    let data = fixture();
+    data = { ...data, state: { ...data.state, counterparties: [cpA, cpB, cpUnused], events: [ev] } };
+
+    expect(counterpartyUsageCount(data, 'cp-b')).toBe(1);
+    expect(counterpartyUsageCount(data, 'cp-unused')).toBe(0);
+    expect(() => withoutUnusedCounterparty(data, 'cp-b')).toThrow();
+
+    data = withoutUnusedCounterparty(data, 'cp-unused');
+    expect(data.state.counterparties).toHaveLength(2);
+
+    data = mergeCounterparties(data, 'cp-b', 'cp-a', '2026-08-17T12:00:00Z');
+    expect(data.state.counterparties?.map((c) => c.id)).toEqual(['cp-a']);
+    expect(data.state.counterparties?.[0].aliases).toContain('Σκλαβενίτης Express');
+    expect(data.state.events?.[0].counterpartyId).toBe('cp-a');
+    expect(() => validateFinanceStateSemantics(data.state)).not.toThrow();
+  });
+
+  it('exports CSV with UTF-8 BOM and neutralizes spreadsheet formula injection', () => {
+    expect(escapeCsvCell('=CMD()')).toBe("'=CMD()");
+    expect(escapeCsvCell('+SUM(1,2)')).toBe(`"'+SUM(1,2)"`);
+    expect(escapeCsvCell('-100')).toBe("'-100");
+    expect(escapeCsvCell('@evil')).toBe("'@evil");
+
+    const csv = buildTransactionsCsv([
+      {
+        date: '2026-08-17',
+        typeLabel: 'Έξοδο',
+        title: '=HYPERLINK("http://x","Καφές, πρωί")',
+        category: 'Καφές',
+        accounts: 'Μισθοδοσίας',
+        amount: 3.5,
+        sourceLabel: 'Καταχώριση',
+      },
+    ]);
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(csv).toContain(`"'=HYPERLINK(""http://x"",""Καφές, πρωί"")"`);
+  });
+
+  it('deduplicates current low-balance warning against forecast warning while preserving suppressed attention restore list', () => {
+    let data = fixture();
+    // Payroll balance is 40 (< LOW_BALANCE_THRESHOLD=100), scheduled expense in 2 days triggers forecast warning (not negative).
+    data = {
+      ...data,
+      state: {
+        ...data.state,
+        scheduled: [
+          { id: 'sch-low', kind: 'expense', dueDate: '2026-08-19', amount: 10, note: 'Χρέωση', category: 'Άλλο', accountId: 'payroll', status: 'pending', createdAt: '2026-08-01T00:00:00Z', updatedAt: '2026-08-01T00:00:00Z' },
+        ],
+      },
+    };
+    const items = allAttentionItems(data, '2026-08-17');
+    expect(items.some((i) => i.id === 'current-balance:payroll')).toBe(true);
+    expect(items.some((i) => i.id === 'forecast:payroll' && i.severity === 'warning')).toBe(false);
+
+    const schItem = items.find((i) => i.id === 'scheduled:sch-low')!;
+    data = { ...data, state: { ...data.state, attentionDecisions: { [schItem.id]: attentionDismissDecision(schItem) } } };
+    expect(visibleAttentionItems(data, '2026-08-17').some((i) => i.id === schItem.id)).toBe(false);
+    expect(suppressedAttentionItems(data, '2026-08-17').map((s) => s.item.id)).toContain(schItem.id);
+  });
+
+  it('includes recent FinanceEvent expenses in frequentDescriptions while skipping linked transfer fees', () => {
+    let data = fixture();
+    const coffee1 = createEvent({ kind: 'expense', date: '2026-08-15', amount: 2.5, note: 'Freddo espresso', category: 'Καφές', accountId: 'payroll' });
+    const coffee2 = createEvent({ kind: 'expense', date: '2026-08-17', amount: 2.8, note: 'Freddo espresso', category: 'Καφές', accountId: 'payroll' });
+    const fee = { ...createEvent({ kind: 'expense', date: '2026-08-17', amount: 1, note: 'Προμήθεια μεταφοράς', category: 'Άλλο', accountId: 'payroll' }), feeForEventId: 'tr-1' };
+    data = { ...data, state: { ...data.state, events: [coffee1, coffee2, fee] } };
+
+    const frequent = frequentDescriptions(data, 'expense', 10);
+    expect(frequent[0]).toMatchObject({ label: 'Freddo espresso', count: 2, lastAmount: 2.8, category: 'Καφές' });
+    expect(frequent.some((f) => f.label.includes('Προμήθεια'))).toBe(false);
+  });
+});

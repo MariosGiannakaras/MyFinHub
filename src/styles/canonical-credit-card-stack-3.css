@@ -68,7 +68,7 @@
 
 #myfinhub-card-stack .card-piraeus-yellow{
   --card-text:#0b3852;
-  --card-muted:rgba(11,56,82,.60);
+  --card-muted:rgba(11,56,82,.85);
   background:linear-gradient(145deg,#ffe000 0%,#ffd500 66%,#f3c900 100%);
   box-shadow:0 17px 34px rgba(145,111,0,.18),0 5px 14px rgba(111,79,0,.15),inset 0 1px 0 rgba(255,255,255,.35);
 }

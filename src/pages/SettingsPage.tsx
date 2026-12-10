@@ -21,7 +21,7 @@ import { Surface } from '../components/Surface';
 import { SupportDiagnosticsPanel } from '../components/SupportDiagnosticsPanel';
 import { TransactionRulesWorkspace } from '../components/TransactionRulesWorkspace';
 import { CounterpartyDirectorySettings } from '../components/CounterpartyDirectorySettings';
-import { withCounterparty } from '../lib/counterparties';
+import { mergeCounterparties, withCounterparty, withoutUnusedCounterparty } from '../lib/counterparties';
 import { categoryTree } from '../lib/categories';
 import { OWNER_EXPENSE_TREE, OWNER_INCOME_TREE, prepareApprovedOwnerTaxonomy } from '../lib/ownerApprovedTaxonomy';
 import { appendTransactionRule, reorderTransactionRules } from '../lib/transactionRuleEditor';
@@ -402,7 +402,7 @@ export function SettingsPage({
         {activeTab === 'rules' ? (
           <div className="settings-tab-stack settings-rules-only">
             <TransactionRulesWorkspace privacyVisible={privacyVisible} data={data} focusRuleId={ruleFocusId} focusRuleKey={ruleFocusKey} onUpsertRule={saveRule} onDeleteRule={deleteRule} onReorderRule={reorderRule} />
-            <CounterpartyDirectorySettings data={data} onSave={record=>onFinanceDurably(current=>withCounterparty(current,record))}/>
+            <CounterpartyDirectorySettings data={data} onSave={record=>onFinanceDurably(current=>withCounterparty(current,record))} onDelete={id=>onFinanceDurably(current=>withoutUnusedCounterparty(current,id))} onMerge={(sourceId,targetId)=>onFinanceDurably(current=>mergeCounterparties(current,sourceId,targetId))}/>
           </div>
         ) : null}
 

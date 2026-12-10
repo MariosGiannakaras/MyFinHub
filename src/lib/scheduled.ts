@@ -118,6 +118,7 @@ export function scheduledToEvent(data: FinanceData, item: ScheduledTransaction, 
     amount: centsToMoney(moneyToCents(amount)),
     note: item.note,
     category: item.category,
+    subcategory: item.subcategory,
     accountId,
   });
 }

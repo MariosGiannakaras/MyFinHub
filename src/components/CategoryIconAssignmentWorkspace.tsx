@@ -117,13 +117,13 @@ export function CategoryIconAssignmentWorkspace({settings,onChange}:{settings:Fi
       <div className="category-icon-color-editor" aria-label="Χρώμα εικονιδίου">
         <div className="category-icon-color-heading"><Palette size={16} aria-hidden="true"/><div><b>Χρώμα</b><small>{editorColorOverride?'Προσαρμοσμένο χρώμα':'Αυτόματο / κληρονομημένο χρώμα'}</small></div></div>
         <div className="category-icon-color-controls">
-          <button type="button" className={!editorColorOverride?'active':''} aria-pressed={!editorColorOverride} onClick={()=>updateEditorColor(null)}><RotateCcw size={14} aria-hidden="true"/> Αυτόματο</button>
+          <button type="button" className={!editorColorOverride?'active':''} aria-pressed={!editorColorOverride} onClick={()=>updateEditorColor(null)}><RotateCcw size={14} aria-hidden="true"/> Αυτόματο χρώμα</button>
           {COLOR_PRESETS.map(color=><button type="button" key={color} className={editorColorOverride===color?'active color-swatch':'color-swatch'} aria-label={`Χρώμα ${color}`} aria-pressed={editorColorOverride===color} style={{'--icon-swatch':color} as CSSProperties} onClick={()=>updateEditorColor(color)}/>)}
           <label className="category-icon-custom-color"><span>Προσαρμοσμένο</span><input type="color" value={editorColorOverride??editorResolvedColor??'#2F6FED'} aria-label="Προσαρμοσμένο χρώμα εικονιδίου" onChange={event=>updateEditorColor(event.target.value)}/></label>
         </div>
       </div>
 
-      <CategoryIconPicker value={editorValue} color={editorResolvedColor} selectedPack={iconPack} showPackSwitcher={false} automaticLabel="Χρήση σημασιολογικής αντιστοίχισης" onChange={updateEditorIcon}/>
+      <CategoryIconPicker value={editorValue} color={editorResolvedColor} selectedPack={iconPack} showPackSwitcher={false} automaticLabel="Αυτόματο εικονίδιο (σημασιολογικό)" onChange={updateEditorIcon}/>
     </section>:null}
 
     <div className="category-icon-unified-list taxonomy-icon-disclosure" data-icon-assignment-surface role="list" aria-label={`Κατηγορίες και υποκατηγορίες · προεπισκόπηση ${CATEGORY_ICON_PACKS.find(item=>item.id===iconPack)?.label}`}>

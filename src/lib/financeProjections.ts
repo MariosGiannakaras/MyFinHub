@@ -119,16 +119,23 @@ export function reviewSuggestions(data: FinanceData): ReviewSuggestion[] {
 
 export function frequentDescriptions(data: FinanceData, type: 'expense' | 'income' = 'expense', limit = 12) {
   const map = new Map<string, { label: string; count: number; category: string; accountId?: string; lastAmount: number; lastDate: string }>();
+  const record = (note: string, amount: number, date: string, category?: string, accountId?: string) => {
+    const label = cleanNote(note).split('\n')[0].replace(/:\s*[-+]?\d.*$/, '').trim().slice(0, 42);
+    if (!label || label.length < 2) return;
+    const prev = map.get(label) ?? { label, count: 0, category: category || '', accountId, lastAmount: amount, lastDate: date };
+    prev.count += 1;
+    if (date >= prev.lastDate) { prev.lastDate = date; prev.lastAmount = amount; prev.category = category || prev.category; prev.accountId = accountId || prev.accountId; }
+    map.set(label, prev);
+  };
   for (const tx of effectiveLegacyTransactions(data)) {
     if (tx.type !== type) continue;
-    const label = cleanNote(tx.note).split('\n')[0].replace(/:\s*[-+]?\d.*$/, '').trim().slice(0, 42);
-    if (!label || label.length < 2) continue;
-    const prev = map.get(label) ?? { label, count: 0, category: tx.category || '', accountId: tx.accountId, lastAmount: tx.amount, lastDate: tx.date };
-    prev.count += 1;
-    if (tx.date >= prev.lastDate) { prev.lastDate = tx.date; prev.lastAmount = tx.amount; prev.category = tx.category || prev.category; prev.accountId = tx.accountId || prev.accountId; }
-    map.set(label, prev);
+    record(tx.note, tx.amount, tx.date, tx.category, tx.accountId);
   }
-  return [...map.values()].sort((a, b) => b.count - a.count).slice(0, limit);
+  for (const event of data.state.events ?? []) {
+    if (event.kind !== type || event.feeForEventId) continue;
+    record(event.note, event.amount, event.date, event.category, event.accountId);
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate)).slice(0, limit);
 }
 
 export function dailyExpenseSeries(data: FinanceData, month: string) {

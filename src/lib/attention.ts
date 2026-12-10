@@ -212,7 +212,13 @@ function duplicateTransactionAttention(data:FinanceData,asOf:string):AttentionIt
 function priority(item:AttentionItem){return item.severity==='danger'?0:item.severity==='warning'?1:2}
 export function allAttentionItems(data:FinanceData,asOf:string):AttentionItem[]{
   const items=[...currentBalanceAttention(data,asOf),...scheduledAttention(data,asOf),...recurringAttention(data,asOf),...recurringExpiryAttention(data,asOf),...loanAttention(data,asOf),...creditAttention(data,asOf),...lendingAttention(data,asOf),...forecastAttention(data,asOf),...budgetAttention(data,asOf),...uncategorizedTransactionAttention(data,asOf),...duplicateTransactionAttention(data,asOf)];
-  const dedup=new Map<string,AttentionItem>();for(const item of items){const current=dedup.get(item.id);if(!current||priority(item)<priority(current))dedup.set(item.id,item)}
+  const currentLowAccounts=new Set(items.filter(item=>item.kind==='account_balance'&&item.accountId).map(item=>item.accountId!));
+  const dedup=new Map<string,AttentionItem>();
+  for(const item of items){
+    if(item.kind==='forecast'&&item.severity==='warning'&&item.accountId&&currentLowAccounts.has(item.accountId))continue;
+    const current=dedup.get(item.id);
+    if(!current||priority(item)<priority(current))dedup.set(item.id,item);
+  }
   return [...dedup.values()].sort((a,b)=>priority(a)-priority(b)||(a.dueDate??'9999').localeCompare(b.dueDate??'9999')||a.title.localeCompare(b.title,'el'));
 }
 
@@ -225,6 +231,13 @@ function attentionDecisionVisible(item:AttentionItem,decision:AttentionDecision|
 
 export function visibleAttentionItems(data:FinanceData,asOf:string){
   const decisions=data.state.attentionDecisions??{};return allAttentionItems(data,asOf).filter(item=>attentionDecisionVisible(item,decisions[item.id],asOf));
+}
+
+export function suppressedAttentionItems(data:FinanceData,asOf:string){
+  const decisions=data.state.attentionDecisions??{};
+  return allAttentionItems(data,asOf)
+    .map(item=>({item,decision:decisions[item.id]}))
+    .filter((entry):entry is {item:AttentionItem;decision:AttentionDecision}=>Boolean(entry.decision)&&!attentionDecisionVisible(entry.item,entry.decision,asOf));
 }
 
 export function attentionSnoozeDecision(item:AttentionItem,asOf:string):AttentionDecision{

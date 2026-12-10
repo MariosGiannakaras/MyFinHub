@@ -28,7 +28,7 @@ export function entryDraftError(kind: EventKind, draft: { amount: string; person
   }
   const amount = parseMoneyInputAmount(draft.amount);
   if (kind !== 'reconciliation' && (amount === null || amount <= 0)) return 'Συμπλήρωσε θετικό ποσό εντός επιτρεπτού εύρους.';
-  if ((kind === 'lending' || kind === 'repayment') && !draft.person.trim()) return 'Συμπλήρωσε το πρόσωπο για τα δανεικά.';
+  if ((kind === 'lending' || kind === 'repayment' || kind === 'lending_writeoff') && !draft.person.trim()) return 'Συμπλήρωσε το πρόσωπο για τα δανεικά.';
   if (kind === 'reconciliation' && parseMoneyInputAmount(draft.actualBalance,true)===null) return 'Συμπλήρωσε έγκυρο πραγματικό υπόλοιπο εντός επιτρεπτού εύρους.';
   if(kind==='reconciliation'&&draft.statementMovement?.trim()&&parseMoneyInputAmount(draft.statementMovement,true)===null)
     return 'Η κίνηση λογαριασμού χρειάζεται έγκυρο ποσό με έως δύο δεκαδικά ψηφία.';

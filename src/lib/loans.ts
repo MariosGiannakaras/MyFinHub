@@ -1,4 +1,6 @@
 import type { FinanceData, FinanceEvent, Loan } from '../types.js';
+import { isSavingsAccount } from './accountSelection.js';
+import { allAccounts } from './domain.js';
 import { moneyToCents } from './money.js';
 import { loanLiabilityEventError } from './loanLiabilityContract.js';
 import { isLoanPrincipalBaseline, isLoanPrincipalEvidenceHistory, loanPrincipalAtDate } from './loanPrincipalEvidence.js';
@@ -10,7 +12,16 @@ export function isSelfLoan(loan:Loan){return loan.kind==='self-loan'||loan.sourc
 
 export function loanPaymentEvents(data:FinanceData,loan:Loan,asOf?:string){
   const linked=(data.state.events??[]).filter(event=>event.loanId===loan.id&&(!asOf||event.date<=asOf));
-  const payments=isSelfLoan(loan)?linked.filter(event=>event.kind==='transfer'&&/^(?:ΕΠΙΣΤΡΟΦΗ|RETURN)(?:\s|:|$)/i.test(event.note.trim())):linked;
+  if(!isSelfLoan(loan))return linked.sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
+  const accounts=data.state?.settings?allAccounts(data):(data.seed?.accounts??[]);
+  const accountById=new Map(accounts.map(account=>[account.id,account]));
+  const payments=linked.filter(event=>{
+    if(event.kind!=='transfer')return false;
+    const toAccount=event.toAccountId?accountById.get(event.toAccountId):undefined;
+    const fromAccount=event.fromAccountId?accountById.get(event.fromAccountId):undefined;
+    if(toAccount&&isSavingsAccount(toAccount)&&(!fromAccount||!isSavingsAccount(fromAccount)))return true;
+    return /^(?:ΕΠΙΣΤΡΟΦΗ|RETURN)(?:\s|:|$)/i.test(event.note.trim())&&(!fromAccount||!isSavingsAccount(fromAccount));
+  });
   return payments.sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -274,4 +285,30 @@ export function assertExplicitLoanMetadataChange(previous:FinanceData,next:Finan
 export function assertLoanLiabilityMutation(previous:FinanceData,next:FinanceData){
   const error=loanLiabilityStateError(next)||loanLiabilityTransitionError(previous,next);
   if(error)throw new Error(error);
+}
+
+export function canDeleteCustomLoan(data:FinanceData,loanId:string){
+  const isCustom=(data.state.customLoans??[]).some(loan=>loan.id===loanId)
+    &&!(data.seed.loans??[]).some(loan=>loan.id===loanId);
+  if(!isCustom)return false;
+  return !(data.state.events??[]).some(event=>event.loanId===loanId);
+}
+
+export function withoutCustomLoan(data:FinanceData,loanId:string):FinanceData{
+  if(!canDeleteCustomLoan(data,loanId)){
+    throw new Error('Μπορούν να διαγραφούν μόνο προσαρμοσμένες υποχρεώσεις χωρίς καταχωρισμένες πληρωμές.');
+  }
+  const loanOverrides={...(data.state.loanOverrides??{})};
+  delete loanOverrides[loanId];
+  const loanExtra={...(data.state.loanExtra??{})};
+  delete loanExtra[loanId];
+  return {
+    ...data,
+    state:{
+      ...data.state,
+      customLoans:(data.state.customLoans??[]).filter(loan=>loan.id!==loanId),
+      loanOverrides,
+      loanExtra,
+    },
+  };
 }

@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { Gauge, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Copy, Gauge, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { AppSelectInput } from './AppSelectInput';
 import { AppTextInput } from './AppTextInput';
 import { Button } from './Button';
 import { CategorySelectInput } from './CategorySelectInput';
+import { ConfirmDialog } from './ConfirmDialog';
 import { FormError } from './FormError';
 import { IconButton } from './IconButton';
 import { MoneyInput } from './MoneyInput';
@@ -11,6 +12,7 @@ import { budgetProgress, budgetStableId, normalizeBudget } from '../lib/budgets'
 import { categoryPath, categoryTree } from '../lib/categories';
 import { resolveCategoryIdentity, resolveSubcategoryIdentity } from '../lib/categoryIdentity';
 import { money } from '../lib/format';
+import { shiftReportingMonth } from '../lib/reportingPeriod';
 import { userErrorMessage } from '../lib/userMessage';
 import type { FinanceData, MonthlyBudget } from '../types';
 
@@ -37,10 +39,14 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
   const [busy,setBusy]=useState(false);
   const busyRef=useRef(false);
   const [budgetListLimit,setBudgetListLimit]=useState(24);
+  const [confirmDeleteId,setConfirmDeleteId]=useState<string|null>(null);
+  const [budgetStatus,setBudgetStatus]=useState('');
   // The Reports overview owns this canonical snapshot. Reuse it across this
   // editor's busy/error renders; preserve standalone behavior when not supplied.
   const budgets=budgetRows??budgetProgress(data,month,asOf);
   const visibleBudgets=budgets.slice(0,budgetListLimit);
+  const previousMonth=shiftReportingMonth(month,-1);
+  const copyablePreviousBudgets=(data.state.budgets??[]).filter(prev=>prev.month===previousMonth&&!budgets.some(curr=>curr.scope===prev.scope&&(prev.scope==='overall'||(curr.category===prev.category&&(prev.scope!=='subcategory'||curr.subcategory===prev.subcategory)))));
   const editBudget=(id:string)=>{
     const current=(data.state.budgets??[]).find(item=>item.id===id);
     if(!current||busyRef.current)return;
@@ -49,10 +55,24 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
     setBudgetScope(current.scope);
     setBudgetCategory(current.category??expenseFallback);
     setBudgetSubcategory(current.subcategory??'');
-    setBudgetAmount(String(current.amount));
+    setBudgetAmount(current.amount.toFixed(2).replace('.',','));
     setBudgetAlert(String(Math.round((current.alertThreshold??.8)*100)));
     setBudgetCarryover(current.carryover===true);
-    setBudgetError('');
+    setBudgetError('');setBudgetStatus('');
+  };
+  const cancelEdit=()=>{setEditingBudgetId(null);setBudgetAmount('');setBudgetError('')};
+  const copyPreviousMonth=async()=>{
+    if(busyRef.current||!copyablePreviousBudgets.length)return;
+    busyRef.current=true;setBusy(true);setBudgetError('');setBudgetStatus('');
+    try{
+      const ts=now();
+      for(const prev of copyablePreviousBudgets){
+        const id=budgetStableId(month,prev.scope,prev.category,prev.subcategory,prev.categoryIdentityId,prev.subcategoryIdentityId);
+        await onUpsertBudget(normalizeBudget({...prev,id,month,createdAt:ts,updatedAt:ts}));
+      }
+      setBudgetStatus(`Αντιγράφηκαν ${copyablePreviousBudgets.length} όρια από τον προηγούμενο μήνα.`);
+    }catch(error){setBudgetError(userErrorMessage(error,'Δεν ήταν δυνατή η αντιγραφή από τον προηγούμενο μήνα.'))}
+    finally{busyRef.current=false;setBusy(false)}
   };
   const saveBudget=async()=>{
     if(busyRef.current)return;
@@ -111,11 +131,13 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
         </label>
       </div>
       {editingBudgetId?<p className="logic-note compact" role="status">Επεξεργασία υπάρχοντος προϋπολογισμού · οι αλλαγές αποθηκεύονται μία φορά με δυνατότητα αναίρεσης.</p>:null}
-      {budgetError?<FormError id="budget-editor-error">{budgetError}</FormError>:null}<Button type="button" variant="primary" disabled={busy} onClick={()=>void saveBudget()}><Plus size={16}/> {editingBudgetId?'Αποθήκευση αλλαγών':'Αποθήκευση προϋπολογισμού'}</Button>
+      {budgetStatus?<div className="action-status" role="status" aria-live="polite">{budgetStatus}</div>:null}
+      {budgetError?<FormError id="budget-editor-error">{budgetError}</FormError>:null}<div className="editor-actions" style={{justifyContent:'flex-start'}}><Button type="button" variant="primary" disabled={busy} onClick={()=>void saveBudget()}><Plus size={16}/> {editingBudgetId?'Αποθήκευση αλλαγών':'Αποθήκευση προϋπολογισμού'}</Button>{editingBudgetId?<Button type="button" variant="secondary" disabled={busy} onClick={cancelEdit}><X size={15}/> Ακύρωση</Button>:copyablePreviousBudgets.length?<Button type="button" variant="secondary" disabled={busy} onClick={()=>void copyPreviousMonth()}><Copy size={15}/> Αντιγραφή από προηγούμενο μήνα</Button>:null}</div>
       {budgets.length?<><div className="budget-settings-list">{visibleBudgets.map(row=><article key={row.id} className={`budget-setting-row ${row.status}`}><div><b>{row.scope==='overall'?'Συνολικό όριο':row.scope==='subcategory'?categoryPath(row.category,row.subcategory):row.category}</b>
         <small>Πραγματική χρήση: {privacyMoney(row.used)} από {privacyMoney(row.limit)} · {Math.round(row.ratio*100)}%</small>
         {row.carryover?<small>Βασικό όριο {privacyMoney(row.baseLimit)} + μεταφορά {privacyMoney(row.carried)}</small>:null}
-        {row.projectedDue>0?<small className="budget-forecast-note">Γνωστές εκκρεμείς υποχρεώσεις: {privacyMoney(row.projectedDue)} · προβλεπόμενη χρήση {privacyMoney(row.projectedUsed)} ({row.projectedStatus==='exceeded'?'πιθανή υπέρβαση':row.projectedStatus==='near'?'πλησιάζει το όριο':'εντός ορίου'}). Δεν έχουν καταχωριστεί ως δαπάνες.</small>:null}</div><div className="budget-meter" role="progressbar" aria-label={`Χρήση προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(row.ratio*100))} aria-valuetext={`${Math.round(row.ratio*100)}%`}><i style={{width:`${Math.min(100,row.ratio*100)}%`}}/></div><IconButton aria-label={`Επεξεργασία προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={busy} onClick={()=>editBudget(row.id)}><Pencil/></IconButton><IconButton aria-label={`Διαγραφή προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={busy} onClick={()=>void deleteBudget(row.id)}><Trash2/></IconButton></article>)}</div>{budgets.length>visibleBudgets.length?<Button type="button" variant="secondary" className="budget-settings-more" disabled={busy} onClick={()=>setBudgetListLimit(limit=>limit+24)}>Προβολή περισσότερων · {budgets.length-visibleBudgets.length} ακόμη</Button>:null}</>:<div className="empty-inline">Δεν υπάρχουν προϋπολογισμοί για την επιλεγμένη περίοδο.</div>}
+        {row.projectedDue>0?<small className="budget-forecast-note">Γνωστές εκκρεμείς υποχρεώσεις: {privacyMoney(row.projectedDue)} · προβλεπόμενη χρήση {privacyMoney(row.projectedUsed)} ({row.projectedStatus==='exceeded'?'πιθανή υπέρβαση':row.projectedStatus==='near'?'πλησιάζει το όριο':'εντός ορίου'}). Δεν έχουν καταχωριστεί ως δαπάνες.</small>:null}</div><div className="budget-meter" role="progressbar" aria-label={`Χρήση προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(row.ratio*100))} aria-valuetext={`${Math.round(row.ratio*100)}%`}><i style={{width:`${Math.min(100,row.ratio*100)}%`}}/></div><IconButton aria-label={`Επεξεργασία προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={busy} onClick={()=>editBudget(row.id)}><Pencil/></IconButton><IconButton aria-label={`Διαγραφή προϋπολογισμού ${row.scope==='overall'?'συνολικά':categoryPath(row.category,row.subcategory)}`} disabled={busy} onClick={()=>setConfirmDeleteId(row.id)}><Trash2/></IconButton></article>)}</div>{budgets.length>visibleBudgets.length?<Button type="button" variant="secondary" className="budget-settings-more" disabled={busy} onClick={()=>setBudgetListLimit(limit=>limit+24)}>Προβολή περισσότερων · {budgets.length-visibleBudgets.length} ακόμη</Button>:null}</>:<div className="empty-inline">Δεν υπάρχουν προϋπολογισμοί για την επιλεγμένη περίοδο.</div>}
+      <ConfirmDialog open={Boolean(confirmDeleteId)} title="Διαγραφή προϋπολογισμού;" description="Το όριο αυτής της περιόδου θα διαγραφεί. Οι καταγεγραμμένες συναλλαγές δεν επηρεάζονται." confirmLabel="Διαγραφή" tone="destructive" busy={busy} onConfirm={async()=>{const id=confirmDeleteId;setConfirmDeleteId(null);if(id)await deleteBudget(id)}} onCancel={()=>{if(!busy)setConfirmDeleteId(null)}}/>
     </section>
   </div>;
 }
