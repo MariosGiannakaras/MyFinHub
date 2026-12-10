@@ -121,15 +121,19 @@ export function isSeededLendingPerson(data:FinanceData,person:string){
   return asArray<Record<string,unknown>>(data.seed.lending).some(legacy=>cleanString(legacy.person).toLocaleLowerCase('el-GR')===key);
 }
 
-export function canDeleteLendingPerson(data:FinanceData,person:string):{ok:boolean;reason?:string}{
+/** Only affects presentation; canonical lendingRows/lendingHistory are unfiltered. */
+export function isLendingPersonArchived(data:FinanceData,person:string):boolean{
+  return asArray<string>(data.state.settings.archivedLendingPeople).includes(cleanString(person));
+}
+
+export function withLendingPersonArchived(data:FinanceData,person:string,archived:boolean):FinanceData{
   const target=cleanString(person);
-  if(!target)return {ok:false,reason:'Διάλεξε πρόσωπο.'};
-  if(isSeededLendingPerson(data,target))return {ok:false,reason:'Το πρόσωπο ανήκει στο αρχικό ιστορικό αρχείο και δεν μπορεί να διαγραφεί οριστικά.'};
-  const key=target.toLocaleLowerCase('el-GR');
-  if((data.state.events??[]).some(event=>cleanString(event.person).toLocaleLowerCase('el-GR')===key)||
-    (data.state.lendingCustom??[]).some(item=>item&&typeof item==='object'&&cleanString((item as Record<string,unknown>).person).toLocaleLowerCase('el-GR')===key))
-    return {ok:false,reason:'Το πρόσωπο έχει καταγεγραμμένο ιστορικό. Χρησιμοποίησε το φίλτρο εξοφλημένων ή διόρθωσε συγκεκριμένη κίνηση.'};
-  return {ok:true};
+  if(!target||target.length>1000)throw new Error('Διάλεξε έγκυρο πρόσωπο.');
+  if(archived&&!lendingRows(data).some(row=>row.person===target))throw new Error('Το πρόσωπο δεν υπάρχει πλέον.');
+  const names=new Set(asArray<string>(data.state.settings.archivedLendingPeople));
+  if(archived)names.add(target);else names.delete(target);
+  if(names.size>10000)throw new Error('Το αρχείο προσώπων έχει φτάσει το επιτρεπόμενο όριο.');
+  return {...data,state:{...data.state,settings:{...data.state.settings,archivedLendingPeople:[...names].sort()}}};
 }
 
 export function renameLendingPerson(data:FinanceData,oldPerson:string,newRawPerson:string,now=new Date().toISOString()):FinanceData{
@@ -149,15 +153,7 @@ export function renameLendingPerson(data:FinanceData,oldPerson:string,newRawPers
     const rec=item as Record<string,unknown>;
     return cleanString(rec.person)===current?{...rec,person:next}:item;
   });
-  return {...data,state:{...data.state,events,lendingPlans,lendingCustom}};
-}
-
-export function deleteLendingPerson(data:FinanceData,person:string):FinanceData{
-  const target=cleanString(person);
-  const guard=canDeleteLendingPerson(data,target);
-  if(!guard.ok)throw new Error(guard.reason||'Δεν επιτρέπεται η διαγραφή του προσώπου.');
-  // No person-level operation may remove financial history. Only an
-  // unreferenced plan can be removed; actual transactions remain untouched.
-  const lendingPlans=(data.state.lendingPlans??[]).filter(plan=>cleanString(plan.person)!==target);
-  return {...data,state:{...data.state,lendingPlans}};
+  const archivedLendingPeople=data.state.settings.archivedLendingPeople?.map(name=>name===current?next:name);
+  const settings=archivedLendingPeople?{...data.state.settings,archivedLendingPeople:[...new Set(archivedLendingPeople)]}:data.state.settings;
+  return {...data,state:{...data.state,events,lendingPlans,lendingCustom,settings}};
 }

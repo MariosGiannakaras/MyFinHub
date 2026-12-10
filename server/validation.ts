@@ -544,6 +544,7 @@ function validateCounterparty(value:unknown,name:string){
 function validateSettings(value: unknown) {
   if (!object(value)) invalid('Missing settings.');
   stringArray(value.excludedFromAvailable, 'state.settings.excludedFromAvailable', 10_000, 200);
+  if (value.archivedLendingPeople !== undefined) stringArray(value.archivedLendingPeople, 'state.settings.archivedLendingPeople', 10_000, 1_000);
   validateStringRecord(value.accountNames, 'state.settings.accountNames');
   if (value.customAccounts !== undefined) {
     array(value.customAccounts, 'state.settings.customAccounts', 1_000);

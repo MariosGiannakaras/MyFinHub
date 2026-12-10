@@ -2,8 +2,6 @@ import type { CategoryDefinition, FinanceData, FinanceSettings, RecurringItem } 
 import { categoryKey, categoryTree } from './categories.js';
 import {
   categoryIdentityLabelAvailable,
-  deleteUnusedCategoryIdentity,
-  deleteUnusedSubcategoryIdentity,
   ensureCategoryIdentities,
   moveSubcategoryIdentity,
   renameCategoryIdentity,
@@ -30,9 +28,7 @@ export type TaxonomyOperation=
   | {type:'retire-category';kind:CategoryKind;identityId:string}
   | {type:'retire-subcategory';kind:CategoryKind;identityId:string}
   | {type:'restore-category';kind:CategoryKind;identityId:string}
-  | {type:'restore-subcategory';kind:CategoryKind;identityId:string}
-  | {type:'delete-unused-category';kind:CategoryKind;identityId:string}
-  | {type:'delete-unused-subcategory';kind:CategoryKind;identityId:string};
+  | {type:'restore-subcategory';kind:CategoryKind;identityId:string};
 
 export type TaxonomyRetirementDependency={
   kind:'subcategory'|'recurring'|'scheduled'|'rule'|'budget';
@@ -176,8 +172,6 @@ export function applyTaxonomyOperationToSettings(settings:FinanceSettings,operat
   if(operation.type==='retire-subcategory')return retireSubcategoryIdentity(normalized,operation.kind,operation.identityId);
   if(operation.type==='restore-category')return restoreCategoryIdentity(normalized,operation.kind,operation.identityId);
   if(operation.type==='restore-subcategory')return restoreSubcategoryIdentity(normalized,operation.kind,operation.identityId);
-  if(operation.type==='delete-unused-category')return deleteUnusedCategoryIdentity(normalized,operation.kind,operation.identityId);
-  if(operation.type==='delete-unused-subcategory')return deleteUnusedSubcategoryIdentity(normalized,operation.kind,operation.identityId);
 
   if(operation.type==='reorder-category'){
     const record=normalized.categoryIdentities?.[operation.identityId];
@@ -188,6 +182,7 @@ export function applyTaxonomyOperationToSettings(settings:FinanceSettings,operat
     return ensureCategoryIdentities(withTree(normalized,operation.kind,swap(tree,index,operation.direction)));
   }
 
+  if(operation.type!=='reorder-subcategory')throw new Error('Μη υποστηριζόμενη ενέργεια κατηγορίας. Οι αποσυρμένες ταυτότητες διατηρούνται.');
   const record=normalized.categoryIdentities?.[operation.identityId];
   if(!record||record.kind!==operation.kind||!record.parentId)throw new Error('Η υποκατηγορία δεν βρέθηκε.');
   const parent=normalized.categoryIdentities?.[record.parentId];
@@ -327,11 +322,6 @@ export function applyTaxonomyOperation(data:FinanceData,operation:TaxonomyOperat
   if(operation.type==='retire-category'||operation.type==='retire-subcategory'){
     const dependencies=taxonomyRetirementDependencies(data,operation,asOf);
     if(dependencies.length)throw new Error(dependencySummary(dependencies));
-  }
-  if(operation.type==='delete-unused-category'||operation.type==='delete-unused-subcategory'){
-    if(taxonomyIdentityUsageCount(data,operation.kind,operation.identityId)>0){
-      throw new Error('Η κατηγορία έχει ιστορικές ή ενεργές αναφορές και δεν μπορεί να διαγραφεί οριστικά. Μπορείς να την επαναφέρεις.');
-    }
   }
   const before=ensureCategoryIdentities(data.state.settings);
   const nextSettings=applyTaxonomyOperationToSettings(before,operation);

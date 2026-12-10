@@ -273,31 +273,3 @@ export function restoreSubcategoryIdentity(settings:FinanceSettings,kind:Categor
   tree[parentIndex]={...tree[parentIndex],subcategories:[...tree[parentIndex].subcategories,record.label]};
   return withTree({...normalized,categoryIdentities:records},kind,tree);
 }
-
-export function deleteUnusedCategoryIdentity(settings:FinanceSettings,kind:CategoryKind,identityId:string):FinanceSettings{
-  const normalized=ensureCategoryIdentities(settings);
-  const records={...(normalized.categoryIdentities??{})};
-  const record=records[identityId];
-  if(!record||record.kind!==kind||record.parentId)throw new Error('Η κατηγορία δεν βρέθηκε.');
-  const tree=categoryTree(normalized,kind);
-  if(tree.some(item=>sameLabel(item.name,record.label)))throw new Error('Απέσυρε πρώτα την κατηγορία από τις ενεργές επιλογές.');
-  if(Object.values(records).some(item=>item.kind===kind&&(item.parentId===identityId||(item.parentAliases??[]).includes(identityId))))
-    throw new Error('Η κατηγορία έχει ακόμα αποσυρμένες υποκατηγορίες. Διάγραψέ τες πρώτα.');
-  delete records[identityId];
-  return {...normalized,categoryIdentities:records};
-}
-
-export function deleteUnusedSubcategoryIdentity(settings:FinanceSettings,kind:CategoryKind,identityId:string):FinanceSettings{
-  const normalized=ensureCategoryIdentities(settings);
-  const records={...(normalized.categoryIdentities??{})};
-  const record=records[identityId];
-  if(!record||record.kind!==kind||!record.parentId)throw new Error('Η υποκατηγορία δεν βρέθηκε.');
-  const parent=records[record.parentId];
-  const tree=categoryTree(normalized,kind);
-  if(parent){
-    const parentTree=tree.find(item=>sameLabel(item.name,parent.label));
-    if(parentTree?.subcategories.some(label=>sameLabel(label,record.label)))throw new Error('Απέσυρε πρώτα την υποκατηγορία από τις ενεργές επιλογές.');
-  }
-  delete records[identityId];
-  return {...normalized,categoryIdentities:records};
-}

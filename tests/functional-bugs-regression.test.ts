@@ -112,7 +112,7 @@ describe('Batch 2 confirmed functional bugs regressions', () => {
     expect(event.subcategory).toBe('Σούπερ μάρκετ');
   });
 
-  it('Bug 3: supports restoring retired categories/subcategories and permanently deleting unused retired identities while guarding historical usage', () => {
+  it('Bug 3: preserves and restores retired category/subcategory identities, including unused ones', () => {
     let data = applyTaxonomyOperation(baseFixture(), { type: 'add-category', kind: 'expense', label: 'Προσωρινή' }, '2026-08-17');
     const tempId = taxonomyCategoryId(data.state.settings, 'expense', 'Προσωρινή')!;
     expect(tempId).toBeTruthy();
@@ -134,13 +134,15 @@ describe('Batch 2 confirmed functional bugs regressions', () => {
     data = applyTaxonomyOperation(data, { type: 'restore-subcategory', kind: 'expense', identityId: subId }, '2026-08-17');
     expect(data.state.settings.expenseCategoryTree?.find((c) => c.name === 'Προσωρινή')?.subcategories).toContain('Υπο-Τεστ');
 
-    // Retire & delete unused
+    // Owner choice A: even unused retired identities remain restorable.
     data = applyTaxonomyOperation(data, { type: 'retire-subcategory', kind: 'expense', identityId: subId }, '2026-08-17');
-    data = applyTaxonomyOperation(data, { type: 'delete-unused-subcategory', kind: 'expense', identityId: subId }, '2026-08-17');
+    expect(taxonomyIdentityUsageCount(data,'expense',subId)).toBe(0);
     data = applyTaxonomyOperation(data, { type: 'retire-category', kind: 'expense', identityId: tempId }, '2026-08-17');
-    expect(taxonomyIdentityUsageCount(data, 'expense', tempId)).toBe(0);
-    data = applyTaxonomyOperation(data, { type: 'delete-unused-category', kind: 'expense', identityId: tempId }, '2026-08-17');
-    expect(data.state.settings.categoryIdentities?.[tempId]).toBeUndefined();
+    expect(data.state.settings.categoryIdentities?.[tempId]).toBeDefined();
+    expect(data.state.settings.categoryIdentities?.[subId]).toBeDefined();
+    data = applyTaxonomyOperation(data,{type:'restore-category',kind:'expense',identityId:tempId},'2026-08-17');
+    data = applyTaxonomyOperation(data,{type:'restore-subcategory',kind:'expense',identityId:subId},'2026-08-17');
+    expect(taxonomySubcategoryId(data.state.settings,'expense','Προσωρινή','Υπο-Τεστ')).toBe(subId);
 
     // Used category cannot be permanently deleted after retirement
     const foodId = taxonomyCategoryId(data.state.settings, 'expense', 'Τρόφιμα')!;
@@ -148,7 +150,9 @@ describe('Batch 2 confirmed functional bugs regressions', () => {
     data = applyTaxonomyOperation(data, { type: 'retire-subcategory', kind: 'expense', identityId: subFoodId }, '2026-08-17');
     data = applyTaxonomyOperation(data, { type: 'retire-category', kind: 'expense', identityId: foodId }, '2026-08-17');
     expect(taxonomyIdentityUsageCount(data, 'expense', foodId)).toBeGreaterThan(0);
-    expect(() => applyTaxonomyOperation(data, { type: 'delete-unused-category', kind: 'expense', identityId: foodId }, '2026-08-17')).toThrow(/αναφορές/);
+    expect(data.state.settings.categoryIdentities?.[foodId]).toBeDefined();
+    expect(readFileSync('src/lib/taxonomyManagement.ts','utf8')).not.toContain('delete-unused-category');
+    expect(readFileSync('src/lib/categoryIdentity.ts','utf8')).not.toContain('deleteUnusedCategoryIdentity');
   });
 
   it('Bug 4 & Bug 7: supports linked fee on withdrawal/card_payment, rejects implicit fee removal, and wires credit payment edit + durable delete', () => {
@@ -181,7 +185,8 @@ describe('Batch 2 confirmed functional bugs regressions', () => {
     data={...data,seed:{...data.seed,transactions:data.seed.transactions.map(tx=>({...tx,subcategory:'Σούπερ μάρκετ'}))},state:{...data.state,deleted:['leg-1']}};
     data=applyTaxonomyOperation(data,{type:'retire-subcategory',kind:'expense',identityId:child},'2026-08-17');
     expect(taxonomyIdentityUsageCount(data,'expense',child)).toBeGreaterThan(0);
-    expect(()=>applyTaxonomyOperation(data,{type:'delete-unused-subcategory',kind:'expense',identityId:child},'2026-08-17')).toThrow(/αναφορές/);
+    data=applyTaxonomyOperation(data,{type:'restore-subcategory',kind:'expense',identityId:child},'2026-08-17');
+    expect(taxonomySubcategoryId(data.state.settings,'expense','Τρόφιμα','Σούπερ μάρκετ')).toBe(child);
   });
 
   it('Bug 6: matches self-loan repayments by loanId and savings destination even when note is edited, while excluding the outgoing self-loan creation transfer', () => {

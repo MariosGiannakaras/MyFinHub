@@ -6,10 +6,11 @@ import { canDeleteCustomCardBank, withoutUnusedCustomCardBank } from '../src/lib
 import { withCopiedBudgetDefinitions } from '../src/lib/budgets.js';
 import { buildTransactionsCsv, escapeCsvCell } from '../src/lib/csvExport.js';
 import { frequentDescriptions } from '../src/lib/financeProjections.js';
-import { canDeleteLendingPerson, deleteLendingPerson, isSeededLendingPerson, lendingRows, renameLendingPerson } from '../src/lib/lending.js';
+import { isLendingPersonArchived, withLendingPersonArchived, lendingHistory, isSeededLendingPerson, lendingRows, renameLendingPerson } from '../src/lib/lending.js';
 import { withConfirmedLendingPlan, withoutConfirmedLendingPlan } from '../src/lib/lendingPlans.js';
 import { canDeleteCustomLoan, withoutCustomLoan } from '../src/lib/loans.js';
 import { canDeleteRecurringDefinition, withoutRecurringDefinition } from '../src/lib/recurring.js';
+import { validateFinanceData } from '../server/validation.js';
 import { validateFinanceStateSemantics } from '../server/financeSemanticValidation.js';
 import type { CounterpartyRecord, FinanceData, Loan } from '../src/types.js';
 
@@ -65,7 +66,9 @@ describe('Batch 3 safe CRUD & workflow upgrades', () => {
   it('supports complete custom lending lifecycle while protecting seeded and shared-purchase records', () => {
     let data = fixture();
     expect(isSeededLendingPerson(data, 'Ιστορικό Άτομο')).toBe(true);
-    expect(canDeleteLendingPerson(data, 'Ιστορικό Άτομο').ok).toBe(false);
+    const archivedLegacy=withLendingPersonArchived(data,'Ιστορικό Άτομο',true);
+    expect(isLendingPersonArchived(archivedLegacy,'Ιστορικό Άτομο')).toBe(true);
+    expect(lendingRows(archivedLegacy)).toEqual(lendingRows(data));
     expect(() => renameLendingPerson(data, 'Ιστορικό Άτομο', 'Άλλο')).toThrow();
 
     const lend1 = createEvent({ kind: 'lending', date: '2026-08-10', amount: 120, note: 'Δάνειο', accountId: 'payroll', person: 'Νίκος' });
@@ -73,24 +76,34 @@ describe('Batch 3 safe CRUD & workflow upgrades', () => {
     data = { ...data, state: { ...data.state, events: [lend1, repay1] } };
     data = withConfirmedLendingPlan(data, { person: 'Νίκος', asOf: '2026-08-17', firstDueDate: '2026-09-01', amount: 100, installments: 2, everyMonths: 1 }, true);
 
-    expect(canDeleteLendingPerson(data, 'Νίκος').ok).toBe(false);
+    data=withLendingPersonArchived(data,'Νίκος',true);
     data = renameLendingPerson(data, 'Νίκος', 'Νίκος Π.');
+    expect(isLendingPersonArchived(data,'Νίκος Π.')).toBe(true);
+    expect(isLendingPersonArchived(data,'Νίκος')).toBe(false);
     expect(lendingRows(data, '2026-08-17').find((r) => r.person === 'Νίκος Π.')?.outstanding).toBe(100);
     expect(data.state.lendingPlans?.some((p) => p.person === 'Νίκος Π.')).toBe(true);
 
     data = withoutConfirmedLendingPlan(data, 'Νίκος Π.');
     expect(data.state.lendingPlans).toHaveLength(0);
 
-    const beforeDelete=data.state.events;
-    expect(()=>deleteLendingPerson(data,'Νίκος Π.')).toThrow(/ιστορικό/);
-    expect(data.state.events).toEqual(beforeDelete);
+    const beforeRestore=data;
+    data=withLendingPersonArchived(data,'Νίκος Π.',false);
+    expect(isLendingPersonArchived(data,'Νίκος Π.')).toBe(false);
+    expect(data.state.events).toEqual(beforeRestore.state.events);
+    expect(lendingHistory(data)).toEqual(lendingHistory(beforeRestore));
     expect(lendingRows(data, '2026-08-17').find(r=>r.person==='Νίκος Π.')?.outstanding).toBe(100);
     expect(lendingRows(data, '2026-08-17').some((r) => r.person === 'Ιστορικό Άτομο')).toBe(true);
 
     // Shared purchase linked lending cannot be bulk-deleted from Lending
     const sharedRoot = { ...lend1, id: 'shared-1', sharedPurchaseGroupId: 'shared-1' };
     const withShared: FinanceData = { ...data, state: { ...data.state, events: [sharedRoot] } };
-    expect(canDeleteLendingPerson(withShared, 'Νίκος').ok).toBe(false);
+    const archivedShared=withLendingPersonArchived(withShared,'Νίκος',true);
+    expect(archivedShared.state.events).toEqual(withShared.state.events);
+    expect(lendingRows(archivedShared)).toEqual(lendingRows(withShared));
+    expect(lendingHistory(archivedShared)).toEqual(lendingHistory(withShared));
+    expect(isLendingPersonArchived(migrateData(JSON.parse(JSON.stringify(archivedShared))),'Νίκος')).toBe(true);
+    const validArchive=withLendingPersonArchived(fixture(),'Ιστορικό Άτομο',true);
+    expect(()=>validateFinanceData(validArchive)).not.toThrow();
   });
 
   it('guards custom loan deletion against linked payment events and deletes unused custom loans cleanly', () => {
