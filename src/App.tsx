@@ -247,7 +247,6 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
       events:(current.state.events??[]).filter(event=>event.id!==id&&event.feeForEventId!==id&&(!groupId||event.sharedPurchaseGroupId!==groupId))
     }};
   };
-  const deleteEvent=(id:string)=>finance.update(current=>withoutEventGroup(current,id));
   const editEvent = (id: string) => {
     const event = (data.state.events ?? []).find((item) => item.id === id);
     setEditingEventId(event?.sharedPurchaseGroupId??event?.feeForEventId??id);

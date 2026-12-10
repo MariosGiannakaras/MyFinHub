@@ -160,7 +160,7 @@
   /* IBAN copy button participates in layout: no absolute overlap with delta/goal. */
   .dashboard-approved .approved-account-card .account-iban-dashboard{
     display:grid;
-    grid-template-columns:minmax(0,1fr) 34px;
+    grid-template-columns:minmax(0,1fr) 48px;
     align-items:center;
     gap:0;
     width:min(100%,215px);

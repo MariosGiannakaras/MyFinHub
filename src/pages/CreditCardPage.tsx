@@ -39,7 +39,7 @@ export function CreditCardPage({
   data,privacyVisible,onPrivacyVisibleChange,asOf,commandCardId,commandCardKey=0,onCreateEvent,onEditEvent,onDeleteEvent,onUpsertCard,onUpsertCardDurably,onStageNewCard,onArchiveCard,onDeleteCard,onPayCard,
 }:{
   data:FinanceData;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;asOf:string;commandCardId?:string|null;commandCardKey?:number;
-  onCreateEvent:(event:FinanceEvent)=>void;onEditEvent:(id:string)=>void;onDeleteEvent:(id:string)=>void;
+  onCreateEvent:(event:FinanceEvent)=>void;onEditEvent:(id:string)=>void;onDeleteEvent:(id:string)=>Promise<void>;
   onUpsertCard:(card:PaymentCard)=>void;onUpsertCardDurably:(card:PaymentCard)=>Promise<void>;onStageNewCard:(card:PaymentCard)=>Promise<void>;onArchiveCard:(card:PaymentCard)=>Promise<void>;onDeleteCard:(card:PaymentCard)=>Promise<void>;onPayCard:(cardId:string,statementId?:string)=>void;
 }){
   const providerCatalog=useFinancialProviders();
@@ -112,6 +112,9 @@ export function CreditCardPage({
   const [statementBoundary,setStatementBoundary]=useState<NonNullable<PaymentCard['statementBoundaryRule']>>('next-cycle');
   const [statementSetupError,setStatementSetupError]=useState('');
   const [deleteEventTarget,setDeleteEventTarget]=useState<FinanceEvent|null>(null);
+  const [deleteEventBusy,setDeleteEventBusy]=useState(false);
+  const [deleteEventError,setDeleteEventError]=useState('');
+  const deleteEventMutation=useRef(false);
   const [deleteCardTarget,setDeleteCardTarget]=useState<PaymentCard|null>(null);
   const [deleteCardBusy,setDeleteCardBusy]=useState(false);
   const archiveMutation=useRef(false);
@@ -196,8 +199,14 @@ export function CreditCardPage({
     setMessage('Η ρύθμιση κύκλου αποθηκεύεται. Οι παλιές καταστάσεις λογαριασμού δεν ξαναγράφονται.');
   };
   const closePurchase=()=>{setPurchaseOpen(false);setError('')};
-  const requestDelete=(event:FinanceEvent)=>setDeleteEventTarget(event);
-  const confirmDelete=()=>{if(!deleteEventTarget)return;onDeleteEvent(deleteEventTarget.id);setMessage(deleteEventTarget.kind==='card_payment'?'Η διαγραφή αποπληρωμής αποθηκεύεται. Η κατάσταση λογαριασμού υπολογίζεται ξανά από τις πραγματικές κινήσεις.':'Η διαγραφή αγοράς αποθηκεύεται. Η κατάσταση λογαριασμού υπολογίζεται ξανά χωρίς ιστορική επανεκχώρηση.');setDeleteEventTarget(null)};
+  const requestDelete=(event:FinanceEvent)=>{if(deleteEventMutation.current)return;setDeleteEventError('');setDeleteEventTarget(event)};
+  const confirmDelete=async()=>{
+    if(!deleteEventTarget||deleteEventMutation.current)return;
+    deleteEventMutation.current=true;setDeleteEventBusy(true);setDeleteEventError('');setMessage('');
+    try{await onDeleteEvent(deleteEventTarget.id);setMessage(deleteEventTarget.kind==='card_payment'?'Η διαγραφή αποπληρωμής αποθηκεύτηκε. Η κατάσταση λογαριασμού υπολογίστηκε ξανά από τις πραγματικές κινήσεις.':'Η διαγραφή αγοράς αποθηκεύτηκε. Η κατάσταση λογαριασμού υπολογίστηκε ξανά χωρίς ιστορική επανεκχώρηση.');setDeleteEventTarget(null)}
+    catch{setDeleteEventError('Η διαγραφή δεν επιβεβαιώθηκε. Κλείσε το παράθυρο και επαναφόρτωσε πριν επαναλάβεις την ενέργεια.')}
+    finally{deleteEventMutation.current=false;setDeleteEventBusy(false)}
+  };
   const archiveFromStack=async(target:PaymentCard)=>{setMessage('');try{await onArchiveCard(target);requestAnimationFrame(()=>{
     if(document.activeElement!==document.body||!document.querySelector('.app-shell[data-page="credit"]'))return;
     document.querySelector<HTMLElement>('[data-card-archive-opener]')?.focus();
@@ -301,7 +310,7 @@ export function CreditCardPage({
 
     {rateOpen&&card?<div className="editor-backdrop" onMouseDown={()=>{if(!rateBusy)setRateOpen(false)}}><section ref={rateRef} className="panel surface-raised editor-dialog credit-dialog" role="dialog" aria-modal="true" aria-labelledby="credit-rate-dialog-title" aria-describedby={rateError?'credit-rate-error':undefined} tabIndex={-1} onMouseDown={event=>event.stopPropagation()}><div className="panel-head"><div><span id="credit-rate-dialog-title">Νέο επιτόκιο · {card.nickname}</span><small>Καταχώρισε την τιμή από την επίσημη ενημέρωση της τράπεζας. Προηγούμενες τιμές και κινήσεις παραμένουν άθικτες.</small></div><IconButton type="button" aria-label="Κλείσιμο επιτοκίου" disabled={rateBusy} onClick={()=>setRateOpen(false)}><X/></IconButton></div><div className="settings-form editor-grid"><label><span>Ετήσιο ονομαστικό επιτόκιο (%)</span><AppTextInput data-autofocus="true" inputMode="decimal" type="number" min="0" max="100" step="0.0001" value={rateText} onChange={event=>{setRateText(event.target.value);if(rateError)setRateError('')}}/><small>Ποσοστό, όχι ποσό σε ευρώ ή ΣΕΠΕ/APR. Δεν υπολογίζεται αυτόματα από Euribor.</small></label><label><span>Ισχύει από</span><AppDateInput min={asOf} value={rateDate} onChange={event=>{setRateDate(event.target.value);if(rateError)setRateError('')}}/><small>Σήμερα ή μελλοντική ημερομηνία. Δεν μεταβάλλονται αναδρομικά παλιές αγορές, τόκοι ή statements.</small></label></div>{rateError?<FormError id="credit-rate-error">{rateError}</FormError>:null}<div className="editor-actions"><Button type="button" variant="secondary" disabled={rateBusy} onClick={()=>setRateOpen(false)}>Ακύρωση</Button><Button type="button" variant="primary" disabled={rateBusy} onClick={()=>void saveRate()}>{rateBusy?'Αποθήκευση…':'Καταχώριση επιτοκίου'}</Button></div></section></div>:null}
     <MoneyEditDialog open={limitOpen} title={card?`Όριο · ${card.nickname}`:'Όριο πιστωτικής'} description="Το όριο επηρεάζει μόνο τη διαθέσιμη πίστωση και τις προειδοποιήσεις υπέρβασης. Δεν δημιουργεί οικονομική κίνηση." label="Πιστωτικό όριο" value={limitText} error={limitError} onValueChange={value=>{setLimitText(value);if(limitError)setLimitError('')}} onConfirm={saveLimit} onCancel={closeLimit}/>
-    <ConfirmDialog open={Boolean(deleteEventTarget)} title="Διαγραφή κίνησης πιστωτικής;" description={deleteEventTarget?.kind==='card_payment'?'Η αποπληρωμή θα αφαιρεθεί και η οφειλή της κάρτας και της συνδεδεμένης κατάστασης λογαριασμού θα υπολογιστούν ξανά από τις υπόλοιπες κινήσεις.':'Η αγορά θα αφαιρεθεί από το οικονομικό ιστορικό και από τη συνδεδεμένη κατάσταση λογαριασμού, χωρίς επανεκχώρηση άλλων παλιών κινήσεων.'} confirmLabel="Διαγραφή" tone="destructive" onConfirm={confirmDelete} onCancel={()=>setDeleteEventTarget(null)}/>
+    <ConfirmDialog open={Boolean(deleteEventTarget)} title="Διαγραφή κίνησης πιστωτικής;" description={deleteEventTarget?.kind==='card_payment'?'Η αποπληρωμή θα αφαιρεθεί και η οφειλή της κάρτας και της συνδεδεμένης κατάστασης λογαριασμού θα υπολογιστούν ξανά από τις υπόλοιπες κινήσεις.':'Η αγορά θα αφαιρεθεί από το οικονομικό ιστορικό και από τη συνδεδεμένη κατάσταση λογαριασμού, χωρίς επανεκχώρηση άλλων παλιών κινήσεων.'} confirmLabel="Διαγραφή" tone="destructive" busy={deleteEventBusy} error={deleteEventError} onConfirm={()=>{if(!deleteEventError)void confirmDelete()}} onCancel={()=>{if(!deleteEventBusy)setDeleteEventTarget(null)}}/>
     <ConfirmDialog open={Boolean(deleteCardTarget)} title="Ολική διαγραφή πιστωτικής;" description="Η κάρτα είναι αρχειοθετημένη και έχει μηδενική οφειλή. Θα διαγραφούν οριστικά το προφίλ, ο αριθμός κάρτας, η λήξη και το CVV. Οι παλιές αγορές, αποπληρωμές και καταστάσεις λογαριασμού δεν θα διαγραφούν και θα εμφανίζονται με ουδέτερη αναφορά «Διαγραμμένη κάρτα»." confirmLabel="Ολική διαγραφή" tone="destructive" busy={deleteCardBusy} onConfirm={()=>void confirmCardDelete()} onCancel={()=>{if(!deleteCardBusy)setDeleteCardTarget(null)}}/>
   </div>;
 }
