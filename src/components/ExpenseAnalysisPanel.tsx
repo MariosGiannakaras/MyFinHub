@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import './ExpenseAnalysisPanel.css';
 import { AppSelectInput } from './AppSelectInput';
 import { Button } from './Button';
 import { Surface } from './Surface';
@@ -57,7 +58,7 @@ export function ExpenseAnalysisPanel({data,month,asOf,privacyVisible,onEdit}:{da
         <p className="logic-note compact">Οι προεπιλογές ισχύουν για την αναλυτική προβολή, όχι για τις λογιστικές εγγραφές. Ρητή ταξινόμηση κίνησης ή μέρους υπερισχύει. Για επιστροφή επίλεξε τάξη μόνο εφόσον γνωρίζεις την αρχική δαπάνη.</p>
         <div className="settings-list expense-analysis-list">{visibleRows.map((row,index)=><div key={JSON.stringify([row.sourceId,row.partId,row.fingerprint,index])} data-expense-source={row.sourceId}>
           <div><b>{row.category}{row.subcategory?' › '+row.subcategory:''}</b><small>{shortDate(row.date)} · {row.cents<0?'Επιστροφή · ':''}{amount(row.cents/100)} · {classes[row.classification]}</small><small>{row.partLabel?row.partLabel+' · ':''}{row.note}</small></div>
-          <AppSelectInput aria-label={`Ταξινόμηση ${row.category} ${shortDate(row.date)} · ${row.partLabel||row.note||'Κίνηση'}`} disabled={busy||uncertain||!row.editable} value={row.explicit??''} onChange={event=>void submit({kind:'allocation',month,asOf,sourceId:row.sourceId,partId:row.partId,fingerprint:row.fingerprint,expected:row.explicit,classification:choice(event.target.value)})}>
+          <AppSelectInput wrapSelectedLabel aria-label={`Ταξινόμηση ${row.category} ${shortDate(row.date)} · ${row.partLabel||row.note||'Κίνηση'}`} disabled={busy||uncertain||!row.editable} value={row.explicit??''} onChange={event=>void submit({kind:'allocation',month,asOf,sourceId:row.sourceId,partId:row.partId,fingerprint:row.fingerprint,expected:row.explicit,classification:choice(event.target.value)})}>
             <option value="">Αυτόματη (μόνο προεπιλογή)</option>{choices}
           </AppSelectInput>
         </div>)}</div>

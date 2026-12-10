@@ -86,6 +86,3 @@
 
 /* Keep credit utilisation, debt and available limit on separate readable lines. */
 .report-credit-portfolio-card>div{display:grid;gap:5px;min-width:0}
-.expense-analysis-list>div{display:grid;grid-template-columns:minmax(220px,1fr) minmax(220px,300px);gap:8px 16px;align-items:center;padding:8px 0}
-.expense-analysis-list>div>div{display:grid;gap:2px;min-width:0}
-@media(max-width:680px){.expense-analysis-list>div{grid-template-columns:1fr}}

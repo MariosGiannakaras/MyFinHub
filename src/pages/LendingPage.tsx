@@ -58,10 +58,14 @@ export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,pri
   const [open,setOpen]=useState(false);const [kind,setKind]=useState<'lending'|'repayment'>('lending');const [person,setPerson]=useState('');const [amount,setAmount]=useState('');const [date,setDate]=useState(asOf);const [expectedReturnDate,setExpectedReturnDate]=useState('');const [account,setAccount]=useState(data.state.settings.defaultExpenseAccount);const [note,setNote]=useState('');const [error,setError]=useState('');const modalRef=useModalFocus<HTMLElement>(open,'[data-autofocus="true"]',()=>{setOpen(false);setError('')});
   const renameRef=useModalFocus<HTMLElement>(renameOpen,'[data-autofocus="true"]',()=>{if(!lendingBusy)setRenameOpen(false)});
 
+  const filteredPeople=useMemo(()=>{
+    const query=peopleQuery.trim().toLocaleLowerCase('el-GR');
+    return peopleInView.filter(row=>(showArchived||!hideSettled||Math.abs(row.outstanding)>=.005)&&(!query||row.person.toLocaleLowerCase('el-GR').includes(query)));
+  },[peopleQuery,hideSettled,peopleInView,showArchived]);
   useEffect(()=>{
-    if(!peopleInView.length){if(selectedPerson)setSelectedPerson('');return}
-    if(!peopleInView.some(row=>row.person===selectedPerson))setSelectedPerson(peopleInView[0]!.person);
-  },[peopleInView,selectedPerson]);
+    if(!filteredPeople.length){if(selectedPerson)setSelectedPerson('');return}
+    if(!filteredPeople.some(row=>row.person===selectedPerson))setSelectedPerson(filteredPeople[0]!.person);
+  },[filteredPeople,selectedPerson]);
 
   const focusedPersonKey=useRef(0);
   const personTargetPresent=Boolean(commandPerson&&rows.some(row=>row.person===commandPerson));
@@ -98,11 +102,7 @@ export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,pri
     return()=>{cancelAnimationFrame(frame);cancelAnimationFrame(secondFrame)};
   },[commandPerson,commandPersonKey,selectedPerson]);
 
-  const filteredPeople=useMemo(()=>{
-    const query=peopleQuery.trim().toLocaleLowerCase('el-GR');
-    return peopleInView.filter(row=>(showArchived||!hideSettled||Math.abs(row.outstanding)>=.005)&&(!query||row.person.toLocaleLowerCase('el-GR').includes(query)));
-  },[peopleQuery,hideSettled,peopleInView,showArchived]);
-  const selectedRow=useMemo(()=>peopleInView.find(row=>row.person===selectedPerson)??null,[peopleInView,selectedPerson]);
+  const selectedRow=useMemo(()=>filteredPeople.find(row=>row.person===selectedPerson)??null,[filteredPeople,selectedPerson]);
   const selectedIsSeeded=selectedRow?isSeededLendingPerson(data,selectedRow.person):true;
   const hasRowActions=Boolean(onEditEvent||onDeleteEvent);
   const selectedPlan=(data.state.lendingPlans??[]).find(plan=>plan.person===selectedPerson);
@@ -139,6 +139,7 @@ export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,pri
     }catch{setArchiveError('Η αλλαγή δεν επιβεβαιώθηκε. Κλείσε το παράθυρο και επαναφόρτωσε πριν επαναλάβεις την ενέργεια.')}
     finally{archiveMutation.current=false;setLendingBusy(false)}
   };
+  const hideSettledControl=(<label style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:'.78rem',cursor:'pointer'}}><input type="checkbox" checked={hideSettled} disabled={showArchived} onChange={event=>setHideSettled(event.target.checked)}/><span>Απόκρυψη εξοφλημένων</span></label>);
   const archiveViewControl=(<label><span className="sr-only">Λίστα προσώπων</span><AppSelectInput aria-label="Λίστα προσώπων" value={showArchived?'archived':'active'} onChange={event=>{setShowArchived(event.target.value==='archived');setPeopleQuery('');setHistoryFilter('all')}}><option value="active">Ενεργά πρόσωπα · {rows.length-archivedRows.length}</option><option value="archived">Αρχείο · {archivedRows.length}{archivedOutstanding?' · '+archivedOutstanding+' με οφειλή':''}</option></AppSelectInput></label>);
   const archiveAction=(person:string)=><Tooltip label={showArchived?'Επαναφορά προσώπου':'Αρχειοθέτηση προσώπου'} side="left"><IconButton type="button" disabled={lendingBusy} aria-label={showArchived?'Επαναφορά προσώπου':'Αρχειοθέτηση προσώπου'} onClick={()=>requestArchive(person)}>{showArchived?<ArchiveRestore/>:<Archive/>}</IconButton></Tooltip>;
   const confirmDeletePlan=async()=>{
@@ -163,7 +164,7 @@ export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,pri
 
       <section className="lending-approved-layout">
         <aside className={`panel surface-raised lending-people-panel ${filteredPeople.length<=2?'is-sparse':''}`} aria-label="Άτομα με δανεικά">
-          <div className="lending-people-head"><div><span>Τα άτομα μου</span><small>{rows.length} {rows.length===1?'πρόσωπο':'πρόσωπα'} με ιστορικό</small></div><label style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:'.78rem',cursor:'pointer'}}><input type="checkbox" checked={hideSettled} disabled={showArchived} onChange={event=>setHideSettled(event.target.checked)}/><span>Απόκρυψη εξοφλημένων</span></label></div>
+          <div className="lending-people-head"><div><span>Τα άτομα μου</span><small>{rows.length} {rows.length===1?'πρόσωπο':'πρόσωπα'} με ιστορικό</small></div>{hideSettledControl}</div>
           {archiveViewControl}
           <AppInputShell className="lending-people-search" leading={<Search size={17}/>}><AppTextInput aria-label="Αναζήτηση ατόμου" value={peopleQuery} onChange={event=>setPeopleQuery(event.target.value)} placeholder="Αναζήτηση ατόμου…"/></AppInputShell>
           <div className="lending-people-list" data-content-entrance="list">
@@ -209,8 +210,8 @@ export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,pri
 
     <PageHeader className="lending-mobile-only" eyebrow="ΔΑΝΕΙΚΑ / ΟΦΕΙΛΕΣ" title="Δανεικά / Οφειλές" description={<p>Πλήρες ιστορικό για όσα πλήρωσες για άλλους και όσα σου επέστρεψαν. Δεν θεωρούνται προσωπικό έξοδο όσο παραμένουν απαίτηση.</p>} actions={<><Button variant="secondary" type="button" className="privacy-toggle" aria-pressed={privacyVisible} onClick={()=>onPrivacyVisibleChange(!privacyVisible)}>{privacyVisible?<EyeOff size={17}/>:<Eye size={17}/>} {privacyVisible?'Απόκρυψη στοιχείων':'Εμφάνιση στοιχείων'}</Button><Button variant="primary" type="button" onClick={()=>start('lending')}><HandCoins size={17}/> Νέα κίνηση</Button></>}/>
     <section className="credit-hero receivable-hero surface-raised lending-mobile-only"><div><span>Συνολικά προς είσπραξη</span><b><AnimatedAmount value={total} hidden={!privacyVisible}/></b><small>{rows.length} πρόσωπα με ιστορικό</small></div><HandCoins size={54}/></section>
-    <div className="lending-mobile-only">{archiveViewControl}</div>
-    <section className="receivable-person-grid lending-mobile-only" data-content-entrance="grid">{peopleInView.map(row=><article className="panel surface-raised" tabIndex={-1} key={row.person}><div className="loan-title"><span className="account-mark"><UserRound/></span><div><h3 className={!privacyVisible?'private-text':''}>{row.person}</h3><small>{row.events} καταγεγραμμένες κινήσεις</small></div><b className={row.outstanding>0?'positive':''}><AnimatedAmount value={row.outstanding} hidden={!privacyVisible}/></b></div><div className="receivable-person-actions"><span>{row.outstanding>0?'Εκκρεμεί':'Εξοφλημένο'}</span>{onFinanceDurably?archiveAction(row.person):null}<Button variant="ghost" type="button" onClick={()=>startForPerson('lending',row.person)}><Plus size={14}/> Νέο</Button>{row.outstanding>0?<Button variant="ghost" type="button" onClick={()=>startForPerson('repayment',row.person)}><RotateCcw size={14}/> Επιστροφή</Button>:null}
+    <div className="lending-mobile-only">{archiveViewControl}{hideSettledControl}<AppInputShell className="lending-people-search" leading={<Search size={17}/>}><AppTextInput aria-label="Αναζήτηση ατόμου" value={peopleQuery} onChange={event=>setPeopleQuery(event.target.value)} placeholder="Αναζήτηση ατόμου…"/></AppInputShell></div>
+    <section className="receivable-person-grid lending-mobile-only" data-content-entrance="grid">{!filteredPeople.length?<p className="empty-state">Δεν υπάρχουν πρόσωπα σε αυτή τη λίστα.</p>:null}{filteredPeople.map(row=><article className="panel surface-raised" tabIndex={-1} key={row.person}><div className="loan-title"><span className="account-mark"><UserRound/></span><div><h3 className={!privacyVisible?'private-text':''}>{row.person}</h3><small>{row.events} καταγεγραμμένες κινήσεις</small></div><b className={row.outstanding>0?'positive':''}><AnimatedAmount value={row.outstanding} hidden={!privacyVisible}/></b></div><div className="receivable-person-actions"><span>{row.outstanding>0?'Εκκρεμεί':'Εξοφλημένο'}</span>{onFinanceDurably?archiveAction(row.person):null}<Button variant="ghost" type="button" onClick={()=>startForPerson('lending',row.person)}><Plus size={14}/> Νέο</Button>{row.outstanding>0?<Button variant="ghost" type="button" onClick={()=>startForPerson('repayment',row.person)}><RotateCcw size={14}/> Επιστροφή</Button>:null}
     {row.outstanding>0&&onQuickAdd?<Button variant="ghost" type="button" onClick={()=>onQuickAdd({mode:'lending',action:'writeoff',person:row.person,amount:row.outstanding})}>Διαγραφή απαίτησης</Button>:null}
 {row.outstanding>0&&onSaveLendingPlan?<Button variant="ghost" type="button" onClick={()=>{setSelectedPerson(row.person);setSettlementOpen(true)}}>Πρόγραμμα επιστροφής</Button>:null}</div>
 {(data.state.lendingPlans??[]).some(plan=>plan.person===row.person)?<small className={!privacyVisible?'private-text':''}>Υπάρχει επιβεβαιωμένο πρόγραμμα επιστροφής · δεν έχει καταχωριστεί αυτόματη είσπραξη.</small>:null}</article>)}</section>

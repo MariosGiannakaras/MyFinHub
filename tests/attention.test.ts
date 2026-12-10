@@ -1,12 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { qaFinanceData } from '../src/qaFixture.js';
-import { allAttentionItems, attentionDismissDecision, attentionSnoozeDecision, visibleAttentionItems } from '../src/lib/attention.js';
+import { allAttentionItems, attentionDismissDecision, attentionSnoozeDecision, restoreAttentionDecision, visibleAttentionItems } from '../src/lib/attention.js';
 import { accountBalances, createEvent } from '../src/lib/domain.js';
 import { migrateProductData } from '../src/lib/productMigration.js';
 
 const clone=()=>structuredClone(qaFinanceData());
 
 describe('Needs Attention deterministic engine',()=>{
+  it('restores exactly the reviewed suppression without rewriting ledger data or newer decisions',()=>{
+    const data=clone();
+    const item=allAttentionItems(data,'2026-08-17').find(row=>row.severity!=='danger')!;
+    const decision=attentionDismissDecision(item);
+    const suppressed={...data,state:{...data.state,attentionDecisions:{[item.id]:decision}}};
+    const restored=restoreAttentionDecision(suppressed,item.id,decision);
+    expect(restored.state.attentionDecisions?.[item.id]).toBeUndefined();
+    expect(restored.state.events).toEqual(data.state.events);
+    expect(restored.seed).toEqual(data.seed);
+    expect(visibleAttentionItems(restored,'2026-08-17').some(row=>row.id===item.id)).toBe(true);
+    const newer={...suppressed,state:{...suppressed.state,attentionDecisions:{[item.id]:{...decision,decidedAt:'2026-08-18T00:00:00.000Z'}}}};
+    expect(()=>restoreAttentionDecision(newer,item.id,decision)).toThrow();
+    expect(newer.state.attentionDecisions[item.id]).toBeDefined();
+  });
   it('surfaces due/upcoming obligations with stable source identities',()=>{
     const items=allAttentionItems(clone(),'2026-08-17');
     expect(items.some(item=>item.id==='recurring:rec-1'&&item.severity==='danger'&&item.recurringId==='rec-1')).toBe(true);

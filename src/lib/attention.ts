@@ -250,3 +250,10 @@ export function attentionDismissDecision(item:AttentionItem):AttentionDecision{
   if(item.severity==='danger')throw new Error('Μια επείγουσα οικονομική εκκρεμότητα δεν μπορεί να κρυφτεί μόνιμα. Μπορείς να την αναβάλεις προσωρινά.');
   return {status:'dismissed',fingerprint:item.fingerprint,decidedAt:new Date().toISOString()};
 }
+// Restore only the decision the owner actually reviewed, never a later dismissal.
+export function restoreAttentionDecision(data:FinanceData,id:string,expected:AttentionDecision):FinanceData{
+  const current=data.state.attentionDecisions?.[id];
+  if(!current||current.fingerprint!==expected.fingerprint||current.status!==expected.status||current.decidedAt!==expected.decidedAt||current.snoozedUntil!==expected.snoozedUntil)throw new Error('Η απόφαση έχει αλλάξει. Ανανέωσε πριν συνεχίσεις.');
+  const rest={...data.state.attentionDecisions};delete rest[id];
+  return {...data,state:{...data.state,attentionDecisions:rest}};
+}
