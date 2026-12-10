@@ -113,7 +113,7 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
   const [commandRecurringKey,setCommandRecurringKey]=useState(0);
   const [commandScheduledId,setCommandScheduledId]=useState<string|null>(null);
   const [commandScheduledKey,setCommandScheduledKey]=useState(0);
-  const [editingEventId, setEditingEventId] = useState<string | null>(null);
+  const [editingEvent, setEditingEvent] = useState<FinanceEvent | null>(null);
   const [quickContext, setQuickContext] = useState<QuickActionContext | null>(null);
   const [month, setMonth] = useState(() => today.slice(0,7));
   const [monthIsManual, setMonthIsManual] = useState(false);
@@ -151,12 +151,12 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
   }, []);
 
   const openGeneric = (kind: EventKind = 'expense', prefill: QuickPrefill | null = null) => {
-    setEditingEventId(null);
+    setEditingEvent(null);
     setQuickContext({ token: quickToken(), mode: 'generic', kind, prefill });
     setQuickOpen(true);
   };
   const openSpecial = (context: SpecialQuickContext) => {
-    setEditingEventId(null);
+    setEditingEvent(null);
     setQuickContext({ ...context, token: quickToken() } as QuickActionContext);
     setQuickOpen(true);
   };
@@ -239,30 +239,19 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     const {replaceSharedPurchase}=await import('./lib/sharedPurchases');
     await finance.updateDurably(current=>replaceSharedPurchase(current,draft,rootId,expectedUpdatedAt));
   };
-  const withoutEventGroup=(current:FinanceData,id:string):FinanceData=>{
-    const groupId=(current.state.events??[]).find(event=>event.id===id)?.sharedPurchaseGroupId;
-    if(groupId&&(current.state.events??[]).some(event=>event.repaymentForEventId===groupId))
-      throw new Error('Η προκαταβολή έχει συνδεδεμένες επιστροφές. Διόρθωσε πρώτα αυτές τις κινήσεις.');
-    return {...current,state:{...current.state,
-      events:(current.state.events??[]).filter(event=>event.id!==id&&event.feeForEventId!==id&&(!groupId||event.sharedPurchaseGroupId!==groupId))
-    }};
-  };
   const editEvent = (id: string) => {
-    const event = (data.state.events ?? []).find((item) => item.id === id);
-    setEditingEventId(event?.sharedPurchaseGroupId??event?.feeForEventId??id);
-    setQuickContext(event?.kind==='loan_payment'&&event.loanId?{token:quickToken(),mode:'loan',loanId:event.loanId,editEventId:event.id}:{ token: quickToken(), mode: 'generic', kind: event?.sharedPurchaseGroupId?'expense':event?.kind || 'expense', prefill: null });
+    const events=data.state.events??[];
+    const selected=events.find(item=>item.id===id);
+    const event=selected&&events.find(item=>item.id===(selected.sharedPurchaseGroupId??selected.feeForEventId??id));
+    if(!event)return;
+    setEditingEvent(event);
+    setQuickContext(event.kind==='loan_payment'&&event.loanId?{token:quickToken(),mode:'loan',loanId:event.loanId,editEventId:event.id}:{token:quickToken(),mode:'generic',kind:event.sharedPurchaseGroupId?'expense':event.kind,prefill:null});
     setQuickOpen(true);
   };
   // Transactions lifecycle waits for the exact revision/history receipt.
-  const deleteEventDurably=async(id:string)=>{
-    const {assertLoanLiabilityMutation}=await import('./lib/loans');
-    return finance.updateDurably(current=>{
-      const event=(current.state.events??[]).find(item=>item.id===id);
-      if(!event)throw new Error('Η κίνηση άλλαξε. Ανανέωσε πριν τη διαγράψεις.');
-      const next=withoutEventGroup(current,id);
-      if(event.loanId)assertLoanLiabilityMutation(current,next);
-      return next;
-    });
+  const deleteEventDurably=async(id:string,expected:import('./lib/eventDeletionImpact').EventDeletionReview)=>{
+    const {withoutReviewedEvent}=await import('./lib/reviewedEventDeletion');
+    return finance.updateDurably(current=>withoutReviewedEvent(current,id,expected));
   };
   const editLegacy=async(transaction:LegacyTransaction)=>{const {withLegacyOverride}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyOverride(current,transaction))};
   const deleteLegacy=async(id:string)=>{const {withLegacyTombstone}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyTombstone(current,id))};
@@ -435,7 +424,7 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
       {finance.saveState === 'loading' ? <PageSkeleton/> : <PageErrorBoundary resetKey={page} onDashboard={() => navigate('dashboard')}><Suspense fallback={<PageLoading/>}>{content}</Suspense></PageErrorBoundary>}
     </AppShell>
     {commandOpen ? <Suspense fallback={null}><CommandPalette open={commandOpen} data={data} asOf={today} motionMode="full" onClose={()=>setCommandOpen(false)} onExecute={handleCommand}/></Suspense> : null}
-    {quickOpen ? <Suspense fallback={null}><ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} motionMode="full" initial={(data.state.events ?? []).find((event) => event.id === editingEventId) || null} onClose={() => { setQuickOpen(false); setEditingEventId(null); setQuickContext(null); }} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCreateSharedPurchase={saveSharedPurchase} onCompleteScheduled={completeScheduled} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={balance}/></Suspense> : null}
+    {quickOpen ? <Suspense fallback={null}><ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} motionMode="full" initial={editingEvent} onClose={() => { setQuickOpen(false); setEditingEvent(null); setQuickContext(null); }} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCreateSharedPurchase={saveSharedPurchase} onCompleteScheduled={completeScheduled} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={balance}/></Suspense> : null}
     {recoverOpen ? <Suspense fallback={null}><ConfirmDialog open title="Φόρτωση τελευταίας αποθηκευμένης έκδοσης;" description="Η επαναφόρτωση θα απορρίψει τυχόν τοπικές αλλαγές που δεν αποθηκεύτηκαν και θα φορτώσει την τελευταία έκδοση από τη βάση." confirmLabel="Επαναφόρτωση" tone="destructive" motionMode="full" onConfirm={confirmRecover} onCancel={()=>setRecoverOpen(false)}/></Suspense> : null}
   </>;
 }

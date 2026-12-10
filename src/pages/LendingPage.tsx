@@ -8,7 +8,7 @@ import { AppTextInput } from '../components/AppTextInput';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useDurableConfirmation } from '../hooks/useDurableConfirmation';
-import { eventDeletionImpact } from '../lib/eventDeletionImpact';
+import { reviewEventDeletion, type EventDeletionReview } from '../lib/eventDeletionImpact';
 import { PageHeader } from '../components/PageHeader';
 import { FormError } from '../components/FormError';
 import { IconButton } from '../components/IconButton';
@@ -32,7 +32,7 @@ type LendingHistoryFilter='all'|'lent'|'repaid'|'forgiven';
 
 const personInitials=(name:string)=>name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]?.toLocaleUpperCase('el-GR')||'').join('');
 
-export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,privacyVisible,onPrivacyVisibleChange,onCreateEvent,onQuickAdd,onSaveLendingPlan,onFinanceDurably,onEditEvent,onDeleteEvent}:{data:FinanceData;asOf:string;commandPerson?:string|null;commandPersonKey?:number;privacyVisible:boolean;onPrivacyVisibleChange:(privacyVisible:boolean)=>void;onCreateEvent:(event:FinanceEvent)=>void;onQuickAdd?:(context:LendingQuickContext)=>void;onSaveLendingPlan?:(draft:LendingSettlementDraft)=>Promise<void>;onFinanceDurably?:(recipe:(current:FinanceData)=>FinanceData)=>Promise<void>;onEditEvent?:(id:string)=>void;onDeleteEvent?:(id:string)=>Promise<void>}){
+export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,privacyVisible,onPrivacyVisibleChange,onCreateEvent,onQuickAdd,onSaveLendingPlan,onFinanceDurably,onEditEvent,onDeleteEvent}:{data:FinanceData;asOf:string;commandPerson?:string|null;commandPersonKey?:number;privacyVisible:boolean;onPrivacyVisibleChange:(privacyVisible:boolean)=>void;onCreateEvent:(event:FinanceEvent)=>void;onQuickAdd?:(context:LendingQuickContext)=>void;onSaveLendingPlan?:(draft:LendingSettlementDraft)=>Promise<void>;onFinanceDurably?:(recipe:(current:FinanceData)=>FinanceData)=>Promise<void>;onEditEvent?:(id:string)=>void;onDeleteEvent?:(id:string,expected:EventDeletionReview)=>Promise<void>}){
   const rows=useMemo(()=>lendingRows(data,asOf),[data,asOf]);
   const history=useMemo(()=>lendingHistory(data,asOf),[data,asOf]);
   const total=useMemo(()=>rows.reduce((sum,row)=>sum+row.outstanding,0),[rows]);
@@ -57,7 +57,7 @@ export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,pri
   const archiveMutation=useRef(false);
   const deletion=useDurableConfirmation();
   const [deletePlanPerson,setDeletePlanPerson]=useState<string|null>(null);
-  const [deleteEventId,setDeleteEventId]=useState<string|null>(null);
+  const [deleteEventId,setDeleteEventId]=useState<EventDeletionReview|null>(null);
   const [open,setOpen]=useState(false);const [kind,setKind]=useState<'lending'|'repayment'>('lending');const [person,setPerson]=useState('');const [amount,setAmount]=useState('');const [date,setDate]=useState(asOf);const [expectedReturnDate,setExpectedReturnDate]=useState('');const [account,setAccount]=useState(data.state.settings.defaultExpenseAccount);const [note,setNote]=useState('');const [error,setError]=useState('');const modalRef=useModalFocus<HTMLElement>(open,'[data-autofocus="true"]',()=>{setOpen(false);setError('')});
   const renameRef=useModalFocus<HTMLElement>(renameOpen,'[data-autofocus="true"]',()=>{if(!lendingBusy)setRenameOpen(false)});
 
@@ -156,12 +156,12 @@ export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,pri
   const confirmDeleteEvent=async()=>{
     if(!deleteEventId||!onDeleteEvent||lendingBusy)return;
     setLendingMessage('');
-    if(await deletion.run(async()=>{await onDeleteEvent(deleteEventId)},'Δεν ήταν δυνατή η διαγραφή της κίνησης.')){
+    if(await deletion.run(async()=>{await onDeleteEvent(deleteEventId.id,deleteEventId)},'Δεν ήταν δυνατή η διαγραφή της κίνησης.')){
       setDeleteEventId(null);setLendingMessage('Η κίνηση διαγράφηκε.');
     }
   };
 
-  const renderHistoryActions=(row:ReturnType<typeof lendingHistory>[number])=>row.origin==='event'&&hasRowActions?<span className="row-actions">{onEditEvent?<Tooltip label={`Επεξεργασία κίνησης ${shortDate(row.date)}`} side="left"><IconButton type="button" aria-label={`Επεξεργασία κίνησης ${shortDate(row.date)}`} onClick={()=>onEditEvent(row.id)}><Pencil/></IconButton></Tooltip>:null}{onDeleteEvent?<Tooltip label={`Διαγραφή κίνησης ${shortDate(row.date)}`} side="left"><IconButton type="button" className="danger" aria-label={`Διαγραφή κίνησης ${shortDate(row.date)}`} onClick={()=>{deletion.resetError();setDeleteEventId(row.id)}}><Trash2/></IconButton></Tooltip>:null}</span>:null;
+  const renderHistoryActions=(row:ReturnType<typeof lendingHistory>[number])=>row.origin==='event'&&hasRowActions?<span className="row-actions">{onEditEvent?<Tooltip label={`Επεξεργασία κίνησης ${shortDate(row.date)}`} side="left"><IconButton type="button" aria-label={`Επεξεργασία κίνησης ${shortDate(row.date)}`} onClick={()=>onEditEvent(row.id)}><Pencil/></IconButton></Tooltip>:null}{onDeleteEvent?<Tooltip label={`Διαγραφή κίνησης ${shortDate(row.date)}`} side="left"><IconButton type="button" className="danger" aria-label={`Διαγραφή κίνησης ${shortDate(row.date)}`} onClick={()=>{deletion.resetError();setDeleteEventId(reviewEventDeletion(data,row.id))}}><Trash2/></IconButton></Tooltip>:null}</span>:null;
 
   return <div className="page-stack lending-page">
     {lendingMessage?<div className="action-status" role="status" aria-live="polite">{lendingMessage}</div>:null}
@@ -230,6 +230,6 @@ export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,pri
     {renameOpen&&selectedRow?<div className="editor-backdrop" onMouseDown={()=>{if(!lendingBusy)setRenameOpen(false)}}><section ref={renameRef} className="panel surface-raised editor-dialog" role="dialog" aria-modal="true" aria-labelledby="lending-rename-title" tabIndex={-1} onMouseDown={e=>e.stopPropagation()}><div className="panel-head"><div><span id="lending-rename-title">Μετονομασία προσώπου</span><small>Ενημερώνει το όνομα σε όλες τις κινήσεις δανεικών αυτού του προσώπου.</small></div><IconButton type="button" aria-label="Κλείσιμο μετονομασίας" disabled={lendingBusy} onClick={()=>setRenameOpen(false)}><X/></IconButton></div><div className="settings-form editor-grid"><label className="wide"><span>Νέο όνομα</span><AppTextInput data-autofocus="true" value={renameValue} onChange={e=>{setRenameValue(e.target.value);if(renameError)setRenameError('')}} invalid={Boolean(renameError)}/></label></div>{renameError?<FormError id="lending-rename-error">{renameError}</FormError>:null}<div className="editor-actions"><Button type="button" variant="secondary" disabled={lendingBusy} onClick={()=>setRenameOpen(false)}>Ακύρωση</Button><Button type="button" variant="primary" disabled={lendingBusy} onClick={()=>void submitRename()}>Αποθήκευση</Button></div></section></div>:null}
     <ConfirmDialog open={Boolean(archiveTarget)} title={archiveTarget?.archived?'Αρχειοθέτηση προσώπου;':'Επαναφορά προσώπου;'} description={archiveTarget?.archived?'Το πρόσωπο θα αφαιρεθεί από την ενεργή λίστα και θα παραμένει στο αρχείο. Τυχόν οφειλές, υπενθυμίσεις, προγράμματα και ιστορικό δεν αλλάζουν.':'Το πρόσωπο θα εμφανίζεται ξανά στην ενεργή λίστα. Το οικονομικό ιστορικό δεν αλλάζει.'} confirmLabel={archiveTarget?.archived?'Αρχειοθέτηση':'Επαναφορά'} busy={lendingBusy} error={archiveError} onConfirm={()=>void confirmArchive()} onCancel={()=>{if(!archiveMutation.current){setArchiveTarget(null);setArchiveError('')}}}/>
     <ConfirmDialog open={Boolean(deletePlanPerson)} title="Διαγραφή προγράμματος επιστροφής;" description="Αφαιρεί μόνο το ενδεικτικό πρόγραμμα δόσεων. Οι πραγματικές κινήσεις δανεικών παραμένουν ανέπαφες." confirmLabel="Διαγραφή πλάνου" tone="destructive" busy={lendingBusy||deletion.busy} error={deletion.error} confirmDisabled={deletion.unverified} onConfirm={()=>void confirmDeletePlan()} onCancel={()=>{if(!lendingBusy&&!deletion.busy){setDeletePlanPerson(null);deletion.resetError()}}}/>
-    <ConfirmDialog open={Boolean(deleteEventId)} title="Διαγραφή κίνησης δανεικών;" description={'Η κίνηση θα διαγραφεί και το υπόλοιπο απαίτησης θα υπολογιστεί ξανά.'+eventDeletionImpact(data,deleteEventId)} confirmLabel="Διαγραφή" tone="destructive" busy={lendingBusy||deletion.busy} error={deletion.error} confirmDisabled={deletion.unverified} onConfirm={()=>void confirmDeleteEvent()} onCancel={()=>{if(!lendingBusy&&!deletion.busy){setDeleteEventId(null);deletion.resetError()}}}/>
+    <ConfirmDialog open={Boolean(deleteEventId)} title="Διαγραφή κίνησης δανεικών;" description={'Η κίνηση θα διαγραφεί και το υπόλοιπο απαίτησης θα υπολογιστεί ξανά.'+(deleteEventId?.impact??'')} confirmLabel="Διαγραφή" tone="destructive" busy={lendingBusy||deletion.busy} error={deletion.error} confirmDisabled={deletion.unverified} onConfirm={()=>void confirmDeleteEvent()} onCancel={()=>{if(!lendingBusy&&!deletion.busy){setDeleteEventId(null);deletion.resetError()}}}/>
   </div>;
 }

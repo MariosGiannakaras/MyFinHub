@@ -11,7 +11,7 @@ import { MoneyVisibilityToggle } from '../components/MoneyVisibilityToggle';
 import { Surface } from '../components/Surface';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useDurableConfirmation } from '../hooks/useDurableConfirmation';
-import { eventDeletionImpact } from '../lib/eventDeletionImpact';
+import { reviewEventDeletion, type EventDeletionReview } from '../lib/eventDeletionImpact';
 import { FinanceIcon } from '../components/FinanceIcon';
 import { IconButton } from '../components/IconButton';
 import { LegacyTransactionEditor } from '../components/LegacyTransactionEditor';
@@ -55,7 +55,7 @@ type TransactionRow={
   sharedPurchase?:ReturnType<typeof sharedPurchaseViews> extends Map<string,infer T>?T:never;
   impact:{income:number;expense:number;saving:number;refund:number};source:'legacy'|'event';parts:SplitPart[];legacy?:LegacyTransaction;overridden?:boolean;
 };
-type DeleteTarget={id:string;source:'legacy'|'event'};
+type DeleteTarget={id:string;source:'legacy'}|{id:string;source:'event';review:EventDeletionReview};
 
 // Progressive scrolling, never numeric pagination. Bound the first render so
 // large-data durable saves do not synchronously create unused desktop/mobile rows.
@@ -69,7 +69,7 @@ export function TransactionsPage({
 }:{
   data:FinanceData;month:string;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;commandFocusKey?:number;
   dashboardAccountId?:string|null;dashboardAccountFocusKey?:number;
-  onEditEvent:(id:string)=>void;onOpenGeneric?:(kind:EventKind,prefill:QuickPrefill)=>void;onDeleteEvent:(id:string)=>Promise<void>;
+  onEditEvent:(id:string)=>void;onOpenGeneric?:(kind:EventKind,prefill:QuickPrefill)=>void;onDeleteEvent:(id:string,expected:EventDeletionReview)=>Promise<void>;
   onEditLegacy:(transaction:LegacyTransaction)=>Promise<void>;onDeleteLegacy:(id:string)=>Promise<void>;onFinanceDurably?:(recipe:(current:FinanceData)=>FinanceData)=>Promise<void>;
   onOpenCreditCard?:(id:string)=>void;
 }){
@@ -349,12 +349,12 @@ export function TransactionsPage({
     </>:null}
   </div>;
   const edit=(row:TransactionRow)=>{setMessage('');if(row.source==='event')onEditEvent(row.id);else if(row.legacy)setEditingLegacy(row.legacy)};
-  const askDelete=(row:TransactionRow)=>{if(deleteBusy)return;setMessage('');deletion.resetError();setDeleteTarget({id:row.id,source:row.source})};
+  const askDelete=(row:TransactionRow)=>{if(deleteBusy)return;setMessage('');deletion.resetError();if(row.source==='legacy')setDeleteTarget({id:row.id,source:'legacy'});else{const review=reviewEventDeletion(data,row.id);if(review)setDeleteTarget({id:row.id,source:'event',review})}};
   const confirmDelete=async()=>{
     if(!deleteTarget||deleteBusy)return;
     const target=deleteTarget;
     if(await deletion.run(async()=>{
-      if(target.source==='event')await onDeleteEvent(target.id);
+      if(target.source==='event')await onDeleteEvent(target.id,target.review);
       else await onDeleteLegacy(target.id);
     },'Δεν ήταν δυνατή η διαγραφή της κίνησης.')){
       setMessage(target.source==='legacy'?'Η ιστορική κίνηση εξαιρέθηκε με tombstone και η αποθήκευση επιβεβαιώθηκε.':'Η διαγραφή της κίνησης αποθηκεύτηκε.');
@@ -417,6 +417,6 @@ export function TransactionsPage({
 
     <ConfirmDialog open={Boolean(restoreTarget)} title="Επαναφορά ιστορικής κίνησης;" description="Η κίνηση θα συμμετέχει ξανά στους υπολογισμούς με τις υπάρχουσες διορθώσεις της." confirmLabel="Επαναφορά" busy={restoreBusy} error={restoreError} confirmDisabled={restoration.unverified} onConfirm={()=>void confirmRestore()} onCancel={()=>{if(!restoreBusy){setRestoreTarget(null);restoration.resetError()}}}/>
     {editingLegacy?<LegacyTransactionEditor key={editingLegacy.id} data={data} transaction={editingLegacy} overridden={Boolean(data.state.overrides?.[editingLegacy.id])} onSave={saveLegacy} onRestoreOriginal={onFinanceDurably?async id=>{const {restoreLegacyOriginal}=await import('../lib/legacyTransactions');await onFinanceDurably(c=>restoreLegacyOriginal(c,id))}:undefined} onClose={()=>setEditingLegacy(null)}/>:null}
-    <ConfirmDialog open={Boolean(deleteTarget)} title="Διαγραφή κίνησης;" description={deleteTarget?.source==='legacy'?'Η αρχική εισαγόμενη εγγραφή θα παραμείνει ανέπαφη. Η κίνηση θα εξαιρεθεί από υπολογισμούς και λίστες μέσω tombstone.':sourceRows.some(row=>row.id===deleteTarget?.id&&row.sharedPurchase)?'Η σύνθετη κίνηση και όλα τα συνδεδεμένα μέρη της θα αφαιρεθούν μαζί. Μπορείς να χρησιμοποιήσεις Αναίρεση αμέσως μετά.':'Η κίνηση θα αφαιρεθεί από τα οικονομικά δεδομένα. Μπορείς να χρησιμοποιήσεις Αναίρεση αμέσως μετά.'+eventDeletionImpact(data,deleteTarget?.id)} error={deleteError} busy={deleteBusy} confirmDisabled={deletion.unverified} confirmLabel="Διαγραφή" tone="destructive" onConfirm={()=>void confirmDelete()} onCancel={()=>{if(!deleteBusy){setDeleteTarget(null);deletion.resetError()}}}/>
+    <ConfirmDialog open={Boolean(deleteTarget)} title="Διαγραφή κίνησης;" description={deleteTarget?.source==='legacy'?'Η αρχική εισαγόμενη εγγραφή θα παραμείνει ανέπαφη. Η κίνηση θα εξαιρεθεί από υπολογισμούς και λίστες μέσω tombstone.':'Η κίνηση θα αφαιρεθεί από τα οικονομικά δεδομένα. Μπορείς να χρησιμοποιήσεις Αναίρεση αμέσως μετά.'+(deleteTarget?.review.impact??'')} error={deleteError} busy={deleteBusy} confirmDisabled={deletion.unverified} confirmLabel="Διαγραφή" tone="destructive" onConfirm={()=>void confirmDelete()} onCancel={()=>{if(!deleteBusy){setDeleteTarget(null);deletion.resetError()}}}/>
   </div>;
 }

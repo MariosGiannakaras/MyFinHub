@@ -666,7 +666,7 @@ function QaWorkspace(){
   const [commandScheduledKey,setCommandScheduledKey]=useState(0);
   const [recoverOpen,setRecoverOpen]=useState(false);
   const [quickContext,setQuickContext]=useState<QuickActionContext|null>(null);
-  const [editing,setEditing]=useState<string|null>(null);
+  const [editing,setEditing]=useState<FinanceEvent|null>(null);
   const [crash,setCrash]=useState(false);
   const [month,setMonth]=useState(params.get('state')==='recurring-cycles'?'2026-12':'2026-08');
   const [privacyVisible,setPrivacyVisible]=useState(false);
@@ -760,16 +760,7 @@ function QaWorkspace(){
     document.documentElement.dataset.qaGroupedWrites=String(Number(document.documentElement.dataset.qaGroupedWrites||0)+1);
     if(params.get('group-save')==='uncertain')throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την οικονομική εγγραφή.',0,'NETWORK_TIMEOUT');
   };
-  const deleteEvent=(id:string,guard?:(previous:FinanceData,next:FinanceData)=>void)=>update(current=>{
-    if(!(current.state.events??[]).some(event=>event.id===id))throw new Error('Η κίνηση άλλαξε. Ανανέωσε πριν τη διαγράψεις.');
-    const groupId=(current.state.events??[]).find(event=>event.id===id)?.sharedPurchaseGroupId;
-    if(groupId&&(current.state.events??[]).some(event=>event.repaymentForEventId===groupId))
-      throw new Error('Η προκαταβολή έχει συνδεδεμένες επιστροφές.');
-    const next={...current,state:{...current.state,events:(current.state.events??[]).filter(e=>e.id!==id&&e.feeForEventId!==id&&(!groupId||e.sharedPurchaseGroupId!==groupId))}};
-    if((current.state.events??[]).find(event=>event.id===id)?.loanId)guard?.(current,next);
-    return next;
-  });
-  const editEvent=(id:string)=>{const event=(data.state.events??[]).find(item=>item.id===id);setEditing(event?.sharedPurchaseGroupId??event?.feeForEventId??id);setQuickContext(event?.kind==='loan_payment'&&event.loanId?{token:quickToken(),mode:'loan',loanId:event.loanId,editEventId:event.id}:{token:quickToken(),mode:'generic',kind:event?.sharedPurchaseGroupId?'expense':event?.kind||'expense',prefill:null});setQuickOpen(true)};
+  const editEvent=(id:string)=>{const events=data.state.events??[];const selected=events.find(item=>item.id===id);const event=selected&&events.find(item=>item.id===(selected.sharedPurchaseGroupId??selected.feeForEventId??id));if(!event)return;setEditing(event);setQuickContext(event.kind==='loan_payment'&&event.loanId?{token:quickToken(),mode:'loan',loanId:event.loanId,editEventId:event.id}:{token:quickToken(),mode:'generic',kind:event.sharedPurchaseGroupId?'expense':event.kind,prefill:null});setQuickOpen(true)};
   const transactionReceipt=async()=>{
     const params=new URLSearchParams(location.search);
     if(params.get('transaction-save-failure')==='1')throw new ApiError('Η δοκιμαστική αποθήκευση συναλλαγής απέτυχε.',409,'REVISION_CONFLICT');
@@ -777,7 +768,7 @@ function QaWorkspace(){
       (globalThis as typeof globalThis & {__myfinhubQaCompleteTransactionReceipt?:()=>void}).__myfinhubQaCompleteTransactionReceipt=resolve;
     });
   };
-  const deleteEventDurably=async(id:string)=>{await transactionReceipt();const {assertLoanLiabilityMutation}=await import('./lib/loans');deleteEvent(id,assertLoanLiabilityMutation)};
+  const deleteEventDurably=async(id:string,expected:import('./lib/eventDeletionImpact').EventDeletionReview)=>{await transactionReceipt();const {withoutReviewedEvent}=await import('./lib/reviewedEventDeletion');update(current=>withoutReviewedEvent(current,id,expected));if(new URLSearchParams(location.search).get('transaction-save-uncertain')==='1')throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την αποθήκευση.',0,'NETWORK_TIMEOUT')};
   const editLegacy=async(transaction:LegacyTransaction)=>{await transactionReceipt();update(current=>withLegacyOverride(current,transaction))};
   const deleteLegacy=async(id:string)=>{await transactionReceipt();update(current=>withLegacyTombstone(current,id))};
   const openGeneric=(kind:EventKind='expense',prefill:QuickPrefill|null=null)=>{setEditing(null);setQuickContext({token:quickToken(),mode:'generic',kind,prefill});setQuickOpen(true)};
@@ -946,7 +937,7 @@ function QaWorkspace(){
       {saveState==='loading'?<div className="qa-loading-route"><h1 className="sr-only">{QA_PAGE_HEADINGS[page]}</h1><PageSkeleton/></div>:<PageErrorBoundary resetKey={page} onDashboard={()=>{setLazyFailure(false);setCrash(false);setPage('dashboard')}}><Suspense fallback={<PageSkeleton/>}>{lazyFailure?<LazyResourceFailure/>:crash?<Crash/>:content}</Suspense></PageErrorBoundary>}
     </AppShell>
     <CommandPalette open={commandOpen} data={data} asOf={today} motionMode="full" onClose={()=>setCommandOpen(false)} onExecute={handleCommand}/>
-    <ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} initial={(data.state.events??[]).find(event=>event.id===editing)||null} motionMode="full" onClose={()=>{setQuickOpen(false);setEditing(null);setQuickContext(null)}} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCreateSharedPurchase={addSharedPurchaseDurably} onCompleteScheduled={completeScheduledDurably} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={id=>accountBalances(data,today)[id]||0}/>
+    <ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} initial={editing} motionMode="full" onClose={()=>{setQuickOpen(false);setEditing(null);setQuickContext(null)}} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCreateSharedPurchase={addSharedPurchaseDurably} onCompleteScheduled={completeScheduledDurably} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={id=>accountBalances(data,today)[id]||0}/>
     <ConfirmDialog open={recoverOpen} title="Φόρτωση τελευταίας αποθηκευμένης έκδοσης;" description="Η επαναφόρτωση θα απορρίψει τυχόν τοπικές αλλαγές που δεν αποθηκεύτηκαν και θα φορτώσει την τελευταία έκδοση από τη βάση." confirmLabel="Επαναφόρτωση" tone="destructive" motionMode="full" onConfirm={()=>{setRecoverOpen(false);setSaveState('saved')}} onCancel={()=>setRecoverOpen(false)}/>
   </>;
 }
