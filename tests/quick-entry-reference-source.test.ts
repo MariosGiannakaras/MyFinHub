@@ -86,7 +86,7 @@ describe('Quick Entry owner-reference contract',()=>{
     expect(app).toContain('return finance.updateDurably(current=>withEvent(current,event));');
     expect(app).toContain('return finance.updateDurably(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));');
     expect(contextual).toContain('if(editingPayment)await onCreate(event,editingPayment.updatedAt);');
-    expect(app).toContain('finance.updateDurably(current=>replaceLinkedTransferWithFee(current,principal,fee))');
+    expect(app).toContain('finance.updateDurably(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee)})');
   });
 
   it('covers actual shortcut postings, contextual lending and safe receipt outcomes',()=>{

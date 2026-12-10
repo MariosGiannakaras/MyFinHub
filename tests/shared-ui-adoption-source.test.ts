@@ -120,13 +120,13 @@ describe('shared finance UI adoption contracts',()=>{
   it('adopts shared action primitives for Lending generic actions while preserving domain and composite controls',()=>{
     expect(lending).toContain("from '../components/Button'");
     expect(lending).toContain("from '../components/IconButton'");
-    expect(lending.match(/<Button/g)).toHaveLength(15);
+    expect(lending.match(/<Button/g)).toHaveLength(18);
     expect(lending.match(/action:'writeoff'/g)).toHaveLength(2);
     expect(lending).toContain('onSaveLendingPlan?:(draft:LendingSettlementDraft)=>Promise<void>');
-    expect(lending.match(/<IconButton/g)).toHaveLength(1);
+    expect(lending.match(/<IconButton/g)).toHaveLength(6);
     expect(lending.match(/<button/g)).toHaveLength(2);
-    expect(lending.match(/<Button[^>]+variant="primary"/g)).toHaveLength(3);
-    expect(lending.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(8);
+    expect(lending.match(/<Button[^>]+variant="primary"/g)).toHaveLength(4);
+    expect(lending.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(10);
     expect(lending.match(/<Button[^>]+variant="ghost"/g)).toHaveLength(4);
     expect(lending).toContain('<IconButton type="button" aria-label="Κλείσιμο κίνησης δανεικών"');
     expect(lending).not.toContain('className="save-button"');
@@ -148,7 +148,7 @@ describe('shared finance UI adoption contracts',()=>{
     expect(recurring).toContain('</Button><Button type="button" variant="primary" onClick={startNew}');
     expect(recurring).not.toContain('trailing={<Button type="button" variant="primary" onClick={startNew}');
     expect(recurring).toContain('onClick={()=>setHistoryLimit(limit=>limit+24)}');
-    expect(recurring.match(/<IconButton/g)).toHaveLength(6);
+    expect(recurring.match(/<IconButton/g)).toHaveLength(11);
     expect(recurring.match(/<Button[^>]+variant="primary"/g)).toHaveLength(4);
     expect(recurring.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(7);
     expect(recurring).toContain('<Button type="button" variant="primary" onClick={startNew}');
@@ -169,14 +169,14 @@ describe('shared finance UI adoption contracts',()=>{
   it('adopts shared action primitives for Loans page and row controls',()=>{
     expect(loans).toContain("from '../components/Button'");
     expect(loans).toContain("from '../components/IconButton'");
-    expect(loans.match(/<Button/g)).toHaveLength(10);
-    expect(loans.match(/<IconButton/g)).toHaveLength(1);
+    expect(loans.match(/<Button/g)).toHaveLength(11);
+    expect(loans.match(/<IconButton/g)).toHaveLength(3);
     expect(loans.match(/<button/g)??[]).toHaveLength(0);
     expect(loans.match(/<Button[^>]+variant="primary"/g)).toHaveLength(3);
     expect(loans.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(7);
     expect(loans).toContain('<Button type="button" variant="secondary" onClick={()=>{setReverifyPrincipal(!reverifyPrincipal)');
     expect(loans).toContain("Επανεπιβεβαίωση κεφαλαίου");
-    expect(loans).toContain('<Button type="button" variant="secondary" onClick={()=>startNew(\'self-loan\')}');
+    expect(loans).toContain('<Button type="button" variant="secondary" title="Δάνειο από τον εαυτό σου (από Αποταμίευση)" onClick={()=>startNew(\'self-loan\')}');
     expect(loans).toContain('<Button type="button" variant="primary" onClick={()=>startNew(\'installment\')}');
     expect(loans).toContain('<IconButton type="button" aria-label="Κλείσιμο επεξεργασίας δόσεων"');
     expect(loans).not.toContain('className="save-button"');

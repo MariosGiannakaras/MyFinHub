@@ -22,7 +22,7 @@ describe('Stage 2 settings shared Button adoption batch 10',()=>{
   it('keeps shared Button and IconButton ownership across real budget and Rules surfaces',()=>{
     expect(budgetRules).toContain("from './Button'");
     expect(budgetRules).toContain("from './IconButton'");
-    expect(budgetRules.match(/<Button/g)).toHaveLength(2);
+    expect(budgetRules.match(/<Button/g)).toHaveLength(4);
     expect(budgetRules.match(/<IconButton/g)).toHaveLength(2);
     expect(budgetRules).toContain('aria-label={`Επεξεργασία προϋπολογισμού');
     expect(budgetRules).toContain('onClick={()=>editBudget(row.id)}');

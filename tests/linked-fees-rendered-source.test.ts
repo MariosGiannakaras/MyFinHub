@@ -6,14 +6,15 @@ describe('linked transfer fee rendered and revision contract (#588 B2)',()=>{
     const qa=readFileSync('src/qa.tsx','utf8');
     const browser=readFileSync('scripts/ledger-foundations-qa.mjs','utf8');
     const wrapper=readFileSync('src/components/ReceiptAwareQuickAdd.tsx','utf8');
-    expect(app).toContain('finance.updateDurably(current=>replaceLinkedTransferWithFee(current,principal,fee))');
+    expect(app).toContain('finance.updateDurably(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee)})');
     expect(app).toContain('const withoutEventGroup=');
-    expect(app).toContain('finance.update(current=>withoutEventGroup(current,id))');
+    expect(app).toContain('const deleteEventDurably=async(id:string)=>{');
+    expect(app).toContain('return finance.updateDurably(current=>{');
     expect(app).toContain('const next=withoutEventGroup(current,id);');
     expect(app).toContain('if(event.loanId)assertLoanLiabilityMutation(current,next);');
     expect(app).toContain('if(event.loanId)assertLoanLiabilityMutation(current,next);\n      return next;');
     expect(app).toContain('event.id!==id&&event.feeForEventId!==id');
-    expect(qa).toContain('update(current=>replaceLinkedTransferWithFee(current,principal,fee))');
+    expect(qa).toContain('update(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee)})');
     expect(wrapper).toContain('onCreateLinkedTransfer={createLinked}');
     expect(wrapper).toContain('completeWithReceipt(()=>onCreateLinkedTransfer(principal,fee))');
     const receiptSave=readFileSync('src/lib/receiptPostSave.ts','utf8');

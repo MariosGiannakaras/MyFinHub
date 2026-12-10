@@ -15,7 +15,7 @@ describe('Reports post-v1.4 remediation contracts',()=>{
     expect(page).toContain('.filter(row=>row.balance>.005)');
     expect(page).toContain('Θετικά υπόλοιπα');
     expect(page).toContain('const budgetRows=useMemo(()=>budgetProgress(data,month,asOf)');
-    expect(page).toContain('<BudgetRuleSettings privacyVisible={privacyVisible} data={data} asOf={asOf} budgetMonth={month} budgetRows={budgetRows} onUpsertBudget={onUpsertBudget} onDeleteBudget={onDeleteBudget}/>');
+    expect(page).toContain('<BudgetRuleSettings privacyVisible={privacyVisible} data={data} asOf={asOf} budgetMonth={month} budgetRows={budgetRows} onUpsertBudget={onUpsertBudget} onDeleteBudget={onDeleteBudget} onCopyPreviousBudgets={onCopyPreviousBudgets}/>');
     expect(visual).toContain('future-dated expense and savings events do not mutate realized current-month Reports totals');
     expect(visual).toContain('Reports period moves to July 2026');
     expect(budgetQa).toContain('Budget');
