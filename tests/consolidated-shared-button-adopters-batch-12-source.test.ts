@@ -51,9 +51,9 @@ describe('consolidated Stage 2 shared action adoption',()=>{
 
   it('moves nine taxonomy form/editor actions while retaining raw taxonomy composites',()=>{
     expect(taxonomy).toContain("from './Button'");
-    expect(taxonomy.match(/<Button/g)).toHaveLength(9);
+    expect(taxonomy.match(/<Button/g)).toHaveLength(11);
     expect(taxonomy.match(/<Button[^>]+variant="primary"/g)).toHaveLength(4);
-    expect(taxonomy.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(5);
+    expect(taxonomy.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(7);
     expect(taxonomy).not.toContain('className="save-button"');
     expect(taxonomy).not.toContain('className="secondary"');
     expect(taxonomy).toContain('CATEGORY_ICON_PACKS.map(item=><button type="button"');

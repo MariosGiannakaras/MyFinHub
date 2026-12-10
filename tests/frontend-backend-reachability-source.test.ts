@@ -22,7 +22,7 @@ describe('post-v1.4 frontend/backend capability reachability map (DV-FB01/02)',(
     expect(settings).toContain('onUpsertRule={saveRule} onDeleteRule={deleteRule} onReorderRule={reorderRule}');
     expect(settings).toContain('const saveRule=(rule:TransactionRule)=>');
     expect(settings).toContain('const deleteRule=(id:string)=>onFinanceDurably');
-    for(const link of ['onUpsert={upsertRecurring}','onUpsertDurably={upsertRecurringDurably}','onUpsertLoan={upsertLoan}','onUpsertBudget={upsertBudget}','onFinanceDurably={finance.updateDurably}','onDeleteEvent={deleteEvent}','onDecision={decideAttention}']){
+    for(const link of ['onUpsert={upsertRecurring}','onUpsertDurably={upsertRecurringDurably}','onUpsertLoan={upsertLoan}','onUpsertBudget={upsertBudget}','onFinanceDurably={finance.updateDurably}','onDeleteEvent={deleteEventDurably}','onDecision={decideAttention}']){
       expect(app).toContain(link);
     }
   });

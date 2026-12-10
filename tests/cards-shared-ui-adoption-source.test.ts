@@ -9,7 +9,7 @@ describe('Cards shared action primitive ownership',()=>{
     expect(cards).toContain("from '../components/Button'");
     expect(cards).toContain("from '../components/IconButton'");
     expect(cards.match(/<Button/g)).toHaveLength(7);
-    expect(cards.match(/<IconButton/g)).toHaveLength(2);
+    expect(cards.match(/<IconButton/g)).toHaveLength(4);
     expect(cards.match(/<Button[^>]+variant=\"primary\"/g)).toHaveLength(4);
     expect(cards.match(/<Button[^>]+variant=\"secondary\"/g)).toHaveLength(2);
     expect(cards.match(/<Button[^>]+variant=\"danger\"/g)).toHaveLength(1);

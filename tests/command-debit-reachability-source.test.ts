@@ -12,7 +12,7 @@ describe('debit/prepaid exact Command Palette identity',()=>{
    expect(search).toContain("card.kind==='credit'?");
    expect(app).toContain("action.type==='debit_card_focus'");
    expect(qa).toContain("action.type==='debit_card_focus'");
-   expect(interactive).toContain('data-command-card-id={card.id} tabIndex={-1}');
+   expect(interactive).toContain('data-command-card-id={card.id} data-card-tone={cardBrandSurfaceTone(card)} tabIndex={-1}');
  });
  it('focuses a matching existing active card without creating financial mutations',()=>{
    expect(cards).toContain('activeCards.some(card=>card.id===commandCardId)');

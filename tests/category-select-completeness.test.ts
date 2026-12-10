@@ -46,7 +46,7 @@ describe('all category/subcategory options follow revisioned finance settings',(
     expect(credit).not.toContain('genericOnly');
     expect(quick).not.toContain('genericCategoryTree(');
     expect(credit).not.toContain('genericCategoryTree(');
-    expect(quick).toContain("categoryTree(data.state.settings,'expense')");
+    expect(quick).toContain("categoryTree(data.state.settings,next==='income'?'income':'expense')");
     // Credit purchases adopted the shared taxonomy owner; requiring a second
     // page-local categoryTree() scan would reintroduce duplicated picker logic.
     expect(credit).toContain('<CategorySelectInput settings={data.state.settings} kind="expense"');

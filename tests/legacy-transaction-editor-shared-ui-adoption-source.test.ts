@@ -8,7 +8,7 @@ describe('LegacyTransactionEditor shared action primitive ownership',()=>{
   it('moves the generic dialog actions to shared Button/IconButton primitives',()=>{
     expect(editor).toContain("from './Button'");
     expect(editor).toContain("from './IconButton'");
-    expect(editor.match(/<Button/g)).toHaveLength(2);
+    expect(editor.match(/<Button/g)).toHaveLength(3);
     expect(editor.match(/<IconButton/g)).toHaveLength(1);
     expect(editor.match(/<Button[^>]+variant=\"primary\"/g)).toHaveLength(1);
     expect(editor.match(/<Button[^>]+variant=\"secondary\"/g)).toHaveLength(1);
