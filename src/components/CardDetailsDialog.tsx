@@ -1,7 +1,7 @@
 import { Archive, CreditCard, Eye, Save, X } from 'lucide-react';
 import { PrototypeBrand } from './InteractivePaymentCard';
 import { CardNetworkMark } from './CardNetworkMark';
-import { cardThemeClass } from '../lib/cardDesigns';
+import { cardBrandSurfaceTone, cardThemeClass } from '../lib/cardDesigns';
 import { useEffect, useId, useRef, useState } from 'react';
 import { AppTextInput } from './AppTextInput';
 import { AppTextarea } from './AppTextarea';
@@ -142,7 +142,7 @@ export function CardDetailsDialog({
     const panIsLong=pan.replace(/\D/g,'').length>16;
     const shownPan=panIsLong?pan.slice(0,19)+'\n'+pan.slice(20):pan;
     return <section ref={inlineRef} className="app-card-details-inline" role="group" aria-busy={busy||undefined} aria-label={'Επεξεργασία στοιχείων κάρτας '+card.nickname} aria-describedby={error?errorId:undefined} onKeyDownCapture={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();cancel()}}}>
-      <article className={'payment-card r-payment-card prototype-payment-card '+cardThemeClass(card)+' is-inplace-editing'} aria-label={card.nickname+' · '+bank.name}>
+      <article className={'payment-card r-payment-card prototype-payment-card '+cardThemeClass(card)+' is-inplace-editing'} data-card-tone={cardBrandSurfaceTone(card)} aria-label={card.nickname+' · '+bank.name}>
         <div className="card-inner">
           <header className="card-header">
             <div className="card-brand-block"><div className="card-brand"><PrototypeBrand card={card} bank={bank}/></div><div className="card-nickname">{card.nickname}</div></div>

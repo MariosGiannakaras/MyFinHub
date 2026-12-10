@@ -1,38 +1,34 @@
-/* Shared real card-network artwork for card previews and interactive cards. */
-.prototype-payment-card .card-network.card-network-assets{
-  min-width:62px;
-  display:grid;
-  justify-items:end;
-  align-self:end;
-  gap:3px;
-  line-height:1;
-  text-align:right;
-  user-select:none;
+/* Single real network artwork owner, preserving prototype/credit geometry. */
+.card-network-assets{
+  --net-w:62px;--net-bw:54px;--net-bh:28px;--net-pad:0;
+  --net-vw:46px;--net-vh:15px;--net-mw:39px;--net-mh:20px;
 }
-.prototype-payment-card .card-network-assets .card-network-badge{
-  min-width:54px;
-  height:28px;
-  padding:0;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:0;
-  background:transparent;
-  box-shadow:none;
+#myfinhub-card-stack .card-network-assets{
+  --net-w:74px;--net-bw:58px;--net-bh:30px;
+  --net-vw:49px;--net-vh:16px;--net-mw:41px;--net-mh:21px;
 }
-.prototype-payment-card .card-network-assets .card-network-logo{
-  display:block;
-  width:auto;
-  height:auto;
-  object-fit:contain;
+/* Retain precedence over each renderer's generic and narrow fallback network layout. */
+:is(#myfinhub-card-stack,.prototype-payment-card) .card-network.card-network-assets{
+  min-width:var(--net-w);display:grid;justify-items:end;align-self:end;
+  gap:3px;line-height:1;text-align:right;user-select:none;
 }
-.prototype-payment-card .card-network-assets .visa-logo{max-width:46px;max-height:15px}
-.prototype-payment-card[data-card-tone="dark"] .visa-logo{filter:brightness(0) invert(1)}
-.prototype-payment-card .card-network-assets .mastercard-logo{max-width:39px;max-height:20px}
-.prototype-payment-card .card-network-assets .card-network-type{margin-top:0}
+.card-network-assets .card-network-badge{
+  min-width:var(--net-bw);height:var(--net-bh);padding:var(--net-pad);
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:0;background:transparent;box-shadow:none;
+}
+.card-network-assets .card-network-logo{display:block;width:auto;height:auto;object-fit:contain}
+.card-network-assets .visa-logo{max-width:var(--net-vw);max-height:var(--net-vh)}
+.card-network-assets .mastercard-logo{max-width:var(--net-mw);max-height:var(--net-mh)}
+:is(#myfinhub-card-stack,.prototype-payment-card) .card-network.card-network-assets .card-network-type{margin-top:0}
+.payment-card[data-card-tone=dark] .card-network-assets .visa-logo{filter:brightness(0) invert(1)}
 @media(max-width:680px){
-  .prototype-payment-card .card-network.card-network-assets{min-width:54px}
-  .prototype-payment-card .card-network-assets .card-network-badge{min-width:48px;height:25px;padding:3px 5px}
-  .prototype-payment-card .card-network-assets .visa-logo{max-width:40px;max-height:13px}
-  .prototype-payment-card .card-network-assets .mastercard-logo{max-width:34px;max-height:18px}
+  .card-network-assets{
+    --net-w:54px;--net-bw:48px;--net-bh:25px;--net-pad:3px 5px;
+    --net-vw:40px;--net-vh:13px;--net-mw:34px;--net-mh:18px;
+  }
+  #myfinhub-card-stack .card-network-assets{
+    --net-w:62px;--net-bw:52px;--net-bh:27px;--net-pad:3px 6px;
+    --net-vw:43px;--net-vh:14px;--net-mw:36px;--net-mh:19px;
+  }
 }

@@ -11,10 +11,23 @@ describe('owner screenshot reconciliation #630 shared UX source locks',()=>{
     const creditNetwork=read('src/styles/canonical-credit-card-stack-4.css');
     expect(debit).toContain('role="wordmark" surfaceTone={cardBrandSurfaceTone(card)}');
     expect(credit).toContain("providerBrandUrl(provider,'wordmark',cardBrandSurfaceTone(card.source))");
-    for(const css of [network,creditNetwork]){
-      expect(css).toContain('background:transparent;');
-      expect(css).toContain('box-shadow:none;');
-    }
+    expect(network).toContain('background:transparent;');
+    expect(network).toContain('box-shadow:none;');
+    expect(network).toContain('.payment-card[data-card-tone=dark] .card-network-assets .visa-logo');
+    expect(network).toContain('#myfinhub-card-stack .card-network-assets');
+    expect(network).toContain('--net-w:62px;--net-bw:54px;--net-bh:28px');
+    expect(network).toContain('--net-w:74px;--net-bw:58px;--net-bh:30px');
+    expect(network).toContain('--net-w:54px;--net-bw:48px;--net-bh:25px');
+    expect(network).toContain('--net-w:62px;--net-bw:52px;--net-bh:27px');
+    expect(network).toContain('--net-vw:46px;--net-vh:15px;--net-mw:39px;--net-mh:20px');
+    expect(network).toContain('--net-vw:49px;--net-vh:16px;--net-mw:41px;--net-mh:21px');
+    expect(network).toContain('--net-vw:40px;--net-vh:13px;--net-mw:34px;--net-mh:18px');
+    expect(network).toContain('--net-vw:43px;--net-vh:14px;--net-mw:36px;--net-mh:19px');
+    expect(creditNetwork).not.toContain('.card-network-assets .card-network-badge');
+    expect(read('src/styles/root-compat.css')).toContain("@import '../components/CardNetworkMark.css';");
+    expect(read('src/components/CardNetworkMark.tsx')).not.toContain("import './CardNetworkMark.css'");
+    expect(read('src/components/CardCreateDialog.tsx')).toContain("data-card-tone={selected?cardBrandSurfaceTone(preview):'light'}");
+    expect(read('src/components/CardDetailsDialog.tsx')).toContain('data-card-tone={cardBrandSurfaceTone(card)}');
   });
   it('inspects official full wordmarks on both card routes instead of the superseded square card-mark',()=>{
     const qa=read('scripts/brand-visual-qa.mjs');
