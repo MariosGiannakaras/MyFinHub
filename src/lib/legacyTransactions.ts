@@ -31,7 +31,7 @@ function validIsoDate(value: string) {
 }
 
 function requireKnownAccount(data: FinanceData, id: string | undefined, label: string) {
-  if (!id || !allAccounts(data).some((account) => account.id === id)) throw new Error(`${label} δεν είναι πλέον διαθέσιμος.`);
+  if (!id || !allAccounts(data).some((account) => account.id === id && account.kind !== 'credit')) throw new Error(`${label} δεν είναι πλέον διαθέσιμος.`);
   return id;
 }
 

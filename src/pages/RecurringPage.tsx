@@ -21,7 +21,7 @@ import { allAccounts } from '../lib/domain';
 import { money, shortDate } from '../lib/format';
 import { centsToMoney, moneyToCents } from '../lib/money';
 import { recurringDraftError } from '../lib/inputSemantics';
-import { activeRecurringItems, inactiveRecurringItems, recurringAccountChoice, recurringAccountError, recurringMonthlyTotal, recurringPayments, recurringStatus, recurringCycleRemaining, recurringPaymentHistory, recurringPaymentOrder, recurringUpcoming, typicalPaymentDay } from '../lib/recurring';
+import { activeRecurringItems, canDeleteRecurringDefinition, withoutRecurringDefinition, inactiveRecurringItems, recurringAccountChoice, recurringAccountError, recurringMonthlyTotal, recurringPayments, recurringStatus, recurringCycleRemaining, recurringPaymentHistory, recurringPaymentOrder, recurringUpcoming, typicalPaymentDay } from '../lib/recurring';
 import { recurringPriceAt, recordRecurringPrice } from '../lib/recurringVariable';
 import { recurringCadenceLabel } from '../lib/recurringCadence';
 import { deleteRecurringServiceAsset, refreshRecurringServiceAssets, uploadRecurringServiceAsset, type RecurringServiceAsset } from '../lib/recurringServiceAssetClient';
@@ -88,11 +88,7 @@ export function RecurringPage({data,asOf,privacyVisible,onPrivacyVisibleChange,c
   const [deleteRecurringTarget,setDeleteRecurringTarget]=useState<RecurringItem|null>(null);
   const [deletePaymentId,setDeletePaymentId]=useState<string|null>(null);
   const [deleteBusy,setDeleteBusy]=useState(false);
-  const canDeleteRecurring=(item:RecurringItem)=>
-    !(data.seed.recurring??[]).some(seed=>seed.id===item.id)
-    &&!(data.state.events??[]).some(event=>event.recurringId===item.id)
-    &&!Object.values(data.state.overrides??{}).some(tx=>tx.recurringId===item.id)
-    &&!(data.state.customTransactions??[]).some(tx=>tx.recurringId===item.id);
+  const canDeleteRecurring=(item:RecurringItem)=>canDeleteRecurringDefinition(data,item.id);
   const desktopUpcoming=upcoming.slice(0,desktopActiveLimit);
 
   const visibleInactive=inactive.slice(0,inactiveLimit);
@@ -200,7 +196,7 @@ export function RecurringPage({data,asOf,privacyVisible,onPrivacyVisibleChange,c
   const confirmDeleteRecurring=async()=>{
     if(!deleteRecurringTarget||!onFinanceDurably||deleteBusy)return;
     setDeleteBusy(true);setMessage('');
-    try{const id=deleteRecurringTarget.id;await onFinanceDurably(c=>{if((c.seed.recurring??[]).some(s=>s.id===id)||(c.state.events??[]).some(e=>e.recurringId===id))throw new Error('Το πάγιο έχει συνδεδεμένες πληρωμές.');return {...c,state:{...c.state,recurringCustom:(c.state.recurringCustom??[]).filter(r=>r.id!==id)}}});if(edit?.id===id)releaseEdit();setDeleteRecurringTarget(null);setMessage('Το πάγιο διαγράφηκε.');}
+    try{const id=deleteRecurringTarget.id;await onFinanceDurably(c=>withoutRecurringDefinition(c,id));if(edit?.id===id)releaseEdit();setDeleteRecurringTarget(null);setMessage('Το πάγιο διαγράφηκε.');}
     catch(reason){setMessage(userErrorMessage(reason,'Δεν ήταν δυνατή η διαγραφή του παγίου.'));setDeleteRecurringTarget(null);}
     finally{setDeleteBusy(false);}
   };
@@ -269,7 +265,7 @@ export function RecurringPage({data,asOf,privacyVisible,onPrivacyVisibleChange,c
       {periodHistory.length?<div className="inactive-recurring-list recurring-paid-history" role="list">{periodHistory.slice(0,historyLimit).map(({item,payment})=><article role="listitem" key={item.id+':'+payment.id} data-recurring-payment-date={payment.date}>
         <div className="semantic-list-title"><RecurringBrandMark item={item} settings={data.state.settings} size={34}/><div><b>{item.name}</b><small>{item.category} · {accountDisplayName(data,payment.accountId??item.accountId)}</small></div></div>
         <strong>{privacyMoney(payment.amount)}</strong><span className={paymentConfirmed&&payment.recurringCycle?.settled!==false?'recurring-paid':undefined}>{paymentConfirmed?(payment.recurringCycle?.settled===false?'Μερική πληρωμή':'Πληρώθηκε'):'Προς επιβεβαίωση'} · {shortDate(payment.date)}{payment.recurringCycle?<small> · Κύκλος {shortDate(payment.recurringCycle.dueDate)}</small>:null}</span>
-        {onEditEvent||onDeleteEvent?<span className="row-actions">{onEditEvent?<Tooltip label={`Επεξεργασία πληρωμής ${item.name}`} side="left"><IconButton type="button" aria-label={`Επεξεργασία πληρωμής ${item.name}`} onClick={()=>onEditEvent(payment.id)}><Pencil/></IconButton></Tooltip>:null}{onDeleteEvent?<Tooltip label={`Διαγραφή πληρωμής ${item.name}`} side="left"><IconButton type="button" className="danger" aria-label={`Διαγραφή πληρωμής ${item.name}`} onClick={()=>setDeletePaymentId(payment.id)}><Trash2/></IconButton></Tooltip>:null}</span>:null}
+        {(onEditEvent||onDeleteEvent)&&!('origin' in payment&&payment.origin==='legacy')?<span className="row-actions">{onEditEvent?<Tooltip label={`Επεξεργασία πληρωμής ${item.name}`} side="left"><IconButton type="button" aria-label={`Επεξεργασία πληρωμής ${item.name}`} onClick={()=>onEditEvent(payment.id)}><Pencil/></IconButton></Tooltip>:null}{onDeleteEvent?<Tooltip label={`Διαγραφή πληρωμής ${item.name}`} side="left"><IconButton type="button" className="danger" aria-label={`Διαγραφή πληρωμής ${item.name}`} onClick={()=>setDeletePaymentId(payment.id)}><Trash2/></IconButton></Tooltip>:null}</span>:null}
       </article>)}</div>:<div className="empty-inline">Δεν υπάρχουν καταγεγραμμένες πληρωμές για αυτόν τον μήνα.</div>}
       {periodHistory.length>historyLimit?<Button type="button" variant="secondary" onClick={()=>setHistoryLimit(limit=>limit+24)}>Προβολή περισσότερων · {periodHistory.length-historyLimit} ακόμη</Button>:null}
     </section>

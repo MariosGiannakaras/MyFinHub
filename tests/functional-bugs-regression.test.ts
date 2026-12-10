@@ -170,6 +170,18 @@ describe('Batch 2 confirmed functional bugs regressions', () => {
     expect(next.state.overrides['leg-1']?.accountId).toBe('custom-bank');
   });
 
+  it('keeps retired subcategory identity when hidden original history references it',()=>{
+    let data=baseFixture();
+    const parent=taxonomyCategoryId(data.state.settings,'expense','Τρόφιμα')!;
+    const child=taxonomySubcategoryId(data.state.settings,'expense','Τρόφιμα','Σούπερ μάρκετ')!;
+    expect(parent).toBeTruthy();
+    expect(child).toBeTruthy();
+    data={...data,seed:{...data.seed,transactions:data.seed.transactions.map(tx=>({...tx,subcategory:'Σούπερ μάρκετ'}))},state:{...data.state,deleted:['leg-1']}};
+    data=applyTaxonomyOperation(data,{type:'retire-subcategory',kind:'expense',identityId:child},'2026-08-17');
+    expect(taxonomyIdentityUsageCount(data,'expense',child)).toBeGreaterThan(0);
+    expect(()=>applyTaxonomyOperation(data,{type:'delete-unused-subcategory',kind:'expense',identityId:child},'2026-08-17')).toThrow(/αναφορές/);
+  });
+
   it('Bug 6: matches self-loan repayments by loanId and savings destination even when note is edited, while excluding the outgoing self-loan creation transfer', () => {
     const data = baseFixture();
     const selfLoan: Loan = {
@@ -209,5 +221,8 @@ describe('Batch 2 confirmed functional bugs regressions', () => {
     };
     const matches = loanPaymentEvents(withEvents, selfLoan, '2026-08-17');
     expect(matches.map((e) => e.id)).toEqual([editedRepay.id]);
+    const wrongDirection=createEvent({kind:'transfer',date:'2026-08-16',amount:10,note:'RETURN',fromAccountId:'payroll',toAccountId:'cash',loanId:selfLoan.id});
+    const contradictory={...withEvents,state:{...withEvents.state,events:[...withEvents.state.events!,wrongDirection]}};
+    expect(loanPaymentEvents(contradictory,selfLoan).map(e=>e.id)).toEqual([editedRepay.id]);
   });
 });

@@ -1,5 +1,9 @@
 # MyFinHub status
 
+## Active independent Antigravity reconciliation — 2026-12-10
+
+Active branch `feat/ui-ux-and-workflow-refinements`, original commit `e7f7a29` on accepted `develop@79b4412`. [Detailed per-file audit and implementation plan](docs/audits/ANTIGRAVITY_RECONCILIATION_20261210.md) is authoritative. Original diff 64 files; source triage 64/64; fully accepted audit 0/64. **Implementations 0/4 · Sub-implementations 2/12 completed** (source/guard writing only; validation pending). No local clone (DNS blocked); no exact-head functional/rendered proof yet. Keep branch out of integration until the full independent audit and mandatory gates pass. No Android, schema, production data or release changes. Continue the recorded plan, not the historical baseline work.
+
 ## Current workstream index — repository-first (2026-12-09)
 
 This index identifies canonical documents, not a second decision ledger or duplicate roadmap. Use the active branch's newest checkpoint and actual live GitHub/production evidence for current status. The latest owner instruction supersedes all historical statements that #266 must remain open: its active rules move into AGENTS.md. The documentation-only migration #703 is integrated into develop, postmerge CI 47874542063 passed, and #266 is closed as superseded. The Web/API v1.7.6 release #702 is merged, deployed and smoke-verified; main CI passed. Windows v1.7.6 is published and release metadata verified; protected repository reconciliation remains pending. Preserve all historical issue/PR links as provenance.

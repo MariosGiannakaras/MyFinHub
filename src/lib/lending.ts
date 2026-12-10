@@ -115,8 +115,6 @@ export function lendingRepaymentLimit(data:FinanceData,person:string,date:string
   return Math.max(0,limit);
 }
 
-const LENDING_EVENT_KINDS=new Set(['lending','repayment','lending_writeoff']);
-
 export function isSeededLendingPerson(data:FinanceData,person:string){
   const key=cleanString(person).toLocaleLowerCase('el-GR');
   if(!key)return false;
@@ -127,12 +125,10 @@ export function canDeleteLendingPerson(data:FinanceData,person:string):{ok:boole
   const target=cleanString(person);
   if(!target)return {ok:false,reason:'Διάλεξε πρόσωπο.'};
   if(isSeededLendingPerson(data,target))return {ok:false,reason:'Το πρόσωπο ανήκει στο αρχικό ιστορικό αρχείο και δεν μπορεί να διαγραφεί οριστικά.'};
-  const events=data.state.events??[];
-  const personEvents=events.filter(event=>cleanString(event.person)===target&&LENDING_EVENT_KINDS.has(event.kind));
-  const ids=new Set(personEvents.map(event=>event.id));
-  const hasShared=personEvents.some(event=>Boolean(event.sharedPurchaseGroupId||event.repaymentForEventId))||
-    events.some(event=>event.repaymentForEventId&&ids.has(event.repaymentForEventId));
-  if(hasShared)return {ok:false,reason:'Το πρόσωπο συνδέεται με επιμερισμένη αγορά. Επεξεργάσου την από τις Συναλλαγές.'};
+  const key=target.toLocaleLowerCase('el-GR');
+  if((data.state.events??[]).some(event=>cleanString(event.person).toLocaleLowerCase('el-GR')===key)||
+    (data.state.lendingCustom??[]).some(item=>item&&typeof item==='object'&&cleanString((item as Record<string,unknown>).person).toLocaleLowerCase('el-GR')===key))
+    return {ok:false,reason:'Το πρόσωπο έχει καταγεγραμμένο ιστορικό. Χρησιμοποίησε το φίλτρο εξοφλημένων ή διόρθωσε συγκεκριμένη κίνηση.'};
   return {ok:true};
 }
 
@@ -160,12 +156,8 @@ export function deleteLendingPerson(data:FinanceData,person:string):FinanceData{
   const target=cleanString(person);
   const guard=canDeleteLendingPerson(data,target);
   if(!guard.ok)throw new Error(guard.reason||'Δεν επιτρέπεται η διαγραφή του προσώπου.');
-  const removedIds=new Set((data.state.events??[]).filter(event=>cleanString(event.person)===target&&LENDING_EVENT_KINDS.has(event.kind)).map(event=>event.id));
-  const events=(data.state.events??[]).filter(event=>!removedIds.has(event.id)&&(!event.feeForEventId||!removedIds.has(event.feeForEventId)));
+  // No person-level operation may remove financial history. Only an
+  // unreferenced plan can be removed; actual transactions remain untouched.
   const lendingPlans=(data.state.lendingPlans??[]).filter(plan=>cleanString(plan.person)!==target);
-  const lendingCustom=(data.state.lendingCustom??[]).filter(item=>{
-    if(!item||typeof item!=='object')return true;
-    return cleanString((item as Record<string,unknown>).person)!==target;
-  });
-  return {...data,state:{...data.state,events,lendingPlans,lendingCustom}};
+  return {...data,state:{...data.state,lendingPlans}};
 }

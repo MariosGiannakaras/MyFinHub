@@ -14,6 +14,22 @@ export function allRecurringItems(data:FinanceData):RecurringItem[]{
   return [...seeded,...(data.state.recurringCustom??[])];
 }
 
+/** Only an unused custom definition may be removed; preserve every historical
+ * reference, including currently hidden/overridden seed rows and review parts. */
+export function canDeleteRecurringDefinition(data:FinanceData,id:string):boolean{
+  const item=(data.state.recurringCustom??[]).find(row=>row.id===id);
+  if(!item||item.logoAssetKey||(data.seed.recurring??[]).some(row=>row.id===id)||data.state.recurringOverrides?.[id])return false;
+  const legacy=[...(data.seed.transactions??[]),...Object.values(data.state.overrides??{}),...(data.state.customTransactions??[])];
+  return !legacy.some(row=>row.recurringId===id)
+    &&!(data.state.events??[]).some(event=>event.recurringId===id||event.parts?.some(part=>part.recurringId===id))
+    &&!Object.values(data.state.reviewDecisions??{}).some(decision=>decision.parts?.some(part=>part.recurringId===id));
+}
+
+export function withoutRecurringDefinition(data:FinanceData,id:string):FinanceData{
+  if(!canDeleteRecurringDefinition(data,id))throw new Error('Το πάγιο έχει ιστορικές αναφορές ή αποθηκευμένη εικόνα. Χρησιμοποίησε διακοπή.');
+  return {...data,state:{...data.state,recurringCustom:(data.state.recurringCustom??[]).filter(item=>item.id!==id)}};
+}
+
 export function activeRecurringItems(data:FinanceData){return allRecurringItems(data).filter(item=>recurringStatus(item)==='active')}
 export function inactiveRecurringItems(data:FinanceData){return allRecurringItems(data).filter(item=>recurringStatus(item)!=='active')}
 

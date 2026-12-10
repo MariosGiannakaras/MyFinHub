@@ -81,12 +81,13 @@ export function mergeCounterparties(data:FinanceData,sourceId:string,targetId:st
     const clean=candidate.trim();
     const key=counterpartyNameKey(clean);
     if(!clean||key.length<2||targetKeys.has(key))continue;
-    if(mergedAliases.length>=16)break;
+    if(mergedAliases.length>=16)throw new Error('Η συγχώνευση υπερβαίνει το όριο των 16 εναλλακτικών ονομασιών. Δεν έγινε καμία αλλαγή.');
     targetKeys.add(key);
     mergedAliases.push(clean);
   }
   const updatedTarget:CounterpartyRecord={...target,aliases:mergedAliases,updatedAt:now};
-  const nextCounterparties=records.filter(row=>row.id!==sourceId).map(row=>row.id===targetId?updatedTarget:row);
+  const remaining={...data,state:{...data.state,counterparties:records.filter(row=>row.id!==sourceId)}};
+  const merged=withCounterparty(remaining,updatedTarget);
   const nextEvents=(data.state.events??[]).map(event=>event.counterpartyId===sourceId?{...event,counterpartyId:targetId,updatedAt:now}:event);
-  return {...data,state:{...data.state,counterparties:nextCounterparties,events:nextEvents}};
+  return {...merged,state:{...merged.state,events:nextEvents}};
 }

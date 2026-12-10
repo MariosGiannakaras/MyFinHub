@@ -7,6 +7,7 @@ import { frequentDescriptions } from '../src/lib/financeProjections.js';
 import { canDeleteLendingPerson, deleteLendingPerson, isSeededLendingPerson, lendingRows, renameLendingPerson } from '../src/lib/lending.js';
 import { withConfirmedLendingPlan, withoutConfirmedLendingPlan } from '../src/lib/lendingPlans.js';
 import { canDeleteCustomLoan, withoutCustomLoan } from '../src/lib/loans.js';
+import { canDeleteRecurringDefinition, withoutRecurringDefinition } from '../src/lib/recurring.js';
 import { validateFinanceStateSemantics } from '../server/financeSemanticValidation.js';
 import type { CounterpartyRecord, FinanceData, Loan } from '../src/types.js';
 
@@ -70,7 +71,7 @@ describe('Batch 3 safe CRUD & workflow upgrades', () => {
     data = { ...data, state: { ...data.state, events: [lend1, repay1] } };
     data = withConfirmedLendingPlan(data, { person: 'Νίκος', asOf: '2026-08-17', firstDueDate: '2026-09-01', amount: 100, installments: 2, everyMonths: 1 }, true);
 
-    expect(canDeleteLendingPerson(data, 'Νίκος').ok).toBe(true);
+    expect(canDeleteLendingPerson(data, 'Νίκος').ok).toBe(false);
     data = renameLendingPerson(data, 'Νίκος', 'Νίκος Π.');
     expect(lendingRows(data, '2026-08-17').find((r) => r.person === 'Νίκος Π.')?.outstanding).toBe(100);
     expect(data.state.lendingPlans?.some((p) => p.person === 'Νίκος Π.')).toBe(true);
@@ -78,8 +79,10 @@ describe('Batch 3 safe CRUD & workflow upgrades', () => {
     data = withoutConfirmedLendingPlan(data, 'Νίκος Π.');
     expect(data.state.lendingPlans).toHaveLength(0);
 
-    data = deleteLendingPerson(data, 'Νίκος Π.');
-    expect(lendingRows(data, '2026-08-17').some((r) => r.person === 'Νίκος Π.')).toBe(false);
+    const beforeDelete=data.state.events;
+    expect(()=>deleteLendingPerson(data,'Νίκος Π.')).toThrow(/ιστορικό/);
+    expect(data.state.events).toEqual(beforeDelete);
+    expect(lendingRows(data, '2026-08-17').find(r=>r.person==='Νίκος Π.')?.outstanding).toBe(100);
     expect(lendingRows(data, '2026-08-17').some((r) => r.person === 'Ιστορικό Άτομο')).toBe(true);
 
     // Shared purchase linked lending cannot be bulk-deleted from Lending
@@ -99,9 +102,25 @@ describe('Batch 3 safe CRUD & workflow upgrades', () => {
     expect(canDeleteCustomLoan(data, 'custom-loan-2')).toBe(false);
     expect(() => withoutCustomLoan(data, 'custom-loan-2')).toThrow();
     expect(canDeleteCustomLoan(data, 'custom-loan-1')).toBe(true);
+    const paidBaseline={...data,state:{...data.state,customLoans:[{...unusedLoan,paidCount:1},linkedLoan]}};
+    expect(canDeleteCustomLoan(paidBaseline,'custom-loan-1')).toBe(false);
+    expect(()=>withoutCustomLoan(paidBaseline,'custom-loan-1')).toThrow();
 
     data = withoutCustomLoan(data, 'custom-loan-1');
     expect(data.state.customLoans?.map((l) => l.id)).toEqual(['custom-loan-2']);
+  });
+
+  it('protects recurring definitions referenced by hidden seed rows and review parts',()=>{
+    const initial=fixture();
+    const item={id:'custom-recurring',name:'Synthetic service',amount:12,accountId:'payroll',category:'Άλλο',active:true};
+    const data={...initial,state:{...initial.state,recurringCustom:[item]}};
+    expect(canDeleteRecurringDefinition(data,item.id)).toBe(true);
+    expect(withoutRecurringDefinition(data,item.id).state.recurringCustom).toEqual([]);
+    const historical={...data,seed:{...data.seed,transactions:[{id:'old',date:'2026-08-01',type:'expense' as const,amount:12,note:'Old',accountId:'payroll',recurringId:item.id}]},state:{...data.state,deleted:['old']}};
+    expect(canDeleteRecurringDefinition(historical,item.id)).toBe(false);
+    expect(()=>withoutRecurringDefinition(historical,item.id)).toThrow();
+    const reviewed={...data,state:{...data.state,reviewDecisions:{old:{status:'confirmed' as const,decidedAt:'2026-08-01T00:00:00Z',parts:[{id:'part',label:'Old',category:'Άλλο',amount:12,recurringId:item.id}]}}}};
+    expect(canDeleteRecurringDefinition(reviewed,item.id)).toBe(false);
   });
 
   it('supports safe counterparty deletion and merging with event reassignment and semantic validation', () => {
@@ -146,6 +165,19 @@ describe('Batch 3 safe CRUD & workflow upgrades', () => {
     ]);
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv).toContain(`"'=HYPERLINK(""http://x"",""Καφές, πρωί"")"`);
+  });
+
+  it('rejects merge before losing an alias and preserves numeric CSV values',()=>{
+    const data=fixture();
+    const cpA:CounterpartyRecord={id:'cp-a',kind:'merchant',displayName:'Synthetic A',aliases:Array.from({length:16},(_,i)=>'Alias '+i),createdAt:'2026-08-01T00:00:00Z',updatedAt:'2026-08-01T00:00:00Z'};
+    const cpB:CounterpartyRecord={id:'cp-b',kind:'merchant',displayName:'Synthetic B',createdAt:'2026-08-01T00:00:00Z',updatedAt:'2026-08-01T00:00:00Z'};
+    const withRecords={...data,state:{...data.state,counterparties:[cpA,cpB]}};
+    expect(()=>mergeCounterparties(withRecords,cpB.id,cpA.id)).toThrow(/16/);
+    expect(withRecords.state.counterparties).toEqual([cpA,cpB]);
+    const row={date:'2026-08-01',typeLabel:'Correction',title:'\n=1+1',category:'Other',accounts:'Bank',amount:-12.50,sourceLabel:'Synthetic'};
+    expect(buildTransactionsCsv([row])).toContain(',-12.50,');
+    expect(escapeCsvCell('  =1+1')).toBe("'  =1+1");
+    expect(()=>buildTransactionsCsv([{...row,amount:NaN}])).toThrow();
   });
 
   it('deduplicates current low-balance warning against forecast warning while preserving suppressed attention restore list', () => {

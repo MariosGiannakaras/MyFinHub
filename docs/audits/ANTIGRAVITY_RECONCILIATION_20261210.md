@@ -7,8 +7,8 @@ Baseline develop `79b441257395410381e2e3753ec804b45d91a0a0`; original candidate 
 Audit denominator: 64 changed files (1223 additions / 174 removals); each row below includes all material delta themes identified in the original diff. This is a preliminary source inventory, **not completed per-change acceptance**. Fully validated audit 0/64; original diff inventory 64/64; individual hunks and sibling consumers require further review where not proven. The original intent is inferred from diff/test names, not an Antigravity report. Local clone blocked by DNS (github.com); no local tests/rendered evidence. No owner decision inferred beyond existing AGENTS.md. Do not merge.
 
 Implementation plan (four groups / twelve subitems; 0/4 · 0/12 complete at initial checkpoint):
-- [ ] A1: lending history protection; non-destructive cleanup; regression guard.
-- [ ] A2: loan and recurring definition deletion guard against every historical/active reference; regression guards.
+- [x] A1: lending history protection; non-destructive cleanup; regression guard.
+- [x] A2: loan and recurring definition deletion guard against every historical/active reference; regression guards.
 - [ ] A3: taxonomy deletion guard for raw/overridden/deleted/confirmed historical references and analytical identity; regression guards.
 - [ ] B1: transaction scopes/running balances, signed filtered totals and group chronology.
 - [ ] B2: safe duplicate and legacy restoration, CSV privacy and numeric/formula handling.
@@ -90,3 +90,9 @@ Groups A (history safety), B (transaction correctness), C (workflow consistency)
 | 62 | `tests/functional-bugs-regression.test.ts` | Six tests covering seven claimed bugs | Some source strings only; retain meaningful behavioral guards, add negative/persistence/rendered tests; do not count as executed. | Source triage; unverified |
 | 63 | `tests/workflow-crud-upgrades.test.ts` | Six CRUD/attention/export/frequent tests | Test currently blesses unsafe bulk ledger deletion and suppressing forecast; replace those expectations with safe contract tests; add edge cases. | Source triage; unverified |
 | 64 | `vite.config.ts` | New shared math chunk | No measured performance evidence; evaluate actual module graph and unchanged bundle/Lighthouse limits; avoid speculative split. | Source triage; unverified |
+
+## Checkpoint 1 — source-only history guard batch
+
+Changes prepared and reviewed against original source: person-level deletion now rejects any booked/legacy person history and only removes an unreferenced plan; non-destructive hide-settled remains. Custom-loan deletion rejects historic paid/forgiven/principal/schedule evidence; self-loan repayment cannot be classified by RETURN note contradicting known transfer direction. Custom recurring deletion now uses the same canonical guard at render and durable recipe, including hidden/raw legacy and confirmed review-part references and logo assets; actual legacy projected payments no longer route to event edit/delete. Taxonomy guard now includes raw seed/override/custom, review parts, loan purposes, recurring originals and analytical defaults; full identity/owner-order/confirmation review still pending. Legacy custom account validation excludes synthetic credit like the existing editor. Counterparty merge rejects alias overflow and reuses canonical validator; CSV numeric values are not neutralized as formulas and invalid numbers fail. Focused negative fixtures written; not executed. Other work (including exact financial scopes, privacy, receipts and all rendered review) remains open.
+
+Implementation checkpoint: 0/4 groups · 2/12 subitems source-complete (A1 and A2; A3 and B/C items partial, D pending). Acceptance 0/64. Do not claim CI or visual proof. Next: independently inspect actual source and run focused tests on this checkpoint, then B1/B2/B3 and shared UI review. No merge or release.

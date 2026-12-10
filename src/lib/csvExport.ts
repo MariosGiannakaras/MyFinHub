@@ -1,6 +1,6 @@
 export function escapeCsvCell(value: unknown): string {
   const raw = value === null || value === undefined ? '' : String(value);
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  const safe = /^(?:\s*[=+\-@]|[\t\r\n])/.test(raw) ? `'${raw}` : raw;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
@@ -38,9 +38,13 @@ export function buildTransactionsCsv(rows: readonly TransactionCsvRow[]): string
       row.subcategory ?? '',
       row.counterparty ?? '',
       row.accounts,
-      Number.isFinite(row.amount) ? row.amount.toFixed(2) : '0.00',
+      row.amount,
       row.sourceLabel,
-    ].map(escapeCsvCell).join(',')),
+    ].map((value,index)=>{
+      if(index!==7)return escapeCsvCell(value);
+      if(!Number.isFinite(row.amount))throw new Error('Μη έγκυρο ποσό στη συναλλαγή.');
+      return row.amount.toFixed(2);
+    }).join(',')),
   ];
   return `\uFEFF${lines.join('\r\n')}`;
 }

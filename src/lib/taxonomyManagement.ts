@@ -1,6 +1,5 @@
 import type { CategoryDefinition, FinanceData, FinanceSettings, RecurringItem } from '../types.js';
 import { categoryKey, categoryTree } from './categories.js';
-import { effectiveLegacyTransactions } from './domain.js';
 import {
   categoryIdentityLabelAvailable,
   deleteUnusedCategoryIdentity,
@@ -268,7 +267,11 @@ export function taxonomyIdentityUsageCount(data:FinanceData,kind:CategoryKind,id
   const record=records[identityId];
   if(!record||record.kind!==kind)return 0;
   const labels=new Set([record.label,...(record.aliases??[])].map(categoryKey));
-  let count=0;
+  const legacy=[...(data.seed.transactions??[]),...Object.values(data.state.overrides??{}),...(data.state.customTransactions??[])];
+  const decisions=Object.values(data.state.reviewDecisions??{});
+  const recurring=[...(data.seed.recurring??[]),...Object.values(data.state.recurringOverrides??{}),...(data.state.recurringCustom??[])];
+  const loans=[...(data.seed.loans??[]),...Object.values(data.state.loanOverrides??{}),...(data.state.customLoans??[])];
+  let count=Object.prototype.hasOwnProperty.call(settings.expenseAnalysis?.categoryDefaults??{},identityId)?1:0;
   if(!record.parentId){
     for(const item of Object.values(records)){
       if(item.kind===kind&&(item.parentId===identityId||(item.parentAliases??[]).includes(identityId)))count+=1;
@@ -278,8 +281,13 @@ export function taxonomyIdentityUsageCount(data:FinanceData,kind:CategoryKind,id
       if(matchesCat(event.category))count+=1;
       for(const part of event.parts??[])if(matchesCat(part.category))count+=1;
     }
-    for(const tx of effectiveLegacyTransactions(data))if(matchesCat(tx.category))count+=1;
-    for(const item of effectiveRecurringItems(data))if(matchesCat(item.category))count+=1;
+    for(const tx of legacy)if(matchesCat(tx.category))count+=1;
+    for(const decision of decisions){
+      if(matchesCat(decision.category))count+=1;
+      for(const part of decision.parts??[])if(matchesCat(part.category))count+=1;
+    }
+    for(const item of recurring)if(matchesCat(item.category))count+=1;
+    for(const loan of loans)if(matchesCat(loan.expenseCategory))count+=1;
     for(const item of data.state.scheduled??[])if(matchesCat(item.category))count+=1;
     for(const rule of data.state.transactionRules??[])if(matchesCat(rule.action.category))count+=1;
     if(kind==='expense'){
@@ -301,7 +309,10 @@ export function taxonomyIdentityUsageCount(data:FinanceData,kind:CategoryKind,id
     if(matchesSub(event.category,event.subcategory))count+=1;
     for(const part of event.parts??[])if(matchesSub(part.category,part.subcategory))count+=1;
   }
-  for(const item of effectiveRecurringItems(data))if(matchesSub(item.category,item.subcategory))count+=1;
+  for(const tx of legacy)if(matchesSub(tx.category,tx.subcategory))count+=1;
+  for(const decision of decisions)for(const part of decision.parts??[])if(matchesSub(part.category,part.subcategory))count+=1;
+  for(const item of recurring)if(matchesSub(item.category,item.subcategory))count+=1;
+  for(const loan of loans)if(matchesSub(loan.expenseCategory,loan.expenseSubcategory))count+=1;
   for(const item of data.state.scheduled??[])if(matchesSub(item.category,item.subcategory))count+=1;
   for(const rule of data.state.transactionRules??[])if(matchesSub(rule.action.category,rule.action.subcategory))count+=1;
   if(kind==='expense'){

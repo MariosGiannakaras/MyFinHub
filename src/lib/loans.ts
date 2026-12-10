@@ -1,5 +1,5 @@
 import type { FinanceData, FinanceEvent, Loan } from '../types.js';
-import { isSavingsAccount } from './accountSelection.js';
+import { isSavingsAccount } from './accountSemantics.js';
 import { allAccounts } from './domain.js';
 import { moneyToCents } from './money.js';
 import { loanLiabilityEventError } from './loanLiabilityContract.js';
@@ -19,8 +19,12 @@ export function loanPaymentEvents(data:FinanceData,loan:Loan,asOf?:string){
     if(event.kind!=='transfer')return false;
     const toAccount=event.toAccountId?accountById.get(event.toAccountId):undefined;
     const fromAccount=event.fromAccountId?accountById.get(event.fromAccountId):undefined;
-    if(toAccount&&isSavingsAccount(toAccount)&&(!fromAccount||!isSavingsAccount(fromAccount)))return true;
-    return /^(?:ΕΠΙΣΤΡΟΦΗ|RETURN)(?:\s|:|$)/i.test(event.note.trim())&&(!fromAccount||!isSavingsAccount(fromAccount));
+    if(fromAccount&&isSavingsAccount(fromAccount))return false;
+    if(toAccount&&!isSavingsAccount(toAccount))return false;
+    if(fromAccount&&toAccount)return true;
+    // Keep explicitly linked older RETURN records when account metadata is
+    // incomplete, but never let a note contradict known transfer direction.
+    return /^(?:ΕΠΙΣΤΡΟΦΗ|RETURN)(?:\s|:|$)/i.test(event.note.trim());
   });
   return payments.sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
 }
@@ -288,15 +292,17 @@ export function assertLoanLiabilityMutation(previous:FinanceData,next:FinanceDat
 }
 
 export function canDeleteCustomLoan(data:FinanceData,loanId:string){
-  const isCustom=(data.state.customLoans??[]).some(loan=>loan.id===loanId)
-    &&!(data.seed.loans??[]).some(loan=>loan.id===loanId);
-  if(!isCustom)return false;
+  const loan=(data.state.customLoans??[]).find(item=>item.id===loanId);
+  if(!loan||(data.seed.loans??[]).some(item=>item.id===loanId))return false;
+  if(loan.paidCount||loan.legacyPaidAmount||loan.forgivenAmount||loan.principalBaseline||
+    loan.principalEvidenceHistory?.length||loan.schedule?.length||
+    data.state.loanExtra?.[loanId]||data.state.loanOverrides?.[loanId])return false;
   return !(data.state.events??[]).some(event=>event.loanId===loanId);
 }
 
 export function withoutCustomLoan(data:FinanceData,loanId:string):FinanceData{
   if(!canDeleteCustomLoan(data,loanId)){
-    throw new Error('Μπορούν να διαγραφούν μόνο προσαρμοσμένες υποχρεώσεις χωρίς καταχωρισμένες πληρωμές.');
+    throw new Error('Μπορούν να διαγραφούν μόνο προσαρμοσμένες υποχρεώσεις χωρίς πληρωμές ή ιστορικά στοιχεία.');
   }
   const loanOverrides={...(data.state.loanOverrides??{})};
   delete loanOverrides[loanId];
