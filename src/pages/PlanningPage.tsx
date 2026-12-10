@@ -187,7 +187,7 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
   const portfolioDelta = forecast.projectedPortfolio - forecast.currentPortfolio;
   const lowAccounts = forecast.accounts.filter((row) => row.firstLowDate || row.firstNegativeDate);
 
-  return <div className="page-stack planning-page" aria-busy={saving||undefined}>{writeUnverified?<FormError>{FINANCE_RECEIPT_UNVERIFIED}</FormError>:null}
+  return <div className="page-stack planning-page" aria-busy={saving||undefined}>{writeUnverified?<FormError id="planning-write-unverified">{FINANCE_RECEIPT_UNVERIFIED}</FormError>:null}
     <PageHeader eyebrow="ΠΡΟΓΡΑΜΜΑΤΙΣΜΟΣ" title="Προγραμματισμός & πρόβλεψη ρευστότητας" description={<p>Οι προγραμματισμένες κινήσεις είναι μεμονωμένα σχέδια και δεν αλλάζουν τα πραγματικά υπόλοιπα. Η πρόβλεψη είναι ντετερμινιστική προβολή γνωστών ροών, όχι βεβαιότητα για το μέλλον.</p>} actions={<><MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/><Button type="button" variant="primary" disabled={saving} onClick={startNew}><Plus size={17}/> Νέα προγραμματισμένη κίνηση</Button></>}/>
     {message ? <div className="action-status" role="status" aria-live="polite">{message}</div> : null}
 
