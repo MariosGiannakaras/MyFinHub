@@ -21,7 +21,7 @@ import type { AttentionItem } from './lib/attention';
 import { preserveLoanLegacyBaseline } from './lib/loanLegacyBaseline';
 import type { RankedCommandSearchItem } from './lib/commandSearch';
 import { prepareCreditStatementEvent } from './lib/creditStatementPosting';
-import { accountBalances, allAccounts } from './lib/domain';
+import { accountBalances, allAccounts, assertUnlinkedEventEdit } from './lib/domain';
 import { isSavingsAccount } from './lib/accountSemantics';
 import { reportingMonthForDate } from './lib/localDate';
 import { pageHash, resolveHashRoute, settingsHash, type SettingsTabId } from './lib/routing';
@@ -214,12 +214,10 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     const exists=events.some(existing=>existing.id===event.id);
     if(event.sharedPurchaseGroupId||events.some(existing=>existing.id===event.id&&existing.sharedPurchaseGroupId))
       throw new Error('Η σύνθετη εξυπηρέτηση χρειάζεται επεξεργασία ολόκληρης της κίνησης.');
+    assertUnlinkedEventEdit(current,event);
     const ruledEvent=exists?event:applyTransactionRules(current,event);
     const prepared=prepareCreditStatementEvent(current,ruledEvent);
-    const next={...current,state:{...current.state,creditStatements:prepared.statements,events:exists?events.map(existing=>existing.id===event.id?prepared.event:existing):[...events,prepared.event]}};
-    if(['transfer','withdrawal','card_payment'].includes(prepared.event.kind))return next;
-    const hasOrphan=(next.state.events??[]).some(existing=>existing.feeForEventId===prepared.event.id);
-    return hasOrphan?{...next,state:{...next.state,events:(next.state.events??[]).filter(existing=>existing.feeForEventId!==prepared.event.id)}}:next;
+    return {...current,state:{...current.state,creditStatements:prepared.statements,events:exists?events.map(existing=>existing.id===event.id?prepared.event:existing):[...events,prepared.event]}};
   };
   const addEvent=(event:FinanceEvent)=>finance.update(current=>withEvent(current,event));
   const addEventDurably=async(event:FinanceEvent,expectedUpdatedAt?:string)=>{
@@ -235,7 +233,7 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
   };
   const addLinkedTransferDurably=async(principal:FinanceEvent,fee:FinanceEvent|null)=>{
     const {replaceLinkedTransferWithFee}=await import('./lib/linkedFees');
-    return finance.updateDurably(current=>replaceLinkedTransferWithFee(current,principal,fee));
+    return finance.updateDurably(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee)});
   };
   const saveSharedPurchase=async(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>{
     const {replaceSharedPurchase}=await import('./lib/sharedPurchases');

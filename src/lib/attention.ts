@@ -212,10 +212,12 @@ function duplicateTransactionAttention(data:FinanceData,asOf:string):AttentionIt
 function priority(item:AttentionItem){return item.severity==='danger'?0:item.severity==='warning'?1:2}
 export function allAttentionItems(data:FinanceData,asOf:string):AttentionItem[]{
   const items=[...currentBalanceAttention(data,asOf),...scheduledAttention(data,asOf),...recurringAttention(data,asOf),...recurringExpiryAttention(data,asOf),...loanAttention(data,asOf),...creditAttention(data,asOf),...lendingAttention(data,asOf),...forecastAttention(data,asOf),...budgetAttention(data,asOf),...uncategorizedTransactionAttention(data,asOf),...duplicateTransactionAttention(data,asOf)];
-  const currentLowAccounts=new Set(items.filter(item=>item.kind==='account_balance'&&item.accountId).map(item=>item.accountId!));
+  const currentLowAccounts=new Map(items.filter(item=>item.kind==='account_balance'&&item.accountId).map(item=>[item.accountId!,item]));
   const dedup=new Map<string,AttentionItem>();
   for(const item of items){
-    if(item.kind==='forecast'&&item.severity==='warning'&&item.accountId&&currentLowAccounts.has(item.accountId))continue;
+    const currentBalance=item.accountId?currentLowAccounts.get(item.accountId):undefined;
+    // Deduplicate only the same date and amount, never a worsening forecast.
+    if(item.kind==='forecast'&&item.severity==='warning'&&currentBalance&&item.dueDate===currentBalance.dueDate&&item.amount!==undefined&&currentBalance.amount!==undefined&&Math.abs(item.amount-currentBalance.amount)<.005)continue;
     const current=dedup.get(item.id);
     if(!current||priority(item)<priority(current))dedup.set(item.id,item);
   }

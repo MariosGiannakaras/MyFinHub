@@ -180,7 +180,7 @@ describe('Batch 3 safe CRUD & workflow upgrades', () => {
     expect(()=>buildTransactionsCsv([{...row,amount:NaN}])).toThrow();
   });
 
-  it('deduplicates current low-balance warning against forecast warning while preserving suppressed attention restore list', () => {
+  it('preserves a worsening forecast alongside current low balance and suppressed attention restore list', () => {
     let data = fixture();
     // Payroll balance is 40 (< LOW_BALANCE_THRESHOLD=100), scheduled expense in 2 days triggers forecast warning (not negative).
     data = {
@@ -194,7 +194,7 @@ describe('Batch 3 safe CRUD & workflow upgrades', () => {
     };
     const items = allAttentionItems(data, '2026-08-17');
     expect(items.some((i) => i.id === 'current-balance:payroll')).toBe(true);
-    expect(items.some((i) => i.id === 'forecast:payroll' && i.severity === 'warning')).toBe(false);
+    expect(items.some((i) => i.id === 'forecast:payroll' && i.severity === 'warning')).toBe(true);
 
     const schItem = items.find((i) => i.id === 'scheduled:sch-low')!;
     data = { ...data, state: { ...data.state, attentionDecisions: { [schItem.id]: attentionDismissDecision(schItem) } } };

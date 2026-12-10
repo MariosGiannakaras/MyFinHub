@@ -415,3 +415,9 @@ export function availableMoney(data: FinanceData, asOf: string, balances=account
 /** Signed expense allocations from canonical actual postings. Confirmed legacy
  * splits own their categories; the parent is never counted again. Keep raw
  * signed cents here and let each presentation decide whether to floor negatives. */
+
+/** Generic edits must not independently rewrite a principal or its linked expense. */
+export function assertUnlinkedEventEdit(data:FinanceData,event:FinanceEvent):void{
+  const existing=(data.state.events??[]).find(e=>e.id===event.id);
+  if(existing?.feeForEventId||event.feeForEventId||(data.state.events??[]).some(e=>e.feeForEventId===event.id))throw new Error('Η συνδεδεμένη προμήθεια απαιτεί επεξεργασία μαζί με την κύρια κίνηση.');
+}

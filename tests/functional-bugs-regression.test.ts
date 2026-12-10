@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createEvent, migrateData } from '../src/lib/domain.js';
+import { assertUnlinkedEventEdit, createEvent, migrateData } from '../src/lib/domain.js';
+import { accountRunningBalances, accountRunningBalancesForDates } from '../src/lib/accountRunningBalances.js';
+import { buildLinkedTransferFee, replaceLinkedTransferWithFee } from '../src/lib/linkedFees.js';
 import { entryDraftError } from '../src/lib/inputSemantics.js';
-import { withLegacyOverride } from '../src/lib/legacyTransactions.js';
+import { restoreLegacyVisibility, withLegacyOverride, withLegacyTombstone } from '../src/lib/legacyTransactions.js';
 import { loanPaymentEvents } from '../src/lib/loans.js';
 import { scheduledToEvent } from '../src/lib/scheduled.js';
 import {
@@ -149,11 +151,11 @@ describe('Batch 2 confirmed functional bugs regressions', () => {
     expect(() => applyTaxonomyOperation(data, { type: 'delete-unused-category', kind: 'expense', identityId: foodId }, '2026-08-17')).toThrow(/αναφορές/);
   });
 
-  it('Bug 4 & Bug 7: supports linked fee on withdrawal/card_payment, cleans orphaned fee on kind change, and wires credit payment edit + durable delete', () => {
+  it('Bug 4 & Bug 7: supports linked fee on withdrawal/card_payment, rejects implicit fee removal, and wires credit payment edit + durable delete', () => {
     const quickAdd = norm('src/components/QuickAdd.tsx');
     expect(quickAdd).toContain("const feeEligible=['transfer','withdrawal','card_payment'].includes(kind);");
     const app = norm('src/App.tsx');
-    expect(app).toContain("existing.feeForEventId!==prepared.event.id");
+    expect(app).toContain("assertUnlinkedEventEdit(current,event)");
     expect(app).toContain("onDeleteEvent={deleteEventDurably}");
     const credit = norm('src/pages/CreditCardPage.tsx');
     expect(credit).toContain("Επεξεργασία αποπληρωμής");
@@ -225,4 +227,10 @@ describe('Batch 2 confirmed functional bugs regressions', () => {
     const contradictory={...withEvents,state:{...withEvents.state,events:[...withEvents.state.events!,wrongDirection]}};
     expect(loanPaymentEvents(contradictory,selfLoan).map(e=>e.id)).toEqual([editedRepay.id]);
   });
+});
+
+describe('Independent reconciliation guards',()=>{
+  it('preserves corrected historic rows when reversing only deletion',()=>{const data=baseFixture();const corrected=withLegacyOverride(data,{...data.seed.transactions[0],amount:23});const restored=restoreLegacyVisibility(withLegacyTombstone(corrected,'leg-1'),'leg-1');expect(restored.state.overrides?.['leg-1']?.amount).toBe(23);expect(restored.state.deleted).toEqual([])});
+  it('calculates selected-day balances identically across months',()=>{const data=baseFixture();const a=createEvent({kind:'expense',date:'2026-08-06',amount:3,accountId:'payroll',category:'Τρόφιμα'});const b=createEvent({kind:'expense',date:'2026-09-06',amount:5,accountId:'payroll',category:'Τρόφιμα'});const current={...data,state:{...data.state,events:[a,b]}};const actual=accountRunningBalancesForDates(current,[a.date,b.date]);expect(actual.get('event:'+a.id)).toEqual(accountRunningBalances(current,'2026-08').get('event:'+a.id));expect(actual.get('event:'+b.id)).toEqual(accountRunningBalances(current,'2026-09').get('event:'+b.id));expect(actual.has('event:'+b.id)).toBe(true)});
+  it('prevents ordinary edits from deleting linked expenses',()=>{const data=baseFixture();const principal=createEvent({kind:'transfer',date:'2026-08-06',amount:10,fromAccountId:'payroll',toAccountId:'savings'});const fee=buildLinkedTransferFee(data,principal,{amount:1,category:'Άλλο'})!;const current=replaceLinkedTransferWithFee(data,principal,fee);expect(()=>assertUnlinkedEventEdit(current,principal)).toThrow(/προμήθεια/);expect(current.state.events).toContainEqual(fee)});
 });

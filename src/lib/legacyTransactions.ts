@@ -110,3 +110,11 @@ export function restoreLegacyOriginal(data: FinanceData, id: string): FinanceDat
   delete overrides[id];
   return { ...data, state: { ...data.state, overrides, deleted: [...deleted] } };
 }
+
+/** Reverse only the tombstone; retain existing corrections and review decisions. */
+export function restoreLegacyVisibility(data:FinanceData,id:string):FinanceData {
+  if(!seedLegacyTransaction(data,id))throw new Error('Η ιστορική κίνηση δεν υπάρχει πλέον.');
+  const deleted=deletedIds(data.state.deleted);
+  if(!deleted.delete(id))throw new Error('Η κίνηση έχει ήδη επανέλθει.');
+  return {...data,state:{...data.state,deleted:[...deleted]}};
+}

@@ -29,7 +29,7 @@ import type { AttentionItem } from './lib/attention';
 import { archiveCardRecord, withCardSecretCleanupPending, withCardSecretCleanupComplete } from './lib/cards';
 import type { RankedCommandSearchItem } from './lib/commandSearch';
 import type { SettingsTabId } from './lib/routing';
-import { accountBalances, allAccounts, createEvent } from './lib/domain';
+import { accountBalances, allAccounts, assertUnlinkedEventEdit, createEvent } from './lib/domain';
 import { isSavingsAccount } from './lib/accountSemantics';
 import { withLegacyOverride, withLegacyTombstone } from './lib/legacyTransactions';
 import { applyTaxonomyOperation, type TaxonomyOperation } from './lib/taxonomyManagement';
@@ -700,11 +700,11 @@ function QaWorkspace(){
   const importData=(incoming:FinanceData)=>{setUndoStack(stack=>[...stack.slice(-19),data]);setRedoStack([]);setData(incoming)};
   const addEvent=(event:FinanceEvent)=>update(current=>{
     const events=current.state.events??[],exists=events.some(existing=>existing.id===event.id);
+    assertUnlinkedEventEdit(current,event);
     const ruledEvent=exists?event:applyTransactionRules(current,event);
     const prepared=prepareCreditStatementEvent(current,ruledEvent);
-    const feeEligible=['transfer','withdrawal','card_payment'].includes(prepared.event.kind);
     return {...current,state:{...current.state,creditStatements:prepared.statements,
-      events:(exists?events.map(existing=>existing.id===event.id?prepared.event:existing):[...events,prepared.event]).filter(existing=>feeEligible||existing.feeForEventId!==prepared.event.id)}};
+      events:exists?events.map(existing=>existing.id===event.id?prepared.event:existing):[...events,prepared.event]}};
   });
   const saveLendingPlan=async(draft:import('./lib/lendingPlans').LendingSettlementDraft)=>{
     await transactionReceipt();
@@ -740,7 +740,7 @@ function QaWorkspace(){
       (globalThis as typeof globalThis & {__myfinhubQaCompleteQuickEventReceipt?:()=>void}).__myfinhubQaCompleteQuickEventReceipt=resolve;
     });
     const {replaceLinkedTransferWithFee}=await import('./lib/linkedFees');
-    update(current=>replaceLinkedTransferWithFee(current,principal,fee));
+    update(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee)});
   };
   const addSharedPurchaseDurably=async(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>{
     document.documentElement.dataset.qaGroupedAttempts=String(Number(document.documentElement.dataset.qaGroupedAttempts||0)+1);

@@ -147,6 +147,7 @@ export function ReceiptAwareQuickAdd({
         prefill={receiptDraftId ? receiptPrefill : prefill}
         motionMode={motionMode}
         externalConfirmationOpen={receiptSwitchConfirmOpen}
+        allowSaveAndNew={!receiptDraftId&&!prefill&&!initial}
         onDraftDirtyChange={setQuickDirty}
         onClose={onClose}
         onCreate={create}

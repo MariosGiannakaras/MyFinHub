@@ -74,7 +74,7 @@ const intentStyle=(kind:EventKind)=>{
 const genericKinds=ENTRY_INTENTS.map(item=>({...item,icon:intentIcons[item.intent]}));
 const labelForKind=(kind:EventKind)=>genericKinds.find(item=>item.kind===kind)?.label||'Κίνηση';
 
-export function QuickAdd({ open, data, asOf, initial, initialKind='expense', prefill=null, motionMode='system', externalConfirmationOpen=false, onDraftDirtyChange, onClose, onCreate, onCreateLinkedTransfer, onCreateSharedPurchase, onBeforeFinanceWrite, onOpenLending }: { open:boolean; data:FinanceData; asOf:string; initial?:FinanceEvent|null; initialKind?:EventKind; prefill?:QuickPrefill|null; motionMode?:'system'|'reduced'|'full'; externalConfirmationOpen?:boolean; onDraftDirtyChange?:(dirty:boolean)=>void; onClose:()=>void; onCreate:(event:FinanceEvent)=>Promise<void>; onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>; onCreateSharedPurchase?:(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>; onBeforeFinanceWrite?:()=>Promise<void>; onOpenLending?:(action:'lend'|'repay')=>void; currentBalance:(accountId:string)=>number }) {
+export function QuickAdd({ open, data, asOf, initial, initialKind='expense', prefill=null, motionMode='system', externalConfirmationOpen=false, allowSaveAndNew=true, onDraftDirtyChange, onClose, onCreate, onCreateLinkedTransfer, onCreateSharedPurchase, onBeforeFinanceWrite, onOpenLending }: { open:boolean; data:FinanceData; asOf:string; initial?:FinanceEvent|null; initialKind?:EventKind; prefill?:QuickPrefill|null; motionMode?:'system'|'reduced'|'full'; externalConfirmationOpen?:boolean; allowSaveAndNew?:boolean; onDraftDirtyChange?:(dirty:boolean)=>void; onClose:()=>void; onCreate:(event:FinanceEvent)=>Promise<void>; onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>; onCreateSharedPurchase?:(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>; onBeforeFinanceWrite?:()=>Promise<void>; onOpenLending?:(action:'lend'|'repay')=>void; currentBalance:(accountId:string)=>number }) {
   const accounts = allAccounts(data).filter(a=>a.kind!=='credit');
   const quickAccounts = accounts.filter(account=>account.showInQuickChoices!==false);
   const accountIds = useMemo(()=>new Set(accounts.map(account=>account.id)),[accounts]);
@@ -254,7 +254,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
     if(!open||discardOpen||kind!=='split')return;
     queueMicrotask(()=>document.getElementById('quick-add-title')?.closest<HTMLElement>('[role="dialog"]')?.querySelector<HTMLInputElement>('input[aria-label="Ποσό μέρους 1"]')?.focus({preventScroll:true}));
   },[open,discardOpen,kind]);
-  const reset=()=>{setAmount('');setNote('');setCounterpartyId('');setSubcategory('');setError('');setActualBalance('');setStatementMovement('');setReconciliationConfirmed(false);setFeeAmount('');setMultiFundingOpen(false);setSharedMode('');setSharedSplit(false);setThirdPartyAmount('');setParts(freshParts());setSplitAmountText({});setDirty(false)};
+  const reset=()=>{const defaults=entryDefaults(initialKind,data.state.settings,fallbackAccount);setKind(initialKind);setDate(asOf);setCategory(defaults.category);setAccountId(defaults.accountId);setFrom(initialKind==='withdrawal'?withdrawal.from:initialKind==='saving_cash_offset'?savingDefaults.from:transferDefaults.from);setTo(initialKind==='withdrawal'?withdrawal.to:initialKind==='saving_cash_offset'?savingDefaults.to:transferDefaults.to);setPerson('');setEntryShortcut('');setPendingLendingShortcut(null);setCycleDate('');setCycleSettled(true);setCycleAcknowledgement('');setFeeCategory(defaultCategory(data.state.settings,'expense'));setFundingRows(freshFundingRows());setReimbursementAccount(data.state.settings.defaultIncomeAccount||fallbackAccount);setAmount('');setNote('');setCounterpartyId('');setSubcategory('');setError('');setActualBalance('');setStatementMovement('');setReconciliationConfirmed(false);setFeeAmount('');setMultiFundingOpen(false);setSharedMode('');setSharedSplit(false);setThirdPartyAmount('');setParts(freshParts());setSplitAmountText({});setDirty(false)};
   const chooseKind=(next:EventKind)=>{
     setEntryShortcut('');
     const defaults=entryDefaults(next,data.state.settings,fallbackAccount);
@@ -304,6 +304,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
     setError('');
     let financeDispatched=false;
     try{
+      if(initial&&linkedFeeFor(data,initial.id)&&initial.kind!==kind)throw new Error('Αφαίρεσε ρητά την προμήθεια και αποθήκευσε πριν αλλάξεις τύπο κίνησης.');
       if(initial?.kind==='loan_payment'||kind==='loan_payment')throw new Error('Η πληρωμή δανείου απαιτεί τον ειδικό επεξεργαστή δανείου. Δεν έγινε καμία αλλαγή.');
       if(linkedRecurringPayment&&(kind!=='expense'||multiFundingOpen))throw new Error('Η πληρωμή είναι συνδεδεμένη με πάγιο. Διατήρησε τον τύπο και τον έναν λογαριασμό της. Για νέα πληρωμή χρησιμοποίησε τα Πάγια.');
       const draftError=entryDraftError(kind,{amount,person,actualBalance,statementMovement,parts});
@@ -338,7 +339,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
         replaceSharedPurchase(data,draft,editingShared?.root.id,editingShared?.root.updatedAt);
         await onBeforeFinanceWrite?.();financeDispatched=true;
         await onCreateSharedPurchase(draft,editingShared?.root.id,editingShared?.root.updatedAt);
-        reset();if(!keepOpen||initial)onClose();return;
+        reset();if(!keepOpen||initial||!allowSaveAndNew||prefill)onClose();return;
       }
       if(initial?.sharedPurchaseGroupId)throw new Error('Η σύνθετη κίνηση δεν επεξεργάζεται ως ανεξάρτητη συναλλαγή.');
       let event:FinanceEvent;
@@ -413,7 +414,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
         financeDispatched=true;
         await onCreate(event);
       }
-      reset();if(!keepOpen||initial)onClose();
+      reset();if(!keepOpen||initial||!allowSaveAndNew||prefill)onClose();
     }catch(e){
       if(financeDispatched&&!financeWriteDefinitelyRejected(e)){
         // A lost write response may follow a durable event and history point.
@@ -484,7 +485,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
       </div>
       {/* The receipt launch is portalled into this footer: lock it too while the
           finance revision receipt is pending, not only the main form fields. */}
-      <footer inert={saving}><Button type="button" variant="secondary" disabled={saving} onClick={requestClose}>Ακύρωση</Button>{!initial?<Button type="button" variant="secondary" disabled={saving||receiptUnverified} onClick={()=>void submit(true)}>Αποθήκευση &amp; Νέα</Button>:null}<Button type="button" variant="primary" disabled={saving||receiptUnverified} onClick={()=>void submit(false)}><Check size={17}/> {saving?'Αποθήκευση…':initial?'Εφαρμογή αλλαγών':'Καταχώριση'}</Button></footer>
+      <footer inert={saving}><Button type="button" variant="secondary" disabled={saving} onClick={requestClose}>Ακύρωση</Button>{!initial&&!prefill&&allowSaveAndNew?<Button type="button" variant="secondary" disabled={saving||receiptUnverified} onClick={()=>void submit(true)}>Αποθήκευση &amp; Νέα</Button>:null}<Button type="button" variant="primary" disabled={saving||receiptUnverified} onClick={()=>void submit(false)}><Check size={17}/> {saving?'Αποθήκευση…':initial?'Εφαρμογή αλλαγών':'Καταχώριση'}</Button></footer>
   </DialogShell>
   <ConfirmDialog open={discardOpen} title="Απόρριψη μη αποθηκευμένων αλλαγών;" description={pendingLendingShortcut?'Για να ανοίξει η ειδική καταχώριση δανεικών, η τρέχουσα μη αποθηκευμένη φόρμα θα απορριφθεί. Δεν καταχωρίζεται καμία κίνηση.':'Έχεις αλλαγές που δεν έχουν αποθηκευτεί. Αν κλείσεις τώρα την καταχώριση, αυτές οι αλλαγές θα χαθούν.'} confirmLabel="Απόρριψη" tone="destructive" motionMode={motionMode} onConfirm={confirmDiscard} onCancel={()=>{setDiscardOpen(false);setPendingLendingShortcut(null)}}/>
   </>;
