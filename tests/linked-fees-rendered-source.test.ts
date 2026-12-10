@@ -39,6 +39,9 @@ describe('linked transfer fee rendered and revision contract (#588 B2)',()=>{
 });
 
 it('passes exact reviewed principal and fee versions through the durable boundary',()=>{
+  const wrapper=readFileSync('src/components/ReceiptAwareQuickAdd.tsx','utf8');
+  const app=readFileSync('src/App.tsx','utf8');
+  const qa=readFileSync('src/qa.tsx','utf8');
   expect(wrapper).toContain('const [initial]=useState(()=>incomingInitial??null)');
   expect(wrapper).toContain('if(initial)assertReviewedLinkedFee(data,initial.id,feeExpectation)');
   expect(wrapper).toContain('completeWithReceipt(()=>onCreate(event,initial?.updatedAt))');

@@ -480,6 +480,24 @@ try{
     }
     await screenshot('attention-receipt-'+mode);
   }
+  console.log('Quick Entry QA: save and new retains draft until exact receipt and resets all ordinary input');
+  const saveNewUrl=new URL(urlFor('dashboard'));saveNewUrl.searchParams.set('quick-event-save-pending','1');
+  await viewport(1440,1000);await c.send('Page.navigate',{url:saveNewUrl.href});
+  await waitFor("function(){return Boolean(document.querySelector('[data-global-quick-entry]'))}",'global quick action for save-new');await sleep(160);
+  const openedSaveNew=await c.call("function(){const button=[...document.querySelectorAll('[data-global-quick-entry]')].find(el=>el.getBoundingClientRect().width>0);button?.click();return Boolean(button)}");
+  assert(openedSaveNew,'global ordinary Quick Entry opened');
+  await waitFor("function(){return Boolean(document.querySelector('.generic-quick-modal input[data-autofocus=true]'))}",'ordinary save-new draft');
+  const saveNewBefore=await c.call("function(){return {attempts:Number(document.documentElement.dataset.qaQuickEventAttempts||0),writes:Number(document.documentElement.dataset.qaFinanceWrites||0),fields:[...document.querySelectorAll('.generic-quick-modal input[role=combobox]')].map(el=>el.value)}}");
+  const saveNewFilled=await c.call("function(){const modal=document.querySelector('.generic-quick-modal'),amount=modal?.querySelector('input[data-autofocus=true]'),note=modal?.querySelector('input[placeholder=\\\"Σύντομη περιγραφή μόνο αν χρειάζεται\\\"]');if(!amount||!note)return false;const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;for(const [el,value] of [[amount,'12.34'],[note,'QA save and new draft']]){setter?.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}return true}");
+  assert(saveNewFilled,'ordinary draft populated before save-new');
+  const saveNewDouble=await c.call("function(){const button=[...document.querySelectorAll('.generic-quick-modal footer button')].find(el=>el.textContent.includes('Αποθήκευση & Νέα'));if(!button||button.disabled)return false;button.click();button.click();return true}");
+  assert(saveNewDouble,'save-new same-turn repeat dispatched');
+  await waitFor("function(){return typeof globalThis.__myfinhubQaCompleteQuickEventReceipt==='function'}",'save-new finance receipt pending');
+  assert(await c.call("function(before){const modal=document.querySelector('.generic-quick-modal');return Number(document.documentElement.dataset.qaQuickEventAttempts||0)===before.attempts+1&&Number(document.documentElement.dataset.qaFinanceWrites||0)===before.writes&&modal?.querySelector('input[placeholder=\\\"Σύντομη περιγραφή μόνο αν χρειάζεται\\\"]')?.value==='QA save and new draft'&&Boolean(modal.querySelector('footer button:disabled'))}",[saveNewBefore]),'save-new retains dirty draft and prevents duplicate before receipt');
+  await screenshot('quick-entry-save-new-pending');
+  await c.call("function(){globalThis.__myfinhubQaCompleteQuickEventReceipt?.()}");
+  await waitFor("function(before){const modal=document.querySelector('.generic-quick-modal');return Number(document.documentElement.dataset.qaFinanceWrites||0)===before.writes+1&&Boolean(modal)&&modal.querySelector('input[data-autofocus=true]')?.value===''&&modal.querySelector('input[placeholder=\\\"Σύντομη περιγραφή μόνο αν χρειάζεται\\\"]')?.value===''&&JSON.stringify([...modal.querySelectorAll('input[role=combobox]')].map(el=>el.value))===JSON.stringify(before.fields)&&!modal.querySelector('footer .save-button')?.disabled}",'save-new clears only after confirmed receipt',[saveNewBefore]);
+  await screenshot('quick-entry-save-new-confirmed');
   await navigate('attention','empty');assert(await c.call("function(){return (document.querySelector('.attention-empty')?.textContent||'').includes('Δεν υπάρχει κάτι που χρειάζεται άμεση ενέργεια')}") ,'empty attention state');const emptyApproved=await approvedAttentionState();assert(emptyApproved.total===0&&emptyApproved.allClearText.includes('Όλα υπό έλεγχο!'),'empty desktop Attention reserves true all-clear language for zero actionable items');assert(emptyApproved.groups.every(group=>group.emptyClass&&!group.hasTableHead&&!group.hasLink),'empty desktop Attention keeps all four categories compact and discoverable');await screenshot('action-center-empty-desktop');
   await navigate('attention','extreme',375,812);await noOverflow('attention mobile extreme');await noUnnamed('attention mobile extreme');await touchTargets('attention mobile extreme');await screenshot('action-center-mobile');
 

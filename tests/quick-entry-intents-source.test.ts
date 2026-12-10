@@ -215,3 +215,14 @@ describe('Quick Entry intent UI source contract',()=>{
     expect(quickAdd).toContain('Σύντομη περιγραφή μόνο αν χρειάζεται');
   });
 });
+
+it('keeps new draft defaults eligible and freezes reviewed edit/prefill across unrelated refreshes',()=>{
+  expect(quickAdd).toContain('const [prefill]=useState(()=>incomingPrefill)');
+  expect(quickAdd).toContain('const [reviewedFee]=useState(');
+  expect(quickAdd).toContain('const fallbackAccount=quickAccounts[0]?.id||\'\';');
+  expect(quickAdd).toContain('const defaults=defaultsFor(initialKind)');
+  expect(quickAdd).toContain('reset();if(!keepOpen||initial||!allowSaveAndNew||prefill)onClose()');
+  const browser=readFileSync(new URL('../scripts/action-center-context-qa.mjs',import.meta.url),'utf8');
+  expect(browser).toContain('save-new retains dirty draft and prevents duplicate before receipt');
+  expect(browser).toContain('save-new clears only after confirmed receipt');
+});

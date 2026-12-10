@@ -87,3 +87,10 @@ describe('finance input semantics', () => {
     expect(recurringDraftError({ ...valid, day: 1.5 })).toMatch(/ημέρα/i);
   });
 });
+
+it('chooses real eligible custom defaults without silently selecting a missing, hidden or synthetic account',()=>{
+  expect(entryDefaults('expense',{...settings,defaultExpenseAccount:'custom-real'},'fallback',['fallback','custom-real']).accountId).toBe('custom-real');
+  expect(entryDefaults('income',{...settings,defaultIncomeAccount:'hidden'},'fallback',['fallback']).accountId).toBe('fallback');
+  expect(entryDefaults('expense',{...settings,defaultExpenseAccount:'credit-card'},'missing',['custom-real']).accountId).toBe('custom-real');
+  expect(entryDefaults('expense',settings,'missing',[]).accountId).toBe('');
+});

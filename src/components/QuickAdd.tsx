@@ -75,7 +75,9 @@ const intentStyle=(kind:EventKind)=>{
 const genericKinds=ENTRY_INTENTS.map(item=>({...item,icon:intentIcons[item.intent]}));
 const labelForKind=(kind:EventKind)=>genericKinds.find(item=>item.kind===kind)?.label||'Κίνηση';
 
-export function QuickAdd({ open, data, asOf, initial, initialKind='expense', prefill=null, motionMode='system', externalConfirmationOpen=false, allowSaveAndNew=true, onDraftDirtyChange, onClose, onCreate, onCreateLinkedTransfer, onCreateSharedPurchase, onBeforeFinanceWrite, onOpenLending }: { open:boolean; data:FinanceData; asOf:string; initial?:FinanceEvent|null; initialKind?:EventKind; prefill?:QuickPrefill|null; motionMode?:'system'|'reduced'|'full'; externalConfirmationOpen?:boolean; allowSaveAndNew?:boolean; onDraftDirtyChange?:(dirty:boolean)=>void; onClose:()=>void; onCreate:(event:FinanceEvent)=>Promise<void>; onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>; onCreateSharedPurchase?:(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>; onBeforeFinanceWrite?:()=>Promise<void>; onOpenLending?:(action:'lend'|'repay')=>void; currentBalance:(accountId:string)=>number }) {
+export function QuickAdd({ open, data, asOf, initial, initialKind='expense', prefill:incomingPrefill=null, motionMode='system', externalConfirmationOpen=false, allowSaveAndNew=true, onDraftDirtyChange, onClose, onCreate, onCreateLinkedTransfer, onCreateSharedPurchase, onBeforeFinanceWrite, onOpenLending }: { open:boolean; data:FinanceData; asOf:string; initial?:FinanceEvent|null; initialKind?:EventKind; prefill?:QuickPrefill|null; motionMode?:'system'|'reduced'|'full'; externalConfirmationOpen?:boolean; allowSaveAndNew?:boolean; onDraftDirtyChange?:(dirty:boolean)=>void; onClose:()=>void; onCreate:(event:FinanceEvent)=>Promise<void>; onCreateLinkedTransfer?:(principal:FinanceEvent,fee:FinanceEvent|null)=>Promise<void>; onCreateSharedPurchase?:(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>; onBeforeFinanceWrite?:()=>Promise<void>; onOpenLending?:(action:'lend'|'repay')=>void; currentBalance:(accountId:string)=>number }) {
+  // The enclosing receipt/context owner remounts this form on an explicit new draft.
+  const [prefill]=useState(()=>incomingPrefill);
   const accounts = allAccounts(data).filter(a=>a.kind!=='credit');
   const quickAccounts = accounts.filter(account=>account.showInQuickChoices!==false);
   const accountIds = useMemo(()=>new Set(accounts.map(account=>account.id)),[accounts]);
@@ -92,7 +94,10 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
     return [{id:'funding-1',sourceKey:keys[0]||'',amountText:''},
       {id:'funding-2',sourceKey:keys[1]||'',amountText:''}];
   };
-  const fallbackAccount=quickAccounts[0]?.id||accounts[0]?.id||'cash';
+  const fallbackAccount=quickAccounts[0]?.id||'';
+  const quickAccountIds=quickAccounts.map(account=>account.id);
+  const defaultsFor=(kind:EventKind)=>entryDefaults(kind,data.state.settings,fallbackAccount,kind==='reconciliation'?accounts.map(account=>account.id):quickAccountIds);
+  const defaultReimbursement=()=>accounts.find(account=>account.id===data.state.settings.defaultIncomeAccount)?.id??fallbackAccount;
   const frequent = useMemo(()=>frequentDescriptions(data,'expense',10,asOf),[data,asOf]);
   const [kind,setKind]=useState<EventKind>('expense');
   const [entryShortcut,setEntryShortcut]=useState('');
@@ -109,7 +114,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
   const [counterpartyId,setCounterpartyId]=useState('');
   const [category,setCategory]=useState(defaultCategory(data.state.settings,'expense'));
   const [subcategory,setSubcategory]=useState('');
-  const [accountId,setAccountId]=useState(data.state.settings.defaultExpenseAccount||fallbackAccount);
+  const [accountId,setAccountId]=useState(()=>defaultsFor(initialKind).accountId);
   const [from,setFrom]=useState(transferDefaults.from);
   const [to,setTo]=useState(transferDefaults.to);
   const [person,setPerson]=useState('');
@@ -121,7 +126,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
   const [sharedMode,setSharedMode]=useState<''|'immediate'|'advance'>('');
   const [thirdPartyAmount,setThirdPartyAmount]=useState('');
   const [sharedSplit,setSharedSplit]=useState(false);
-  const [reimbursementAccount,setReimbursementAccount]=useState(data.state.settings.defaultIncomeAccount||fallbackAccount);
+  const [reimbursementAccount,setReimbursementAccount]=useState(defaultReimbursement());
   const [editingShared]=useState(()=>initial?.sharedPurchaseGroupId?sharedPurchaseViews(data).get(initial.sharedPurchaseGroupId):undefined);
   const [reviewedFee]=useState(()=>initial?linkedFeeFor(data,initial.id):null);
   const sharedGross=parseMoneyInputAmount(amount),sharedThird=parseMoneyInputAmount(thirdPartyAmount);
@@ -173,9 +178,9 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
     setEntryShortcut('');setPendingLendingShortcut(null);
     setSplitAmountText({});
     setCycleDate(initial?.recurringCycle?.dueDate??'');setCycleSettled(initial?.recurringCycle?.settled??true);setCycleAcknowledgement('');
-    setSharedMode('');setSharedSplit(false);setThirdPartyAmount('');setReimbursementAccount(data.state.settings.defaultIncomeAccount||fallbackAccount);
+    setSharedMode('');setSharedSplit(false);setThirdPartyAmount('');setReimbursementAccount(defaultReimbursement());
     if(initial){
-      const defaults=entryDefaults(initial.kind,data.state.settings,fallbackAccount);
+      const defaults=defaultsFor(initial.kind);
       setKind(initial.kind);
       setAmount(formatEditableMoney(initial.amount));
       setDate(initial.date||asOf);
@@ -206,11 +211,11 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
         setSharedSplit(own?.kind==='split');
         if(own?.kind==='split'&&own.parts?.length)setParts(own.parts.map(part=>({...part})));
         setSharedMode(root.kind==='transfer'?'immediate':'advance');setThirdPartyAmount(formatEditableMoney(root.amount));
-        setReimbursementAccount(root.toAccountId||data.state.settings.defaultIncomeAccount||fallbackAccount);
+        setReimbursementAccount(root.toAccountId||defaultReimbursement());
         setMultiFundingOpen(false);
       }
     }else{
-      const defaults=entryDefaults(initialKind,data.state.settings,fallbackAccount);
+      const defaults=defaultsFor(initialKind);
       setKind(initialKind);
       setAmount(prefill?formatEditableMoney(prefill.amount):'');
       setDate(asOf);
@@ -256,13 +261,13 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
     if(!open||discardOpen||kind!=='split')return;
     queueMicrotask(()=>document.getElementById('quick-add-title')?.closest<HTMLElement>('[role="dialog"]')?.querySelector<HTMLInputElement>('input[aria-label="Ποσό μέρους 1"]')?.focus({preventScroll:true}));
   },[open,discardOpen,kind]);
-  const reset=()=>{const defaults=entryDefaults(initialKind,data.state.settings,fallbackAccount);setKind(initialKind);setDate(asOf);setCategory(defaults.category);setAccountId(defaults.accountId);setFrom(initialKind==='withdrawal'?withdrawal.from:initialKind==='saving_cash_offset'?savingDefaults.from:transferDefaults.from);setTo(initialKind==='withdrawal'?withdrawal.to:initialKind==='saving_cash_offset'?savingDefaults.to:transferDefaults.to);setPerson('');setEntryShortcut('');setPendingLendingShortcut(null);setCycleDate('');setCycleSettled(true);setCycleAcknowledgement('');setFeeCategory(defaultCategory(data.state.settings,'expense'));setFundingRows(freshFundingRows());setReimbursementAccount(data.state.settings.defaultIncomeAccount||fallbackAccount);setAmount('');setNote('');setCounterpartyId('');setSubcategory('');setError('');setActualBalance('');setStatementMovement('');setReconciliationConfirmed(false);setFeeAmount('');setMultiFundingOpen(false);setSharedMode('');setSharedSplit(false);setThirdPartyAmount('');setParts(freshParts());setSplitAmountText({});setDirty(false)};
+  const reset=()=>{const defaults=defaultsFor(initialKind);setKind(initialKind);setDate(asOf);setCategory(defaults.category);setAccountId(defaults.accountId);setFrom(initialKind==='withdrawal'?withdrawal.from:initialKind==='saving_cash_offset'?savingDefaults.from:transferDefaults.from);setTo(initialKind==='withdrawal'?withdrawal.to:initialKind==='saving_cash_offset'?savingDefaults.to:transferDefaults.to);setPerson('');setEntryShortcut('');setPendingLendingShortcut(null);setCycleDate('');setCycleSettled(true);setCycleAcknowledgement('');setFeeCategory(defaultCategory(data.state.settings,'expense'));setFundingRows(freshFundingRows());setReimbursementAccount(defaultReimbursement());setAmount('');setNote('');setCounterpartyId('');setSubcategory('');setError('');setActualBalance('');setStatementMovement('');setReconciliationConfirmed(false);setFeeAmount('');setMultiFundingOpen(false);setSharedMode('');setSharedSplit(false);setThirdPartyAmount('');setParts(freshParts());setSplitAmountText({});setDirty(false)};
   const chooseKind=(next:EventKind)=>{
-    if(next===kind)return;
+    if(next===kind&&!sharedMode&&!multiFundingOpen)return;
     if(reviewedFee&&initial?.kind!==next){setError('Αφαίρεσε ρητά την προμήθεια και αποθήκευσε πριν αλλάξεις τύπο κίνησης.');return}
     setFeeAmount('');setFeeCategory(defaultCategory(data.state.settings,'expense'));
     setEntryShortcut('');
-    const defaults=entryDefaults(next,data.state.settings,fallbackAccount);
+    const defaults=defaultsFor(next);
     const nextTree=categoryTree(data.state.settings,next==='income'?'income':'expense');
     const nextCategory=nextTree.some(item=>item.name===defaults.category)?defaults.category:(nextTree[0]?.name||defaults.category);
     if(kind==='expense'&&next==='split'){

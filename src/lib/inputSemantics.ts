@@ -7,17 +7,13 @@ import { recurringVariableAmountError } from './recurringVariable.js';
 
 type RecurringCadenceDraft=RecurringItem&{recurrenceUnit?:'month'|'year';recurrenceInterval?:number};
 
-export function entryDefaults(kind: EventKind, settings: FinanceSettings, fallbackAccount: string) {
-  if (kind === 'income') {
-    return {
-      accountId: settings.defaultIncomeAccount || fallbackAccount,
-      category: defaultCategory(settings,'income'),
-    };
-  }
-  return {
-    accountId: settings.defaultExpenseAccount || fallbackAccount,
-    category: defaultCategory(settings,'expense'),
-  };
+export function entryDefaults(kind: EventKind, settings: FinanceSettings, fallbackAccount: string, eligibleAccountIds?:readonly string[]) {
+  const income=kind==='income';
+  const preferred=income?settings.defaultIncomeAccount:settings.defaultExpenseAccount;
+  const accountId=eligibleAccountIds
+    ?(preferred&&eligibleAccountIds.includes(preferred)?preferred:eligibleAccountIds.includes(fallbackAccount)?fallbackAccount:eligibleAccountIds[0]??'')
+    :(preferred||fallbackAccount);
+  return {accountId,category:defaultCategory(settings,income?'income':'expense')};
 }
 
 export function entryDraftError(kind: EventKind, draft: { amount: string; person: string; actualBalance: string; statementMovement?:string; parts: SplitPart[] }) {

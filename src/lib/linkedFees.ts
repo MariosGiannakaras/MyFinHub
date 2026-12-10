@@ -21,7 +21,7 @@ export function buildLinkedTransferFee(
   const previous=linkedFeeFor(data,principal.id);
   const event=createEvent({
     kind:'expense',date:principal.date,amount:centsToMoney(cents),
-    note:args.note?.trim()||previous?.note||'Προμήθεια μεταφοράς / πληρωμής',
+    note:args.note?.trim()||(previous?.note??'Προμήθεια μεταφοράς / πληρωμής'),
     category:args.category,accountId:principal.fromAccountId
   });
   return {...event,id:previous?.id??event.id,createdAt:previous?.createdAt??event.createdAt,source:previous?.source??event.source,subcategory:previous?.category===args.category?previous?.subcategory:undefined,counterpartyId:previous?.counterpartyId,feeForEventId:principal.id};
