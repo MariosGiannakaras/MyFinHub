@@ -15,7 +15,8 @@ import { InteractivePaymentCard } from '../components/InteractivePaymentCard';
 import { Tooltip } from '../components/Tooltip';
 import { useFinancialProviders } from '../hooks/useFinancialProviders';
 import { useModalFocus } from '../hooks/useModalFocus';
-import { cardBanks, archivedCardsForBank, cardDomainBankCount, cardsForBank, cardWorkspaceBanks, canDeleteCustomCardBank, withoutUnusedCustomCardBank, restoreCard } from '../lib/cards';
+import { useDurableConfirmation } from '../hooks/useDurableConfirmation';
+import { cardBanks, archivedCardsForBank, cardDomainBankCount, cardsForBank, cardWorkspaceBanks, canDeleteCustomCardBank, withoutUnusedCustomCardBank, withCustomCardBankName, restoreCard } from '../lib/cards';
 import { categoryPath } from '../lib/categories';
 import { effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy } from '../lib/domain';
 import { cleanNote, money, shortDate } from '../lib/format';
@@ -30,13 +31,12 @@ type RecentAccountRow={
 };
 
 export function CardsPage({
-  data,privacyVisible,onPrivacyVisibleChange,commandCardId=null,commandCardKey=0,onUpsertBank,onFinanceDurably,onUpsertCard,onUpsertCardDurably,onStageNewCard,onArchiveCard,onDeleteCard,
+  data,privacyVisible,onPrivacyVisibleChange,commandCardId=null,commandCardKey=0,onFinanceDurably,onUpsertCard,onUpsertCardDurably,onStageNewCard,onArchiveCard,onDeleteCard,
 }:{
   data:FinanceData;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;
   commandCardId?:string|null;
   commandCardKey?:number;
-  onUpsertBank:(bank:CardBank)=>void;
-  onFinanceDurably?:(recipe:(current:FinanceData)=>FinanceData)=>Promise<void>;
+  onFinanceDurably:(recipe:(current:FinanceData)=>FinanceData)=>Promise<void>;
   onUpsertCard:(card:PaymentCard)=>void;
   onUpsertCardDurably:(card:PaymentCard)=>Promise<void>;
   onStageNewCard:(card:PaymentCard)=>Promise<void>;
@@ -84,9 +84,11 @@ export function CardsPage({
   const [editingBankId,setEditingBankId]=useState<string|null>(null);
   const [bankName,setBankName]=useState('');
   const [deleteBankTarget,setDeleteBankTarget]=useState<CardBank|null>(null);
-  const [bankBusy,setBankBusy]=useState(false);
+  const bankMutation=useDurableConfirmation();
+  const {busy:bankBusy,unverified:bankUnverified}=bankMutation;
+  const bankBlocked=bankBusy||bankUnverified;
   const [bankDeleteError,setBankDeleteError]=useState('');
-  const bankMutation=useRef(false);
+  const [editingBankName,setEditingBankName]=useState<string|null>(null);
   const [cardCreateOpen,setCardCreateOpen]=useState(false);
   const [cardBankId,setCardBankId]=useState<string|null>(null);
   const [profileCard,setProfileCard]=useState<PaymentCard|null>(null);
@@ -98,7 +100,7 @@ export function CardsPage({
   const [restoring,setRestoring]=useState(false);
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
-  const bankRef=useModalFocus<HTMLElement>(bankOpen,'[data-autofocus="true"]',()=>{if(!bankMutation.current){setBankOpen(false);setError('')}});
+  const bankRef=useModalFocus<HTMLElement>(bankOpen,'[data-autofocus="true"]',()=>{if(!bankMutation.isBusy()){setBankOpen(false);setError('')}});
   const cardBank=cardBankId?banks.find(bank=>bank.id===cardBankId):undefined;
   // A newly selected bank may not yet be represented by a persisted card.
   // Keep its inline draft visible until the owner confirms the secure save.
@@ -114,17 +116,24 @@ export function CardsPage({
   const recentPositive=(row:RecentAccountRow)=>row.income>0||row.refund>0||row.expense<0;
 
   const saveBank=async()=>{
-    if(bankMutation.current)return;
-    const name=bankName.trim();if(!name){setError('Γράψε το όνομα της τράπεζας για να μπορέσουμε να τη δημιουργήσουμε.');return}
-    if(banks.some(bank=>bank.id!==editingBankId&&bank.name.localeCompare(name,'el',{sensitivity:'base'})===0)){setError('Υπάρχει ήδη τράπεζα με αυτό το όνομα. Έλεγξε το όνομα ή χρησιμοποίησε την υπάρχουσα στήλη.');return}
-    const existing=editingBankId?banks.find(bank=>bank.id===editingBankId):undefined;
-    if(editingBankId){
-      if(!existing?.custom||!onFinanceDurably){setError('Η προσαρμοσμένη τράπεζα δεν είναι διαθέσιμη.');return}
-      bankMutation.current=true;setBankBusy(true);
-      try{await onFinanceDurably(current=>{const bank=(current.state.cardBanks??[]).find(item=>item.id===existing.id&&item.custom);if(!bank)throw new Error('Η τράπεζα δεν είναι πλέον διαθέσιμη.');if(cardBanks(current,providerCatalog.providers).some(item=>item.id!==bank.id&&item.name.localeCompare(name,'el',{sensitivity:'base'})===0))throw new Error('Η ονομασία χρησιμοποιείται ήδη.');return {...current,state:{...current.state,cardBanks:(current.state.cardBanks??[]).map(item=>item.id===bank.id?{...item,name:name.toUpperCase()}:item)}}});setMessage('Η ονομασία της τράπεζας ενημερώθηκε.');}catch(cause){setError(userErrorMessage(cause,'Δεν ήταν δυνατή η μετονομασία.'));return}finally{bankMutation.current=false;setBankBusy(false)}
+    if(bankBlocked||bankMutation.isBusy())return;
+    setError('');setMessage('');bankMutation.resetError();
+    const id=editingBankId??('custom-'+crypto.randomUUID());
+    const recipe=(current:FinanceData)=>withCustomCardBankName(current,id,bankName,editingBankName,providerCatalog.providers);
+    try{recipe(data)}catch(cause){setError(userErrorMessage(cause,'Έλεγξε το όνομα της τράπεζας.'));return}
+    if(!await bankMutation.run(()=>onFinanceDurably(recipe),'Δεν ήταν δυνατή η αποθήκευση της τράπεζας.'))return;
+    setMessage(editingBankId?'Η ονομασία της τράπεζας ενημερώθηκε.':'Η νέα τράπεζα αποθηκεύτηκε.');
+    setBankOpen(false);setEditingBankId(null);setEditingBankName(null);setBankName('');setError('');
+  };
+  const deleteBank=async()=>{
+    if(!deleteBankTarget||bankBlocked||bankMutation.isBusy())return;
+    const {id,name}=deleteBankTarget;
+    const recipe=(current:FinanceData)=>withoutUnusedCustomCardBank(current,id,providerCatalog.providers,name);
+    setBankDeleteError('');setMessage('');bankMutation.resetError();
+    try{recipe(data)}catch(cause){setBankDeleteError(userErrorMessage(cause,'Δεν ήταν δυνατή η διαγραφή.'));return}
+    if(await bankMutation.run(()=>onFinanceDurably(recipe),'Δεν ήταν δυνατή η διαγραφή.')){
+      setDeleteBankTarget(null);setMessage('Η τράπεζα διαγράφηκε.');
     }
-    else{const now=Date.now();onUpsertBank({id:`custom-${now}`,name:name.toUpperCase(),order:Math.max(60,...banks.map(bank=>bank.order+10)),custom:true});setMessage('Η νέα τράπεζα αποθηκεύεται.');}
-    setBankOpen(false);setEditingBankId(null);setBankName('');setError('');
   };
   const editCardProfile=(card:PaymentCard)=>{setProfileCard(card);setMessage('')};
   const saveCardProfile=(card:PaymentCard)=>{onUpsertCard(card);setProfileCard(null);setMessage(`Η ενημέρωση της «${card.nickname}» αποθηκεύεται.`)};
@@ -172,7 +181,7 @@ export function CardsPage({
   };
 
   return <div className="page-stack cards-prototype-page">
-    <PageHeader eyebrow="ΚΑΡΤΕΣ" title="Κάρτες" description={<><p className="cards-heading-desktop">Οι χρεωστικές και προπληρωμένες κάρτες σου, συγκεντρωμένες με ασφάλεια ανά τράπεζα.</p><p className="cards-heading-mobile">Χρεωστικές και προπληρωμένες κάρτες μόνο για ασφαλή αποθήκευση και προβολή των στοιχείων τους. Οι συναλλαγές καταχωρούνται στους αντίστοιχους λογαριασμούς, όχι στις κάρτες.</p></>} actions={<><MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/><Button type="button" variant="secondary" onClick={()=>{setEditingBankId(null);setBankName('');setError('');setBankOpen(true)}}><Landmark/> Προσθήκη τράπεζας</Button><Button type="button" variant="primary" onClick={()=>openCardCreate()}><Plus/> Προσθήκη κάρτας</Button></>}/>
+    <PageHeader eyebrow="ΚΑΡΤΕΣ" title="Κάρτες" description={<><p className="cards-heading-desktop">Οι χρεωστικές και προπληρωμένες κάρτες σου, συγκεντρωμένες με ασφάλεια ανά τράπεζα.</p><p className="cards-heading-mobile">Χρεωστικές και προπληρωμένες κάρτες μόνο για ασφαλή αποθήκευση και προβολή των στοιχείων τους. Οι συναλλαγές καταχωρούνται στους αντίστοιχους λογαριασμούς, όχι στις κάρτες.</p></>} actions={<><MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/><Button type="button" variant="secondary" disabled={bankBlocked} onClick={()=>{setEditingBankId(null);setEditingBankName(null);setBankName('');setError('');bankMutation.resetError();setBankOpen(true)}}><Landmark/> Προσθήκη τράπεζας</Button><Button type="button" variant="primary" onClick={()=>openCardCreate()}><Plus/> Προσθήκη κάρτας</Button></>}/>
 
     <section className="cards-surrounding-summary" aria-label="Σύνοψη αποθηκευμένων καρτών">
       <Surface as="article" variant="flat" className="cards-surrounding-kpi"><span className="cards-surrounding-kpi-icon banks"><Landmark/></span><div><small>Τράπεζες με κάρτα</small><strong>{representedBankCount}</strong><span>με ενεργή ή αρχειοθετημένη κάρτα</span></div></Surface>
@@ -186,13 +195,14 @@ export function CardsPage({
       {visibleWorkspaceBanks.length?<div className="cards-grid cards-prototype-grid" data-content-entrance="grid" style={{'--bank-count':Math.max(1,visibleWorkspaceBanks.length)} as React.CSSProperties}>{visibleWorkspaceBanks.map(bank=>{
         const persisted=cardsForBank(data,bank.id);const active=detailsIsNew&&detailsCard?.bankId===bank.id?[detailsCard,...persisted.filter(card=>card.id!==detailsCard.id)]:persisted;const archived=archivedCardsForBank(data,bank.id);
         return <section className="bank-column cards-bank-column" key={bank.id} data-bank={bank.id}>
-          <header className="bank-column-head"><div className="bank-column-title"><b>{bank.name}</b><small>{active.length} {active.length===1?'κάρτα':'κάρτες'}</small></div><span className="row-actions">{bank.custom&&onFinanceDurably?<><Tooltip label={`Μετονομασία ${bank.name}`} side="left"><IconButton type="button" aria-label={`Μετονομασία ${bank.name}`} onClick={()=>{setEditingBankId(bank.id);setBankName(bank.name);setError('');setBankOpen(true)}}><Pencil/></IconButton></Tooltip>{canDeleteCustomCardBank(data,bank.id)&&detailsCard?.bankId!==bank.id?<Tooltip label={`Διαγραφή ${bank.name}`} side="left"><IconButton type="button" className="danger" aria-label={`Διαγραφή ${bank.name}`} onClick={()=>{setBankDeleteError('');setDeleteBankTarget(bank)}}><Trash2/></IconButton></Tooltip>:null}</>:null}<Tooltip label={`Προσθήκη κάρτας στην ${bank.name}`} side="left"><IconButton type="button" className="bank-add-btn" aria-label={`Προσθήκη κάρτας στην ${bank.name}`} onClick={()=>openCardCreate(bank.id)}><Plus/></IconButton></Tooltip></span></header>
+          <header className="bank-column-head"><div className="bank-column-title"><b>{bank.name}</b><small>{active.length} {active.length===1?'κάρτα':'κάρτες'}</small></div><span className="row-actions">{bank.custom?<><Tooltip label={`Μετονομασία ${bank.name}`} side="left"><IconButton type="button" aria-label={`Μετονομασία ${bank.name}`} disabled={bankBlocked} onClick={()=>{setEditingBankId(bank.id);setEditingBankName(bank.name);setBankName(bank.name);setError('');bankMutation.resetError();setBankOpen(true)}}><Pencil/></IconButton></Tooltip>{canDeleteCustomCardBank(data,bank.id,providerCatalog.providers)&&detailsCard?.bankId!==bank.id?<Tooltip label={`Διαγραφή ${bank.name}`} side="left"><IconButton type="button" className="danger" aria-label={`Διαγραφή ${bank.name}`} disabled={bankBlocked} onClick={()=>{setBankDeleteError('');bankMutation.resetError();setDeleteBankTarget(bank)}}><Trash2/></IconButton></Tooltip>:null}</>:null}<Tooltip label={`Προσθήκη κάρτας στην ${bank.name}`} side="left"><IconButton type="button" className="bank-add-btn" aria-label={`Προσθήκη κάρτας στην ${bank.name}`} onClick={()=>openCardCreate(bank.id)}><Plus/></IconButton></Tooltip></span></header>
           <div className="bank-stack">{active.length?active.map(card=><InteractivePaymentCard key={card.id} card={card} bank={bank} onEditCard={detailsIsNew&&detailsCard?.id===card.id?undefined:editCardProfile} onEditDetails={editCardDetails} onArchive={detailsIsNew&&detailsCard?.id===card.id?undefined:archive} detailsEditor={detailsCard?.id===card.id?<CardDetailsDialog inline open card={detailsCard} bank={bank} requireCvv={detailsIsNew} onBeforeSave={onStageNewCard} onSaved={saveCardDetails} onEditProfile={!detailsIsNew?()=>{setDetailsCard(null);editCardProfile(card)}:undefined} onCancel={()=>{setDetailsCard(null);setDetailsIsNew(false)}}/>:undefined}/>):<button type="button" className="bank-empty" onClick={()=>openCardCreate(bank.id)}>Δεν υπάρχουν χρεωστικές ή προπληρωμένες κάρτες</button>}</div>
           {archived.length?<details className="cards-archive"><summary><ArchiveRestore/> Αρχειοθετημένες · {archived.length}</summary><div className="card-archive-list" data-content-entrance="list">{archived.map(card=><article className="card-archive-row" key={card.id}><div className="card-archive-identity"><b>{card.nickname}</b><small>{card.last4?`•••• ${card.last4} · `:''}{card.kind==='prepaid'?'Προπληρωμένη':'Χρεωστική'}</small></div><div className="card-archive-actions"><Button type="button" variant="primary" disabled={restoring||deleteBusy} onClick={()=>restore(card)}><ArchiveRestore/> Επαναφορά</Button><Button type="button" variant="danger" className="danger" disabled={restoring||deleteBusy} onClick={()=>setDeleteTarget(card)}><Trash2/> Οριστική διαγραφή</Button></div></article>)}</div></details>:null}
         </section>;
       })}</div>:<div className="cards-workspace-empty"><CreditCard/><div><b>Δεν έχεις αποθηκευμένη χρεωστική ή προπληρωμένη κάρτα.</b><span>Πρόσθεσε κάρτα και επίλεξε την τράπεζά της στο επόμενο βήμα.</span></div><Button type="button" variant="primary" onClick={()=>openCardCreate()}><Plus/> Προσθήκη κάρτας</Button></div>}
     </section>
 
+    {bankUnverified?<FormError id="bank-write-unverified">{bankMutation.error}</FormError>:null}
     {message?<div className="action-status" role="status" aria-live="polite">{message}</div>:null}
 
     <section className="cards-surrounding-recent surface-raised" aria-label="Πρόσφατες συναλλαγές λογαριασμών">
@@ -211,9 +221,9 @@ export function CardsPage({
     <CardCreateDialog open={cardCreateOpen} data={data} banks={cardBank?[cardBank]:banks} initialBankId={cardBank?.id} allowedKinds={['debit','prepaid']} onClose={closeCardCreate} onSave={createCard}/>
     <CardCreateDialog open={Boolean(profileCard)} data={data} banks={banks} initialCard={profileCard} allowedKinds={['debit','prepaid']} onClose={()=>setProfileCard(null)} onSave={saveCardProfile}/>
 
-    {bankOpen?<div className="picker-backdrop open" aria-hidden="false" onMouseDown={()=>{if(!bankMutation.current){setBankOpen(false);setEditingBankId(null)}}}><section ref={bankRef} className="picker compact surface-raised" role="dialog" aria-modal="true" aria-labelledby="new-bank-title" aria-describedby={error?'new-bank-error':undefined} tabIndex={-1} onMouseDown={event=>event.stopPropagation()}><div className="picker-head"><div><h2 id="new-bank-title">{editingBankId?'Μετονομασία τράπεζας':'Νέα τράπεζα'}</h2><p>{editingBankId?'Αλλάζει την εμφάνιση της στήλης χωρίς να επηρεάζει αποθηκευμένες κάρτες.':'Η νέα τράπεζα θα αποκτήσει δική της στήλη και ξεχωριστό κουμπί προσθήκης καρτών.'}</p></div><IconButton type="button" className="close-picker" aria-label="Κλείσιμο" disabled={bankBusy} onClick={()=>{if(!bankMutation.current){setBankOpen(false);setEditingBankId(null)}}}>×</IconButton></div><div className="modal-form-grid one"><div className="modal-field"><label>Όνομα τράπεζας</label><AppTextInput data-autofocus="true" aria-label="Όνομα τράπεζας" maxLength={36} value={bankName} onChange={event=>setBankName(event.target.value)} placeholder="π.χ. N26" invalid={Boolean(error)} aria-describedby={error?'new-bank-error':undefined}/></div></div>{error?<FormError id="new-bank-error">{error}</FormError>:null}<div className="modal-actions"><Button type="button" variant="secondary" className="modal-secondary" disabled={bankBusy} onClick={()=>{if(!bankMutation.current){setBankOpen(false);setEditingBankId(null)}}}>Ακύρωση</Button><Button type="button" variant="primary" className="modal-primary" disabled={bankBusy} onClick={()=>void saveBank()}><Plus/> {editingBankId?'Αποθήκευση':'Προσθήκη τράπεζας'}</Button></div></section></div>:null}
+    {bankOpen?<div className="picker-backdrop open" aria-hidden="false" onMouseDown={()=>{if(!bankMutation.isBusy()){setBankOpen(false);setEditingBankId(null)}}}><section ref={bankRef} className="picker compact surface-raised" role="dialog" aria-modal="true" aria-labelledby="new-bank-title" aria-describedby={error||bankMutation.error?'new-bank-error':undefined} tabIndex={-1} onMouseDown={event=>event.stopPropagation()}><div className="picker-head"><div><h2 id="new-bank-title">{editingBankId?'Μετονομασία τράπεζας':'Νέα τράπεζα'}</h2><p>{editingBankId?'Αλλάζει την εμφάνιση της στήλης χωρίς να επηρεάζει αποθηκευμένες κάρτες.':'Η νέα τράπεζα θα αποκτήσει δική της στήλη και ξεχωριστό κουμπί προσθήκης καρτών.'}</p></div><IconButton type="button" className="close-picker" aria-label="Κλείσιμο" disabled={bankBusy} onClick={()=>{if(!bankMutation.isBusy()){setBankOpen(false);setEditingBankId(null)}}}>×</IconButton></div><div className="modal-form-grid one"><div className="modal-field"><label>Όνομα τράπεζας</label><AppTextInput data-autofocus="true" aria-label="Όνομα τράπεζας" maxLength={36} disabled={bankBlocked} value={bankName} onChange={event=>setBankName(event.target.value)} placeholder="π.χ. N26" invalid={Boolean(error||bankMutation.error)} aria-describedby={error||bankMutation.error?'new-bank-error':undefined}/></div></div>{error||bankMutation.error?<FormError id="new-bank-error">{bankMutation.error||error}</FormError>:null}<div className="modal-actions"><Button type="button" variant="secondary" className="modal-secondary" disabled={bankBusy} onClick={()=>{if(!bankMutation.isBusy()){setBankOpen(false);setEditingBankId(null)}}}>Ακύρωση</Button><Button type="button" variant="primary" className="modal-primary" disabled={bankBlocked} onClick={()=>void saveBank()}><Plus/> {editingBankId?'Αποθήκευση':'Προσθήκη τράπεζας'}</Button></div></section></div>:null}
 
     <ConfirmDialog open={Boolean(deleteTarget)} title="Οριστική διαγραφή κάρτας;" description="Θα διαγραφεί η κάρτα και τα αποθηκευμένα PAN/λήξη/CVV. Δεν υπάρχει οικονομικό ιστορικό συνδεδεμένο με χρεωστικές ή προπληρωμένες κάρτες μέσα στο MyFinHub." confirmLabel="Οριστική διαγραφή" tone="destructive" busy={deleteBusy} onConfirm={()=>void confirmDelete()} onCancel={()=>{if(!deleteBusy)setDeleteTarget(null)}}/>
-    <ConfirmDialog open={Boolean(deleteBankTarget)} title={`Οριστική διαγραφή τράπεζας «${deleteBankTarget?.name??''}»;`} description="Η προσαρμοσμένη τράπεζα δεν έχει αποθηκευμένες κάρτες και θα αφαιρεθεί από τη λίστα." confirmLabel="Διαγραφή τράπεζας" tone="destructive" busy={bankBusy} error={bankDeleteError} onConfirm={()=>{if(!deleteBankTarget||!onFinanceDurably||bankMutation.current)return;const id=deleteBankTarget.id;bankMutation.current=true;setBankBusy(true);setBankDeleteError('');void onFinanceDurably(c=>withoutUnusedCustomCardBank(c,id)).then(()=>{setDeleteBankTarget(null);setMessage('Η τράπεζα διαγράφηκε.')}).catch(cause=>setBankDeleteError(userErrorMessage(cause,'Δεν ήταν δυνατή η διαγραφή.'))).finally(()=>{bankMutation.current=false;setBankBusy(false)})}} onCancel={()=>{if(!bankMutation.current)setDeleteBankTarget(null)}}/>
+    <ConfirmDialog open={Boolean(deleteBankTarget)} title={`Οριστική διαγραφή τράπεζας «${deleteBankTarget?.name??''}»;`} description="Η προσαρμοσμένη τράπεζα δεν έχει αποθηκευμένες κάρτες και θα αφαιρεθεί από τη λίστα." confirmLabel="Διαγραφή τράπεζας" tone="destructive" busy={bankBusy} error={bankMutation.error||bankDeleteError} confirmDisabled={bankUnverified} onConfirm={()=>void deleteBank()} onCancel={()=>{if(!bankMutation.isBusy())setDeleteBankTarget(null)}}/>
   </div>;
 }

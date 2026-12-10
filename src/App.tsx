@@ -30,7 +30,6 @@ import type { TaxonomyOperation } from './lib/taxonomyManagement';
 import { applyTransactionRules } from './lib/transactionRules';
 import type {
   AttentionDecision,
-  CardBank,
   EventKind,
   FinanceData,
   FinanceEvent,
@@ -293,11 +292,6 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     const events = next.state.events ?? [];
     return { ...next, state: { ...next.state, events: [...events.filter((existing) => existing.id !== event.id), event] } };
   });
-  const upsertBank = (bank: CardBank) => finance.update((current) => {
-    const banks = current.state.cardBanks ?? [];
-    const exists = banks.some((item) => item.id === bank.id);
-    return { ...current, state: { ...current.state, cardBanks: exists ? banks.map((item) => item.id === bank.id ? bank : item) : [...banks, bank] } };
-  });
   const withCard=(current:FinanceData,card:PaymentCard)=>{
     const cards=current.state.cards??[];
     return {...current,state:{...current.state,cards:cards.some(item=>item.id===card.id)?cards.map(item=>item.id===card.id?card:item):[...cards,card]}};
@@ -424,7 +418,7 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     ? <DashboardPage data={data} month={month} asOf={today} motionMode="full" privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onQuickAdd={(prefill?: QuickPrefill) => openGeneric('expense', prefill || null)} onAccountQuickAdd={(accountId, kind) => kind === 'savings' ? openSpecial({ mode: 'savings', toAccountId: accountId, savingSource: 'manual_transfer' }) : openGeneric('expense', { note: '', amount: 0, accountId })} onTransactions={(accountId)=>{setDashboardAccountId(accountId??null);setDashboardAccountFocusKey(nextFocusKey);navigate('transactions')}} onTransactionFocus={focusTransaction} onPlanning={() => navigate('planning')} onAttention={() => navigate('attention')} onReports={()=>navigate('reports')}/>
     : page === 'transactions' ? <TransactionsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} month={month} dashboardAccountId={dashboardAccountId} dashboardAccountFocusKey={dashboardAccountFocusKey} commandFocusKey={commandFocusKey} onEditEvent={editEvent} onOpenGeneric={openGeneric} onDeleteEvent={deleteEventDurably} onEditLegacy={editLegacy} onDeleteLegacy={deleteLegacy} onFinanceDurably={finance.updateDurably} onOpenCreditCard={id=>{setCommandCardId(id);setCommandCardKey(nextFocusKey);navigate('credit')}}/>
     : page === 'savings' ? <SavingsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} month={month} asOf={today} onCreate={addEventDurably} onQuickAdd={openSpecial} onOpenGeneric={openGeneric} onEditEvent={editEvent} onDeleteEvent={deleteEventDurably} onSavingsTargetChange={updateSavingsTarget} onUpsertGoal={upsertSavingsGoal} onDeleteGoal={deleteSavingsGoal}/>
-    : page === 'cards' ? <CardsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} commandCardId={commandDebitCardId} commandCardKey={commandDebitCardKey} onUpsertBank={upsertBank} onFinanceDurably={finance.updateDurably} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard}/>
+    : page === 'cards' ? <CardsPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} commandCardId={commandDebitCardId} commandCardKey={commandDebitCardKey} onFinanceDurably={finance.updateDurably} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard}/>
     : page === 'credit' ? <CreditCardPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} asOf={today} commandCardId={commandCardId} commandCardKey={commandCardKey} onCreateEvent={addEvent} onEditEvent={editEvent} onDeleteEvent={deleteEventDurably} onUpsertCard={upsertCard} onUpsertCardDurably={upsertCardDurably} onStageNewCard={stageNewCard} onArchiveCard={archiveCard} onDeleteCard={deleteCard} onPayCard={(cardId,statementId)=>openSpecial({mode:'credit',action:'payment',cardId,statementId})}/>
     : page === 'loans' ? <LoansPage data={data} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} asOf={today} commandLoanId={commandLoanId} commandLoanKey={commandLoanKey} onUpsertLoan={upsertLoan} onUpsertLoanDurably={upsertLoanDurably} onFinanceDurably={finance.updateDurably} onCreateSelfLoan={createSelfLoan} onPayLoan={(loanId)=>openSpecial({mode:'loan',loanId})} onEditEvent={editEvent} onDeleteEvent={deleteEventDurably}/>
     : page === 'lending' ? <LendingPage data={data} asOf={today} commandPerson={commandLendingPerson} commandPersonKey={commandLendingKey} privacyVisible={privacyVisible} onPrivacyVisibleChange={setPrivacyVisible} onCreateEvent={addEvent} onQuickAdd={openSpecial} onSaveLendingPlan={saveLendingPlan} onFinanceDurably={finance.updateDurably} onEditEvent={editEvent} onDeleteEvent={deleteEventDurably}/>

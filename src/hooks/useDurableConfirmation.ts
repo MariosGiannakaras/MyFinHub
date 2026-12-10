@@ -21,5 +21,5 @@ export function useDurableConfirmation(){
       return false;
     }finally{inFlight.current=false;setBusy(false)}
   };
-  return {busy,error,unverified,resetError,run};
+  return {busy,error,unverified,resetError,run,isBusy:()=>inFlight.current};
 }

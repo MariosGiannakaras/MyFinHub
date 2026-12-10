@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { archiveCardRecord, archivedCardMatch, canPermanentlyDeleteCreditCard, cardBanks, cardDomainBankCount, cardsForBank, cardWorkspaceBanks, creditCards, creditDebtForCard, creditEventsForCard, creditLimitForCard, historicalCardLabel, legacyCreditOwnerId, primaryCreditCard, restoreCard, withCardProfileDeleted, withCardSecretCleanupPending, withCardSecretCleanupComplete } from '../src/lib/cards.js';
+import { withCustomCardBankName, canDeleteCustomCardBank, withoutUnusedCustomCardBank, archiveCardRecord, archivedCardMatch, canPermanentlyDeleteCreditCard, cardBanks, cardDomainBankCount, cardsForBank, cardWorkspaceBanks, creditCards, creditDebtForCard, creditEventsForCard, creditLimitForCard, historicalCardLabel, legacyCreditOwnerId, primaryCreditCard, restoreCard, withCardProfileDeleted, withCardSecretCleanupPending, withCardSecretCleanupComplete } from '../src/lib/cards.js';
 import { migrateProductData } from '../src/lib/productMigration.js';
 import type { FinanceData, FinanceEvent } from '../src/types.js';
 
@@ -49,4 +49,31 @@ describe('Cards metadata',()=>{
  });
  it('permanently deletes debit/prepaid profiles without creating finance tombstones',()=>{const data=fixture();const card=data.state.cards!.find(item=>item.id==='c1')!;const deleted=withCardProfileDeleted(data,card,'2026-08-31T12:00:00Z','2026-08-31');expect(deleted.state.cards?.some(item=>item.id==='c1')).toBe(false);expect(deleted.state.deletedCards).toEqual([])});
  it('preserves card banks, cards and deleted-card references through the product migration boundary',()=>{const input=fixture();input.state.deletedCards=[{id:'old-credit',kind:'credit',createdAt:'2025-01-01T00:00:00Z',deletedAt:'2026-08-01T00:00:00Z'}];const migrated=migrateProductData(input);expect(migrated.state.cardBanks?.[0]?.id).toBe('custom-bank');expect(migrated.state.cards?.map(card=>card.id)).toEqual(['c1','cc1','cc2']);expect(migrated.state.deletedCards?.[0]?.id).toBe('old-credit')});
+});
+
+describe('durable custom bank metadata reducers',()=>{
+  it('creates a unique identity, renames without changing cards or postings, and rejects stale or reserved identities',()=>{
+    const data=fixture();
+    const created=withCustomCardBankName(data,'custom-new','New bank',null);
+    expect(created.state.cardBanks?.find(bank=>bank.id==='custom-new')).toMatchObject({name:'NEW BANK',custom:true});
+    expect(()=>withCustomCardBankName(created,'custom-new','Other',null)).toThrow();
+    expect(()=>withCustomCardBankName(data,'custom-new','revolut',null)).toThrow();
+    expect(()=>withCustomCardBankName(data,'piraeus','New bank',null)).toThrow();
+    expect(()=>withCustomCardBankName(created,'custom-new','Renamed','stale')).toThrow();
+    const renamed=withCustomCardBankName(created,'custom-new','Renamed','NEW BANK');
+    expect(renamed.state.cardBanks?.find(bank=>bank.id==='custom-new')?.name).toBe('RENAMED');
+    expect(renamed.state.cards).toEqual(data.state.cards);
+    expect(renamed.state.events).toEqual(data.state.events);
+    expect(()=>withoutUnusedCustomCardBank(renamed,'custom-new',undefined,'NEW BANK')).toThrow();
+    expect(withoutUnusedCustomCardBank(renamed,'custom-new').state.cardBanks).toEqual(data.state.cardBanks);
+  });
+  it('refuses to delete a bank with any active or archived credit, debit or prepaid card',()=>{
+    const data=fixture();
+    const card=data.state.cards![0];
+    for(const kind of ['credit','debit','prepaid'] as const)for(const active of [true,false]){
+      const used={...data,state:{...data.state,cards:[{...card,bankId:'custom-bank',kind,active}]}};
+      expect(canDeleteCustomCardBank(used,'custom-bank')).toBe(false);
+      expect(()=>withoutUnusedCustomCardBank(used,'custom-bank')).toThrow();
+    }
+  });
 });

@@ -21,3 +21,13 @@ describe('receipt-safe metadata edits',()=>{
     expect(source).toContain('if(editingId===sourceRecord.id||editingId===mergeTarget)clear()');
   });
 });
+
+it('uses one shared receipt lock for bank creation, rename and deletion with no optimistic fallback',()=>{
+  const cards=read('src/pages/CardsPage.tsx');
+  expect(cards).toContain('const bankMutation=useDurableConfirmation()');
+  expect(cards.match(/await bankMutation.run\(\(\)=>onFinanceDurably\(recipe\)/g)).toHaveLength(2);
+  expect(cards).toContain('const bankBlocked=bankBusy||bankUnverified');
+  expect(cards).toContain('confirmDisabled={bankUnverified}');
+  expect(cards).not.toContain('onUpsertBank');
+  expect(read('src/App.tsx')).toContain('onFinanceDurably={finance.updateDurably}');
+});

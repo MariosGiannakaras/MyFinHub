@@ -172,9 +172,30 @@ export function cardLabel(card:PaymentCard){return card.nickname.trim()||`${card
 export function cardKindLabel(card:PaymentCard){return card.kind==='credit'?'Πιστωτική':card.kind==='prepaid'?'Prepaid':'Χρεωστική'}
 
 /** Includes archived and credit cards, not just the debit workspace. */
-export function canDeleteCustomCardBank(data:FinanceData,id:string){return (data.state.cardBanks??[]).some(bank=>bank.id===id&&bank.custom===true)&&!DEFAULT_CARD_BANKS.some(bank=>bank.id===id)&&!(data.state.cards??[]).some(card=>card.bankId===id)}
+function reservedCardBankId(id:string,providers:FinancialProvider[]){
+  return DEFAULT_CARD_BANKS.some(bank=>bank.id===id)||providers.some(provider=>provider.id===id);
+}
 
-export function withoutUnusedCustomCardBank(data:FinanceData,id:string):FinanceData{
-  if(!canDeleteCustomCardBank(data,id))throw new Error('Η τράπεζα χρησιμοποιείται ή δεν είναι προσαρμοσμένη.');
+/** Bank display metadata only: preserve the ID, card references and ledger. */
+export function withCustomCardBankName(data:FinanceData,id:string,name:string,expectedName:string|null,providers:FinancialProvider[]=FINANCIAL_PROVIDERS):FinanceData{
+  const records=data.state.cardBanks??[];
+  const existing=records.find(bank=>bank.id===id);
+  const label=name.trim().toUpperCase();
+  if(!label||label.length>36)throw new Error('Το όνομα της τράπεζας πρέπει να έχει 1 έως 36 χαρακτήρες.');
+  if(!id||id.length>100||reservedCardBankId(id,providers))throw new Error('Η ταυτότητα της τράπεζας δεν είναι διαθέσιμη.');
+  if(expectedName===null?(Boolean(existing)||records.length>=100):(!existing?.custom||existing.name!==expectedName))
+    throw new Error('Η λίστα τραπεζών έχει αλλάξει. Ανανέωσε τα στοιχεία.');
+  if(cardBanks(data,providers).some(bank=>bank.id!==id&&bank.name.localeCompare(label,'el',{sensitivity:'base'})===0))
+    throw new Error('Η ονομασία χρησιμοποιείται ήδη.');
+  const bank:CardBank=existing?{...existing,name:label}:{id,name:label,order:Math.max(60,...cardBanks(data,providers).map(item=>item.order+10)),custom:true};
+  if(bank.order>100000)throw new Error('Ξεπεράστηκε το όριο ταξινόμησης τραπεζών.');
+  return {...data,state:{...data.state,cardBanks:existing?records.map(item=>item.id===id?bank:item):[...records,bank]}};
+}
+
+export function canDeleteCustomCardBank(data:FinanceData,id:string,providers:FinancialProvider[]=FINANCIAL_PROVIDERS){return (data.state.cardBanks??[]).some(bank=>bank.id===id&&bank.custom===true)&&!reservedCardBankId(id,providers)&&!(data.state.cards??[]).some(card=>card.bankId===id)}
+
+export function withoutUnusedCustomCardBank(data:FinanceData,id:string,providers:FinancialProvider[]=FINANCIAL_PROVIDERS,expectedName?:string):FinanceData{
+  if(!canDeleteCustomCardBank(data,id,providers)||(expectedName!==undefined&&!(data.state.cardBanks??[]).some(bank=>bank.id===id&&bank.name===expectedName)))
+    throw new Error('Η τράπεζα χρησιμοποιείται, έχει αλλάξει ή δεν είναι προσαρμοσμένη.');
   return {...data,state:{...data.state,cardBanks:(data.state.cardBanks??[]).filter(bank=>bank.id!==id)}};
 }
