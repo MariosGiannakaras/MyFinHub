@@ -10,6 +10,8 @@ import { PageHeader } from '../components/PageHeader';
 import { MoneyVisibilityToggle } from '../components/MoneyVisibilityToggle';
 import { Surface } from '../components/Surface';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { useDurableConfirmation } from '../hooks/useDurableConfirmation';
+import { eventDeletionImpact } from '../lib/eventDeletionImpact';
 import { FinanceIcon } from '../components/FinanceIcon';
 import { IconButton } from '../components/IconButton';
 import { LegacyTransactionEditor } from '../components/LegacyTransactionEditor';
@@ -90,8 +92,8 @@ export function TransactionsPage({
   const [message,setMessage]=useState('');
   const [editingLegacy,setEditingLegacy]=useState<LegacyTransaction|null>(null);
   const [deleteTarget,setDeleteTarget]=useState<DeleteTarget|null>(null);
-  const [deleteBusy,setDeleteBusy]=useState(false);
-  const [deleteError,setDeleteError]=useState('');
+  const deletion=useDurableConfirmation();
+  const {busy:deleteBusy,error:deleteError}=deletion;
   const deferred=useDeferredValue(stripAccents(query));
   const accounts=allAccounts(data);
 
@@ -234,13 +236,13 @@ export function TransactionsPage({
   const privacyRef=useRef(privacyVisible);privacyRef.current=privacyVisible;
   useEffect(()=>{privacyRef.current=privacyVisible;return()=>{privacyRef.current=false}},[privacyVisible]);
   const [restoreTarget,setRestoreTarget]=useState<string|null>(null);
-  const [restoreBusy,setRestoreBusy]=useState(false);
-  const [restoreError,setRestoreError]=useState('');
+  const restoration=useDurableConfirmation();
+  const {busy:restoreBusy,error:restoreError}=restoration;
   const confirmRestore=async()=>{
     if(!restoreTarget||restoreBusy||!onFinanceDurably)return;
-    setRestoreBusy(true);setRestoreError('');
-    try{const {restoreLegacyVisibility}=await import('../lib/legacyTransactions');await onFinanceDurably(c=>restoreLegacyVisibility(c,restoreTarget));setRestoreTarget(null);setMessage('Η ιστορική κίνηση επανήλθε με τις διορθώσεις της.');}
-    catch(cause){setRestoreError(userErrorMessage(cause,'Δεν ήταν δυνατή η επαναφορά.'))}finally{setRestoreBusy(false)}
+    if(await restoration.run(async()=>{const {restoreLegacyVisibility}=await import('../lib/legacyTransactions');await onFinanceDurably(c=>restoreLegacyVisibility(c,restoreTarget))},'Δεν ήταν δυνατή η επαναφορά.')){
+      setRestoreTarget(null);setMessage('Η ιστορική κίνηση επανήλθε με τις διορθώσεις της.');
+    }
   };
   const exportCsv=async()=>{
     if(!privacyRef.current)return;
@@ -354,19 +356,17 @@ export function TransactionsPage({
     </>:null}
   </div>;
   const edit=(row:TransactionRow)=>{setMessage('');if(row.source==='event')onEditEvent(row.id);else if(row.legacy)setEditingLegacy(row.legacy)};
-  const askDelete=(row:TransactionRow)=>{if(deleteBusy)return;setMessage('');setDeleteError('');setDeleteTarget({id:row.id,source:row.source})};
+  const askDelete=(row:TransactionRow)=>{if(deleteBusy)return;setMessage('');deletion.resetError();setDeleteTarget({id:row.id,source:row.source})};
   const confirmDelete=async()=>{
     if(!deleteTarget||deleteBusy)return;
     const target=deleteTarget;
-    setDeleteBusy(true);setDeleteError('');
-    try{
+    if(await deletion.run(async()=>{
       if(target.source==='event')await onDeleteEvent(target.id);
       else await onDeleteLegacy(target.id);
+    },'Δεν ήταν δυνατή η διαγραφή της κίνησης.')){
       setMessage(target.source==='legacy'?'Η ιστορική κίνηση εξαιρέθηκε με tombstone και η αποθήκευση επιβεβαιώθηκε.':'Η διαγραφή της κίνησης αποθηκεύτηκε.');
       setDeleteTarget(null);
-    }catch(reason){
-      setDeleteError(userErrorMessage(reason,'Η διαγραφή δεν αποθηκεύτηκε. Επανέλαβε ή επαναφόρτωσε.'));
-    }finally{setDeleteBusy(false)}
+    }
   };
   const saveLegacy=async(transaction:LegacyTransaction)=>{
     await onEditLegacy(transaction);
@@ -419,10 +419,10 @@ export function TransactionsPage({
       </>}
     </section>
 
-    {deletedLegacyRows.length&&onFinanceDurably?<details className="panel surface-flat" style={{padding:'10px 14px',borderRadius:12}}><summary style={{cursor:'pointer',fontWeight:650,fontSize:'.9rem'}}>Διαγραμμένες ιστορικές κινήσεις · {deletedLegacyRows.length}</summary><div style={{display:'grid',gap:8,marginTop:10}}>{deletedLegacyRows.map(tx=><div key={tx.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,fontSize:'.85rem'}}><span>{shortDate(tx.date)} · {cleanNote(tx.note)} · <b>{privacyMoney(tx.amount)}</b></span><Button type="button" variant="secondary" onClick={()=>{setRestoreError('');setRestoreTarget(tx.id)}} disabled={restoreBusy}><RotateCcw size={14}/> Επαναφορά</Button></div>)}</div></details>:null}
+    {deletedLegacyRows.length&&onFinanceDurably?<details className="panel surface-flat" style={{padding:'10px 14px',borderRadius:12}}><summary style={{cursor:'pointer',fontWeight:650,fontSize:'.9rem'}}>Διαγραμμένες ιστορικές κινήσεις · {deletedLegacyRows.length}</summary><div style={{display:'grid',gap:8,marginTop:10}}>{deletedLegacyRows.map(tx=><div key={tx.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,fontSize:'.85rem'}}><span>{shortDate(tx.date)} · {cleanNote(tx.note)} · <b>{privacyMoney(tx.amount)}</b></span><Button type="button" variant="secondary" onClick={()=>{restoration.resetError();setRestoreTarget(tx.id)}} disabled={restoreBusy}><RotateCcw size={14}/> Επαναφορά</Button></div>)}</div></details>:null}
 
-    <ConfirmDialog open={Boolean(restoreTarget)} title="Επαναφορά ιστορικής κίνησης;" description="Η κίνηση θα συμμετέχει ξανά στους υπολογισμούς με τις υπάρχουσες διορθώσεις της." confirmLabel="Επαναφορά" busy={restoreBusy} error={restoreError} onConfirm={()=>void confirmRestore()} onCancel={()=>{if(!restoreBusy){setRestoreTarget(null);setRestoreError('')}}}/>
+    <ConfirmDialog open={Boolean(restoreTarget)} title="Επαναφορά ιστορικής κίνησης;" description="Η κίνηση θα συμμετέχει ξανά στους υπολογισμούς με τις υπάρχουσες διορθώσεις της." confirmLabel="Επαναφορά" busy={restoreBusy} error={restoreError} confirmDisabled={restoration.unverified} onConfirm={()=>void confirmRestore()} onCancel={()=>{if(!restoreBusy){setRestoreTarget(null);restoration.resetError()}}}/>
     {editingLegacy?<LegacyTransactionEditor key={editingLegacy.id} data={data} transaction={editingLegacy} overridden={Boolean(data.state.overrides?.[editingLegacy.id])} onSave={saveLegacy} onRestoreOriginal={onFinanceDurably?async id=>{const {restoreLegacyOriginal}=await import('../lib/legacyTransactions');await onFinanceDurably(c=>restoreLegacyOriginal(c,id))}:undefined} onClose={()=>setEditingLegacy(null)}/>:null}
-    <ConfirmDialog open={Boolean(deleteTarget)} title="Διαγραφή κίνησης;" description={deleteTarget?.source==='legacy'?'Η αρχική εισαγόμενη εγγραφή θα παραμείνει ανέπαφη. Η κίνηση θα εξαιρεθεί από υπολογισμούς και λίστες μέσω tombstone.':sourceRows.some(row=>row.id===deleteTarget?.id&&row.sharedPurchase)?'Η σύνθετη κίνηση και όλα τα συνδεδεμένα μέρη της θα αφαιρεθούν μαζί. Μπορείς να χρησιμοποιήσεις Αναίρεση αμέσως μετά.':'Η κίνηση θα αφαιρεθεί από τα οικονομικά δεδομένα. Μπορείς να χρησιμοποιήσεις Αναίρεση αμέσως μετά.'} error={deleteError} busy={deleteBusy} confirmLabel="Διαγραφή" tone="destructive" onConfirm={()=>void confirmDelete()} onCancel={()=>{if(!deleteBusy){setDeleteTarget(null);setDeleteError('')}}}/>
+    <ConfirmDialog open={Boolean(deleteTarget)} title="Διαγραφή κίνησης;" description={deleteTarget?.source==='legacy'?'Η αρχική εισαγόμενη εγγραφή θα παραμείνει ανέπαφη. Η κίνηση θα εξαιρεθεί από υπολογισμούς και λίστες μέσω tombstone.':sourceRows.some(row=>row.id===deleteTarget?.id&&row.sharedPurchase)?'Η σύνθετη κίνηση και όλα τα συνδεδεμένα μέρη της θα αφαιρεθούν μαζί. Μπορείς να χρησιμοποιήσεις Αναίρεση αμέσως μετά.':'Η κίνηση θα αφαιρεθεί από τα οικονομικά δεδομένα. Μπορείς να χρησιμοποιήσεις Αναίρεση αμέσως μετά.'+eventDeletionImpact(data,deleteTarget?.id)} error={deleteError} busy={deleteBusy} confirmDisabled={deletion.unverified} confirmLabel="Διαγραφή" tone="destructive" onConfirm={()=>void confirmDelete()} onCancel={()=>{if(!deleteBusy){setDeleteTarget(null);deletion.resetError()}}}/>
   </div>;
 }

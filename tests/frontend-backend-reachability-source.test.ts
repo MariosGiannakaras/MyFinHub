@@ -53,7 +53,7 @@ describe('post-v1.4 frontend/backend capability reachability map (DV-FB01/02)',(
     expect(recurring).toContain("onUpsert({...item,status,active:status==='active'})");
     expect(credit).toContain('Προσθήκη πιστωτικής');
     expect(credit).toContain('onEditDetails={openCardDetails}');
-    expect(planning).toContain('onCompleteScheduled(completed, event)');
+    expect(planning).toContain('onCompleteScheduled(completed, event,complete.updatedAt)');
     expect(attention).toContain('onDecision(item.id,decision)');
   });
   it('tracks atomic card vault cleanup and still-pending acceptance evidence explicitly',()=>{

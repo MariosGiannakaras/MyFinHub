@@ -767,7 +767,7 @@ function QaWorkspace(){
   const editEvent=(id:string)=>{const event=(data.state.events??[]).find(item=>item.id===id);setEditing(event?.sharedPurchaseGroupId??event?.feeForEventId??id);setQuickContext(event?.kind==='loan_payment'&&event.loanId?{token:quickToken(),mode:'loan',loanId:event.loanId,editEventId:event.id}:{token:quickToken(),mode:'generic',kind:event?.sharedPurchaseGroupId?'expense':event?.kind||'expense',prefill:null});setQuickOpen(true)};
   const transactionReceipt=async()=>{
     const params=new URLSearchParams(location.search);
-    if(params.get('transaction-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση συναλλαγής απέτυχε.');
+    if(params.get('transaction-save-failure')==='1')throw new ApiError('Η δοκιμαστική αποθήκευση συναλλαγής απέτυχε.',409,'REVISION_CONFLICT');
     if(params.get('transaction-save-pending')==='1')await new Promise<void>(resolve=>{
       (globalThis as typeof globalThis & {__myfinhubQaCompleteTransactionReceipt?:()=>void}).__myfinhubQaCompleteTransactionReceipt=resolve;
     });
@@ -793,7 +793,7 @@ function QaWorkspace(){
   const completeScheduled=(item:ScheduledTransaction,event:FinanceEvent,expectedUpdatedAt:string)=>update(current=>{assertScheduledWrite(current,item,expectedUpdatedAt,event);const nextEvent=applyTransactionRules(current,event);return {...current,state:{...current.state,scheduled:[...(current.state.scheduled??[]).filter(existing=>existing.id!==item.id),item],events:[...(current.state.events??[]).filter(existing=>existing.id!==nextEvent.id),nextEvent]}}});
   const withScheduledReceipt=async(commit:()=>void)=>{
     const params=new URLSearchParams(location.search);
-    if(params.get('scheduled-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση προγραμματισμένης απέτυχε.');
+    if(params.get('scheduled-save-failure')==='1')throw new ApiError('Η δοκιμαστική αποθήκευση προγραμματισμένης απέτυχε.',409,'REVISION_CONFLICT');
     if(params.get('scheduled-save-pending')==='1')await new Promise<void>(resolve=>{
       (globalThis as typeof globalThis & {__myfinhubQaCompleteScheduledReceipt?:()=>void}).__myfinhubQaCompleteScheduledReceipt=resolve;
     });
