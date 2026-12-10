@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {accountBalances,createEvent,migrateData,monthlyFlow,netWorth} from '../src/lib/domain.js';
-import {buildLinkedTransferFee,linkedFeeFor,replaceLinkedTransferWithFee} from '../src/lib/linkedFees.js';
+import {assertReviewedLinkedFee,buildLinkedTransferFee,linkedFeeFor,replaceLinkedTransferWithFee} from '../src/lib/linkedFees.js';
 import {validateCompleteFinanceSemantics,validateFinanceStateSemantics} from '../server/financeSemanticValidation.js';
 import type {FinanceData} from '../src/types.js';
 
@@ -75,4 +75,28 @@ describe('single-revision linked fees on internal movements (#588 B2)',()=>{
   expect(()=>validateCompleteFinanceSemantics(state)).not.toThrow();
  });
 
+});
+
+it('rejects stale reviewed principal or fee, a removed edit, and a new ID collision without changing history',()=>{
+ const d=fixture(),t=createEvent({kind:'transfer',date:'2026-08-12',amount:100,note:'T',fromAccountId:'bank',toAccountId:'cash'});
+ const fee=buildLinkedTransferFee(d,t,{amount:1,category:'Άλλο'})!;
+ const state=replaceLinkedTransferWithFee(d,t,fee);
+ const expected={principalUpdatedAt:t.updatedAt,feeId:fee.id,feeUpdatedAt:fee.updatedAt};
+ expect(()=>assertReviewedLinkedFee(state,t.id,expected)).not.toThrow();
+ expect(()=>replaceLinkedTransferWithFee(d,t,fee,expected)).toThrow();
+ expect(()=>replaceLinkedTransferWithFee(state,t,fee,{principalUpdatedAt:null,feeId:null,feeUpdatedAt:null})).toThrow();
+ const newer={...state,state:{...state.state,events:[t,{...fee,updatedAt:'2026-08-13T00:00:00Z'}]}};
+ const snapshot=JSON.stringify(newer);
+ expect(()=>replaceLinkedTransferWithFee(newer,t,null,expected)).toThrow();
+ expect(JSON.stringify(newer)).toBe(snapshot);
+ const amended=replaceLinkedTransferWithFee(state,{...t,note:'Reviewed correction'},null,expected);
+ expect(amended.state.events).toHaveLength(1);
+ expect(amended.state.events?.[0].id).toBe(t.id);
+});
+it('preserves unedited historical fee note, source and category path',()=>{
+ const d=fixture(),t=createEvent({kind:'transfer',date:'2026-08-12',amount:100,note:'T',fromAccountId:'bank',toAccountId:'cash'});
+ const fee={...buildLinkedTransferFee(d,t,{amount:1,category:'Άλλο'})!,note:'Historical bank fee',source:'migration' as const,subcategory:'Old'};
+ const state=replaceLinkedTransferWithFee(d,t,fee);
+ const corrected=buildLinkedTransferFee(state,t,{amount:2,category:'Άλλο'});
+ expect(corrected).toMatchObject({id:fee.id,createdAt:fee.createdAt,source:'migration',note:fee.note,subcategory:'Old',feeForEventId:t.id,amount:2});
 });

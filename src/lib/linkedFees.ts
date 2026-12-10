@@ -16,20 +16,30 @@ export function buildLinkedTransferFee(
     throw new Error('Η προμήθεια πρέπει να είναι έγκυρο μη αρνητικό ποσό σε λεπτά.');
   if(Math.abs(args.amount*100-cents)>1e-6)throw new Error('Η προμήθεια πρέπει να έχει το πολύ δύο δεκαδικά.');
   if(cents===0)return null;
-  if(!data.state.settings.expenseCategories.includes(args.category))
+  if(!data.state.settings.expenseCategories.includes(args.category)&&linkedFeeFor(data,principal.id)?.category!==args.category)
     throw new Error('Διάλεξε διαθέσιμη κατηγορία εξόδων για την προμήθεια.');
+  const previous=linkedFeeFor(data,principal.id);
   const event=createEvent({
     kind:'expense',date:principal.date,amount:centsToMoney(cents),
-    note:args.note?.trim()||'Προμήθεια μεταφοράς / πληρωμής',
+    note:args.note?.trim()||previous?.note||'Προμήθεια μεταφοράς / πληρωμής',
     category:args.category,accountId:principal.fromAccountId
   });
-  const previous=linkedFeeFor(data,principal.id);
-  return {...event,id:previous?.id??event.id,createdAt:previous?.createdAt??event.createdAt,feeForEventId:principal.id};
+  return {...event,id:previous?.id??event.id,createdAt:previous?.createdAt??event.createdAt,source:previous?.source??event.source,subcategory:previous?.category===args.category?previous?.subcategory:undefined,counterpartyId:previous?.counterpartyId,feeForEventId:principal.id};
+}
+
+export type LinkedFeeExpectation={principalUpdatedAt:string|null;feeId:string|null;feeUpdatedAt:string|null};
+
+export function assertReviewedLinkedFee(data:FinanceData,id:string,expected:LinkedFeeExpectation){
+  const principal=(data.state.events??[]).find(event=>event.id===id);
+  const previous=linkedFeeFor(data,id);
+  if((principal?.updatedAt??null)!==expected.principalUpdatedAt||(previous?.id??null)!==expected.feeId||(previous?.updatedAt??null)!==expected.feeUpdatedAt)
+    throw new Error('Η κύρια κίνηση ή η προμήθεια έχει αλλάξει. Ανανέωσε πριν συνεχίσεις.');
 }
 
 /** One immutable change: main transfer and actual commission belong to the
  * same revision, Do/Undo/Redo history point and save acknowledgement. */
-export function replaceLinkedTransferWithFee(data:FinanceData,principal:FinanceEvent,fee:FinanceEvent|null):FinanceData{
+export function replaceLinkedTransferWithFee(data:FinanceData,principal:FinanceEvent,fee:FinanceEvent|null,expected?:LinkedFeeExpectation):FinanceData{
+  if(expected)assertReviewedLinkedFee(data,principal.id,expected);
   if(!['transfer','withdrawal','card_payment'].includes(principal.kind)||!principal.fromAccountId)
     throw new Error('Μη έγκυρη κύρια μεταφορά ή πληρωμή.');
   const original=data.state.events??[];

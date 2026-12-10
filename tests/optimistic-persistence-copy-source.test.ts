@@ -16,8 +16,10 @@ describe('optimistic finance edit feedback parity with durable save state (DV-FB
     expect(planning).toContain('await onCompleteScheduled(completed, event,complete.updatedAt)');
     expect(planning).not.toContain('Η ενημέρωση της προγραμματισμένης κίνησης αποθηκεύεται.');
     expect(planning).not.toContain('Η ακύρωση αποθηκεύεται.');
-    expect(attention).toContain('Η αναβολή της υπενθύμισης');
-    expect(attention).toContain('αποθηκεύεται.');
+    expect(attention).toContain("if(await mutation.run(()=>onFinanceDurably(recipe)");
+    expect(attention).toContain("'Η αναβολή αποθηκεύτηκε.'");
+    expect(attention).toContain("'Η απόκρυψη αποθηκεύτηκε.'");
+    expect(attention).not.toContain('αποθηκεύεται.');
   });
   it('distinguishes confirmed vault writes from still queued card profile changes',()=>{
     expect(credit).toContain('Το προφίλ και τα ασφαλή στοιχεία της πιστωτικής αποθηκεύτηκαν.');

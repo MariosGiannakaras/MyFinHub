@@ -236,3 +236,10 @@ it('keeps the booked low balance and later worsening forecast distinct, without 
   expect(allAttentionItems(data,asOf).some(row=>row.id==='forecast:bank')).toBe(false);
   expect(allAttentionItems(data,asOf).find(row=>row.id==='current-balance:bank')?.amount).toBe(-10);
 });
+
+it('preserves the reviewed scheduled subcategory on the single actual completion',()=>{
+  const data=baseData();
+  const item=createScheduledTransaction(data,{kind:'expense',dueDate:'2026-08-20',amount:12.25,accountId:'bank',note:'Scheduled category',category:'Άλλο',subcategory:'Reviewed child'});
+  const event=scheduledToEvent(data,item,{date:'2026-08-21'});
+  expect(event).toMatchObject({category:'Άλλο',subcategory:'Reviewed child',amount:12.25,date:'2026-08-21',legs:[{accountId:'bank',amount:-12.25}]});
+});

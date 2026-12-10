@@ -224,15 +224,16 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
       const {withExplicitLoanPayment}=await import('./lib/loans');
       return finance.updateDurably(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));
     }
-    return finance.updateDurably(current=>withEvent(current,event));
+    const {assertReviewedEvent,assertWriteoffEdit}=await import('./lib/eventEditProvenance');
+    return finance.updateDurably(current=>{if(expectedUpdatedAt!==undefined)assertReviewedEvent(current,event.id,expectedUpdatedAt);assertWriteoffEdit(current,event,expectedUpdatedAt);return withEvent(current,event)});
   };
   const saveLendingPlan=async(draft:import('./lib/lendingPlans').LendingSettlementDraft)=>{
     const {withConfirmedLendingPlan}=await import('./lib/lendingPlans');
     await finance.updateDurably(current=>withConfirmedLendingPlan(current,draft,true));
   };
-  const addLinkedTransferDurably=async(principal:FinanceEvent,fee:FinanceEvent|null)=>{
+  const addLinkedTransferDurably=async(principal:FinanceEvent,fee:FinanceEvent|null,expected:import('./lib/linkedFees').LinkedFeeExpectation={principalUpdatedAt:null,feeId:null,feeUpdatedAt:null})=>{
     const {replaceLinkedTransferWithFee}=await import('./lib/linkedFees');
-    return finance.updateDurably(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee)});
+    return finance.updateDurably(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee,expected)});
   };
   const saveSharedPurchase=async(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>{
     const {replaceSharedPurchase}=await import('./lib/sharedPurchases');

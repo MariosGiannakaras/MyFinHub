@@ -699,7 +699,8 @@ function QaWorkspace(){
   const redo=()=>{const next=redoStack[0];if(!next)return;setRedoStack(stack=>stack.slice(1));setUndoStack(stack=>[...stack.slice(-19),data]);recordHistory('redo','Επαναφορά τελευταίας αναιρεμένης αλλαγής');setData(next)};
   const refresh=()=>{setSaveState('loading');window.setTimeout(()=>setSaveState('saved'),350)};
   const importData=(incoming:FinanceData)=>{setUndoStack(stack=>[...stack.slice(-19),data]);setRedoStack([]);setData(incoming)};
-  const addEvent=(event:FinanceEvent)=>update(current=>{
+  const addEvent=(event:FinanceEvent,check?:(current:FinanceData)=>void)=>update(current=>{
+    check?.(current);
     const events=current.state.events??[],exists=events.some(existing=>existing.id===event.id);
     assertUnlinkedEventEdit(current,event);
     const ruledEvent=exists?event:applyTransactionRules(current,event);
@@ -724,7 +725,10 @@ function QaWorkspace(){
     if(event.kind==='loan_payment'){
       const {withExplicitLoanPayment}=await import('./lib/loans');
       update(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));
-    }else addEvent(event);
+    }else{
+      const {assertReviewedEvent,assertWriteoffEdit}=await import('./lib/eventEditProvenance');
+      addEvent(event,current=>{if(expectedUpdatedAt!==undefined)assertReviewedEvent(current,event.id,expectedUpdatedAt);assertWriteoffEdit(current,event,expectedUpdatedAt)});
+    }
     if(params.get('receipt-persist-posted-qa')==='1'){
       try{sessionStorage.setItem('myfinhub:qa-receipt-confirmed-event',JSON.stringify(event))}
       catch{/* QA-only session may be unavailable; browser read-back will fail closed. */}
@@ -734,14 +738,14 @@ function QaWorkspace(){
     if(params.get('quick-event-save-ambiguous')==='1')
       throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την οικονομική εγγραφή.',0,'NETWORK_TIMEOUT');
   };
-  const addLinkedTransferDurably=async(principal:FinanceEvent,fee:FinanceEvent|null)=>{
+  const addLinkedTransferDurably=async(principal:FinanceEvent,fee:FinanceEvent|null,expected:import('./lib/linkedFees').LinkedFeeExpectation={principalUpdatedAt:null,feeId:null,feeUpdatedAt:null})=>{
     const params=new URLSearchParams(location.search);
     if(params.get('quick-event-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση μεταφοράς απέτυχε.');
     if(params.get('quick-event-save-pending')==='1')await new Promise<void>(resolve=>{
       (globalThis as typeof globalThis & {__myfinhubQaCompleteQuickEventReceipt?:()=>void}).__myfinhubQaCompleteQuickEventReceipt=resolve;
     });
     const {replaceLinkedTransferWithFee}=await import('./lib/linkedFees');
-    update(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee)});
+    update(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee,expected)});
   };
   const addSharedPurchaseDurably=async(draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>{
     document.documentElement.dataset.qaGroupedAttempts=String(Number(document.documentElement.dataset.qaGroupedAttempts||0)+1);

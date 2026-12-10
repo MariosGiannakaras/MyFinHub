@@ -44,7 +44,7 @@ describe('Quick Entry owner-reference contract',()=>{
     expect(quick).toContain('inert={saving}');
     expect(contextual).toContain('await onCreate(event)');
     expect(contextual).toContain('busy={saving}');
-    expect(receiptAware).toContain('const create = async (event:FinanceEvent)=>completeWithReceipt(()=>onCreate(event))');
+    expect(receiptAware).toContain('const create = async (event:FinanceEvent)=>completeWithReceipt(()=>onCreate(event,initial?.updatedAt))');
     expect(receiptAware).toContain('await saveFinanceThenCleanupReceipt(');
     const postSave=readFileSync('src/lib/receiptPostSave.ts','utf8');
     expect(postSave.indexOf('await saveFinance();')).toBeLessThan(postSave.indexOf('await deleteLocalDraft()'));
@@ -86,7 +86,7 @@ describe('Quick Entry owner-reference contract',()=>{
     expect(app).toContain('return finance.updateDurably(current=>withEvent(current,event));');
     expect(app).toContain('return finance.updateDurably(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));');
     expect(contextual).toContain('if(editingPayment)await onCreate(event,editingPayment.updatedAt);');
-    expect(app).toContain('finance.updateDurably(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee)})');
+    expect(app).toContain('finance.updateDurably(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee,expected)})');
   });
 
   it('covers actual shortcut postings, contextual lending and safe receipt outcomes',()=>{
