@@ -146,5 +146,32 @@ try{
   await sleep(160);
   await shot('lending-mobile-history-long-greek-320');
 
+  console.log('Lending QA: archive/restore preserves full history on desktop and mobile');
+  for(const width of [1440,390]){
+    await viewport(width,900);await navigate('lending-rich');
+    const before=await c.call("function(){const visible=n=>n.getClientRects().length>0;const button=[...document.querySelectorAll('button[aria-label=\"Αρχειοθέτηση προσώπου\"]')].find(visible);const names=[...document.querySelectorAll('.lending-person-row,.receivable-person-grid article')].filter(visible);if(!button||!names.length)return null;const count=names.length;const history=document.querySelector('.mobile-lending-history')?.textContent||'';button.click();return {count,history}}");
+    assert(before&&before.count>0,'visible archive action reaches the selected person');
+    await waitFor("function(){return !!document.querySelector('.app-confirm-dialog[role=alertdialog]')}",'archive confirmation');
+    await c.call("function(){document.querySelector('.app-confirm-dialog [data-action-tone]')?.click()}");
+    await waitFor("function(){return !document.querySelector('.app-confirm-dialog[role=alertdialog]')}",'archive receipt');
+    const after=await c.call("function(){return {count:[...document.querySelectorAll('.lending-person-row,.receivable-person-grid article')].filter(n=>n.getClientRects().length>0).length,history:document.querySelector('.mobile-lending-history')?.textContent||''}}");
+    assert(after.count===before.count-1&&after.history===before.history,'archiving hides only the person, not their actual history');
+    const selectArchive=await c.call("function(){const input=[...document.querySelectorAll('input[aria-label=\"Λίστα προσώπων\"]')].find(n=>n.getClientRects().length>0);input?.click();return Boolean(input)}");
+    assert(selectArchive,'archive selector reachable');
+    await waitFor("function(){return [...document.querySelectorAll('[role=option]')].some(n=>n.textContent.includes('Αρχείο'))}",'archived list choice');
+    await c.call("function(){[...document.querySelectorAll('[role=option]')].find(n=>n.textContent.includes('Αρχείο'))?.click()}");
+    await waitFor("function(){return [...document.querySelectorAll('button[aria-label=\"Επαναφορά προσώπου\"]')].some(n=>n.getClientRects().length>0)}",'archived person can be restored');
+    await shot('lending-archived-person-'+width);
+    await c.call("function(){[...document.querySelectorAll('button[aria-label=\"Επαναφορά προσώπου\"]')].find(n=>n.getClientRects().length>0)?.click()}");
+    await waitFor("function(){return !!document.querySelector('.app-confirm-dialog[role=alertdialog]')}",'restore confirmation');
+    await c.call("function(){document.querySelector('.app-confirm-dialog [data-action-tone]')?.click()}");
+    await waitFor("function(){return !document.querySelector('.app-confirm-dialog[role=alertdialog]')}",'restore receipt');
+    await c.call("function(){[...document.querySelectorAll('input[aria-label=\"Λίστα προσώπων\"]')].find(n=>n.getClientRects().length>0)?.click()}");
+    await waitFor("function(){return [...document.querySelectorAll('[role=option]')].some(n=>n.textContent.includes('Ενεργά πρόσωπα'))}",'active list choice');
+    await c.call("function(){[...document.querySelectorAll('[role=option]')].find(n=>n.textContent.includes('Ενεργά πρόσωπα'))?.click()}");
+    await waitFor("function(count){return [...document.querySelectorAll('.lending-person-row,.receivable-person-grid article')].filter(n=>n.getClientRects().length>0).length===count}",'restored active person count',[before.count]);
+    assert(await c.call("function(history){return (document.querySelector('.mobile-lending-history')?.textContent||'')===history}",[before.history]),'restoration preserves all booked history');
+    await shot('lending-restored-person-'+width);
+  }
   c.close();console.log(`Lending remediation QA passed. Evidence: ${evidenceDir}`);
 }finally{child.kill('SIGTERM')}

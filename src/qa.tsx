@@ -757,6 +757,7 @@ function QaWorkspace(){
     if(params.get('group-save')==='uncertain')throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την οικονομική εγγραφή.',0,'NETWORK_TIMEOUT');
   };
   const deleteEvent=(id:string,guard?:(previous:FinanceData,next:FinanceData)=>void)=>update(current=>{
+    if(!(current.state.events??[]).some(event=>event.id===id))throw new Error('Η κίνηση άλλαξε. Ανανέωσε πριν τη διαγράψεις.');
     const groupId=(current.state.events??[]).find(event=>event.id===id)?.sharedPurchaseGroupId;
     if(groupId&&(current.state.events??[]).some(event=>event.repaymentForEventId===groupId))
       throw new Error('Η προκαταβολή έχει συνδεδεμένες επιστροφές.');

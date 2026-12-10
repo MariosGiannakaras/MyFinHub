@@ -38,8 +38,8 @@ describe('Command Palette source-to-selected-ledger reachability (DV-FB02/03)',(
     expect(qa).toContain("url.searchParams.set('commandMonth',action.date.slice(0,7))");
     expect(ledger).toContain("focusMonth!==month");
     expect(ledger).toContain("setRenderLimit(Math.max(LEDGER_INITIAL_ROWS,index+1))");
-    expect(ledger).toContain("const selectedIndex=rows.findIndex(row=>row.id===selectedId)");
-    expect(ledger).toContain("setSelectedId(match.id);setDetailOpen(true)");
+    expect(ledger).toContain("const selectedIndex=rows.findIndex(row=>transactionIdentityKey(row)===selectedId)");
+    expect(ledger).toContain("setSelectedId(transactionIdentityKey(match));setDetailOpen(true)");
     // StrictMode replays mount effects. A one-time command URL must survive
     // that replay until the selected month/detail can be committed together.
     expect(qa).toContain('<StrictMode><QaApp/></StrictMode>');

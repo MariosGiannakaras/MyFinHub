@@ -170,7 +170,9 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
     expect(app).toContain('withoutEventGroup(current,id)');
     expect(page).toContain("if(target.source==='event')await onDeleteEvent(target.id)");
     expect(page).toContain('else await onDeleteLegacy(target.id)');
-    expect(page).toContain('setDeleteError(userErrorMessage(reason');
+    expect(page).toContain('deletion.run(async()=>');
+    expect(page).toContain('error={deleteError} busy={deleteBusy} confirmDisabled={deletion.unverified}');
+    expect(readFileSync(new URL('../src/hooks/useDurableConfirmation.ts',import.meta.url),'utf8')).toContain('setError(userErrorMessage(reason,fallback))');
     expect(synthetic).toContain("params.get('transaction-save-failure')==='1'");
     expect(synthetic).toContain("params.get('transaction-save-pending')==='1'");
     expect(lifecycle).toContain('rejected override preserves draft but never the ledger mutation');
