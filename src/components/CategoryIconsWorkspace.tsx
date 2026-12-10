@@ -1,4 +1,4 @@
-import { Archive, ArrowDown, ArrowUp, ChevronDown, MoveRight, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp, ChevronDown, MoveRight, Pencil, Plus, RotateCcw, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { categoryTree } from '../lib/categories';
 import { CATEGORY_ICON_PACKS, encodeCategoryIconValue } from '../lib/categoryIconRegistry';
@@ -210,21 +210,19 @@ export function CategoryIconsWorkspace({data,asOf,settings,onChange,onTaxonomyOp
     </div>
     {!tree.length?<p className="empty-inline">Δεν υπάρχουν κατηγορίες {noun}.</p>:null}
     {showTaxonomy&&retiredTotal?<details className="taxonomy-icon-disclosure" data-retired-taxonomy>
-      <summary className="taxonomy-subcategory-heading"><div><b>Αποσυρμένες κατηγορίες &amp; υποκατηγορίες · {retiredTotal}</b><small>Μπορείς να επαναφέρεις μια αποσυρμένη επιλογή ή να τη διαγράψεις οριστικά αν δεν έχει χρησιμοποιηθεί πουθενά.</small></div><ChevronDown size={16} aria-hidden="true"/></summary>
+      <summary className="taxonomy-subcategory-heading"><div><b>Αποσυρμένες κατηγορίες &amp; υποκατηγορίες · {retiredTotal}</b><small>Μπορείς να επαναφέρεις μια αποσυρμένη επιλογή με την ίδια ταυτότητα. Οι ιστορικές αναφορές παραμένουν ανέπαφες.</small></div><ChevronDown size={16} aria-hidden="true"/></summary>
       <div className="taxonomy-subcategory-section taxonomy-subcategory-content" inert={operationBusy}>
         <div className="taxonomy-subcategory-list" role="list" aria-label={`Αποσυρμένες κατηγορίες ${noun}`}>
           {retiredCategories.map(record=>{const used=taxonomyIdentityUsageCount(data,kind,record.id);return <article className="taxonomy-subcategory-row" role="listitem" key={record.id} data-retired-category-id={record.id}>
             <div className="taxonomy-subcategory-main"><div><b>{record.label}</b><small>{used>0?`Κατηγορία · ${used} ιστορικές/ενεργές αναφορές`:'Κατηγορία · χωρίς αναφορές'}</small></div></div>
             <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
               <Button type="button" variant="secondary" onClick={()=>void perform({type:'restore-category',kind,identityId:record.id})}><RotateCcw size={14} aria-hidden="true"/> Επαναφορά</Button>
-              {used===0?<Button type="button" variant="danger" onClick={()=>void perform({type:'delete-unused-category',kind,identityId:record.id})}><Trash2 size={14} aria-hidden="true"/> Οριστική διαγραφή</Button>:null}
             </div>
           </article>})}
           {retiredSubcategories.map(({record,parent})=>{const used=taxonomyIdentityUsageCount(data,kind,record.id);return <article className="taxonomy-subcategory-row" role="listitem" key={record.id} data-retired-subcategory-id={record.id}>
             <div className="taxonomy-subcategory-main"><div><b>{record.label}</b><small>{`Υποκατηγορία της «${parent.label}» · ${used>0?`${used} αναφορές`:'χωρίς αναφορές'}`}</small></div></div>
             <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
               <Button type="button" variant="secondary" onClick={()=>void perform({type:'restore-subcategory',kind,identityId:record.id})}><RotateCcw size={14} aria-hidden="true"/> Επαναφορά</Button>
-              {used===0?<Button type="button" variant="danger" onClick={()=>void perform({type:'delete-unused-subcategory',kind,identityId:record.id})}><Trash2 size={14} aria-hidden="true"/> Οριστική διαγραφή</Button>:null}
             </div>
           </article>})}
         </div>

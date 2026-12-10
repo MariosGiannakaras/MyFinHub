@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createEvent, migrateData } from '../src/lib/domain.js';
 import { allAttentionItems, attentionDismissDecision, suppressedAttentionItems, visibleAttentionItems } from '../src/lib/attention.js';
 import { counterpartyUsageCount, mergeCounterparties, withoutUnusedCounterparty } from '../src/lib/counterparties.js';
+import { canDeleteCustomCardBank, withoutUnusedCustomCardBank } from '../src/lib/cards.js';
+import { withCopiedBudgetDefinitions } from '../src/lib/budgets.js';
 import { buildTransactionsCsv, escapeCsvCell } from '../src/lib/csvExport.js';
 import { frequentDescriptions } from '../src/lib/financeProjections.js';
 import { canDeleteLendingPerson, deleteLendingPerson, isSeededLendingPerson, lendingRows, renameLendingPerson } from '../src/lib/lending.js';
@@ -213,4 +215,9 @@ describe('Batch 3 safe CRUD & workflow upgrades', () => {
     expect(frequent[0]).toMatchObject({ label: 'Freddo espresso', count: 2, lastAmount: 2.8, category: 'Καφές' });
     expect(frequent.some((f) => f.label.includes('Προμήθεια'))).toBe(false);
   });
+});
+
+describe('Independent metadata safety guards',()=>{
+  it('cannot delete a custom bank used by an archived credit card',()=>{const data=fixture();const bank={id:'custom-1',name:'Custom',order:60,custom:true};const state={...data.state,cardBanks:[bank]};const empty={...data,state};expect(canDeleteCustomCardBank(empty,bank.id)).toBe(true);const used={...data,state:{...state,cards:[{id:'card-x',bankId:bank.id,kind:'credit' as const,network:'visa' as const,nickname:'Card',active:false,createdAt:data.updatedAt,updatedAt:data.updatedAt}]}};expect(canDeleteCustomCardBank(used,bank.id)).toBe(false);expect(()=>withoutUnusedCustomCardBank(used,bank.id)).toThrow();});
+  it('copies missing budget scopes atomically without replacing an existing target',()=>{const data=fixture();const old={id:'old',month:'2026-07',scope:'overall' as const,amount:200,createdAt:data.updatedAt,updatedAt:data.updatedAt};const newer={...old,id:'new',month:'2026-08',amount:300};const current={...data,state:{...data.state,budgets:[old,newer]}};expect(()=>withCopiedBudgetDefinitions(current,'2026-07','2026-08')).toThrow();const missing={...data,state:{...data.state,budgets:[old]}};const copied=withCopiedBudgetDefinitions(missing,'2026-07','2026-08');expect(copied.state.budgets?.find(row=>row.month==='2026-08')?.amount).toBe(200);expect(copied.state.budgets?.find(row=>row.month==='2026-07')).toEqual(old);});
 });

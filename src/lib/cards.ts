@@ -170,3 +170,11 @@ export function historicalCardLabel(data:FinanceData,cardId:string){
 
 export function cardLabel(card:PaymentCard){return card.nickname.trim()||`${card.kind==='credit'?'Πιστωτική':card.kind==='prepaid'?'Prepaid':'Χρεωστική'} ${card.last4?`•••• ${card.last4}`:''}`.trim()}
 export function cardKindLabel(card:PaymentCard){return card.kind==='credit'?'Πιστωτική':card.kind==='prepaid'?'Prepaid':'Χρεωστική'}
+
+/** Includes archived and credit cards, not just the debit workspace. */
+export function canDeleteCustomCardBank(data:FinanceData,id:string){return (data.state.cardBanks??[]).some(bank=>bank.id===id&&bank.custom===true)&&!DEFAULT_CARD_BANKS.some(bank=>bank.id===id)&&!(data.state.cards??[]).some(card=>card.bankId===id)}
+
+export function withoutUnusedCustomCardBank(data:FinanceData,id:string):FinanceData{
+  if(!canDeleteCustomCardBank(data,id))throw new Error('Η τράπεζα χρησιμοποιείται ή δεν είναι προσαρμοσμένη.');
+  return {...data,state:{...data.state,cardBanks:(data.state.cardBanks??[]).filter(bank=>bank.id!==id)}};
+}

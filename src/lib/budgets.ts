@@ -1,5 +1,5 @@
 import { expenseAllocations } from './financeProjections.js';
-import { categoryKey, categoryPath } from './categories.js';
+import { categoryKey, categoryPath, categoryTree } from './categories.js';
 import { moneyToCents, centsToMoney } from './money.js';
 import { pendingScheduled } from './scheduled.js';
 import { recurringPriceAt } from './recurringVariable.js';
@@ -233,4 +233,30 @@ export function budgetStableId(month:string,scope:BudgetScope,category?:string,s
     ?`sub:${encodeURIComponent(categoryId||normalize(category))}:${encodeURIComponent(subcategoryId||normalize(subcategory))}`
     :encodeURIComponent(normalize(category));
   return `budget:${month}:${suffix}`;
+}
+
+/** Copy only active, absent budget identities; preserve existing limits and carryover semantics. */
+export function copyableBudgetDefinitions(data:FinanceData,fromMonth:string,toMonth:string){
+  if(fromMonth===toMonth)return [];
+  const tree=categoryTree(data.state.settings,'expense');
+  const rows=data.state.budgets??[];
+  const target=rows.filter(row=>row.month===toMonth);
+  const result:MonthlyBudget[]=[];
+  for(const previous of rows.filter(row=>row.month===fromMonth)){
+    const labels=identities(data,previous);
+    const category=tree.find(item=>labels.cats.has(normalize(item.name)));
+    const subcategory=category?.subcategories.find(item=>labels.subs.has(normalize(item)));
+    if(previous.scope!=='overall'&&(!category||(previous.scope==='subcategory'&&!subcategory)))continue;
+    if([...target,...result].some(row=>matchingBudget(data,row,previous)))continue;
+    const next=normalizeBudget({...previous,month:toMonth,category:category?.name,subcategory,id:budgetStableId(toMonth,previous.scope,category?.name,subcategory,previous.categoryIdentityId,previous.subcategoryIdentityId)});
+    if([...target,...result].some(row=>row.id===next.id))continue;
+    result.push(next);
+  }
+  return result;
+}
+
+export function withCopiedBudgetDefinitions(data:FinanceData,fromMonth:string,toMonth:string,now=new Date().toISOString()):FinanceData{
+  const copies=copyableBudgetDefinitions(data,fromMonth,toMonth).map(row=>({...row,createdAt:now,updatedAt:now}));
+  if(!copies.length)throw new Error('Δεν υπάρχουν διαθέσιμα όρια προς αντιγραφή.');
+  return {...data,state:{...data.state,budgets:[...(data.state.budgets??[]),...copies]}};
 }

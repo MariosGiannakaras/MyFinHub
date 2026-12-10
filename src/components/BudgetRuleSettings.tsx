@@ -8,7 +8,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { FormError } from './FormError';
 import { IconButton } from './IconButton';
 import { MoneyInput } from './MoneyInput';
-import { budgetProgress, budgetStableId, normalizeBudget } from '../lib/budgets';
+import { budgetProgress, budgetStableId, copyableBudgetDefinitions, normalizeBudget } from '../lib/budgets';
 import { categoryPath, categoryTree } from '../lib/categories';
 import { resolveCategoryIdentity, resolveSubcategoryIdentity } from '../lib/categoryIdentity';
 import { money } from '../lib/format';
@@ -18,10 +18,10 @@ import type { FinanceData, MonthlyBudget } from '../types';
 
 // Only Reports budgets; transaction automation CRUD is owned by Settings Rules.
 const now=()=>new Date().toISOString();
-export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,budgetRows,onUpsertBudget,onDeleteBudget}:{
+export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,budgetRows,onUpsertBudget,onDeleteBudget,onCopyPreviousBudgets}:{
   data:FinanceData;asOf:string;privacyVisible?:boolean;budgetMonth?:string;
   budgetRows?:ReturnType<typeof budgetProgress>;
-  onUpsertBudget:(budget:MonthlyBudget)=>Promise<void>;onDeleteBudget:(id:string)=>Promise<void>;
+  onUpsertBudget:(budget:MonthlyBudget)=>Promise<void>;onDeleteBudget:(id:string)=>Promise<void>;onCopyPreviousBudgets?:(fromMonth:string,toMonth:string)=>Promise<void>;
 }){
   const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
   const expenseTree=categoryTree(data.state.settings,'expense');
@@ -46,7 +46,7 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
   const budgets=budgetRows??budgetProgress(data,month,asOf);
   const visibleBudgets=budgets.slice(0,budgetListLimit);
   const previousMonth=shiftReportingMonth(month,-1);
-  const copyablePreviousBudgets=(data.state.budgets??[]).filter(prev=>prev.month===previousMonth&&!budgets.some(curr=>curr.scope===prev.scope&&(prev.scope==='overall'||(curr.category===prev.category&&(prev.scope!=='subcategory'||curr.subcategory===prev.subcategory)))));
+  const copyablePreviousBudgets=copyableBudgetDefinitions(data,previousMonth,month);
   const editBudget=(id:string)=>{
     const current=(data.state.budgets??[]).find(item=>item.id===id);
     if(!current||busyRef.current)return;
@@ -62,15 +62,11 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
   };
   const cancelEdit=()=>{setEditingBudgetId(null);setBudgetAmount('');setBudgetError('')};
   const copyPreviousMonth=async()=>{
-    if(busyRef.current||!copyablePreviousBudgets.length)return;
+    if(busyRef.current||!copyablePreviousBudgets.length||!onCopyPreviousBudgets)return;
     busyRef.current=true;setBusy(true);setBudgetError('');setBudgetStatus('');
     try{
-      const ts=now();
-      for(const prev of copyablePreviousBudgets){
-        const id=budgetStableId(month,prev.scope,prev.category,prev.subcategory,prev.categoryIdentityId,prev.subcategoryIdentityId);
-        await onUpsertBudget(normalizeBudget({...prev,id,month,createdAt:ts,updatedAt:ts}));
-      }
-      setBudgetStatus(`Αντιγράφηκαν ${copyablePreviousBudgets.length} όρια από τον προηγούμενο μήνα.`);
+      await onCopyPreviousBudgets(previousMonth,month);
+      setBudgetStatus('Τα διαθέσιμα όρια του προηγούμενου μήνα αντιγράφηκαν. Τα υπάρχοντα όρια διατηρήθηκαν.');
     }catch(error){setBudgetError(userErrorMessage(error,'Δεν ήταν δυνατή η αντιγραφή από τον προηγούμενο μήνα.'))}
     finally{busyRef.current=false;setBusy(false)}
   };
@@ -132,7 +128,7 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
       </div>
       {editingBudgetId?<p className="logic-note compact" role="status">Επεξεργασία υπάρχοντος προϋπολογισμού · οι αλλαγές αποθηκεύονται μία φορά με δυνατότητα αναίρεσης.</p>:null}
       {budgetStatus?<div className="action-status" role="status" aria-live="polite">{budgetStatus}</div>:null}
-      {budgetError?<FormError id="budget-editor-error">{budgetError}</FormError>:null}<div className="editor-actions" style={{justifyContent:'flex-start'}}><Button type="button" variant="primary" disabled={busy} onClick={()=>void saveBudget()}><Plus size={16}/> {editingBudgetId?'Αποθήκευση αλλαγών':'Αποθήκευση προϋπολογισμού'}</Button>{editingBudgetId?<Button type="button" variant="secondary" disabled={busy} onClick={cancelEdit}><X size={15}/> Ακύρωση</Button>:copyablePreviousBudgets.length?<Button type="button" variant="secondary" disabled={busy} onClick={()=>void copyPreviousMonth()}><Copy size={15}/> Αντιγραφή από προηγούμενο μήνα</Button>:null}</div>
+      {budgetError?<FormError id="budget-editor-error">{budgetError}</FormError>:null}<div className="editor-actions" style={{justifyContent:'flex-start'}}><Button type="button" variant="primary" disabled={busy} onClick={()=>void saveBudget()}><Plus size={16}/> {editingBudgetId?'Αποθήκευση αλλαγών':'Αποθήκευση προϋπολογισμού'}</Button>{editingBudgetId?<Button type="button" variant="secondary" disabled={busy} onClick={cancelEdit}><X size={15}/> Ακύρωση</Button>:onCopyPreviousBudgets&&copyablePreviousBudgets.length?<Button type="button" variant="secondary" disabled={busy} onClick={()=>void copyPreviousMonth()}><Copy size={15}/> Αντιγραφή από προηγούμενο μήνα</Button>:null}</div>
       {budgets.length?<><div className="budget-settings-list">{visibleBudgets.map(row=><article key={row.id} className={`budget-setting-row ${row.status}`}><div><b>{row.scope==='overall'?'Συνολικό όριο':row.scope==='subcategory'?categoryPath(row.category,row.subcategory):row.category}</b>
         <small>Πραγματική χρήση: {privacyMoney(row.used)} από {privacyMoney(row.limit)} · {Math.round(row.ratio*100)}%</small>
         {row.carryover?<small>Βασικό όριο {privacyMoney(row.baseLimit)} + μεταφορά {privacyMoney(row.carried)}</small>:null}

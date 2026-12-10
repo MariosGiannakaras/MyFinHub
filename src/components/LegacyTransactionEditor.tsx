@@ -11,6 +11,7 @@ import { AppSelectInput } from './AppSelectInput';
 import { AppTextarea } from './AppTextarea';
 import { Button } from './Button';
 import { CategorySelectInput } from './CategorySelectInput';
+import { ConfirmDialog } from './ConfirmDialog';
 import { DialogShell } from './DialogShell';
 import { FormError } from './FormError';
 import { IconButton } from './IconButton';
@@ -46,6 +47,7 @@ export function LegacyTransactionEditor({ data, transaction, overridden = false,
   const [toAccountId, setToAccountId] = useState(transaction.toAccountId ?? accounts.find((account) => account.id !== (transaction.fromAccountId ?? transaction.accountId))?.id ?? '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [restoreOpen,setRestoreOpen]=useState(false);
   const categoryKind = type === 'income' ? 'income' : 'expense';
   // Preserve an unchanged imported amount (including historical precision).
   // New amount/type edits must use the same strict cent parser as Quick Entry.
@@ -94,10 +96,11 @@ export function LegacyTransactionEditor({ data, transaction, overridden = false,
     }
   };
 
-  return <DialogShell
+  return <><DialogShell
     open={true}
     className="legacy-transaction-editor"
     busy={saving}
+    focusActive={!restoreOpen}
     role="dialog"
     ariaLabelledBy="legacy-editor-title"
     motionMode="none"
@@ -118,6 +121,6 @@ export function LegacyTransactionEditor({ data, transaction, overridden = false,
       <label className="full"><span>Περιγραφή / σχόλιο</span><AppTextarea aria-label="Περιγραφή ιστορικής κίνησης" value={note} onChange={(event) => setNote(event.target.value)} rows={4}/></label>
     </div>
     {error ? <FormError id="legacy-transaction-edit-error">{error}</FormError> : null}
-    <footer className="editor-actions">{overridden&&onRestoreOriginal?<Button type="button" variant="ghost" disabled={saving} onClick={async()=>{if(saving)return;setSaving(true);setError('');try{await onRestoreOriginal(transaction.id);onClose()}catch(cause){setError(userErrorMessage(cause,'Δεν ήταν δυνατή η επαναφορά της αρχικής κίνησης.'))}finally{setSaving(false)}}}>Επαναφορά αρχικής</Button>:null}<Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Ακύρωση</Button><Button type="button" variant="primary" disabled={saving} onClick={()=>void submit()}>{saving?'Αποθήκευση…':'Αποθήκευση διόρθωσης'}</Button></footer>
-  </DialogShell>;
+    <footer className="editor-actions">{overridden&&onRestoreOriginal?<Button type="button" variant="ghost" disabled={saving} onClick={()=>{setError('');setRestoreOpen(true)}}>Επαναφορά αρχικής</Button>:null}<Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Ακύρωση</Button><Button type="button" variant="primary" disabled={saving} onClick={()=>void submit()}>{saving?'Αποθήκευση…':'Αποθήκευση διόρθωσης'}</Button></footer>
+  </DialogShell><ConfirmDialog open={restoreOpen} title="Επαναφορά της αρχικής εγγραφής;" description="Θα αφαιρεθεί η αποθηκευμένη διόρθωση και θα χρησιμοποιηθεί η αρχική εισαγόμενη εγγραφή. Οι αλλαγές της φόρμας δεν θα αποθηκευτούν." confirmLabel="Επαναφορά αρχικής" busy={saving} error={error} onCancel={()=>{if(!saving)setRestoreOpen(false)}} onConfirm={()=>{if(saving||!onRestoreOriginal)return;setSaving(true);setError('');void onRestoreOriginal(transaction.id).then(onClose).catch(cause=>setError(userErrorMessage(cause,'Δεν ήταν δυνατή η επαναφορά της αρχικής κίνησης.'))).finally(()=>setSaving(false))}}/></>;
 }

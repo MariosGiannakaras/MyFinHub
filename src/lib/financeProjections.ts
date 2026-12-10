@@ -128,11 +128,12 @@ export function frequentDescriptions(data: FinanceData, type: 'expense' | 'incom
     map.set(label, prev);
   };
   for (const tx of effectiveLegacyTransactions(data)) {
-    if (tx.type !== type) continue;
-    record(tx.note, tx.amount, tx.date, tx.category, tx.accountId);
+    const semantic=effectiveLegacySemantics(data,tx);
+    if (semantic.kind!==type||tx.recurringId||semantic.parts.length) continue;
+    record(tx.note, tx.amount, tx.date, semantic.category, tx.accountId);
   }
   for (const event of data.state.events ?? []) {
-    if (event.kind !== type || event.feeForEventId) continue;
+    if (event.kind !== type || event.feeForEventId || event.recurringId || event.loanId || event.sharedPurchaseGroupId || event.funding?.length) continue;
     record(event.note, event.amount, event.date, event.category, event.accountId);
   }
   return [...map.values()].sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate)).slice(0, limit);

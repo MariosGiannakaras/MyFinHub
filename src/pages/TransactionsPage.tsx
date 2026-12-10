@@ -228,7 +228,7 @@ export function TransactionsPage({
   const deletedLegacyIds=useMemo(()=>{const raw=data.state.deleted;return new Set(Array.isArray(raw)?raw:Object.keys(raw??{}).filter(k=>Boolean((raw as Record<string,boolean>)[k])))},[data.state.deleted]);
   const deletedLegacyRows=useMemo(()=>(data.seed.transactions??[]).filter(t=>deletedLegacyIds.has(t.id)).map(t=>data.state.overrides?.[t.id]??t),[data.seed.transactions,data.state.overrides,deletedLegacyIds]);
   const privacyRef=useRef(privacyVisible);privacyRef.current=privacyVisible;
-  useEffect(()=>()=>{privacyRef.current=false},[]);
+  useEffect(()=>{privacyRef.current=privacyVisible;return()=>{privacyRef.current=false}},[privacyVisible]);
   const [restoreTarget,setRestoreTarget]=useState<string|null>(null);
   const [restoreBusy,setRestoreBusy]=useState(false);
   const [restoreError,setRestoreError]=useState('');
