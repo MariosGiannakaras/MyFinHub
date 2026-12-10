@@ -49,7 +49,7 @@ it('uses only eligible ordinary booked presets and resolves same-date history de
   const data=structuredClone(qaFinanceData());
   data.seed.transactions=[];data.state.customTransactions=[];data.state.overrides={};data.state.deleted=[];data.state.reviewDecisions={};
   data.state.settings.expenseCategoryTree=[{name:'QA groceries',subcategories:['Market']}];data.state.settings.expenseCategories=['QA groceries'];
-  data.state.settings.accountOverrides={...(data.state.settings.accountOverrides??{}),'alpha-main':{showInQuickChoices:false}};
+  data.state.settings.accountOverrides={...(data.state.settings.accountOverrides??{}),'alpha-main':{id:'alpha-main',name:'Alpha Bank',kind:'bank',showInQuickChoices:false}};
   const base=createEvent({kind:'expense',date:'2026-08-15',amount:12,note:'QA shop',category:'QA groceries',accountId:'piraeus-payroll'});
   const old={...base,id:'a',subcategory:'Market',createdAt:'2026-08-15T10:00:00Z'};
   const newest={...createEvent({kind:'expense',date:'2026-08-15',amount:18,note:'QA shop',category:'QA groceries',accountId:'piraeus-payroll'}),id:'b',subcategory:'Market',createdAt:'2026-08-15T11:00:00Z'};

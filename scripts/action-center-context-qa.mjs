@@ -453,6 +453,33 @@ try{
   await waitFor("function(id){return !document.querySelector(`[data-attention-id=\"${CSS.escape(id)}\"]`)}",'dismissed row removal',[dismissed]);
   const undoDismiss=await c.call("function(){const button=document.querySelector('.top-actions button[aria-label=\"Αναίρεση τελευταίας αλλαγής\"]');button?.click();return Boolean(button&&!button.disabled)}");assert(undoDismiss,'attention dismiss exposes enabled undo');
   await waitFor("function(id){return Boolean(document.querySelector(`[data-attention-id=\"${CSS.escape(id)}\"]`))}",'dismissed row restored by undo',[dismissed]);
+  // Explicit restoration, independent of global Undo, uses the exact suppression ID.
+  for(const [width,height,scope] of [[1440,1000,'.attention-approved-desktop'],[375,812,'.attention-canonical-mobile']]){
+    await navigate('attention','',width,height);
+    const id=await c.call("function(scope){const row=[...document.querySelectorAll(scope+' .attention-row')].find(row=>!row.classList.contains('danger')&&row.getBoundingClientRect().width>0);const button=row?.querySelector('button[aria-label^=\\\"Αναβολή\\\"]');if(!button||button.disabled)return '';button.click();return row.dataset.attentionId}",[scope]);
+    assert(Boolean(id),'visible non-danger row supports explicit suppression '+width);
+    await waitFor("function(scope,id){const el=document.querySelector(scope+' [data-suppressed-attention-id='+CSS.escape(id)+']');return Boolean(el)&&!document.querySelector(scope+' [data-attention-id='+CSS.escape(id)+']')}",'reviewed suppression exact ID '+width,[scope,id]);
+    await c.call("function(scope){const details=document.querySelector(scope+' .attention-suppressed');details.querySelector('summary').click()}",[scope]);
+    await screenshot('attention-suppressed-'+width);
+    await c.call("function(scope,id){document.querySelector(scope+' [data-suppressed-attention-id='+CSS.escape(id)+'] button').click()}",[scope,id]);
+    await waitFor("function(scope,id){return !document.querySelector(scope+' [data-suppressed-attention-id='+CSS.escape(id)+']')&&Boolean(document.querySelector(scope+' [data-attention-id='+CSS.escape(id)+']'))}",'exact suppression restored without undo '+width,[scope,id]);
+    await screenshot('attention-restored-'+width);
+  }
+  await viewport(1440,1000);
+  for(const mode of ['conflict','uncertain']){
+    const url=new URL(urlFor('attention'));url.searchParams.set('attention-save',mode);
+    await c.send('Page.navigate',{url:url.href});
+    await waitFor("function(){return Boolean(document.querySelector('.attention-approved-desktop .attention-row'))}",'attention receipt fixture '+mode);await sleep(160);
+    const id=await c.call("function(){const row=[...document.querySelectorAll('.attention-approved-desktop .attention-row')].find(row=>!row.classList.contains('danger'));const button=row?.querySelector('button[aria-label^=\\\"Αναβολή\\\"]');if(!button||button.disabled)return '';button.click();return row.dataset.attentionId}");
+    assert(Boolean(id),'attention receipt scenario selected '+mode);
+    await waitFor("function(){return Boolean(document.querySelector('.attention-approved-desktop .action-status[role=alert]')?.textContent)}",'attention receipt error '+mode);
+    if(mode==='conflict'){
+      assert(await c.call("function(id){return Boolean(document.querySelector('.attention-approved-desktop [data-attention-id='+CSS.escape(id)+'] button[aria-label^=\\\"Αναβολή\\\"]:not(:disabled)'))&&!document.querySelector('.attention-approved-desktop [data-suppressed-attention-id='+CSS.escape(id)+']')}",[id]),'rejected attention write keeps reviewed row actionable');
+    }else{
+      assert(await c.call("function(id){const row=document.querySelector('.attention-approved-desktop [data-suppressed-attention-id='+CSS.escape(id)+']');return Boolean(row?.querySelector('button:disabled'))&&[...document.querySelectorAll('.attention-approved-desktop .attention-row button[aria-label^=\\\"Αναβολή\\\"]')].every(button=>button.disabled)}",[id]),'ambiguous attention receipt blocks all suppression mutations');
+    }
+    await screenshot('attention-receipt-'+mode);
+  }
   await navigate('attention','empty');assert(await c.call("function(){return (document.querySelector('.attention-empty')?.textContent||'').includes('Δεν υπάρχει κάτι που χρειάζεται άμεση ενέργεια')}") ,'empty attention state');const emptyApproved=await approvedAttentionState();assert(emptyApproved.total===0&&emptyApproved.allClearText.includes('Όλα υπό έλεγχο!'),'empty desktop Attention reserves true all-clear language for zero actionable items');assert(emptyApproved.groups.every(group=>group.emptyClass&&!group.hasTableHead&&!group.hasLink),'empty desktop Attention keeps all four categories compact and discoverable');await screenshot('action-center-empty-desktop');
   await navigate('attention','extreme',375,812);await noOverflow('attention mobile extreme');await noUnnamed('attention mobile extreme');await touchTargets('attention mobile extreme');await screenshot('action-center-mobile');
 

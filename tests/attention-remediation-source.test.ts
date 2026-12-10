@@ -27,6 +27,10 @@ describe('Attention post-v1.4 remediation contracts',()=>{
     expect(model).toContain('[item.id]:decision');
     expect(page).toContain('withAttentionDecision(current,asOf,item,decision,expected)');
     expect(page).toContain('const decisionBlocked=mutation.busy||mutation.unverified');
+    expect(page).toContain('data-suppressed-attention-id={item.id}');
+    expect(qa).toContain('exact suppression restored without undo');
+    expect(qa).toContain('rejected attention write keeps reviewed row actionable');
+    expect(qa).toContain('ambiguous attention receipt blocks all suppression mutations');
   });
 
   it('routes each alert to its existing exact entity or source, not an inferred merchant (#649 I13.02)',()=>{
