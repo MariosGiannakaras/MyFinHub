@@ -53,7 +53,11 @@ jobs:
           fi
           failures=0
           node scripts/performance-audit.mjs || failures=$((failures+1))
+          performance_failed=$failures
           node scripts/loading-shift-audit.mjs || failures=$((failures+1))
+          if [ "$performance_failed" -gt 0 ]; then
+            node scripts/dashboard-cpu-profile.mjs || echo '::warning::Dashboard CPU diagnostic incomplete; original Lighthouse failure remains authoritative.'
+          fi
           if [ "$failures" -gt 0 ]; then exit 1; fi
       - name: Upload Lighthouse evidence
         if: always()

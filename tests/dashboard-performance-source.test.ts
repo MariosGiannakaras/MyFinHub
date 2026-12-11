@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { formatShortDay, formatMonthLabel, formatShortDayWithYear } from '../src/lib/format';
+import { formatShortDay, formatMonthLabel, formatShortDayWithYear } from '../src/lib/format.js';
 
 const dashboard=readFileSync(new URL('../src/pages/DashboardPage.tsx',import.meta.url),'utf8');
 const recharts=readFileSync(new URL('../src/components/DashboardRecharts.tsx',import.meta.url),'utf8');
@@ -24,6 +24,24 @@ describe('Dashboard first-paint performance contract',()=>{
     const upcoming=dashboard.slice(dashboard.indexOf('const upcoming=useMemo'),dashboard.indexOf('},[forecast]);'));
     expect(upcoming).toContain('.sort((a,b)=>(groupRank[a.group]??9)-(groupRank[b.group]??9)).slice(0,4)');
     expect(upcoming.indexOf('.slice(0,4)')).toBeLessThan(upcoming.indexOf('dateLabel:formatShortDay(item.date)'));
+  });
+
+  it('collects mapped startup CPU evidence only after a failed Lighthouse gate, never as an audit retry',()=>{
+    const workflow=readFileSync(new URL('../.github/workflows/performance-smoke.yml',import.meta.url),'utf8');
+    const config=readFileSync(new URL('../vite.performance.config.ts',import.meta.url),'utf8');
+    const diagnostic=readFileSync(new URL('../scripts/dashboard-cpu-profile.mjs',import.meta.url),'utf8');
+    expect(config).toContain("outDir: '.performance-dist'");
+    expect(config).toContain("sourcemap: 'hidden'");
+    expect(workflow).toContain('performance_failed=$failures');
+    expect(workflow).toContain('if [ "$performance_failed" -gt 0 ]; then');
+    expect(workflow.indexOf('node scripts/loading-shift-audit.mjs')).toBeLessThan(workflow.indexOf('node scripts/dashboard-cpu-profile.mjs'));
+    expect(workflow.indexOf('node scripts/dashboard-cpu-profile.mjs')).toBeLessThan(workflow.indexOf('if [ "$failures" -gt 0 ]; then exit 1; fi'));
+    expect(workflow.match(/node scripts\/performance-audit\.mjs/g)?.length).toBe(1);
+    expect(diagnostic).toContain("await send('Profiler.start');");
+    expect(diagnostic).toContain("await send('Profiler.stop')");
+    expect(diagnostic).toContain('findEntry(frame.lineNumber,frame.columnNumber)');
+    expect(diagnostic).toContain('mobile-dashboard-cpu-diagnostic.json');
+    expect(diagnostic).toContain("url.hostname!=='127.0.0.1'");
   });
 
   it('keeps Recharts out of the initial Dashboard route module',()=>{
