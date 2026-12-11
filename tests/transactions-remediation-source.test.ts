@@ -49,7 +49,12 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
 
   it('presents desktop row selection as a truthful single-select radio',()=>{
     expect(page).toContain('type="radio" name="desktop-transaction-selection"');
-    expect(css).toContain('.transactions-approved-check{appearance:none;width:15px;height:15px;border:1px solid var(--control-border);border-radius:50%');
+    expect(css).toContain('.transactions-approved-check{appearance:none;box-sizing:border-box;width:24px;height:24px;border:2px solid var(--control-border);border-radius:50%');
+    expect(css).toContain('.transactions-approved-check:focus-visible');
+    expect(page).not.toContain('<span className="transactions-approved-check" aria-hidden="true"/>');
+    expect(page).toContain('event.target===event.currentTarget');
+    expect(qa).toContain('keyboard Space selects exactly one native radio');
+    expect(qa).toContain('pointer selects exactly one native radio');
     expect(css).toContain('.transactions-approved-check:checked{background:var(--accent)');
   });
 

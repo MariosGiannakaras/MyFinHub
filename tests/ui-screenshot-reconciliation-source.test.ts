@@ -44,8 +44,9 @@ describe('owner screenshot reconciliation #630 shared UX source locks',()=>{
     const debit=read('src/components/InteractivePaymentCard.css');
     const credit=read('src/styles/canonical-credit-card-stack-1.css');
     expect(debit).toContain('.prototype-payment-card:has(.card-number.revealed){aspect-ratio:1.586/1;min-height:207px}');
-    expect(credit).toContain('.payment-card[data-revealed="true"] .card-number');
-    expect(credit).toContain('overflow-wrap:anywhere;');
+    expect(credit).toContain('.card-number{white-space:normal;overflow-wrap:anywhere}');
+    expect(credit).toContain('.card-number.card-number-long{');
+    expect(credit).not.toContain('.payment-card[data-revealed="true"] .card-number');
   });
   it('keeps debit/credit actions quiet without dropping real network artwork or mobile hit areas',()=>{
     const debit=read('src/components/InteractivePaymentCard.css');
