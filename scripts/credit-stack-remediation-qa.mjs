@@ -283,5 +283,22 @@ try{
   await waitFor("function(count){return !document.querySelector('.card-archive-manager')&&document.activeElement?.matches(count?'[data-card-archive-opener]':'#main-workspace')}",'archive manager close focuses surviving opener or workspace',[previousArchiveCount]);
   await shot('credit-stack-restored-focus-mobile');
 
+
+  console.log('Credit secure editing uses the shared physical face outside the cloned stage');
+  for(const [width,height,mobile] of [[1440,1000,false],[375,812,true],[320,812,true]]){
+    await viewport(width,height,mobile);await navigate('credit-stack','reduced');
+    const before=await c.call("function(){const top=document.querySelector('.stack-card.top'),face=top.querySelector('.payment-card'),r=face.getBoundingClientRect();return {id:top.dataset.cardId,w:r.width,h:r.height,font:getComputedStyle(face.querySelector('.card-number')).fontSize}}");
+    assert(await c.call("function(){const b=document.querySelector('.stack-card.top .edit-details-btn');b.focus();b.click();return true}"),'open secure credit face');
+    await waitFor("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline');return e&&!!e.querySelector('textarea:not(:disabled)')&&!document.querySelector('.stack-card,.ghost-back,.app-card-details-dialog')}",'credit editor ready and isolated from cloneable stage');
+    const after=await c.call("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline'),r=e.querySelector('.payment-card').getBoundingClientRect();return {w:r.width,h:r.height,font:getComputedStyle(e.querySelector('.card-number')).fontSize,fields:e.querySelectorAll('textarea,input').length,overflow:document.documentElement.scrollWidth-innerWidth}}");
+    assert(Math.abs(before.w-after.w)<=2&&Math.abs(before.h-after.h)<=2&&before.font===after.font&&after.fields===3&&after.overflow<=2,'credit inline face retains physical ratio and typography at '+width);
+    await shot('credit-inline-editor-'+width);
+    if(mobile){await c.call("function(){document.querySelector('.credit-inline-mode button[aria-label^=\\\"Ακύρωση επεξεργασίας\\\"]').click();return true}")}else{
+      await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});
+      await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape'});
+    }
+    await waitFor("function(id){return document.querySelector('.stack-card.top')?.dataset.cardId===id&&!document.querySelector('.app-card-details-inline')&&document.querySelector('.stack-card.top .payment-card')?.dataset.revealed==='false'}",'cancel returns to exact masked credit identity',[before.id]);
+  }
+
   c.close();console.log(`Credit stack remediation QA passed. Evidence: ${evidenceDir}`);
 }finally{child.kill('SIGTERM')}

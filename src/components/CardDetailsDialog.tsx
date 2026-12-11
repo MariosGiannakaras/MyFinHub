@@ -2,7 +2,7 @@ import { Archive, CreditCard, Eye, Save, X } from 'lucide-react';
 import { PrototypeBrand } from './InteractivePaymentCard';
 import { CardNetworkMark } from './CardNetworkMark';
 import { cardBrandSurfaceTone, cardThemeClass } from '../lib/cardDesigns';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AppTextInput } from './AppTextInput';
 import { AppTextarea } from './AppTextarea';
 import { Button } from './Button';
@@ -14,8 +14,10 @@ import { CardDetailsInputError, formatCardExpiryInput, formatCardNumberInput, no
 import type { CardBank, PaymentCard } from '../types';
 import '../styles/card-details-dialog.css';
 
+export type CreditEditorFace={className:string;style?:CSSProperties;brand:ReactNode;kind:string};
+
 export function CardDetailsDialog({
-  open,card,bank,requireCvv=false,motionMode='system',inline=false,onEditProfile,onBeforeSave,onSaved,onCancel,
+  open,card,bank,requireCvv=false,motionMode='system',inline=false,creditFace,onEditProfile,onBeforeSave,onSaved,onCancel,
 }:{
   open:boolean;
   card:PaymentCard|null;
@@ -23,6 +25,7 @@ export function CardDetailsDialog({
   requireCvv?:boolean;
   motionMode?:'system'|'reduced'|'full';
   inline?:boolean;
+  creditFace?:CreditEditorFace;
   onEditProfile?:()=>void;
   onBeforeSave?:(card:PaymentCard)=>Promise<void>;
   onSaved:(card:PaymentCard)=>Promise<void>;
@@ -38,6 +41,7 @@ export function CardDetailsDialog({
   const [cvv,setCvv]=useState('');
   const [loading,setLoading]=useState(false);
   const [saving,setSaving]=useState(false);
+  const savingRef=useRef(false);
   // A lost vault PUT receipt may follow a committed encrypted row. Never
   // submit the same mutation blindly from this editor again.
   const [vaultReviewRequired,setVaultReviewRequired]=useState(false);
@@ -100,7 +104,7 @@ export function CardDetailsDialog({
   const busy=loading||saving;
   // Esc abandons only local drafts; an in-flight server write cannot be cancelled.
   const cancel=()=>{
-    if(saving)return;
+    if(savingRef.current)return;
     onCancel();
     requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(
       `[data-command-card-id="${CSS.escape(card.id)}"] button[aria-label^="Επεξεργασία κάρτας"]`,
@@ -108,7 +112,8 @@ export function CardDetailsDialog({
   };
   const clearError=()=>{if(vaultReviewRef.current)return;if(error)setError('')};
   const submit=async()=>{
-    if(busy||vaultReviewRef.current)return;
+    if(busy||savingRef.current||vaultReviewRef.current)return;
+    savingRef.current=true;
     restoreSaveFocusRef.current=inline&&Boolean(inlineRef.current?.contains(document.activeElement));
     setSaving(true);setError('');
     let vaultSaved=false;
@@ -131,22 +136,23 @@ export function CardDetailsDialog({
       else if(requireCvv&&!profileStaged)setError('Η δημιουργία του προφίλ δεν αποθηκεύτηκε. Δεν στάλθηκαν ασφαλή στοιχεία στο vault. Επαναφόρτωσε και δοκίμασε ξανά.');
       else if(requireCvv)setError('Το προφίλ της κάρτας αποθηκεύτηκε, αλλά η ασφαλής αποθήκευση δεν ολοκληρώθηκε. Τα στοιχεία μπορείς να τα συμπληρώσεις ξανά.');
       else setError(cardVaultErrorMessage(saveError));
-    }finally{setSaving(false)}
+    }finally{savingRef.current=false;setSaving(false)}
   };
 
   if(inline){
     if(!bank)throw new Error('Inline card editing requires the original card bank');
-    const kind=card.kind==='credit'?'Credit':card.kind==='prepaid'?'Prepaid':card.formFactor==='virtual'?'Virtual':'Debit';
+    const kind=creditFace?.kind??(card.kind==='credit'?'Credit':card.kind==='prepaid'?'Prepaid':card.formFactor==='virtual'?'Virtual':'Debit');
     // Only previously stored nonstandard PANs can use the legacy two-line face.
     // New and edited PANs accept exactly four groups of four digits.
     const panIsLong=pan.replace(/\D/g,'').length>16;
     const shownPan=panIsLong?pan.slice(0,19)+'\n'+pan.slice(20):pan;
     return <section ref={inlineRef} className="app-card-details-inline" role="group" aria-busy={busy||undefined} aria-label={'Επεξεργασία στοιχείων κάρτας '+card.nickname} aria-describedby={error?errorId:undefined} onKeyDownCapture={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();cancel()}}}>
-      <article className={'payment-card r-payment-card prototype-payment-card '+cardThemeClass(card)+' is-inplace-editing'} data-card-tone={cardBrandSurfaceTone(card)} aria-label={card.nickname+' · '+bank.name}>
+      <article className={'payment-card '+(creditFace?creditFace.className:'r-payment-card prototype-payment-card '+cardThemeClass(card))+' is-inplace-editing'} style={creditFace?.style} data-card-tone={cardBrandSurfaceTone(card)} aria-label={card.nickname+' · '+bank.name}>
         <div className="card-inner">
           <header className="card-header">
-            <div className="card-brand-block"><div className="card-brand"><PrototypeBrand card={card} bank={bank}/></div><div className="card-nickname">{card.nickname}</div></div>
+            <div className="card-brand-block"><div className="card-brand">{creditFace?.brand??<PrototypeBrand card={card} bank={bank}/>}</div><div className="card-nickname">{card.nickname}</div></div>
             <div className="card-toolbar">
+              {creditFace?<button type="button" className="card-icon-btn" aria-label="Ακύρωση επεξεργασίας στοιχείων κάρτας" title="Ακύρωση" disabled={saving} onClick={cancel}><X aria-hidden="true"/></button>:null}
               {onEditProfile?<button type="button" className="card-icon-btn card-icon-reveal" aria-label="Όνομα / σχέδιο" title="Όνομα / σχέδιο" disabled={busy} onClick={onEditProfile}><CreditCard aria-hidden="true"/></button>:<span className="card-icon-btn card-icon-reveal card-inline-action-slot" aria-hidden="true"><Eye/></span>}
               <button type="button" className="card-icon-btn card-icon-management card-inline-save" aria-label="Αποθήκευση στοιχείων κάρτας" aria-describedby={error?errorId:undefined} title="Αποθήκευση στοιχείων κάρτας" data-save-error={error?'true':undefined} disabled={busy||vaultReviewRequired} onClick={()=>void submit()}><Save aria-hidden="true"/></button>
               <span className="card-icon-btn card-icon-management card-inline-action-slot" aria-hidden="true"><Archive/></span>

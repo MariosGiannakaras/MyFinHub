@@ -64,6 +64,8 @@ export function CreditCardPage({
       ?commandCardId
       :(activeCredit[0]?.id??'');
   });
+  const [detailsCard,setDetailsCard]=useState<PaymentCard|null>(null);
+  const [detailsIsNew,setDetailsIsNew]=useState(false);
   const processedCommandCardKey=useRef<number>(-1);
   const [purchaseSortDirection,setPurchaseSortDirection]=useState<SortDirection>('desc');
   const [paymentSortDirection,setPaymentSortDirection]=useState<SortDirection>('desc');
@@ -75,13 +77,15 @@ export function CreditCardPage({
   },[selectedCardId,activeCredit]);
   // Run after the initial/default selection effect; the explicitly searched card wins.
   useEffect(()=>{
-    if(!commandCardId||processedCommandCardKey.current===commandCardKey)return;
+    if(detailsCard||!commandCardId||processedCommandCardKey.current===commandCardKey)return;
     if(!activeCredit.some(item=>item.id===commandCardId))return;
     processedCommandCardKey.current=commandCardKey;
     setSelectedCardId(commandCardId);
-  },[commandCardId,commandCardKey,activeCredit]);
+  },[commandCardId,commandCardKey,activeCredit,detailsCard]);
   const card=activeCredit.find(item=>item.id===selectedCardId)??activeCredit[0];
   const bank=card?banks.find(item=>item.id===card.bankId):undefined;
+  const detailsBank=detailsCard?banks.find(item=>item.id===detailsCard.bankId):undefined;
+  useEffect(()=>{if(detailsCard&&(!detailsBank||(!detailsIsNew&&!activeCredit.some(item=>item.id===detailsCard.id)))){setDetailsCard(null);setDetailsIsNew(false)}},[detailsCard,detailsBank,detailsIsNew,activeCredit]);
   const debt=card?creditDebtForCard(data,card.id,asOf):0;
   const limit=card?creditLimitForCard(data,card):0;
   const available=Math.max(0,limit-debt);
@@ -104,8 +108,6 @@ export function CreditCardPage({
   const eligibleAccounts=allAccounts(data).filter(account=>account.kind!=='credit'&&accountMatchesFinancialProvider(account,cardProviderId));
   const [createOpen,setCreateOpen]=useState(false);
   const [profileCard,setProfileCard]=useState<PaymentCard|null>(null);
-  const [detailsCard,setDetailsCard]=useState<PaymentCard|null>(null);
-  const [detailsIsNew,setDetailsIsNew]=useState(false);
   const [purchaseOpen,setPurchaseOpen]=useState(false);
   const [archiveOpen,setArchiveOpen]=useState(false);
   const [statementSetupOpen,setStatementSetupOpen]=useState(false);
@@ -173,10 +175,12 @@ export function CreditCardPage({
 
   const openCardProfile=(target?:PaymentCard)=>{const selected=target??card;if(!selected)return;setProfileCard(selected);setMessage('')};
   const saveCreditCardProfile=(updated:PaymentCard)=>{onUpsertCard(updated);setSelectedCardId(updated.id);setProfileCard(null);setMessage(`Η ενημέρωση της «${updated.nickname}» αποθηκεύεται· τα ασφαλή στοιχεία και το ιστορικό δεν αλλάζουν.`)};
-  const openCardDetails=(target?:PaymentCard)=>{const selected=target??card;if(!selected)return;setDetailsIsNew(false);setDetailsCard(selected);setMessage('')};
+  const openCardDetails=(target?:PaymentCard)=>{const selected=target??card;if(!selected)return;setSelectedCardId(selected.id);setDetailsIsNew(false);setDetailsCard(selected);setMessage('')};
   const createCreditCard=(newCard:PaymentCard)=>{const withLimit={...newCard,creditLimit:newCard.creditLimit??data.state.settings.creditLimit??0};setDetailsIsNew(true);setDetailsCard(withLimit);setMessage('')};
   const saveCreditCardDetails=async(updated:PaymentCard)=>{const wasNew=detailsIsNew;await onUpsertCardDurably(updated);if(wasNew)setSelectedCardId(updated.id);setDetailsCard(null);setDetailsIsNew(false);setMessage('Το προφίλ και τα ασφαλή στοιχεία της πιστωτικής αποθηκεύτηκαν. Ρύθμισε τον κύκλο για τις καταστάσεις λογαριασμού.');};
 
+  const closeCardDetails=()=>{const wasNew=detailsIsNew;setDetailsCard(null);setDetailsIsNew(false);if(wasNew)requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-credit-create-opener]')?.focus())};
+  const detailsEditor=detailsCard&&detailsBank?{card:detailsCard,render:(face:import('../components/CardDetailsDialog').CreditEditorFace)=><CardDetailsDialog key={detailsCard.id} inline open card={detailsCard} bank={detailsBank} creditFace={face} requireCvv={detailsIsNew} onBeforeSave={onStageNewCard} onSaved={saveCreditCardDetails} onEditProfile={!detailsIsNew?()=>{closeCardDetails();openCardProfile(detailsCard)}:undefined} onCancel={closeCardDetails}/>} : undefined;
   const openRate=()=>{if(!card)return;setRateText(currentRate?String(currentRate.annualPercent):'');setRateDate(asOf);setRateError('');setRateOpen(true)};
   const saveRate=async()=>{
     if(!card||rateBusy)return;
@@ -255,16 +259,16 @@ export function CreditCardPage({
       description={<p>Η κάρτα, το διαθέσιμο όριο και όλες οι πραγματικές κινήσεις της σε μία καθαρή εικόνα.</p>}
       actions={<>
         <MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/>
-        <Button type="button" variant="secondary" onClick={()=>setCreateOpen(true)}><Plus/> Προσθήκη πιστωτικής</Button>
-        {archivedCredit.length?<Button type="button" variant="secondary" data-card-archive-opener aria-label={`Αρχείο καρτών, ${archivedCredit.length}`} onClick={()=>setArchiveOpen(true)}><ArchiveRestore/> Αρχείο · {archivedCredit.length}</Button>:null}
+        <Button type="button" variant="secondary" data-credit-create-opener disabled={Boolean(detailsCard)} onClick={()=>setCreateOpen(true)}><Plus/> Προσθήκη πιστωτικής</Button>
+        {archivedCredit.length?<Button type="button" variant="secondary" data-card-archive-opener disabled={Boolean(detailsCard)} aria-label={`Αρχείο καρτών, ${archivedCredit.length}`} onClick={()=>setArchiveOpen(true)}><ArchiveRestore/> Αρχείο · {archivedCredit.length}</Button>:null}
         <Button type="button" variant="secondary" disabled={!card||debt<=0||eligibleAccounts.length===0} onClick={openRepay}><ReceiptText/> Αποπληρωμή</Button>
         <Button type="button" variant="primary" disabled={!card} onClick={openPurchase}><CreditCard/> Νέα αγορά</Button>
       </>}
     />
 
-    {card&&bank?<section className="credit-card-stage surface-raised">
+    {detailsIsNew&&detailsEditor?<section className="credit-card-stage surface-raised" data-credit-new-draft><div className="credit-card-stage-card"><CanonicalCreditCardStack cards={activeCredit} banks={banks} onArchiveCard={archiveFromStack} detailsEditor={detailsEditor}/></div></section>:card&&bank?<section className="credit-card-stage surface-raised">
       <div className="credit-card-stage-card">
-        <CanonicalCreditCardStack cards={activeCredit} banks={banks} selectedCardId={card.id} onActiveCardChange={setSelectedCardId} onArchiveCard={archiveFromStack} onEditCard={openCardProfile} onEditDetails={openCardDetails}/>
+        <CanonicalCreditCardStack cards={activeCredit} banks={banks} selectedCardId={card.id} onActiveCardChange={setSelectedCardId} onArchiveCard={archiveFromStack} onEditCard={openCardProfile} onEditDetails={openCardDetails} detailsEditor={detailsEditor}/>
       </div>
       <div className="credit-card-stage-stats">
         <div><span>Χρησιμοποιημένο</span><b><AnimatedAmount hidden={!privacyVisible} value={debt}/></b><small>Πραγματική οφειλή της επιλεγμένης κάρτας.</small></div>
@@ -301,7 +305,6 @@ export function CreditCardPage({
 
     <CardCreateDialog open={createOpen} data={data} banks={banks} initialBankId={card?.bankId??archivedCredit[0]?.bankId??'piraeus'} kindLock="credit" onClose={()=>setCreateOpen(false)} onSave={createCreditCard}/>
     <CardCreateDialog open={Boolean(profileCard)} data={data} banks={banks} initialCard={profileCard} kindLock="credit" onClose={()=>setProfileCard(null)} onSave={saveCreditCardProfile}/>
-    <CardDetailsDialog open={Boolean(detailsCard)} card={detailsCard} requireCvv={detailsIsNew} onBeforeSave={onStageNewCard} onSaved={saveCreditCardDetails} onCancel={()=>{setDetailsCard(null);setDetailsIsNew(false)}}/>
 
     {archiveOpen?<div className="picker-backdrop open" aria-hidden="false" onMouseDown={closeArchive}><section ref={archiveRef} className="picker compact surface-raised card-archive-manager" role="dialog" aria-modal="true" aria-labelledby="credit-archive-title" aria-busy={restoring||deleteCardBusy||undefined} tabIndex={-1} onMouseDown={event=>event.stopPropagation()}><div className="picker-head"><div><h2 id="credit-archive-title">Αρχείο πιστωτικών καρτών</h2><p>Οι κάρτες εδώ δεν εμφανίζονται στην ενεργή στοίβα. Η επαναφορά διατηρεί το ίδιο ιστορικό, τις καταστάσεις λογαριασμού και τα προστατευμένα στοιχεία.</p></div><IconButton type="button" className="close-picker" aria-label="Κλείσιμο αρχείου καρτών" disabled={restoring||deleteCardBusy} onClick={closeArchive}>×</IconButton></div><div className="card-archive-list">{archivedCredit.map((archived,index)=>{const archivedBank=banks.find(item=>item.id===archived.bankId);const archivedDebt=creditDebtForCard(data,archived.id,asOf);const archivedStatements=creditStatementViews(data,archived.id,asOf);const canDelete=canPermanentlyDeleteCreditCard(data,archived.id,asOf);return <article className="card-archive-row" data-archived-card-id={archived.id} key={archived.id}><div className="card-archive-identity"><b>{archived.nickname}</b><small>{archivedBank?.name??archived.bankId}{archived.last4?` · •••• ${archived.last4}`:''} · Οφειλή {privacyMoney(archivedDebt)} · Καταστάσεις λογαριασμού {archivedStatements.length}</small></div><div className="card-archive-actions"><Button data-autofocus={index===0?'true':undefined} type="button" variant="primary" disabled={restoring||deleteCardBusy} onClick={()=>restoreArchived(archived)}><ArchiveRestore/> Επαναφορά</Button><Button type="button" variant="danger" className="danger" disabled={!canDelete||restoring||deleteCardBusy} aria-disabled={!canDelete||restoring||deleteCardBusy} title={canDelete?'Οριστική διαγραφή πιστωτικής':'Η πιστωτική πρέπει να είναι αρχειοθετημένη και πλήρως εξοφλημένη.'} onClick={()=>{if(canDelete)setDeleteCardTarget(archived)}}><Trash2/> Ολική διαγραφή</Button></div></article>})}</div>{archiveError?<FormError id="credit-archive-error">{archiveError}</FormError>:null}<div className="card-archive-note" role="note">Η οριστική διαγραφή επιτρέπεται μόνο σε αρχειοθετημένη πιστωτική με μηδενική οφειλή. Διαγράφει το προφίλ και τα αποθηκευμένα ασφαλή στοιχεία της κάρτας, αλλά διατηρεί τις ιστορικές αγορές, αποπληρωμές και καταστάσεις λογαριασμού με ουδέτερη αναφορά «Διαγραμμένη κάρτα».</div></section></div>:null}
 

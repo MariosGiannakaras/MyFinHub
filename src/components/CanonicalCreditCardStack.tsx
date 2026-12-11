@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode, type CSSProperties } from 'react';
+import type { CreditEditorFace } from './CardDetailsDialog';
 import { useFinancialProviders } from '../hooks/useFinancialProviders';
 import { bankBrandAsset, bankBrandCardMark, bankBrandKey } from '../lib/bankBrands';
 import { cardBrandSurfaceTone, defaultDesignForCard } from '../lib/cardDesigns';
@@ -144,7 +145,7 @@ function toRuntimeCard(card:PaymentCard,banks:CardBank[]):RuntimeCard{
   return {source:card,id:card.id,bankId:card.bankId,bankLabel:bank?.name??card.bankId,template:design?.id??card.designId??'custom',name:card.nickname,kind:card.kind,formFactor:card.formFactor,network:card.network,last4:card.last4};
 }
 
-export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCardChange,onArchiveCard,onEditCard,onEditDetails}:{cards:PaymentCard[];banks:CardBank[];selectedCardId?:string;onActiveCardChange?:(cardId:string)=>void;onArchiveCard:(card:PaymentCard)=>void|Promise<void>;onEditCard?:(card:PaymentCard)=>void;onEditDetails?:(card:PaymentCard)=>void;}){
+export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCardChange,onArchiveCard,onEditCard,onEditDetails,detailsEditor}:{cards:PaymentCard[];banks:CardBank[];selectedCardId?:string;onActiveCardChange?:(cardId:string)=>void;onArchiveCard:(card:PaymentCard)=>void|Promise<void>;onEditCard?:(card:PaymentCard)=>void;onEditDetails?:(card:PaymentCard)=>void;detailsEditor?:{card:PaymentCard;render:(face:CreditEditorFace)=>ReactNode};}){
   const providerCatalog=useFinancialProviders();
   const providerRef=useRef(providerCatalog.providers);
   providerRef.current=providerCatalog.providers;
@@ -160,12 +161,15 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
   const activeChangeRef=useRef(onActiveCardChange);
   const editCardRef=useRef(onEditCard);
   const editDetailsRef=useRef(onEditDetails);
+  const editing=Boolean(detailsEditor);
+  const wasEditing=useRef(false);
   archiveRef.current=onArchiveCard;
   activeChangeRef.current=onActiveCardChange;
   editCardRef.current=onEditCard;
   editDetailsRef.current=onEditDetails;
 
   useEffect(()=>{
+    if(editing){wasEditing.current=true;secretsRef.current.clear();revealedRef.current.clear();return}
     const stage=stageRef.current!,dots=dotsRef.current!,statusNode=statusRef.current!;
     if(!stage||!dots||!statusNode)return;
     let swiping=false;
@@ -194,6 +198,7 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
           return null;
         }
       }
+      if(!effectActive||!stage.isConnected)return null;
       const result:Secrets={...server};secretsRef.current.set(card.id,result);return result;
     }
 
@@ -272,7 +277,7 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
         if(!secret)return; // Keep the vault failure, not a false missing-value result.
         // The selected card may change or the stack may unmount while its
         // confidential vault read is pending. Do not copy an old card's PAN.
-        if(!effectActive||!currentCard(id)||orderRef.current[0]!==id)return;
+        if(!effectActive||!stage.isConnected||!currentCard(id)||orderRef.current[0]!==id)return;
         const value=secret[field]??'';
         if(!value){announce('Δεν υπάρχει αποθηκευμένη τιμή για αντιγραφή','error');return}
         await copyTextWithFallback(value);
@@ -282,7 +287,7 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
         if(effectActive&&currentCard(id)&&orderRef.current[0]===id)announce('Δεν ήταν δυνατή η αντιγραφή','error');
       }finally{copyInFlight=false}
     }
-    function bindTopCard(){const top=stage.querySelector<HTMLElement>('.stack-card.top');if(!top)return;top.querySelector<HTMLButtonElement>('.reveal-btn')?.addEventListener('click',event=>{event.stopPropagation();const button=event.currentTarget as HTMLButtonElement;void toggleReveal(button.dataset.id??'',top.querySelector<HTMLElement>('.payment-card'))});top.querySelectorAll<HTMLButtonElement>('.copy-btn').forEach(button=>button.addEventListener('click',event=>{event.stopPropagation();const target=event.currentTarget as HTMLButtonElement;void copyField(target.dataset.cardId??'',target.dataset.field as keyof Secrets)}));top.querySelector<HTMLButtonElement>('.edit-profile-btn')?.addEventListener('click',event=>{event.stopPropagation();const card=currentCard((event.currentTarget as HTMLButtonElement).dataset.id??'');if(card)editCardRef.current?.(card.source)});top.querySelector<HTMLButtonElement>('.edit-details-btn')?.addEventListener('click',event=>{event.stopPropagation();const card=currentCard((event.currentTarget as HTMLButtonElement).dataset.id??'');if(card)editDetailsRef.current?.(card.source)});top.querySelector<HTMLButtonElement>('.delete-btn')?.addEventListener('click',event=>{event.stopPropagation();const button=event.currentTarget as HTMLButtonElement;armDelete(button.dataset.id??'',top.querySelector<HTMLElement>('.payment-card'))});}
+    function bindTopCard(){const top=stage.querySelector<HTMLElement>('.stack-card.top');if(!top)return;top.querySelector<HTMLButtonElement>('.reveal-btn')?.addEventListener('click',event=>{event.stopPropagation();const button=event.currentTarget as HTMLButtonElement;void toggleReveal(button.dataset.id??'',top.querySelector<HTMLElement>('.payment-card'))});top.querySelectorAll<HTMLButtonElement>('.copy-btn').forEach(button=>button.addEventListener('click',event=>{event.stopPropagation();const target=event.currentTarget as HTMLButtonElement;void copyField(target.dataset.cardId??'',target.dataset.field as keyof Secrets)}));top.querySelector<HTMLButtonElement>('.edit-profile-btn')?.addEventListener('click',event=>{event.stopPropagation();const card=currentCard((event.currentTarget as HTMLButtonElement).dataset.id??'');if(card)editCardRef.current?.(card.source)});top.querySelector<HTMLButtonElement>('.edit-details-btn')?.addEventListener('click',event=>{event.stopPropagation();const card=currentCard((event.currentTarget as HTMLButtonElement).dataset.id??'');if(card&&!swiping&&!drag&&!deleteMode&&editDetailsRef.current){effectActive=false;revealedRef.current.clear();secretsRef.current.clear();updateSecretDom(card,top.querySelector<HTMLElement>('.payment-card')!,false);editDetailsRef.current?.(card.source)}});top.querySelector<HTMLButtonElement>('.delete-btn')?.addEventListener('click',event=>{event.stopPropagation();const button=event.currentTarget as HTMLButtonElement;armDelete(button.dataset.id??'',top.querySelector<HTMLElement>('.payment-card'))});}
     function attachTilt(){stage.querySelectorAll<HTMLElement>('[data-tilt]').forEach(card=>{
       let frame:number|null=null,baseRect:DOMRect|null=null;
       const reset=()=>{if(frame!==null)cancelAnimationFrame(frame);frame=null;baseRect=null;card.style.transform=CARD_TILT_REST};
@@ -338,11 +343,18 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
     };
     dots.addEventListener('click',dotClick);
     dots.addEventListener('keydown',dotKey);
-    const keydown=(event:KeyboardEvent)=>{if(event.key==='Escape'){const armed=stage.querySelector<HTMLElement>('.stack-card.top .payment-card.delete-armed');if(armed){event.preventDefault();disarmDelete(armed);armed.querySelector<HTMLButtonElement>('.delete-btn')?.focus({preventScroll:true})}return}if(event.target!==stage)return;if(event.key==='ArrowUp'){event.preventDefault();animateRestack(-1)}else if(event.key==='ArrowDown'){event.preventDefault();animateRestack(1)}};stage.addEventListener('pointerdown',startDrag);stage.addEventListener('keydown',keydown);render();return()=>{effectActive=false;stage.removeEventListener('pointerdown',startDrag);stage.removeEventListener('keydown',keydown);dots.removeEventListener('click',dotClick);dots.removeEventListener('keydown',dotKey);timers.forEach(id=>clearTimeout(id));timers.clear();clearGhost();renderRef.current=()=>{}};
-  },[]);
+    const keydown=(event:KeyboardEvent)=>{if(event.key==='Escape'){const armed=stage.querySelector<HTMLElement>('.stack-card.top .payment-card.delete-armed');if(armed){event.preventDefault();disarmDelete(armed);armed.querySelector<HTMLButtonElement>('.delete-btn')?.focus({preventScroll:true})}return}if(event.target!==stage)return;if(event.key==='ArrowUp'){event.preventDefault();animateRestack(-1)}else if(event.key==='ArrowDown'){event.preventDefault();animateRestack(1)}};stage.addEventListener('pointerdown',startDrag);stage.addEventListener('keydown',keydown);render();if(wasEditing.current){wasEditing.current=false;stage.querySelector<HTMLButtonElement>('.stack-card.top .edit-details-btn')?.focus({preventScroll:true})}return()=>{effectActive=false;secretsRef.current.clear();revealedRef.current.clear();stage.removeEventListener('pointerdown',startDrag);stage.removeEventListener('keydown',keydown);dots.removeEventListener('click',dotClick);dots.removeEventListener('keydown',dotKey);timers.forEach(id=>clearTimeout(id));timers.clear();clearGhost();renderRef.current=()=>{}};
+  },[editing]);
 
   useEffect(()=>{const next=cards.map(card=>toRuntimeCard(card,banks));cardsRef.current=next;const ids=new Set(next.map(card=>card.id));orderRef.current=orderRef.current.filter(id=>ids.has(id));for(const card of next)if(!orderRef.current.includes(card.id))orderRef.current.push(card.id);if(selectedCardId&&ids.has(selectedCardId)&&orderRef.current[0]!==selectedCardId)orderRef.current=[selectedCardId,...orderRef.current.filter(id=>id!==selectedCardId)];for(const id of [...revealedRef.current])if(!ids.has(id))revealedRef.current.delete(id);for(const id of [...secretsRef.current.keys()])if(!ids.has(id))secretsRef.current.delete(id);renderRef.current();},[cards,banks,selectedCardId]);
 
   const multiCard=cards.length>1;
-  return <section className={`mfh-card-stack ${multiCard?'multi-card-mode':'single-card-mode'}`} id="myfinhub-card-stack" aria-label={multiCard?'Στοίβα πιστωτικών καρτών':'Πιστωτική κάρτα'}><div className="demo-shell"><div className="card-demo"><div ref={stageRef} className="stack-stage" tabIndex={multiCard?0:-1} aria-label={multiCard?'Στοίβα καρτών. Σύρε κάθετα ή χρησιμοποίησε τα πλήκτρα πάνω και κάτω για αλλαγή κάρτας.':'Πιστωτική κάρτα'}/><div className="meta" aria-label={multiCard?'Θέση στη στοίβα καρτών':undefined}><div ref={dotsRef} className="dots" role={multiCard?'group':undefined} aria-label={multiCard?'Επιλογή κάρτας':undefined}/>{multiCard?<span className="stack-drag-hint" aria-hidden="true">Σύρε κάθετα για αλλαγή κάρτας</span>:null}</div></div></div><div ref={statusRef} className="sr-status" role="status" aria-live="polite"/></section>;
+  if(detailsEditor){
+    const draft=toRuntimeCard(detailsEditor.card,banks);
+    const face:CreditEditorFace={className:templateTheme(draft.template),style:draft.template==='custom'?{'--custom-hue':hashHue(draft.bankLabel)} as CSSProperties:undefined,brand:<span style={{display:'contents'}} dangerouslySetInnerHTML={{__html:brandMarkup(draft,providerCatalog.providers)}}/>,kind:kindLabel(draft)};
+    // React owns this entire face. No editable input is ever a stage child of
+    // renderCard/innerHTML or reachable by the stack ghost animation.
+    return <section key="credit-editor" id="myfinhub-card-stack" className="mfh-card-stack credit-inline-mode" aria-label="Επεξεργασία πιστωτικής κάρτας"><div className="demo-shell"><div className="card-demo"><div className="stack-stage credit-editor-stage"><div className="card-slot">{detailsEditor.render(face)}</div></div></div></div></section>;
+  }
+  return <section key="credit-deck" className={`mfh-card-stack ${multiCard?'multi-card-mode':'single-card-mode'}`} id="myfinhub-card-stack" aria-label={multiCard?'Στοίβα πιστωτικών καρτών':'Πιστωτική κάρτα'}><div className="demo-shell"><div className="card-demo"><div ref={stageRef} className="stack-stage" tabIndex={multiCard?0:-1} aria-label={multiCard?'Στοίβα καρτών. Σύρε κάθετα ή χρησιμοποίησε τα πλήκτρα πάνω και κάτω για αλλαγή κάρτας.':'Πιστωτική κάρτα'}/><div className="meta" aria-label={multiCard?'Θέση στη στοίβα καρτών':undefined}><div ref={dotsRef} className="dots" role={multiCard?'group':undefined} aria-label={multiCard?'Επιλογή κάρτας':undefined}/>{multiCard?<span className="stack-drag-hint" aria-hidden="true">Σύρε κάθετα για αλλαγή κάρτας</span>:null}</div></div></div><div ref={statusRef} className="sr-status" role="status" aria-live="polite"/></section>;
 }

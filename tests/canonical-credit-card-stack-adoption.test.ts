@@ -39,11 +39,26 @@ describe('canonical credit-card stack adoption',()=>{
     expect(credit).toContain('openCardDetails');
     expect(credit).toContain('saveCreditCardProfile');
     expect(credit).toContain('initialCard={profileCard} kindLock="credit"');
-    expect(credit).toContain('<CardDetailsDialog open={Boolean(detailsCard)}');
+    expect(credit).toContain('inline open card={detailsCard} bank={detailsBank} creditFace={face}');
+    expect(credit).not.toContain('<CardDetailsDialog open={Boolean(detailsCard)}');
     expect(credit).toContain('onEditCard={openCardProfile}');
     expect(credit).toContain('onEditDetails={openCardDetails}');
     expect(stack).toContain('Επεξεργασία κάρτας');
     expect(stack).toContain('Ασφαλή στοιχεία');
+  });
+
+  it('isolates the shared credit editor from imperative stack animation and stale reads',()=>{
+    const editor=readFileSync(new URL('../src/components/CardDetailsDialog.tsx',import.meta.url),'utf8');
+    expect(stack).toContain('if(editing){wasEditing.current=true;secretsRef.current.clear();revealedRef.current.clear();return}');
+    expect(stack).toContain('if(!effectActive||!stage.isConnected)return null;');
+    expect(stack).toContain('key="credit-editor"');
+    expect(stack).toContain('key="credit-deck"');
+    expect(stack).toContain('{detailsEditor.render(face)}');
+    expect(credit).toContain('detailsIsNew&&detailsEditor?');
+    expect(credit).toContain('if(detailsCard||!commandCardId');
+    expect(editor).toContain('if(busy||savingRef.current||vaultReviewRef.current)return;');
+    expect(editor).toContain('await onBeforeSave?.(card)');
+    expect(editor).toContain('await onSaved(updated)');
   });
 
   it('bounds growing credit ledgers while preserving explicit progressive access',()=>{
