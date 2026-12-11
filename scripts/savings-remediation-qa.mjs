@@ -217,5 +217,17 @@ try{
   await waitFor("function(n){return !document.querySelector('.app-confirm-dialog')&&document.querySelectorAll('.savings-mobile-legacy .savings-goal-row.personal').length===n&&!document.querySelector('.savings-mobile-legacy .savings-goals').textContent.includes('Synthetic edited personal goal')}",'confirmed goal deletion restores original count',[goalCount]);
   assert(JSON.stringify(await state())===JSON.stringify(beforeGoal),'goal deletion changes no actual savings money');
   await screenshot('savings-goal-deleted-mobile');
+  // Use real synthetic ledger data and actual account-name configuration,
+  // not DOM text replacements, to stress the compact desktop route.
+  for(const width of [1100,1440]){
+    await c.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+    const extreme=new URL(baseUrl);extreme.searchParams.set('page','savings');extreme.searchParams.set('state','extreme');
+    await c.send('Page.navigate',{url:extreme.href});
+    await waitFor("function(){return Boolean(document.querySelector('.savings-route-target'))}",'extreme Savings route '+width);
+    await revealSavings();
+    const routeGeometry=await c.call(`async function(){const route=document.querySelector('.savings-route-target');if(!route)return null;route.scrollIntoView({block:'center',behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const boxes=[...route.children].filter(el=>el.tagName==='SPAN').map(span=>{const box=span.getBoundingClientRect(),range=document.createRange(),walker=document.createTreeWalker(span,NodeFilter.SHOW_TEXT),rects=[];while(walker.nextNode()){range.selectNodeContents(walker.currentNode);rects.push(...range.getClientRects())}return {text:span.textContent,fit:rects.every(r=>r.width===0||(r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1)),value:span.querySelector('em')?.textContent}});return {boxes,overflow:document.documentElement.scrollWidth>innerWidth+2}}`);
+    assert(routeGeometry?.boxes.length===2&&routeGeometry.boxes[0].text.includes('Κύριος λογαριασμός μισθοδοσίας με εξαιρετικά μεγάλο όνομα')&&routeGeometry.boxes.every(box=>box.fit&&box.value?.includes('€'))&&!routeGeometry.overflow,'full configured account name and route amounts remain visible '+width+': '+JSON.stringify(routeGeometry));
+    await screenshot('savings-extreme-route-'+width);
+  }
   c.close();console.log('Savings remediation QA passed. Evidence: '+evidenceDir);
 }finally{await browserSession?.stop()}

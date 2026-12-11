@@ -149,6 +149,18 @@ try{
   await waitFor("function(){return (document.querySelector('[data-credit-rates] [role=status]')?.textContent||'').includes('Ενδεικτική εξόφληση')}",'advisory payoff result');
   assert((await c.call("function(){return document.querySelectorAll('.credit-purchases-table tbody tr').length}"))===beforeRows,'payoff simulation never posts ledger events');
   await shot(c,'credit-rate-payoff-desktop');
+  const enterPayoff=async(value)=>{assert(await c.call("function(value){const node=document.querySelector('[data-credit-rates] input[aria-label=\\\"Ποσό προσομοιωμένης μηνιαίας αποπληρωμής\\\"]');if(!node)return false;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set.call(node,value);node.dispatchEvent(new Event('input',{bubbles:true}));return true}",[value]),'payoff draft editable')};
+  for(const malformed of ['1e2','0x20','50.001','0']){
+    await enterPayoff(malformed);
+    await waitFor("function(){const panel=document.querySelector('[data-credit-rates]');return panel?.querySelector('input[aria-invalid=true]')&&panel.querySelector('[role=status]')?.textContent.includes('Δεν υπάρχει έγκυρη πρόβλεψη')&&!panel.textContent.includes('Ενδεικτική εξόφληση σε')}",'strict advisory payoff rejects '+malformed);
+  }
+  await enterPayoff('50');
+  await waitFor("function(){return document.querySelector('[data-credit-rates] [role=status]')?.textContent.includes('Ενδεικτική εξόφληση')}",'valid simulation restored');
+  await c.call("function(){document.querySelector('#main-workspace .privacy-toggle')?.click()}");
+  await waitFor("function(){const panel=document.querySelector('[data-credit-rates]');return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='false'&&panel?.querySelector('[role=status]')?.textContent.includes('Εμφάνισε τα ποσά')&&!panel.textContent.includes('Ενδεικτική εξόφληση σε')&&!panel.textContent.includes('δεν προκύπτει εξόφληση')}",'masked payoff excludes derived duration and feasibility');
+  await shot(c,'credit-rate-payoff-masked-desktop');
+  await c.call("function(){document.querySelector('#main-workspace .privacy-toggle')?.click()}");
+  await waitFor("function(){return document.querySelector('[data-credit-rates] [role=status]')?.textContent.includes('Ενδεικτική εξόφληση')}",'revealed payoff recomputes without posting');
   await openRate();
   await submitRate();
   await waitFor("function(){return (document.querySelector('.credit-dialog .form-error')?.textContent||'').includes('Υπάρχει ήδη επιτόκιο')}",'duplicate effective-from date rejected');
@@ -181,5 +193,16 @@ try{
   assert(mobilePaint&&mobilePaint.panelOpacity>=.999&&mobilePaint.backdropOpacity>=.999&&mobilePaint.alpha>=.999,`mobile failure modal must be fully opaque after entrance, not a translucent view of the bank card: ${JSON.stringify(mobilePaint)}`);
   await shot(c,'credit-rate-save-failure-mobile');
 
+  // Long actual credit limit at the narrowest approved desktop layout.
+  for(const width of [1100,1440]){
+    const longLimitUrl=new URL(baseUrl);longLimitUrl.searchParams.set('page','credit');longLimitUrl.searchParams.set('state','credit-limit-long');
+    await c.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+    await c.send('Page.navigate',{url:longLimitUrl.href});
+    await waitFor("function(){return Boolean(document.querySelector('.credit-limit-inline'))}",'long credit limit fixture '+width);
+    await revealCredit();
+    const geometry=await c.call(`async function(){const limit=document.querySelector('.credit-limit-inline'),action=limit?.querySelector('button');if(!limit||!action)return null;limit.scrollIntoView({block:'center',behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const box=limit.getBoundingClientRect(),ar=action.getBoundingClientRect(),range=document.createRange(),text=[...limit.childNodes].filter(n=>n.nodeType===3).flatMap(n=>{range.selectNodeContents(n);return [...range.getClientRects()]});return {limit:limit.textContent,fit:text.every(r=>r.left>=box.left-1&&r.right<=box.right+1),actionFit:ar.left>=box.left-1&&ar.right<=box.right+1,hit:document.elementFromPoint(ar.left+ar.width/2,ar.top+ar.height/2)?.closest('button')===action,overflow:document.documentElement.scrollWidth>innerWidth+2}}`);
+    assert(geometry?.limit.replace(/\\s/g,'').includes('12.345.678,90')&&geometry.fit&&geometry.actionFit&&geometry.hit&&!geometry.overflow,'long actual credit limit and editor remain contained '+width+': '+JSON.stringify(geometry));
+    await shot(c,'credit-limit-long-'+width);
+  }
   c.close();console.log('Credit statement and interest-rate lifecycle rendered QA passed.');
 }finally{child.kill('SIGTERM')}

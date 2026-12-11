@@ -157,6 +157,8 @@ try{
    const actual=await waitAnalysis(state=>state.amounts.needs==='600,00€'&&state.entries===2,'actual analysis totals');
    assert(actual.amounts.wants==='250,00€'&&actual.amounts.unclassified==='0,00€'&&actual.amounts.saving==='150,00€'&&actual.ratios[0].includes('60%')&&actual.ratios[1].includes('25%')&&actual.ratios[3].includes('15%'),'actual allocation ratio uses 1000 EUR, not forecasts or transfers: '+JSON.stringify(actual));
    assert(actual.contained&&!actual.overflow&&!actual.text.includes('QA Future')&&!actual.text.includes('QA Neutral'),'analysis geometry and actual-only editor '+label);
+   const layout=await c.call(`function(){const list=document.querySelector('.expense-analysis-list');if(!list)return null;return {width:list.clientWidth,rows:[...list.children].map(row=>{const box=row.getBoundingClientRect(),children=[...row.children].map(el=>el.getBoundingClientRect()),style=getComputedStyle(row);return {columns:style.gridTemplateColumns.split(' ').length,contained:children.every(r=>r.left>=box.left-1&&r.right<=box.right+1),copyFits:row.firstElementChild.scrollWidth<=row.firstElementChild.clientWidth+1}}),navOpaque:(()=>{const color=getComputedStyle(document.querySelector('.report-section-nav')).backgroundColor;return /^rgb\\(/.test(color)||color.endsWith(', 1)')})()}}`);
+   assert(layout?.rows.length===2&&layout.rows.every(row=>row.contained&&row.copyFits&&row.columns===(layout.width<=500?1:2))&&layout.navOpaque,'analysis allocation controls fit actual container width and sticky report nav is opaque '+label+': '+JSON.stringify(layout));
    await analysisShot('reports-analysis-revealed-'+label);
  }
  await navigate('expense-analysis',1440,1000,false);

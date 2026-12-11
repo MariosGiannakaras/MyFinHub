@@ -60,7 +60,7 @@ describe('cross-page UI consistency contracts',()=>{
     expect(theme).toContain('.icon-button-accent,.top-actions .icon-button-accent');
     expect(theme).toContain('.icon-button-quiet,.top-actions .icon-button-quiet');
     expect(theme).toContain('.top-actions button:hover,.icon-button:hover,.text-button,');
-    expect(theme).not.toContain('.top-actions button,.icon-button,.settings-actions button,.secondary');
+    expect(theme).not.toContain('.icon-button:where(:not(.bank-add-btn))');
     expect(theme).toContain('input,select,textarea{background-color:var(--control-bg)!important');
     expect(theme).toContain("'--focus'");
     expect(sharedControls).toContain(':where(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:0;box-shadow:var(--focus)!important}');

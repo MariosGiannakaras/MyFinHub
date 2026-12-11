@@ -26,3 +26,11 @@ describe('Antigravity geometry reconciliation',()=>{
     expect(credit).not.toContain("Number(payoffText.replace");
   });
 });
+
+it('stages actual viewport, source-name, privacy and container-width checks in existing browser suites',()=>{
+  expect(read('scripts/credit-statements-qa.mjs')).toContain('masked payoff excludes derived duration and feasibility');
+  expect(read('scripts/credit-statements-qa.mjs')).toContain('long actual credit limit and editor remain contained');
+  expect(read('scripts/reports-visual-qa.mjs')).toContain('analysis allocation controls fit actual container width');
+  expect(read('scripts/savings-remediation-qa.mjs')).toContain('full configured account name and route amounts remain visible');
+  expect(read('scripts/legacy-transaction-management-qa.mjs')).toContain('short desktop detail and shell gap remain bounded');
+});

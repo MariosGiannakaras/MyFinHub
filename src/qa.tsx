@@ -362,6 +362,7 @@ function buildQaData(params:URLSearchParams){
       creditDelta:90,note:'QA Future Payment',legs:earlier.legs.map(leg=>({...leg,amount:leg.amount*9})),
     }];
   }
+  if(params.get('state')==='credit-limit-long')next.state.cards=(next.state.cards??[]).map(card=>card.kind==='credit'?{...card,creditLimit:12345678.90}:card);
   if(params.get('state')==='overlimit')next.state.cards=(next.state.cards??[]).map(card=>card.kind==='credit'?{...card,creditLimit:100}:card);
   if(params.get('state')==='cards-rich'){
     const cards=next.state.cards??[],base=cards.find(card=>card.id==='qa-debit-card');

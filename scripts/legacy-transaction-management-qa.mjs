@@ -147,5 +147,18 @@ try{
  await waitFor("function(){return !document.querySelector('.legacy-transaction-editor')}",'uncertain legacy editor closed');
  await clickAria('Επεξεργασία Supermarket');
  await waitFor("function(){return !document.querySelector('.legacy-transaction-editor')&&document.querySelector('.action-status')?.textContent.includes('Μην την καταχωρίσεις ξανά')}",'uncertain legacy editor cannot reopen for blind retry');
+ // Sticky detail uses the actual viewport height; a shorter viewport
+ // must remain ordinary document flow rather than trap the action panel.
+ for(const height of [500,420]){
+   await viewport(1440,height);
+   const extreme=new URL(url.href);extreme.searchParams.set('state','extreme');
+   await c.send('Page.navigate',{url:extreme.href});
+   await waitFor("function(){return Boolean(document.querySelector('.transactions-approved-table tbody tr'))}",'short desktop ledger '+height);
+   await c.call("function(){document.querySelector('.transactions-approved-table tbody tr')?.click()}");
+   await waitFor("function(){return Boolean(document.querySelector('.transactions-detail-panel'))}",'short desktop detail '+height);
+   const metrics=await c.call(`async function(){const panel=document.querySelector('.transactions-detail-panel'),button=panel?.querySelector('.transactions-detail-head button');if(!panel||!button)return null;panel.scrollIntoView({block:'start',behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const s=getComputedStyle(panel),box=panel.getBoundingClientRect(),bar=document.querySelector('.topbar')?.getBoundingClientRect(),pseudo=getComputedStyle(document.querySelector('.topbar'),'::before');return {position:s.position,height:box.height,top:box.top,bottom:box.bottom,barBottom:bar?.bottom,backing:parseFloat(pseudo.height),pointer:pseudo.pointerEvents,overflow:document.documentElement.scrollWidth>innerWidth+2}}`);
+   assert(metrics&&!metrics.overflow&&metrics.backing===14&&metrics.pointer==='none'&&(height===500?metrics.position==='sticky'&&metrics.height<=height-103:metrics.position!=='sticky'),'short desktop detail and shell gap remain bounded '+height+': '+JSON.stringify(metrics));
+   await screenshot('transactions-detail-short-'+height);
+ }
  assert(runtimeErrors.length===0,`runtime exceptions: ${runtimeErrors.join(' | ')}`);assert(failedRequests.length===0,`network loading failures: ${failedRequests.join(' | ')}`);c.close();console.log('Legacy transaction management rendered QA passed.');
 }finally{child.kill('SIGTERM')}
