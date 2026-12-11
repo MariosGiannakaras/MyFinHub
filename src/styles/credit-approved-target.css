@@ -1,8 +1,9 @@
 /* Owner-approved Credit Card desktop target.
  * Surrounding page presentation only: canonical card artwork/vault internals stay untouched.
  */
+.credit-card-redesign-page{min-width:0;grid-template-columns:minmax(0,1fr);container-type:inline-size}
 @media (min-width:1100px){
-  .credit-card-redesign-page{gap:16px;container-type:inline-size}
+  .credit-card-redesign-page{gap:16px}
 
   .credit-card-redesign-page>.page-heading{min-height:88px;align-items:flex-start;padding-top:2px;order:0}
   .credit-card-redesign-page>.page-heading h1{margin-top:3px;font-size:34px;line-height:1.05;letter-spacing:-.035em}
@@ -78,10 +79,13 @@
      card changes; it is contextual supporting information after activity. */
   .credit-card-redesign-page>[data-credit-rates]{order:6}
   .credit-card-redesign-page>.deleted-credit-history{order:7}
-  @container(max-width:900px){
-    .credit-card-redesign-page>.credit-card-stage{grid-template-columns:minmax(0,1fr);gap:12px}
-    .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats{min-height:0;border-left:0;border-top:1px solid var(--line)}
-  }
+}
+@container(max-width:900px){
+  .credit-card-redesign-page>.page-heading{flex-wrap:wrap}
+  .credit-card-redesign-page>.page-heading>div{min-width:0}
+  .credit-card-redesign-page .heading-actions{flex-wrap:wrap;max-width:100%}
+  .credit-card-redesign-page>.credit-card-stage{grid-template-columns:minmax(0,1fr);gap:12px}
+  .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats{min-height:0;border-left:0;border-top:1px solid var(--line)}
 }
 
 /* Phase 1 does not redesign mobile. Keep the canonical mobile card stack and

@@ -194,7 +194,7 @@ try{
   await shot(c,'credit-rate-save-failure-mobile');
 
   // Long actual credit limit at the narrowest approved desktop layout.
-  for(const width of [1100,1440]){
+  for(const width of [1024,1100,1440]){
     const longLimitUrl=new URL(baseUrl);longLimitUrl.searchParams.set('page','credit');longLimitUrl.searchParams.set('state','credit-limit-long');
     await c.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
     await c.send('Page.navigate',{url:longLimitUrl.href});

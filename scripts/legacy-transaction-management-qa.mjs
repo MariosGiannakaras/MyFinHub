@@ -136,7 +136,9 @@ try{
  console.log('Legacy correction QA: committed but unverified response locks repeat after reopening');
  const ambiguousLegacyUrl=new URL(url.href);ambiguousLegacyUrl.searchParams.set('transaction-save-uncertain','1');
  await viewport(1440,1000);await c.send('Page.navigate',{url:ambiguousLegacyUrl.href});
- await waitFor("function(){return Boolean(document.querySelector('.transactions-approved-table tbody tr'))}",'legacy ambiguous receipt fixture');
+ await waitFor("function(){return Boolean([...document.querySelectorAll('input[aria-label]').find(node=>node.getAttribute('aria-label')==='Αναζήτηση συναλλαγών'&&node.getClientRects().length))}",'legacy ambiguous receipt search');
+ await filterToSupermarket();
+ await waitFor("function(){return [...document.querySelectorAll('tr[data-transaction-source=legacy]')].some(row=>row.textContent.includes('Supermarket')&&Boolean([...row.querySelectorAll('button')].find(button=>button.getAttribute('aria-label')==='Επεξεργασία Supermarket')))}",'exact legacy ambiguous receipt row');
  await clickAria('Επεξεργασία Supermarket');
  await waitFor("function(){return Boolean(document.querySelector('.legacy-transaction-editor'))}",'legacy ambiguous receipt editor');
  await setInput('Ποσό ιστορικής κίνησης','43.25');

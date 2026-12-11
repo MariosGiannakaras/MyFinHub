@@ -338,7 +338,6 @@ export function TransactionsPage({
     }}/>;
   const dateRangeControl=(mobile=false)=>mobile
     ?<div className="mobile-transaction-date" role="group" aria-label="Εύρος ημερομηνιών">
-       <span>Περίοδος</span>
        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(158px,100%),1fr))',gap:8,minWidth:0}}>
          <div className="filter-label"><span>Από</span><div className="transactions-approved-date" style={{gridTemplateColumns:'minmax(0,1fr)','--ux-dense-label-size':'16px'} as CSSProperties}>{datePicker('start',true)}</div></div>
          <div className="filter-label"><span>Έως</span><div className="transactions-approved-date" style={{gridTemplateColumns:'minmax(0,1fr)','--ux-dense-label-size':'16px'} as CSSProperties}>{datePicker('end',true)}</div></div>
@@ -348,8 +347,7 @@ export function TransactionsPage({
   const filterControls=(mobile=false)=><div className={(mobile?'mobile-transaction-filters':'desktop-finance-table')+' transaction-filter-controls'} aria-label="Φίλτρα συναλλαγών">
     <label className="filter-label"><span>Τύπος</span><AppSelectInput aria-label="Φίλτρο τύπου κίνησης" value={type} onChange={e=>{setType(e.target.value);setRenderLimit(LEDGER_INITIAL_ROWS)}}><option value="all">Όλοι οι τύποι</option>{types.map(value=><option key={value} value={value}>{eventKindLabel(value)}</option>)}</AppSelectInput></label>
     <label className="filter-label"><span>Λογαριασμός</span><AppSelectInput aria-label="Φίλτρο λογαριασμού" value={account} onChange={e=>{setAccount(e.target.value);setRenderLimit(LEDGER_INITIAL_ROWS)}}><option value="all">Όλοι οι λογαριασμοί</option>{accounts.map(a=><option value={a.id} key={a.id}>{accountDisplayName(data,a.id)}</option>)}</AppSelectInput></label>
-    {mobile?<><label className="filter-label"><span>Περίοδος</span><AppSelectInput aria-label="Εύρος περιόδου συναλλαγών" value={scope} onChange={e=>{setScope(e.target.value as PeriodScope);setRenderLimit(LEDGER_INITIAL_ROWS)}}><option value="month">Επιλεγμένος μήνας</option><option value="3m">Τελευταίοι 3 μήνες</option><option value="year">Ολόκληρο έτος</option><option value="all">Όλο το ιστορικό</option></AppSelectInput></label>{categoryControl()}{dateRangeControl(true)}
-      {hasActiveFilters&&rows.length>0?<div className="mobile-transaction-filter-reset"><Button type="button" variant="secondary" onClick={resetFilters}>Επαναφορά φίλτρων</Button></div>:null}
+    {mobile?<>{categoryControl()}<div className="mobile-transaction-scope-row" style={{display:'grid',gridTemplateColumns:hasActiveFilters&&rows.length>0?'minmax(0,1fr) auto':'minmax(0,1fr)',gap:8,alignItems:'end'}}><label className="filter-label"><span>Περίοδος</span><AppSelectInput aria-label="Εύρος περιόδου συναλλαγών" value={scope} onChange={e=>{setScope(e.target.value as PeriodScope);setRenderLimit(LEDGER_INITIAL_ROWS)}}><option value="month">Επιλεγμένος μήνας</option><option value="3m">Τελευταίοι 3 μήνες</option><option value="year">Ολόκληρο έτος</option><option value="all">Όλο το ιστορικό</option></AppSelectInput></label>{hasActiveFilters&&rows.length>0?<div className="mobile-transaction-filter-reset"><Button type="button" variant="secondary" onClick={resetFilters}>Επαναφορά φίλτρων</Button></div>:null}</div>{dateRangeControl(true)}
     </>:null}
   </div>;
   const edit=(row:TransactionRow)=>{setMessage('');if(row.source==='event')onEditEvent(row.id);else if(row.legacy)openLegacy(row.legacy)};
