@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { formatShortDay, formatMonthLabel, formatShortDayWithYear } from '../src/lib/format';
 
 const dashboard=readFileSync(new URL('../src/pages/DashboardPage.tsx',import.meta.url),'utf8');
 const recharts=readFileSync(new URL('../src/components/DashboardRecharts.tsx',import.meta.url),'utf8');
@@ -7,6 +8,24 @@ const visualEvidence=readFileSync(new URL('../scripts/ui-ux-visual-evidence-qa.m
 const shellDashboard=readFileSync(new URL('../scripts/shell-dashboard-hierarchy-qa.mjs',import.meta.url),'utf8');
 
 describe('Dashboard first-paint performance contract',()=>{
+  it('reuses fixed UTC formatters while retaining exact Greek date labels across dates and years',()=>{
+    for(const date of ['2024-02-29','2026-01-01','2026-09-30','2026-12-31','2027-01-01','2024-02-29']){
+      const value=new Date(`${date}T12:00:00Z`);
+      const month=date.slice(0,7);
+      expect(formatShortDay(date)).toBe(new Intl.DateTimeFormat('el-GR',{day:'numeric',month:'short',timeZone:'UTC'}).format(value).replace('.',''));
+      expect(formatMonthLabel(month)).toBe(new Intl.DateTimeFormat('el-GR',{month:'short',timeZone:'UTC'}).format(new Date(`${month}-01T12:00:00Z`)).replace('.',''));
+      expect(formatShortDayWithYear(date)).toBe(new Intl.DateTimeFormat('el-GR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(value).replace('.',''));
+    }
+    const format=readFileSync(new URL('../src/lib/format.ts',import.meta.url),'utf8');
+    for(const name of ['shortDayFormatter','monthLabelFormatter','shortDayWithYearFormatter']){
+      expect(format).toContain(name+' ??= new Intl.DateTimeFormat');
+    }
+    expect(dashboard).not.toContain('new Intl.DateTimeFormat');
+    const upcoming=dashboard.slice(dashboard.indexOf('const upcoming=useMemo'),dashboard.indexOf('},[forecast]);'));
+    expect(upcoming).toContain('.sort((a,b)=>(groupRank[a.group]??9)-(groupRank[b.group]??9)).slice(0,4)');
+    expect(upcoming.indexOf('.slice(0,4)')).toBeLessThan(upcoming.indexOf('dateLabel:formatShortDay(item.date)'));
+  });
+
   it('keeps Recharts out of the initial Dashboard route module',()=>{
     expect(dashboard).not.toContain("from 'recharts'");
     expect(dashboard).toContain("lazy(()=>import('../components/DashboardRecharts')");
