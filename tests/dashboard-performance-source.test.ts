@@ -61,6 +61,23 @@ describe('Dashboard first-paint performance contract',()=>{
     expect(config).toContain('return null;');
   });
 
+  it('waits for lazy Quick Entry readiness before the original validation and receipt assertions',()=>{
+    const completion=readFileSync(new URL('../scripts/ui-ux-completion-qa.mjs',import.meta.url),'utf8');
+    const budget=readFileSync(new URL('../scripts/budget-rules-qa.mjs',import.meta.url),'utf8');
+    const savings=completion.slice(completion.indexOf("await navigate({page:'savings'}"),completion.indexOf("await navigate({page:'lending'}"));
+    expect(savings).toContain("'Savings contextual Quick Entry ready'");
+    expect(savings.indexOf("'Savings contextual Quick Entry ready'")).toBeLessThan(savings.indexOf("await clickText('.contextual-quick-modal .editor-actions button'"));
+    expect(savings).toContain("'savings error association'");
+    const receipts=budget.slice(budget.indexOf("console.log('Budget/Rules QA: rejected and pending exact Quick Entry receipts')"));
+    expect(receipts.indexOf("await waitForGenericQuickEntry('rejected receipt Quick Entry ready')")).toBeLessThan(receipts.indexOf("await setLabelInput('Ποσό','26')"));
+    const pending=receipts.slice(receipts.indexOf("quickEntryReceiptUrl('quick-event-save-pending')"));
+    expect(pending.indexOf("await waitForGenericQuickEntry('pending receipt Quick Entry ready')")).toBeLessThan(pending.indexOf("await clickText('.generic-quick-modal footer button'"));
+    expect(budget).toContain('const waitForGenericQuickEntry=async label=>waitFor(');
+    expect(receipts).toContain('rejected finance receipt cannot create a finance write');
+    expect(receipts).toContain('generic Quick Entry submitted twice in one browser turn for regression');
+    expect(receipts).toContain('pending Quick Entry receipt locks exact finance-save action');
+  });
+
   it('keeps Recharts out of the initial Dashboard route module',()=>{
     expect(dashboard).not.toContain("from 'recharts'");
     expect(dashboard).toContain("lazy(()=>import('../components/DashboardRecharts')");
