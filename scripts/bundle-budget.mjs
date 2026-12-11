@@ -35,7 +35,28 @@ const aggregateBudgets=[
   {label:'total application CSS',match:file=>/\.css$/.test(file),warnRaw:520*1024,warnGzip:100*1024,raw:560*1024,gzip:110*1024},
 ];
 
+// Report the complete set of local JavaScript entry/preload assets explicitly
+// declared by the production HTML. Moving code into a static shared chunk does
+// not make those bytes disappear from startup. This diagnostic is not a
+// substitute for the existing hard budgets or measured Lighthouse gate.
+const entryHtml=readFileSync(resolve('dist/index.html'),'utf8');
+const startupFiles=new Set();
+for(const tag of entryHtml.matchAll(/<(script|link)\b[^>]*>/gi)){
+  const attrs=Object.fromEntries([...tag[0].matchAll(/([\w-]+)\s*=\s*(["'])(.*?)\2/g)].map(([,name,,value])=>[name.toLowerCase(),value]));
+  const url=tag[1].toLowerCase()==='script'&&attrs.type==='module'?attrs.src:
+    tag[1].toLowerCase()==='link'&&attrs.rel==='modulepreload'?attrs.href:undefined;
+  const asset=url?.match(/^(?:\.\/|\/)?assets\/([^/?#]+\.js)$/)?.[1];
+  if(asset)startupFiles.add(asset);
+}
+const startupAssets=[...startupFiles].map(measure);
+console.log(`Declared startup JS: ${startupAssets.length} assets · ${format(startupAssets.reduce((sum,asset)=>sum+asset.raw,0))} raw / ${format(startupAssets.reduce((sum,asset)=>sum+asset.gzip,0))} gzip; ${startupAssets.map(asset=>asset.file).join(', ')}`);
+console.log(`Shared math chunk declared at startup: ${startupAssets.some(asset=>/^domain-shared-math-/.test(asset.file))?'yes':'no'}`);
+
 let failed=false;
+if(!startupAssets.some(asset=>/^index-[^.]+\.js$/.test(asset.file))){
+  console.error('Bundle diagnostic: production HTML does not declare the application module entry.');
+  failed=true;
+}
 for(const budget of singleBudgets){
   const candidates=files.filter(budget.match).map(measure).sort((a,b)=>b.raw-a.raw);
   if(!candidates.length){console.error(`Bundle budget: missing ${budget.label} chunk.`);failed=true;continue}

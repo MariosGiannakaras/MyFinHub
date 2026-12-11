@@ -225,7 +225,7 @@ describe('Batch 3 safe CRUD & workflow upgrades', () => {
     const fee = { ...createEvent({ kind: 'expense', date: '2026-08-17', amount: 1, note: 'Προμήθεια μεταφοράς', category: 'Άλλο', accountId: 'payroll' }), feeForEventId: 'tr-1' };
     data = { ...data, state: { ...data.state, events: [coffee1, coffee2, fee] } };
 
-    const frequent = frequentDescriptions(data, 'expense', 10);
+    const frequent = frequentDescriptions(data, 'expense', 10, '2026-08-17');
     expect(frequent[0]).toMatchObject({ label: 'Freddo espresso', count: 2, lastAmount: 2.8, category: 'Καφές' });
     expect(frequent.some((f) => f.label.includes('Προμήθεια'))).toBe(false);
   });

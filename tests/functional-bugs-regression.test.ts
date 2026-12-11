@@ -85,6 +85,11 @@ describe('Batch 2 confirmed functional bugs regressions', () => {
     expect(entryDraftError('lending_writeoff', { amount: '25', person: 'Γιάννης', actualBalance: '', parts: [] })).toBeNull();
     const writeoff = createEvent({ kind: 'lending_writeoff', date: '2026-08-17', amount: 25, note: 'Διαγραφή', person: 'Γιάννης' });
     expect(writeoff.receivableDelta).toBe(-25);
+    expect(writeoff.legs).toEqual([]);
+    expect(writeoff.accountId).toBeUndefined();
+    expect(writeoff.fromAccountId).toBeUndefined();
+    expect(writeoff.toAccountId).toBeUndefined();
+    expect(()=>createEvent({kind:'lending_writeoff',date:'2026-08-17',amount:25,note:'',person:'Γιάννης',accountId:'payroll'})).toThrow();
 
     const quickAdd = norm('src/components/QuickAdd.tsx');
     expect(quickAdd).toContain("const lendingLike=['lending','repayment','lending_writeoff'].includes(kind);");

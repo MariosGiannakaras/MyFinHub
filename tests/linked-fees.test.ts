@@ -62,6 +62,16 @@ describe('single-revision linked fees on internal movements (#588 B2)',()=>{
     expect(()=>buildLinkedTransferFee(d,t,{amount:-.01,category:'Άλλο'})).toThrow();
     expect(()=>buildLinkedTransferFee(d,t,{amount:1,category:'missing'})).toThrow();
   });
+ it('links a withdrawal fee to the payer without counting cash movement as spending',()=>{
+  const d=fixture();
+  const withdrawal=createEvent({kind:'withdrawal',date:'2026-08-14',amount:80,note:'Cash withdrawal',fromAccountId:'bank',toAccountId:'cash'});
+  const fee=buildLinkedTransferFee(d,withdrawal,{amount:1.01,category:'Άλλο'});
+  const state=replaceLinkedTransferWithFee(d,withdrawal,fee);
+  expect(fee).toMatchObject({feeForEventId:withdrawal.id,accountId:'bank',kind:'expense',amount:1.01});
+  expect(accountBalances(state,'2026-08-14')).toMatchObject({bank:918.99,cash:180});
+  expect(monthlyFlow(state,'2026-08')).toMatchObject({income:0,expense:1.01,net:-1.01});
+  expect(()=>validateCompleteFinanceSemantics(state)).not.toThrow();
+ });
  it('links optional card-payment fee to the same payer account without double-card expense',()=>{
   const d=fixture();
   const payment=createEvent({kind:'card_payment',date:'2026-08-14',amount:80,
