@@ -119,8 +119,11 @@ describe('theme architecture source contract',()=>{
     const controls=readFileSync('src/styles/app-controls.css','utf8');
     expect(controls).toContain('@media (forced-colors:active)');
     expect(controls).toContain('outline:2px solid Highlight!important');
-    expect(controls).toContain('.app-input-shell>.app-control:focus-visible{outline:0!important}');
-    expect(controls).toContain('.app-input-shell>.app-control:focus{outline:0!important;box-shadow:none!important}');
+    expect(controls).toContain('.app-input-shell>.app-control:focus-visible{outline:0!important;box-shadow:none!important}');
+    const forcedColors=controls.slice(controls.indexOf('@media (forced-colors:active)'),controls.indexOf('/* Disabled primary/destructive actions'));
+    expect(forcedColors).toContain('.app-input-shell>.app-control:focus{outline:0!important;box-shadow:none!important}');
+    expect(forcedColors).toContain('.app-input-shell:focus-within{outline:2px solid Highlight!important;outline-offset:2px;box-shadow:none!important}');
+    expect(forcedColors).toContain('.app-input-shell:focus-within{border-color:Highlight!important}');
     expect(rendered).toContain("forced.inner===0&&forced.innerStyle==='none'");
     expect(rendered).toContain('forced-colors-login-password-focused');
     expect(rendered).toContain("name:'forced-colors',value:'active'");
