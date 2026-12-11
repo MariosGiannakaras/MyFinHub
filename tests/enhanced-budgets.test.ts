@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {activeBudgetPath,copyableBudgetDefinitions,withCopiedBudgetDefinitions,withBudgetDefinition,withoutBudgetDefinition,matchingBudget,budgetProgress,budgetProjectedCommitments,budgetStableId,categoryBudgetSpending,normalizeBudget,subcategoryBudgetSpending} from '../src/lib/budgets.js';
 import {ensureCategoryIdentities,resolveCategoryIdentity,resolveSubcategoryIdentity,renameCategoryIdentity,retireSubcategoryIdentity} from '../src/lib/categoryIdentity.js';
 import {createEvent,migrateData} from '../src/lib/domain.js';
+import {expenseAllocations} from '../src/lib/financeProjections.js';
 import {validateFinanceData} from '../server/validation.js';
 import type {FinanceData,MonthlyBudget} from '../src/types.js';
 
@@ -108,6 +109,50 @@ describe('#588 enhanced budgets: subcategory, rollover, nonposting commitments',
   expect(rows.find(row=>row.scope==='overall')?.rawUsed).toBe(13.83);
   expect(categoryBudgetSpending(d,'2026-08').get('New parent')).toBe(8.33);
   expect(JSON.stringify(d)).toBe(before);
+ });
+ it('reuses exact allocation label pairs without losing ambiguity, history, cents or fresh identity edits',()=>{
+  const d=fixture();
+  const identities={
+    old:{id:'old',kind:'expense' as const,label:'Current parent',aliases:['Former parent']},
+    next:{id:'next',kind:'expense' as const,label:'New parent',aliases:[]},
+    child:{id:'child',kind:'expense' as const,label:'Current child',aliases:['Former child'],parentId:'next',parentAliases:['old']},
+    collision1:{id:'collision1',kind:'expense' as const,label:'Collision one',aliases:['Ambiguous parent']},
+    collision2:{id:'collision2',kind:'expense' as const,label:'Collision two',aliases:['Ambiguous parent']},
+    sibling1:{id:'sibling1',kind:'expense' as const,label:'One child',aliases:['Ambiguous child'],parentId:'old'},
+    sibling2:{id:'sibling2',kind:'expense' as const,label:'Two child',aliases:['Ambiguous child'],parentId:'old'}
+  };
+  d.state.settings.categoryIdentities=identities;
+  const entry=(kind:'expense'|'refund',amount:number,category:string,subcategory?:string)=>
+    classifiedEvent({kind,amount,category,subcategory,date:'2026-08-05',accountId:'bank',note:'QA'});
+  d.state.events=[
+    entry('expense',12.51,'Former parent','Former child'),
+    entry('refund',2.01,'Former parent','Former child'),
+    entry('expense',3.33,'New parent','Former child'),
+    entry('expense',4,'Former parent','Ambiguous child'),
+    entry('expense',5,'Ambiguous parent','Former child'),
+    entry('expense',6,'Unknown'),
+    entry('expense',7,'unknown'),
+    entry('expense',8,'Unknown','Unresolved child'),
+    entry('expense',9,'Unknown')
+  ];
+  const before=JSON.stringify(d);
+  const rows=()=>expenseAllocations(d,'2026-08','2026-08-17');
+  expect(rows().map(({category,subcategory,cents})=>[category,subcategory,cents])).toEqual([
+    ['Current parent','Current child',1251],
+    ['Current parent','Current child',-201],
+    ['New parent','Current child',333],
+    ['Current parent','Ambiguous child',400],
+    ['Ambiguous parent','Former child',500],
+    ['Unknown',undefined,600],
+    ['unknown',undefined,700],
+    ['Unknown','Unresolved child',800],
+    ['Unknown',undefined,900]
+  ]);
+  expect(rows().map(row=>row.sourceId)).toEqual(d.state.events.map(event=>'event:'+event.id));
+  expect(JSON.stringify(d)).toBe(before);
+  identities.old={...identities.old,label:'Renamed parent'};
+  expect(rows()[0]).toMatchObject({category:'Renamed parent',subcategory:'Current child',cents:1251});
+  expect(rows()[1]).toMatchObject({category:'Renamed parent',subcategory:'Current child',cents:-201});
  });
  it('projects known due scheduled expense once without booking it or counting future cash as actual',()=>{
   const d=fixture();
