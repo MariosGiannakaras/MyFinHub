@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeMoneyInputText, parseMoneyInputAmount, sumValidMoneyInputAmounts } from '../src/lib/moneyInput.js';
+import { normalizeMoneyInputText, parseMoneyInputAmount, parseReviewedMoneyInput, sumValidMoneyInputAmounts } from '../src/lib/moneyInput.js';
 
 describe('MoneyInput',()=>{
   it('normalizes comma decimal separators without changing the entered numeric intent',()=>{
@@ -50,4 +50,12 @@ describe('truthful multi-source input subtotal (#649 I19.01)',()=>{
   ])('does not display a bogus financial total for %s',(_label,sources)=>{
     expect(sumValidMoneyInputAmounts(sources)).toBeNull();
   });
+});
+
+it('preserves untouched imported precision but refuses malformed or newly sub-cent amounts',()=>{
+  expect(parseReviewedMoneyInput('12.345',12.345)).toBe(12.345);
+  for(const value of ['','1e2','0x20','12.345','1.000,25'])expect(parseReviewedMoneyInput(value,12)).toBeNull();
+  expect(parseReviewedMoneyInput('12,34',12)).toBe(12.34);
+  expect(parseReviewedMoneyInput('-12.345',-12.345,true)).toBe(-12.345);
+  expect(parseReviewedMoneyInput('-12.345',-12.345)).toBeNull();
 });

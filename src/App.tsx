@@ -254,8 +254,8 @@ function FinanceApp({ userEmail, onLogout }: { userEmail: string | null; onLogou
     const {withoutReviewedEvent}=await import('./lib/reviewedEventDeletion');
     return finance.updateDurably(current=>withoutReviewedEvent(current,id,expected));
   };
-  const editLegacy=async(transaction:LegacyTransaction)=>{const {withLegacyOverride}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyOverride(current,transaction))};
-  const deleteLegacy=async(id:string)=>{const {withLegacyTombstone}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyTombstone(current,id))};
+  const editLegacy=async(transaction:LegacyTransaction,expected:import('./lib/legacyTransactions').LegacyTransactionReview)=>{const {withLegacyOverride}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyOverride(current,transaction,expected))};
+  const deleteLegacy=async(id:string,expected:import('./lib/legacyTransactions').LegacyTransactionReview)=>{const {withLegacyTombstone}=await import('./lib/legacyTransactions');return finance.updateDurably(current=>withLegacyTombstone(current,id,expected))};
   const withRecurring=(current:FinanceData,item:RecurringItem):FinanceData=>{
     const seeded=current.seed.recurring.some((existing)=>existing.id===item.id);
     if(seeded)return {...current,state:{...current.state,recurringOverrides:{...current.state.recurringOverrides,[item.id]:item}}};

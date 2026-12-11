@@ -14,12 +14,12 @@ describe('Transactions exact finance receipt and non-destructive history contrac
     const durableDelete=app.slice(app.indexOf('const deleteEventDurably='),app.indexOf('const editLegacy='));
     expect(durableDelete).toContain('return finance.updateDurably(current=>withoutReviewedEvent(current,id,expected));');
     expect(durableDelete).toContain('withoutReviewedEvent(current,id,expected)');
-    expect(app).toContain("const editLegacy=async(transaction:LegacyTransaction)=>{const {withLegacyOverride}=await import('./lib/legacyTransactions');return finance.updateDurably");
-    expect(app).toContain("const deleteLegacy=async(id:string)=>{const {withLegacyTombstone}=await import('./lib/legacyTransactions');return finance.updateDurably");
+    expect(app).toContain("const editLegacy=async(transaction:LegacyTransaction,expected:import('./lib/legacyTransactions').LegacyTransactionReview)=>{const {withLegacyOverride}=await import('./lib/legacyTransactions');return finance.updateDurably");
+    expect(app).toContain("const deleteLegacy=async(id:string,expected:import('./lib/legacyTransactions').LegacyTransactionReview)=>{const {withLegacyTombstone}=await import('./lib/legacyTransactions');return finance.updateDurably");
     expect(app).toContain('onDeleteEvent={deleteEventDurably}');
     expect(page).toContain('await onDeleteEvent(target.id,target.review)');
-    expect(page).toContain('await onDeleteLegacy(target.id)');
-    expect(page).toContain('await onEditLegacy(transaction)');
+    expect(page).toContain('await onDeleteLegacy(target.id,target.review)');
+    expect(page).toContain('await onEditLegacy(transaction,editingLegacyReview)');
     expect(page).toContain('error={deleteError} busy={deleteBusy}');
     expect(page).toContain('setDeleteTarget(null)');
     expect(page).toContain('Η διαγραφή της κίνησης αποθηκεύτηκε.');

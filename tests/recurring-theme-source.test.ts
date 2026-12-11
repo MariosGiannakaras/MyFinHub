@@ -11,7 +11,7 @@ describe('Recurring theme surfaces',()=>{
     expect(approved).toContain('background:var(--surface)');
     expect(approved).toContain('background:transparent;color:var(--text-secondary);box-shadow:none');
     expect(approved).toContain('.recurring-actions button:not(.save-button)');
-    expect(theme).toContain('.save-button{background:var(--accent-gradient)!important;color:var(--on-accent)!important}');
+    expect(theme).toContain('.save-button:not(:disabled){background:var(--accent-gradient)!important;color:var(--on-accent)!important}');
     expect(approved).toContain('background:var(--accent-soft);color:var(--accent)');
     expect(approved).toContain('color-mix(in srgb,var(--violet)');
     expect(approved).not.toMatch(/rgba\(250,252,255|rgba\(255,255,255,\.56\)|rgba\(248,251,255|rgba\(234,243,255/);

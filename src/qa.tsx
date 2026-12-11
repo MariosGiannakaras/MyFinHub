@@ -806,8 +806,8 @@ function QaWorkspace(){
     });
   };
   const deleteEventDurably=async(id:string,expected:import('./lib/eventDeletionImpact').EventDeletionReview)=>{document.documentElement.dataset.qaReviewedDeleteAttempts=String(Number(document.documentElement.dataset.qaReviewedDeleteAttempts||0)+1);await transactionReceipt();const {withoutReviewedEvent}=await import('./lib/reviewedEventDeletion');update(current=>withoutReviewedEvent(current,id,expected));if(new URLSearchParams(location.search).get('transaction-save-uncertain')==='1')throw new ApiError('Η δοκιμαστική απάντηση χάθηκε μετά την αποθήκευση.',0,'NETWORK_TIMEOUT')};
-  const editLegacy=async(transaction:LegacyTransaction)=>{await transactionReceipt();update(current=>withLegacyOverride(current,transaction))};
-  const deleteLegacy=async(id:string)=>{await transactionReceipt();update(current=>withLegacyTombstone(current,id))};
+  const editLegacy=async(transaction:LegacyTransaction,expected:import('./lib/legacyTransactions').LegacyTransactionReview)=>{await transactionReceipt();update(current=>withLegacyOverride(current,transaction,expected))};
+  const deleteLegacy=async(id:string,expected:import('./lib/legacyTransactions').LegacyTransactionReview)=>{await transactionReceipt();update(current=>withLegacyTombstone(current,id,expected))};
   const openGeneric=(kind:EventKind='expense',prefill:QuickPrefill|null=null)=>{setEditing(null);setQuickContext({token:quickToken(),mode:'generic',kind,prefill});setQuickOpen(true)};
   const openSpecial=(context:SpecialQuickContext)=>{setEditing(null);setQuickContext({...context,token:quickToken()} as QuickActionContext);setQuickOpen(true)};
   const openCommand=()=>{if(quickOpen)return;setCommandOpen(true)};

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { allAccounts } from '../lib/domain';
 import { allRecurringItems, recurringStatus } from '../lib/recurring';
 import { normalizeLegacyOverride } from '../lib/legacyTransactions';
-import { parseMoneyInputAmount } from '../lib/moneyInput';
+import { parseReviewedMoneyInput } from '../lib/moneyInput';
 import { accountDisplayName } from '../lib/ui';
 import type { FinanceData, LegacyTransaction } from '../types';
 import { AppDateInput } from './AppDateInput';
@@ -17,6 +17,7 @@ import { FormError } from './FormError';
 import { IconButton } from './IconButton';
 import { MoneyInput } from './MoneyInput';
 import { userErrorMessage } from '../lib/userMessage';
+import { useDurableConfirmation } from '../hooks/useDurableConfirmation';
 
 const typeLabels: Record<LegacyTransaction['type'], string> = {
   expense: 'Έξοδο',
@@ -45,14 +46,14 @@ export function LegacyTransactionEditor({ data, transaction, overridden = false,
   const [accountId, setAccountId] = useState(transaction.accountId ?? accounts[0]?.id ?? '');
   const [fromAccountId, setFromAccountId] = useState(transaction.fromAccountId ?? transaction.accountId ?? accounts[0]?.id ?? '');
   const [toAccountId, setToAccountId] = useState(transaction.toAccountId ?? accounts.find((account) => account.id !== (transaction.fromAccountId ?? transaction.accountId))?.id ?? '');
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [localError, setError] = useState('');
+  const mutation=useDurableConfirmation();
+  const saving=mutation.busy,error=mutation.error||localError;
   const [restoreOpen,setRestoreOpen]=useState(false);
   const categoryKind = type === 'income' ? 'income' : 'expense';
   // Preserve an unchanged imported amount (including historical precision).
   // New amount/type edits must use the same strict cent parser as Quick Entry.
-  const numeric = amount === String(transaction.amount) && type === transaction.type
-    ? transaction.amount : parseMoneyInputAmount(amount, type === 'adjustment');
+  const numeric=parseReviewedMoneyInput(amount,type===transaction.type?transaction.amount:undefined,type==='adjustment');
   const amountInvalid = numeric === null || !Number.isFinite(numeric) || (type === 'adjustment' ? numeric === 0 : numeric <= 0);
 
   const changeType = (next: LegacyTransaction['type']) => {
@@ -69,7 +70,8 @@ export function LegacyTransactionEditor({ data, transaction, overridden = false,
   };
 
   const submit = async () => {
-    if(saving)return;
+    if(saving||mutation.isBusy()||mutation.unverified)return;
+    mutation.resetError();setError('');
     try {
       if (numeric === null || amountInvalid) throw new Error('Συμπλήρωσε έγκυρο ποσό με έως δύο δεκαδικά ψηφία.');
       if(recurringId&&(type!=='expense'||!recurringItems.some(item=>item.id===recurringId)))throw new Error('Το επιλεγμένο πάγιο δεν είναι διαθέσιμο.');
@@ -86,13 +88,9 @@ export function LegacyTransactionEditor({ data, transaction, overridden = false,
         fromAccountId: type === 'transfer' ? fromAccountId : undefined,
         toAccountId: type === 'transfer' ? toAccountId : undefined,
       });
-      setSaving(true);
-      await onSave(normalized);
-      onClose();
+      if(await mutation.run(async()=>{await onSave(normalized)},'Δεν ήταν δυνατή η αποθήκευση της ιστορικής κίνησης.'))onClose();
     } catch (cause) {
       setError(userErrorMessage(cause,'Δεν ήταν δυνατή η αποθήκευση της ιστορικής κίνησης.'));
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -121,6 +119,6 @@ export function LegacyTransactionEditor({ data, transaction, overridden = false,
       <label className="full"><span>Περιγραφή / σχόλιο</span><AppTextarea aria-label="Περιγραφή ιστορικής κίνησης" value={note} onChange={(event) => setNote(event.target.value)} rows={4}/></label>
     </div>
     {error ? <FormError id="legacy-transaction-edit-error">{error}</FormError> : null}
-    <footer className="editor-actions">{overridden&&onRestoreOriginal?<Button type="button" variant="ghost" disabled={saving} onClick={()=>{setError('');setRestoreOpen(true)}}>Επαναφορά αρχικής</Button>:null}<Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Ακύρωση</Button><Button type="button" variant="primary" disabled={saving} onClick={()=>void submit()}>{saving?'Αποθήκευση…':'Αποθήκευση διόρθωσης'}</Button></footer>
-  </DialogShell><ConfirmDialog open={restoreOpen} title="Επαναφορά της αρχικής εγγραφής;" description="Θα αφαιρεθεί η αποθηκευμένη διόρθωση και θα χρησιμοποιηθεί η αρχική εισαγόμενη εγγραφή. Οι αλλαγές της φόρμας δεν θα αποθηκευτούν." confirmLabel="Επαναφορά αρχικής" busy={saving} error={error} onCancel={()=>{if(!saving)setRestoreOpen(false)}} onConfirm={()=>{if(saving||!onRestoreOriginal)return;setSaving(true);setError('');void onRestoreOriginal(transaction.id).then(onClose).catch(cause=>setError(userErrorMessage(cause,'Δεν ήταν δυνατή η επαναφορά της αρχικής κίνησης.'))).finally(()=>setSaving(false))}}/></>;
+    <footer className="editor-actions">{overridden&&onRestoreOriginal?<Button type="button" variant="ghost" disabled={saving||mutation.unverified} onClick={()=>{mutation.resetError();setError('');setRestoreOpen(true)}}>Επαναφορά αρχικής</Button>:null}<Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Ακύρωση</Button><Button type="button" variant="primary" disabled={saving||mutation.unverified} onClick={()=>void submit()}>{saving?'Αποθήκευση…':'Αποθήκευση διόρθωσης'}</Button></footer>
+  </DialogShell><ConfirmDialog open={restoreOpen} title="Επαναφορά της αρχικής εγγραφής;" description="Θα αφαιρεθεί η αποθηκευμένη διόρθωση και θα χρησιμοποιηθεί η αρχική εισαγόμενη εγγραφή. Οι αλλαγές της φόρμας δεν θα αποθηκευτούν." confirmLabel="Επαναφορά αρχικής" busy={saving} error={error} confirmDisabled={mutation.unverified} onCancel={()=>{if(!saving)setRestoreOpen(false)}} onConfirm={async()=>{if(saving||!onRestoreOriginal||mutation.isBusy()||mutation.unverified)return;setError('');if(await mutation.run(()=>onRestoreOriginal(transaction.id),'Δεν ήταν δυνατή η επαναφορά της αρχικής κίνησης.'))onClose()}}/></>;
 }

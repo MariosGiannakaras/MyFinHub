@@ -22,3 +22,9 @@ export function sumValidMoneyInputAmounts(values:readonly string[]):number|null{
   }
   return cents/100;
 }
+
+/** Preserve an untouched imported amount; any changed draft must be exact cents. */
+export function parseReviewedMoneyInput(value:string,previous?:number,allowNegative=false):number|null{
+  if(previous!==undefined&&value===String(previous)&&isSafeMoneyValue(previous)&&(allowNegative||previous>=0))return previous;
+  return parseMoneyInputAmount(value,allowNegative);
+}

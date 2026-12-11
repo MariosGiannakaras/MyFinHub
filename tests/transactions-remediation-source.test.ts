@@ -168,7 +168,7 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
     expect(durableDelete).toContain('withoutReviewedEvent(current,id,expected)');
     expect(app).toContain('withoutReviewedEvent(current,id,expected)');
     expect(page).toContain("if(target.source==='event')await onDeleteEvent(target.id,target.review)");
-    expect(page).toContain('else await onDeleteLegacy(target.id)');
+    expect(page).toContain('else await onDeleteLegacy(target.id,target.review)');
     expect(page).toContain('deletion.run(async()=>');
     expect(page).toContain('error={deleteError} busy={deleteBusy} confirmDisabled={deletion.unverified}');
     expect(readFileSync(new URL('../src/hooks/useDurableConfirmation.ts',import.meta.url),'utf8')).toContain('setError(userErrorMessage(reason,fallback))');

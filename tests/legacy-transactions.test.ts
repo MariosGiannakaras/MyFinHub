@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { accountBalances, createEvent, effectiveLegacyTransactions, monthlyFlow } from '../src/lib/domain.js';
 import { isValidDateOnly } from '../src/lib/dateOnly.js';
-import { effectiveLegacyTransaction, restoreLegacyOriginal, withLegacyOverride, withLegacyTombstone } from '../src/lib/legacyTransactions.js';
+import { effectiveLegacyTransaction, restoreLegacyOriginal, restoreLegacyVisibility, reviewLegacyTransaction, withLegacyOverride, withLegacyTombstone } from '../src/lib/legacyTransactions.js';
 import type { FinanceData, LegacyTransaction } from '../src/types.js';
 
 function fixture(): FinanceData {
@@ -188,4 +188,19 @@ describe('legacy transaction overrides and tombstones', () => {
     expect(() => withLegacyOverride(data, { ...data.seed.transactions[0], amount: 0 })).toThrow(/μεγαλύτερο από μηδέν/);
     expect(() => withLegacyOverride(data, { ...data.seed.transactions[0], type: 'transfer', accountId: undefined, fromAccountId: 'bank-a', toAccountId: 'bank-a' })).toThrow(/δύο διαφορετικούς/);
   });
+});
+
+it('rejects stale reviewed edit, tombstone, and both restoration intents without discarding a newer correction',()=>{
+ const data=fixture(),id='legacy-1',review=reviewLegacyTransaction(data,id)!;
+ const corrected=withLegacyOverride(data,{...data.seed.transactions[0],amount:51},review);
+ expect(()=>withLegacyOverride(corrected,{...data.seed.transactions[0],amount:52},review)).toThrow();
+ expect(()=>withLegacyTombstone(corrected,id,review)).toThrow();
+ expect(()=>restoreLegacyOriginal(corrected,id,review)).toThrow();
+ const reviewedCorrection=reviewLegacyTransaction(corrected,id)!;
+ const deleted=withLegacyTombstone(corrected,id,reviewedCorrection);
+ expect(()=>restoreLegacyVisibility(deleted,id,reviewedCorrection)).toThrow();
+ const restored=restoreLegacyVisibility(deleted,id,reviewLegacyTransaction(deleted,id)!);
+ expect(restored.state.overrides[id].amount).toBe(51);
+ expect(restored.seed.transactions[0]).toEqual(data.seed.transactions[0]);
+ expect(()=>withLegacyOverride(deleted,{...data.seed.transactions[0],amount:52},reviewedCorrection)).toThrow();
 });
