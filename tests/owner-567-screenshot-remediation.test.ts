@@ -112,7 +112,7 @@ describe('owner #567 screenshot-driven corrections',()=>{
     expect(editor).toContain('if(!inline||!open||loading||saving||!restoreSaveFocusRef.current)return');
     expect(editor).toContain('if(document.activeElement!==document.body)return');
     expect(editor).toContain('textarea[data-autofocus="true"]:not(:disabled)');
-    expect(inlineFace).toContain('disabled={busy||vaultReviewRequired}');
+    expect(inlineFace).toContain('disabled={busy||vaultReviewRequired||scopeInvalid}');
     expect(inlineFace).toContain('className="sr-only" role="alert"');
     expect(inlineFace).toContain('aria-label="Όνομα / σχέδιο"');
     expect(inlineFace).not.toContain('<footer');

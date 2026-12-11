@@ -8,6 +8,7 @@ import { providerBrandUrl } from '../lib/providerBrandAssets';
 import type { FinancialProvider } from '../lib/financialProviders';
 import { cardNetworkBrand } from '../lib/cardNetworks';
 import { copyTextWithFallback } from '../lib/copyTextWithFallback';
+import { authScopeEpoch, subscribeAuthScopeReset } from '../lib/authScopedCache';
 import { CardVaultClientError, cardVaultErrorMessage, revealCardSecret } from '../lib/cardVaultClient';
 import type { CardBank, PaymentCard } from '../types';
 import payzyProLogo from '../assets/canonical-credit-card/payzy-pro-logo.png';
@@ -190,6 +191,7 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
     const currentCard=(id:string)=>cardsRef.current.find(card=>card.id===id);
 
     async function loadSecrets(card:RuntimeCard){
+      const epoch=authScopeEpoch();
       const cached=secretsRef.current.get(card.id);if(cached)return cached;
       let server:Awaited<ReturnType<typeof revealCardSecret>>={};
       try{server=await revealCardSecret(card.id)}catch(error){
@@ -198,7 +200,7 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
           return null;
         }
       }
-      if(!effectActive||!stage.isConnected)return null;
+      if(!effectActive||!stage.isConnected||epoch!==authScopeEpoch())return null;
       const result:Secrets={...server};secretsRef.current.set(card.id,result);return result;
     }
 
@@ -261,10 +263,11 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
     async function toggleReveal(id:string,cardEl:HTMLElement|null){
       const card=currentCard(id);if(!card||!cardEl)return;
       if(revealedRef.current.has(id)){revealedRef.current.delete(id);updateSecretDom(card,cardEl,false);return}
+      const epoch=authScopeEpoch();
       const secret=await loadSecrets(card);
       // Do not reveal a formerly selected card when its vault read resolves
       // after restack, re-render or unmount. A detached node is not authority.
-      if(!effectActive||!currentCard(id)||orderRef.current[0]!==id||!cardEl.isConnected)return;
+      if(!effectActive||epoch!==authScopeEpoch()||!currentCard(id)||orderRef.current[0]!==id||!cardEl.isConnected)return;
       if(!secret||(!secret.pan&&!secret.expiry&&!secret.cvv))return;
       revealedRef.current.add(id);updateSecretDom(card,cardEl,true);
     }
@@ -272,12 +275,13 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
       if(copyInFlight)return;
       const card=currentCard(id);if(!card)return;
       copyInFlight=true;announce('');
+      const epoch=authScopeEpoch();
       try{
         const secret=secretsRef.current.get(id)??await loadSecrets(card);
         if(!secret)return; // Keep the vault failure, not a false missing-value result.
         // The selected card may change or the stack may unmount while its
         // confidential vault read is pending. Do not copy an old card's PAN.
-        if(!effectActive||!stage.isConnected||!currentCard(id)||orderRef.current[0]!==id)return;
+        if(!effectActive||!stage.isConnected||epoch!==authScopeEpoch()||!currentCard(id)||orderRef.current[0]!==id)return;
         const value=secret[field]??'';
         if(!value){announce('Δεν υπάρχει αποθηκευμένη τιμή για αντιγραφή','error');return}
         await copyTextWithFallback(value);
@@ -341,9 +345,15 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
       const next=event.key==='Home'?0:event.key==='End'?cards.length-1:(index+(event.key==='ArrowRight'?1:-1)+cards.length)%cards.length;
       selectDot(cards[next].id);
     };
+    const unsubscribeScope=subscribeAuthScopeReset(()=>{
+      secretsRef.current.clear();revealedRef.current.clear();
+      const top=stage.querySelector<HTMLElement>('.stack-card.top .payment-card'),active=currentCard(orderRef.current[0]);
+      if(top&&active)updateSecretDom(active,top,false);
+      clearGhost();
+    });
     dots.addEventListener('click',dotClick);
     dots.addEventListener('keydown',dotKey);
-    const keydown=(event:KeyboardEvent)=>{if(event.key==='Escape'){const armed=stage.querySelector<HTMLElement>('.stack-card.top .payment-card.delete-armed');if(armed){event.preventDefault();disarmDelete(armed);armed.querySelector<HTMLButtonElement>('.delete-btn')?.focus({preventScroll:true})}return}if(event.target!==stage)return;if(event.key==='ArrowUp'){event.preventDefault();animateRestack(-1)}else if(event.key==='ArrowDown'){event.preventDefault();animateRestack(1)}};stage.addEventListener('pointerdown',startDrag);stage.addEventListener('keydown',keydown);render();if(wasEditing.current){wasEditing.current=false;stage.querySelector<HTMLButtonElement>('.stack-card.top .edit-details-btn')?.focus({preventScroll:true})}return()=>{effectActive=false;secretsRef.current.clear();revealedRef.current.clear();stage.removeEventListener('pointerdown',startDrag);stage.removeEventListener('keydown',keydown);dots.removeEventListener('click',dotClick);dots.removeEventListener('keydown',dotKey);timers.forEach(id=>clearTimeout(id));timers.clear();clearGhost();renderRef.current=()=>{}};
+    const keydown=(event:KeyboardEvent)=>{if(event.key==='Escape'){const armed=stage.querySelector<HTMLElement>('.stack-card.top .payment-card.delete-armed');if(armed){event.preventDefault();disarmDelete(armed);armed.querySelector<HTMLButtonElement>('.delete-btn')?.focus({preventScroll:true})}return}if(event.target!==stage)return;if(event.key==='ArrowUp'){event.preventDefault();animateRestack(-1)}else if(event.key==='ArrowDown'){event.preventDefault();animateRestack(1)}};stage.addEventListener('pointerdown',startDrag);stage.addEventListener('keydown',keydown);render();if(wasEditing.current){wasEditing.current=false;stage.querySelector<HTMLButtonElement>('.stack-card.top .edit-details-btn')?.focus({preventScroll:true})}return()=>{effectActive=false;unsubscribeScope();secretsRef.current.clear();revealedRef.current.clear();stage.removeEventListener('pointerdown',startDrag);stage.removeEventListener('keydown',keydown);dots.removeEventListener('click',dotClick);dots.removeEventListener('keydown',dotKey);timers.forEach(id=>clearTimeout(id));timers.clear();clearGhost();renderRef.current=()=>{}};
   },[editing]);
 
   useEffect(()=>{const next=cards.map(card=>toRuntimeCard(card,banks));cardsRef.current=next;const ids=new Set(next.map(card=>card.id));orderRef.current=orderRef.current.filter(id=>ids.has(id));for(const card of next)if(!orderRef.current.includes(card.id))orderRef.current.push(card.id);if(selectedCardId&&ids.has(selectedCardId)&&orderRef.current[0]!==selectedCardId)orderRef.current=[selectedCardId,...orderRef.current.filter(id=>id!==selectedCardId)];for(const id of [...revealedRef.current])if(!ids.has(id))revealedRef.current.delete(id);for(const id of [...secretsRef.current.keys()])if(!ids.has(id))secretsRef.current.delete(id);renderRef.current();},[cards,banks,selectedCardId]);

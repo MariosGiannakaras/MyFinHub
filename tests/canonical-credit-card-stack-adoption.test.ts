@@ -50,15 +50,21 @@ describe('canonical credit-card stack adoption',()=>{
   it('isolates the shared credit editor from imperative stack animation and stale reads',()=>{
     const editor=readFileSync(new URL('../src/components/CardDetailsDialog.tsx',import.meta.url),'utf8');
     expect(stack).toContain('if(editing){wasEditing.current=true;secretsRef.current.clear();revealedRef.current.clear();return}');
-    expect(stack).toContain('if(!effectActive||!stage.isConnected)return null;');
+    expect(stack).toContain('if(!effectActive||!stage.isConnected||epoch!==authScopeEpoch())return null;');
+    expect(stack).toContain('const unsubscribeScope=subscribeAuthScopeReset(');
     expect(stack).toContain('key="credit-editor"');
     expect(stack).toContain('key="credit-deck"');
     expect(stack).toContain('{detailsEditor.render(face)}');
     expect(credit).toContain('detailsIsNew&&detailsEditor?');
     expect(credit).toContain('if(detailsCard||!commandCardId');
-    expect(editor).toContain('if(busy||savingRef.current||vaultReviewRef.current)return;');
+    expect(editor).toContain('if(busy||vaultReviewRef.current)return;');
+    expect(editor).toContain('if(savingRef.current||scopeInvalidRef.current)return;');
+    expect(editor).toContain('const unsubscribe=subscribeAuthScopeReset(');
+    expect(editor).toContain('setPan(\'\');setExpiry(\'\');setCvv(\'\');setNotice(\'\');setLoading(false);');
     expect(editor).toContain('await onBeforeSave?.(card)');
     expect(editor).toContain('await onSaved(updated)');
+    const qa=readFileSync(new URL('../scripts/card-vault-runtime-qa.mjs',import.meta.url),'utf8');
+    for(const assertion of ['auth retirement masks previously revealed credit cache','auth retirement clears loaded credit fields and forbids stale write','credit unknown receipt cannot produce a duplicate PUT','new credit vault receipt belongs to newly selected card ID'])expect(qa).toContain(assertion);
   });
 
   it('bounds growing credit ledgers while preserving explicit progressive access',()=>{

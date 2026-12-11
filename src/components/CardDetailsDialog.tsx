@@ -9,6 +9,7 @@ import { Button } from './Button';
 import { DialogShell } from './DialogShell';
 import { FormError } from './FormError';
 import { IconButton } from './IconButton';
+import { authScopeEpoch, subscribeAuthScopeReset } from '../lib/authScopedCache';
 import { CardVaultClientError, UnverifiedCardVaultWrite, cardVaultErrorMessage, revealCardSecret } from '../lib/cardVaultClient';
 import { CardDetailsInputError, formatCardExpiryInput, formatCardNumberInput, normalizeCardDetailsInput, saveCardDetails, formatStoredCardNumberInput } from '../lib/cardDetails';
 import type { CardBank, PaymentCard } from '../types';
@@ -42,6 +43,8 @@ export function CardDetailsDialog({
   const [loading,setLoading]=useState(false);
   const [saving,setSaving]=useState(false);
   const savingRef=useRef(false);
+  const scopeInvalidRef=useRef(false);
+  const [scopeInvalid,setScopeInvalid]=useState(false);
   // A lost vault PUT receipt may follow a committed encrypted row. Never
   // submit the same mutation blindly from this editor again.
   const [vaultReviewRequired,setVaultReviewRequired]=useState(false);
@@ -53,10 +56,18 @@ export function CardDetailsDialog({
   useEffect(()=>{
     if(!open||!card)return;
     let cancelled=false;
+    const epoch=authScopeEpoch();
+    scopeInvalidRef.current=false;setScopeInvalid(false);
+    const unsubscribe=subscribeAuthScopeReset(()=>{
+      scopeInvalidRef.current=true;setScopeInvalid(true);
+      setPan('');setExpiry('');setCvv('');setNotice('');setLoading(false);
+      setError(cardVaultErrorMessage(new CardVaultClientError(409,'CARD_VAULT_AUTH_SCOPE_CHANGED','')));
+    });
+    const cleanup=()=>{cancelled=true;unsubscribe()};
     vaultReviewRef.current=false;restoreSaveFocusRef.current=false;setVaultReviewRequired(false);
     setPan('');setExpiry('');setCvv('');setError('');setNotice('');setLoading(false);
-    if(requireCvv){setNotice('Συμπλήρωσε τα ασφαλή στοιχεία της νέας κάρτας. Θα αποθηκευτούν μόνο στο κρυπτογραφημένο card vault.');return}
-    if(!card.vaultRef){setNotice(card.last4?`Η κάρτα έχει μόνο τα παλιότερα τελευταία 4 ψηφία •••• ${card.last4}. Τα πλήρη στοιχεία δεν υπάρχουν ακόμη στο card vault· συμπλήρωσέ τα μία φορά για ασφαλή συγχρονισμό.`:'Δεν υπάρχουν ακόμη πλήρη στοιχεία στο card vault. Συμπλήρωσέ τα και αποθήκευσε.');return}
+    if(requireCvv){setNotice('Συμπλήρωσε τα ασφαλή στοιχεία της νέας κάρτας. Θα αποθηκευτούν μόνο στο κρυπτογραφημένο card vault.');return cleanup}
+    if(!card.vaultRef){setNotice(card.last4?`Η κάρτα έχει μόνο τα παλιότερα τελευταία 4 ψηφία •••• ${card.last4}. Τα πλήρη στοιχεία δεν υπάρχουν ακόμη στο card vault· συμπλήρωσέ τα μία φορά για ασφαλή συγχρονισμό.`:'Δεν υπάρχουν ακόμη πλήρη στοιχεία στο card vault. Συμπλήρωσέ τα και αποθήκευσε.');return cleanup}
     setLoading(true);
     void (async()=>{
       let nextPan='';let nextExpiry='';let nextCvv='';let loadMessage='';let loadNotice='';
@@ -69,14 +80,14 @@ export function CardDetailsDialog({
         if(loadError instanceof CardVaultClientError&&loadError.code==='CARD_SECRET_NOT_FOUND')loadNotice=card.last4?`Δεν βρέθηκαν πλήρη στοιχεία στο card vault. Τα •••• ${card.last4} είναι μόνο metadata· συμπλήρωσε ξανά PAN/λήξη και, αν θέλεις, CVV.`:'Δεν βρέθηκαν πλήρη στοιχεία στο card vault. Συμπλήρωσέ τα και αποθήκευσε.';
         else loadMessage=cardVaultErrorMessage(loadError);
       }
-      if(cancelled)return;
+      if(cancelled||epoch!==authScopeEpoch())return;
       setPan(formatStoredCardNumberInput(nextPan));
       setExpiry(formatCardExpiryInput(nextExpiry));
       setCvv(nextCvv);
       setNotice(loadNotice);
       setError(loadMessage);
     })().finally(()=>{if(!cancelled)setLoading(false)});
-    return ()=>{cancelled=true};
+    return cleanup;
   },[open,card?.id,requireCvv]);
 
   useEffect(()=>{
@@ -110,9 +121,11 @@ export function CardDetailsDialog({
       `[data-command-card-id="${CSS.escape(card.id)}"] button[aria-label^="Επεξεργασία κάρτας"]`,
     )?.focus());
   };
-  const clearError=()=>{if(vaultReviewRef.current)return;if(error)setError('')};
+  const clearError=()=>{if(scopeInvalidRef.current)return;if(vaultReviewRef.current)return;if(error)setError('')};
   const submit=async()=>{
-    if(busy||savingRef.current||vaultReviewRef.current)return;
+    if(busy||vaultReviewRef.current)return;
+    if(savingRef.current||scopeInvalidRef.current)return;
+    const epoch=authScopeEpoch();
     savingRef.current=true;
     restoreSaveFocusRef.current=inline&&Boolean(inlineRef.current?.contains(document.activeElement));
     setSaving(true);setError('');
@@ -121,14 +134,17 @@ export function CardDetailsDialog({
     try{
       normalizeCardDetailsInput({pan,expiry,cvv},{requireCvv});
       if(requireCvv){await onBeforeSave?.(card);profileStaged=true;}
+      if(epoch!==authScopeEpoch()||scopeInvalidRef.current)throw new CardVaultClientError(409,'CARD_VAULT_AUTH_SCOPE_CHANGED','');
       const updated=await saveCardDetails(card,{pan,expiry,cvv},{requireCvv});
       vaultSaved=true;
+      if(epoch!==authScopeEpoch()||scopeInvalidRef.current)throw new UnverifiedCardVaultWrite('save');
       await onSaved(updated);
     }catch(saveError){
       if(saveError instanceof UnverifiedCardVaultWrite){
         vaultReviewRef.current=true;setVaultReviewRequired(true);
         setError(cardVaultErrorMessage(saveError));
-      }else if(saveError instanceof CardDetailsInputError)setError(saveError.message);
+      }else if(saveError instanceof CardVaultClientError&&saveError.code==='CARD_VAULT_AUTH_SCOPE_CHANGED')setError(cardVaultErrorMessage(saveError));
+      else if(saveError instanceof CardDetailsInputError)setError(saveError.message);
       else if(vaultSaved){
         vaultReviewRef.current=true;setVaultReviewRequired(true);
         setError('Τα ασφαλή στοιχεία αποθηκεύτηκαν στο vault, αλλά το προφίλ δεν επιβεβαιώθηκε. Κλείσε τη φόρμα, επαναφόρτωσε και έλεγξε τη σύνδεση της κάρτας πριν επαναλάβεις την αποθήκευση.');
@@ -154,7 +170,7 @@ export function CardDetailsDialog({
             <div className="card-toolbar">
               {creditFace?<button type="button" className="card-icon-btn" aria-label="Ακύρωση επεξεργασίας στοιχείων κάρτας" title="Ακύρωση" disabled={saving} onClick={cancel}><X aria-hidden="true"/></button>:null}
               {onEditProfile?<button type="button" className="card-icon-btn card-icon-reveal" aria-label="Όνομα / σχέδιο" title="Όνομα / σχέδιο" disabled={busy} onClick={onEditProfile}><CreditCard aria-hidden="true"/></button>:<span className="card-icon-btn card-icon-reveal card-inline-action-slot" aria-hidden="true"><Eye/></span>}
-              <button type="button" className="card-icon-btn card-icon-management card-inline-save" aria-label="Αποθήκευση στοιχείων κάρτας" aria-describedby={error?errorId:undefined} title="Αποθήκευση στοιχείων κάρτας" data-save-error={error?'true':undefined} disabled={busy||vaultReviewRequired} onClick={()=>void submit()}><Save aria-hidden="true"/></button>
+              <button type="button" className="card-icon-btn card-icon-management card-inline-save" aria-label="Αποθήκευση στοιχείων κάρτας" aria-describedby={error?errorId:undefined} title="Αποθήκευση στοιχείων κάρτας" data-save-error={error?'true':undefined} disabled={busy||vaultReviewRequired||scopeInvalid} onClick={()=>void submit()}><Save aria-hidden="true"/></button>
               <span className="card-icon-btn card-icon-management card-inline-action-slot" aria-hidden="true"><Archive/></span>
             </div>
           </header>
@@ -194,7 +210,7 @@ export function CardDetailsDialog({
     <footer>
       {inline&&onEditProfile?<Button variant="secondary" className="card-profile-action" disabled={busy} onClick={onEditProfile}>Όνομα / σχέδιο</Button>:null}
       <Button variant="secondary" disabled={busy} onClick={cancel}>Ακύρωση</Button>
-      <Button variant="primary" disabled={busy||vaultReviewRequired} onClick={()=>void submit()}>{saving?'Αποθήκευση…':'Αποθήκευση στοιχείων'}</Button>
+      <Button variant="primary" disabled={busy||vaultReviewRequired||scopeInvalid} onClick={()=>void submit()}>{saving?'Αποθήκευση…':'Αποθήκευση στοιχείων'}</Button>
     </footer>
   </>;
   return <DialogShell open={open} className="app-card-details-dialog" role="dialog" ariaLabelledBy={titleId} ariaDescribedBy={[descriptionId,notice?noticeId:'',error?errorId:''].filter(Boolean).join(' ')} busy={busy} motionMode={motionMode} preferredFocus='[data-autofocus="true"]' onRequestClose={cancel}>{content}</DialogShell>;
