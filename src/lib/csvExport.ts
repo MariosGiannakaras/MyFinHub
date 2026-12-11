@@ -16,47 +16,41 @@ export interface TransactionCsvRow {
   sourceLabel: string;
 }
 
+export const transactionExportHeaders = [
+  'Ημερομηνία', 'Τύπος', 'Περιγραφή', 'Κατηγορία', 'Υποκατηγορία',
+  'Αντισυμβαλλόμενος', 'Λογαριασμός', 'Ποσό', 'Πηγή',
+] as const;
+
+export function transactionExportCells(row: TransactionCsvRow): readonly (string | number)[] {
+  if (!Number.isFinite(row.amount)) throw new Error('Μη έγκυρο ποσό στη συναλλαγή.');
+  return [row.date, row.typeLabel, row.title, row.category, row.subcategory ?? '',
+    row.counterparty ?? '', row.accounts, row.amount, row.sourceLabel];
+}
+
 export function buildTransactionsCsv(rows: readonly TransactionCsvRow[]): string {
-  const header = [
-    'Ημερομηνία',
-    'Τύπος',
-    'Περιγραφή',
-    'Κατηγορία',
-    'Υποκατηγορία',
-    'Αντισυμβαλλόμενος',
-    'Λογαριασμός',
-    'Ποσό',
-    'Πηγή',
-  ];
   const lines = [
-    header.map(escapeCsvCell).join(','),
-    ...rows.map((row) => [
-      row.date,
-      row.typeLabel,
-      row.title,
-      row.category,
-      row.subcategory ?? '',
-      row.counterparty ?? '',
-      row.accounts,
-      row.amount,
-      row.sourceLabel,
-    ].map((value,index)=>{
-      if(index!==7)return escapeCsvCell(value);
-      if(!Number.isFinite(row.amount))throw new Error('Μη έγκυρο ποσό στη συναλλαγή.');
-      return row.amount.toFixed(2);
-    }).join(',')),
+    transactionExportHeaders.map(escapeCsvCell).join(','),
+    ...rows.map(row => transactionExportCells(row).map(value =>
+      typeof value === 'number' ? value.toFixed(2) : escapeCsvCell(value)).join(',')),
   ];
-  return `\uFEFF${lines.join('\r\n')}`;
+  return '\uFEFF' + lines.join('\r\n');
 }
 
 export function downloadCsv(filename: string, csv: string): void {
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  downloadTransactionBlob(filename, new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+}
+
+export function downloadTransactionBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  try {
+    document.body.appendChild(anchor);
+    anchor.click();
+  } finally {
+    anchor.remove();
+    // Let browsers finish consuming the download URL before releasing it.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }

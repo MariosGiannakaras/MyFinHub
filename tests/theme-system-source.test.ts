@@ -124,7 +124,7 @@ describe('theme architecture source contract',()=>{
     expect(forcedColors).toContain('.app-input-shell>.app-control:focus{outline:0!important;box-shadow:none!important}');
     expect(forcedColors).toContain('.app-input-shell:focus-within{outline:2px solid Highlight!important;outline-offset:2px;box-shadow:none!important}');
     expect(forcedColors).toContain('.app-input-shell:focus-within{border-color:Highlight!important}');
-    expect(rendered).toContain("forced.inner===0&&forced.innerStyle==='none'");
+    expect(rendered).toContain("forced.innerStyle==='none'&&forced.innerShadow==='none'");
     expect(rendered).toContain('forced-colors-login-password-focused');
     expect(rendered).toContain("name:'forced-colors',value:'active'");
     expect(rendered).toContain('forced colors retains a single visible composite field outline');

@@ -33,6 +33,7 @@ import { shiftReportingMonth } from '../lib/reportingPeriod';
 import { selectMonthlyFlow } from '../lib/selectors';
 import { accountDisplayName, eventKindLabel, expenseMoneyLabel, monthComparisonLabel, monthComparisonPercent, signedNetMoneyLabel, transactionNoteParts } from '../lib/ui';
 import { userErrorMessage } from '../lib/userMessage';
+import type { TransactionExportFormat } from '../lib/transactionExport';
 import type { QuickPrefill } from '../components/QuickAdd';
 import type { EventKind, FinanceData, FinanceEvent, LegacyTransaction, LoanPaymentAllocation, SplitPart } from '../types';
 import '../styles/transactions-approved.css';
@@ -77,6 +78,7 @@ export function TransactionsPage({
   const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
   const range=monthRange(month);
   const [scope,setScope]=useState<PeriodScope>('month');
+  const [exportFormat,setExportFormat]=useState<TransactionExportFormat>('xlsx');
   const activeBounds=scopeBounds(month,scope);
   const [query,setQuery]=useState('');
   const [account,setAccount]=useState('all');
@@ -250,11 +252,12 @@ export function TransactionsPage({
       setRestoreTarget(null);setMessage('Η ιστορική κίνηση επανήλθε με τις διορθώσεις της.');
     }
   };
-  const exportCsv=async()=>{
-    if(!privacyRef.current)return;
+  const exportTransactions=async()=>{
+    if(!privacyRef.current||!rows.length||deferred!==stripAccents(query))return;
     try{
-    const {buildTransactionsCsv,downloadCsv}=await import('../lib/csvExport');
-    const csv=buildTransactionsCsv(rows.map(r=>({
+    const {downloadTransactions}=await import('../lib/transactionExport');
+    if(!privacyRef.current)return;
+    const exportRows=rows.map(r=>({
       date:r.date,
       typeLabel:eventKindLabel(r.kind),
       title:transactionNoteParts(r).title,
@@ -264,9 +267,9 @@ export function TransactionsPage({
       accounts:accountText(r.accountIds),
       amount:r.amount,
       sourceLabel:r.source==='legacy'?(r.overridden?'Ιστορικό · διορθωμένο':'Ιστορικό'):'Καταχώριση',
-    })));
-    if(privacyRef.current)downloadCsv(`myfinhub-transactions-${month}-${scope}.csv`,csv);
-    }catch(cause){setMessage(userErrorMessage(cause,'Δεν ήταν δυνατή η εξαγωγή CSV.'))}
+    }));
+    if(privacyRef.current)downloadTransactions(`myfinhub-transactions-${month}-${scope}`,exportFormat,exportRows);
+    }catch(cause){if(privacyRef.current)setMessage(userErrorMessage(cause,'Δεν ήταν δυνατή η εξαγωγή συναλλαγών.'))}
   };
   const copyContext=useMemo(()=>duplicateContext(data),[data]);
   const canDuplicate=(row:TransactionRow)=>Boolean(privacyVisible&&transactionDuplicateDraft(data,copyContext,row));
@@ -376,7 +379,7 @@ export function TransactionsPage({
   </div>;
 
   return <div className="page-stack transactions-approved transactions-workspace">
-    <PageHeader className="transactions-approved-heading" eyebrow="ΣΥΝΑΛΛΑΓΕΣ" title="Συναλλαγές" description={<p>Δείτε και διαχειριστείτε όλες τις συναλλαγές σας. Αναζήτηση, φίλτρα, κατηγορίες και πλήρης έλεγχος.</p>} actions={<div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}><AppSelectInput aria-label="Εύρος περιόδου συναλλαγών" value={scope} onChange={e=>setScope(e.target.value as PeriodScope)}><option value="month">Επιλεγμένος μήνας</option><option value="3m">Τελευταίοι 3 μήνες</option><option value="year">Ολόκληρο έτος</option><option value="all">Όλο το ιστορικό</option></AppSelectInput>{rows.length?<Button type="button" variant="secondary" disabled={!privacyVisible} title={privacyVisible?undefined:"Εμφάνισε πρώτα τα ποσά"} onClick={()=>void exportCsv()}><Download size={16}/> Εξαγωγή CSV</Button>:null}<MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/></div>}/>
+    <PageHeader className="transactions-approved-heading" eyebrow="ΣΥΝΑΛΛΑΓΕΣ" title="Συναλλαγές" description={<p>Δείτε και διαχειριστείτε όλες τις συναλλαγές σας. Αναζήτηση, φίλτρα, κατηγορίες και πλήρης έλεγχος.</p>} actions={<div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}><AppSelectInput aria-label="Εύρος περιόδου συναλλαγών" value={scope} onChange={e=>setScope(e.target.value as PeriodScope)}><option value="month">Επιλεγμένος μήνας</option><option value="3m">Τελευταίοι 3 μήνες</option><option value="year">Ολόκληρο έτος</option><option value="all">Όλο το ιστορικό</option></AppSelectInput>{rows.length?<><AppSelectInput aria-label="Μορφή εξαγωγής συναλλαγών" value={exportFormat} disabled={!privacyVisible} onChange={e=>setExportFormat(e.target.value as TransactionExportFormat)}><option value="xlsx">Excel (.xlsx)</option><option value="txt">TXT (.txt)</option><option value="csv">CSV (.csv)</option></AppSelectInput><Button type="button" variant="secondary" data-transaction-export disabled={!privacyVisible||deferred!==stripAccents(query)} title={privacyVisible?undefined:"Εμφάνισε πρώτα τα ποσά"} onClick={()=>void exportTransactions()}><Download size={16}/> Εξαγωγή</Button></>:null}<MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/></div>}/>
 
     <section className="transactions-approved-summary desktop-finance-table" aria-label="Σύνοψη συναλλαγών μήνα">
       <Surface as="article" variant="flat" className="transactions-summary-card income"><span className="transactions-summary-icon"><TrendingUp size={24}/></span><div className="transactions-summary-copy"><small>Σύνολο εσόδων</small><strong>{privacyMoney(flow.income)}</strong><span className={trendClass(incomeDelta)}>{trendText(incomeDelta)}</span></div></Surface>
