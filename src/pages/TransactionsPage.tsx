@@ -94,7 +94,8 @@ export function TransactionsPage({
   const [message,setMessage]=useState('');
   const [editingLegacy,setEditingLegacy]=useState<LegacyTransaction|null>(null);
   const [editingLegacyReview,setEditingLegacyReview]=useState<LegacyTransactionReview|null>(null);
-  const openLegacy=(transaction:LegacyTransaction)=>{const review=reviewLegacyTransaction(data,transaction.id);if(review&&!review.deleted){setEditingLegacyReview(review);setEditingLegacy(transaction)}};
+  const legacyEditMutation=useDurableConfirmation();
+  const openLegacy=(transaction:LegacyTransaction)=>{if(legacyEditMutation.unverified){setMessage(legacyEditMutation.error);return}const review=reviewLegacyTransaction(data,transaction.id);if(!review||review.deleted){setMessage('Η ιστορική κίνηση δεν είναι διαθέσιμη για διόρθωση.');return}legacyEditMutation.resetError();setEditingLegacyReview(review);setEditingLegacy(transaction)};
   const [deleteTarget,setDeleteTarget]=useState<DeleteTarget|null>(null);
   const deletion=useDurableConfirmation();
   const {busy:deleteBusy,error:deleteError}=deletion;
@@ -352,7 +353,7 @@ export function TransactionsPage({
     </>:null}
   </div>;
   const edit=(row:TransactionRow)=>{setMessage('');if(row.source==='event')onEditEvent(row.id);else if(row.legacy)openLegacy(row.legacy)};
-  const askDelete=(row:TransactionRow)=>{if(deleteBusy)return;setMessage('');deletion.resetError();if(row.source==='legacy'){const review=reviewLegacyTransaction(data,row.id);if(review)setDeleteTarget({id:row.id,source:'legacy',review})}else{const review=reviewEventDeletion(data,row.id);if(review)setDeleteTarget({id:row.id,source:'event',review})}};
+  const askDelete=(row:TransactionRow)=>{if(deleteBusy)return;setMessage('');deletion.resetError();if(row.source==='legacy'){const review=reviewLegacyTransaction(data,row.id);if(review)setDeleteTarget({id:row.id,source:'legacy',review});else setMessage('Η ιστορική κίνηση δεν είναι διαθέσιμη για διαγραφή.')}else{const review=reviewEventDeletion(data,row.id);if(review)setDeleteTarget({id:row.id,source:'event',review})}};
   const confirmDelete=async()=>{
     if(!deleteTarget||deleteBusy)return;
     const target=deleteTarget;
@@ -420,7 +421,7 @@ export function TransactionsPage({
     {deletedLegacyRows.length&&onFinanceDurably?<details className="panel surface-flat" style={{padding:'10px 14px',borderRadius:12}}><summary style={{cursor:'pointer',fontWeight:650,fontSize:'.9rem'}}>Διαγραμμένες ιστορικές κινήσεις · {deletedLegacyRows.length}</summary><div style={{display:'grid',gap:8,marginTop:10}}>{deletedLegacyRows.map(tx=><div key={tx.id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,fontSize:'.85rem'}}><span>{shortDate(tx.date)} · {cleanNote(tx.note)} · <b>{privacyMoney(tx.amount)}</b></span><Button type="button" variant="secondary" onClick={()=>{restoration.resetError();setRestoreTarget(reviewLegacyTransaction(data,tx.id))}} disabled={restoreBusy}><RotateCcw size={14}/> Επαναφορά</Button></div>)}</div></details>:null}
 
     <ConfirmDialog open={Boolean(restoreTarget)} title="Επαναφορά ιστορικής κίνησης;" description="Η κίνηση θα συμμετέχει ξανά στους υπολογισμούς με τις υπάρχουσες διορθώσεις της." confirmLabel="Επαναφορά" busy={restoreBusy} error={restoreError} confirmDisabled={restoration.unverified} onConfirm={()=>void confirmRestore()} onCancel={()=>{if(!restoreBusy){setRestoreTarget(null);restoration.resetError()}}}/>
-    {editingLegacy&&editingLegacyReview?<LegacyTransactionEditor key={editingLegacy.id} data={data} transaction={editingLegacy} overridden={editingLegacyReview.overridden} onSave={saveLegacy} onRestoreOriginal={onFinanceDurably?async id=>{const {restoreLegacyOriginal}=await import('../lib/legacyTransactions');await onFinanceDurably(c=>restoreLegacyOriginal(c,id,editingLegacyReview))}:undefined} onClose={()=>setEditingLegacy(null)}/>:null}
+    {editingLegacy&&editingLegacyReview?<LegacyTransactionEditor key={editingLegacy.id} data={data} transaction={editingLegacy} mutation={legacyEditMutation} overridden={editingLegacyReview.overridden} onSave={saveLegacy} onRestoreOriginal={onFinanceDurably?async id=>{const {restoreLegacyOriginal}=await import('../lib/legacyTransactions');await onFinanceDurably(c=>restoreLegacyOriginal(c,id,editingLegacyReview))}:undefined} onClose={()=>setEditingLegacy(null)}/>:null}
     <ConfirmDialog open={Boolean(deleteTarget)} title="Διαγραφή κίνησης;" description={deleteTarget?.source==='legacy'?'Η αρχική εισαγόμενη εγγραφή θα παραμείνει ανέπαφη. Η κίνηση θα εξαιρεθεί από υπολογισμούς και λίστες μέσω tombstone.':'Η κίνηση θα αφαιρεθεί από τα οικονομικά δεδομένα. Μπορείς να χρησιμοποιήσεις Αναίρεση αμέσως μετά.'+(deleteTarget?.review.impact??'')} error={deleteError} busy={deleteBusy} confirmDisabled={deletion.unverified} confirmLabel="Διαγραφή" tone="destructive" onConfirm={()=>void confirmDelete()} onCancel={()=>{if(!deleteBusy){setDeleteTarget(null);deletion.resetError()}}}/>
   </div>;
 }

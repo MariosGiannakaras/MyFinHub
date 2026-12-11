@@ -16,7 +16,9 @@ it('validates raw loan amount fields before recalculation and posting, not Numbe
 });
 it('keeps both reviewed legacy corrections and original restoration behind one durable lock',()=>{
  const editor=readFileSync('src/components/LegacyTransactionEditor.tsx','utf8'),page=readFileSync('src/pages/TransactionsPage.tsx','utf8');
- expect(editor).toContain('const mutation=useDurableConfirmation()');
+ expect(page).toContain('const legacyEditMutation=useDurableConfirmation()');
+ expect(page).toContain('mutation={legacyEditMutation}');
+ expect(page).toContain('if(legacyEditMutation.unverified)');
  expect(editor).toContain('mutation.run(async()=>{await onSave(normalized)}');
  expect(editor).toContain('mutation.run(()=>onRestoreOriginal(transaction.id)');
  expect(editor).toContain('confirmDisabled={mutation.unverified}');

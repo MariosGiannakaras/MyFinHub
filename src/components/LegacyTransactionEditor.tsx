@@ -17,7 +17,7 @@ import { FormError } from './FormError';
 import { IconButton } from './IconButton';
 import { MoneyInput } from './MoneyInput';
 import { userErrorMessage } from '../lib/userMessage';
-import { useDurableConfirmation } from '../hooks/useDurableConfirmation';
+import type { useDurableConfirmation } from '../hooks/useDurableConfirmation';
 
 const typeLabels: Record<LegacyTransaction['type'], string> = {
   expense: 'Έξοδο',
@@ -26,9 +26,10 @@ const typeLabels: Record<LegacyTransaction['type'], string> = {
   adjustment: 'Διόρθωση υπολοίπου',
 };
 
-export function LegacyTransactionEditor({ data, transaction, overridden = false, onSave, onRestoreOriginal, onClose }: {
+export function LegacyTransactionEditor({ data, transaction, mutation, overridden = false, onSave, onRestoreOriginal, onClose }: {
   data: FinanceData;
   transaction: LegacyTransaction;
+  mutation:ReturnType<typeof useDurableConfirmation>;
   overridden?: boolean;
   onSave: (transaction: LegacyTransaction) => Promise<void>;
   onRestoreOriginal?: (id: string) => Promise<void>;
@@ -47,7 +48,6 @@ export function LegacyTransactionEditor({ data, transaction, overridden = false,
   const [fromAccountId, setFromAccountId] = useState(transaction.fromAccountId ?? transaction.accountId ?? accounts[0]?.id ?? '');
   const [toAccountId, setToAccountId] = useState(transaction.toAccountId ?? accounts.find((account) => account.id !== (transaction.fromAccountId ?? transaction.accountId))?.id ?? '');
   const [localError, setError] = useState('');
-  const mutation=useDurableConfirmation();
   const saving=mutation.busy,error=mutation.error||localError;
   const [restoreOpen,setRestoreOpen]=useState(false);
   const categoryKind = type === 'income' ? 'income' : 'expense';

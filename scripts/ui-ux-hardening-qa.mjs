@@ -170,24 +170,26 @@ try{
   // pointer-focused control retain a visual tooltip after touch activation.
   await c.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   await navigate({page:'dashboard'},PAGE_HEADINGS.dashboard);
-  const touchRefresh=await c.eval("(()=>{const b=document.querySelector('.top-actions button[aria-label=\\\"Ανανέωση δεδομένων\\\"]');if(!b)return null;const r=b.getBoundingClientRect();return r.width&&r.height?{x:r.left+r.width/2,y:r.top+r.height/2}:null})()");
-  if(touchRefresh){
-    await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touchRefresh]});
-    await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    await sleep(220);
-    assert(await c.eval("!Array.from(document.querySelectorAll('.app-tooltip-bubble[data-positioned]')).some(el=>getComputedStyle(el).visibility==='visible'&&getComputedStyle(el).display!=='none')"),'touch activation does not leave a sticky tooltip');
-    await screenshot('mobile-tooltip-touch-activation');
-  }
+  const touchTarget=await c.eval(`(()=>{for(const b of document.querySelectorAll('.period-control .app-tooltip button:not(:disabled),.top-actions .app-tooltip button:not(:disabled)')){const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;if(r.width&&r.height&&document.elementFromPoint(x,y)?.closest('button')===b)return {x,y}}return null})()`);
+  assert(touchTarget,'real touch target is visible and hit-testable');
+  await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touchTarget]});
+  await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await sleep(220);
+  assert(await c.eval("!Array.from(document.querySelectorAll('.app-tooltip-bubble[data-positioned]')).some(el=>getComputedStyle(el).visibility==='visible'&&getComputedStyle(el).display!=='none')"),'touch activation does not leave a sticky tooltip');
+  await screenshot('mobile-tooltip-touch-activation');
   await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
 
-  // Disabled auth submit retains a readable neutral surface instead of a
-  // translucent enabled gradient. Check both owner themes, not just CSS.
+  // Disabled auth submit retains a readable neutral surface in each actual
+  // resolved owner theme, rather than only changing the URL query string.
+  const priorTheme=await c.eval("localStorage.getItem('myfinhub.theme')");
   for(const theme of ['light','dark']){
-    await navigate({screen:'login',theme},null);
-    const state=await c.eval(`(()=>{const b=document.querySelector('.login-submit');if(!b)return null;const probe=document.createElement('span');probe.style.color='var(--text-secondary)';probe.style.background='var(--surface-inset)';b.append(probe);const s=getComputedStyle(b),p=getComputedStyle(probe),label=getComputedStyle(b.querySelector('.login-submit-label'));const result={disabled:b.disabled,opacity:Number(s.opacity),neutral:s.backgroundColor===p.backgroundColor&&s.backgroundImage==='none',text:s.color===p.color&&label.color===p.color,cursor:s.cursor};probe.remove();return result})()`);
-    assert(state?.disabled&&state.opacity===1&&state.neutral&&state.text&&state.cursor==='not-allowed','shared disabled auth action remains readable '+theme+': '+JSON.stringify(state));
+    await c.call("function(theme){localStorage.setItem('myfinhub.theme',theme)}",[theme]);
+    await navigate({screen:'login'},null);
+    const state=await c.eval(`(()=>{const b=document.querySelector('.login-submit');if(!b)return null;const probe=document.createElement('span');probe.style.color='var(--text-secondary)';probe.style.background='var(--surface-inset)';b.append(probe);const s=getComputedStyle(b),p=getComputedStyle(probe),label=getComputedStyle(b.querySelector('.login-submit-label'));const result={theme:document.documentElement.dataset.theme,disabled:b.disabled,opacity:Number(s.opacity),neutral:s.backgroundColor===p.backgroundColor&&s.backgroundImage==='none',text:s.color===p.color&&label.color===p.color,cursor:s.cursor};probe.remove();return result})()`);
+    assert(state?.theme===theme&&state.disabled&&state.opacity===1&&state.neutral&&state.text&&state.cursor==='not-allowed','shared disabled auth action remains readable '+theme+': '+JSON.stringify(state));
     await screenshot('login-disabled-shared-'+theme);
   }
+  await c.call("function(value){if(value===null)localStorage.removeItem('myfinhub.theme');else localStorage.setItem('myfinhub.theme',value)}",[priorTheme]);
 
   console.log('UI/UX QA: sorting semantics and stable direction controls');
   await viewport(1440,1000);await navigate({page:'transactions'},PAGE_HEADINGS.transactions);const transactionDates=()=>c.eval("(()=>{const parse=value=>{const [day,month,year]=String(value||'').trim().split('/').map(Number);return year*10000+month*100+day};return [...document.querySelectorAll('.transaction-semantic-table tbody tr td:first-child')].map(node=>parse(node.textContent))})()");await clickText('.sort-direction-control button','ASC');await sleep(80);const ascTransactionTitles=await c.eval("[...document.querySelectorAll('.transaction-semantic-table tbody tr .transaction-title-line b')].map(node=>(node.textContent||'').trim())");const ascTransactionDates=await transactionDates();assert(ascTransactionTitles.length>=2&&ascTransactionTitles[0]==='Supermarket'&&ascTransactionDates.every((value,index)=>index===0||value>=ascTransactionDates[index-1]),'ASC transaction ordering');assert((await c.eval("document.querySelector('.transaction-semantic-table thead th')?.getAttribute('aria-sort')"))==='ascending','ASC transaction aria-sort');await clickText('.sort-direction-control button','DESC');await sleep(80);const descTransactionDates=await transactionDates();assert(descTransactionDates.length>=2&&descTransactionDates.every((value,index)=>index===0||value<=descTransactionDates[index-1]),'DESC transaction ordering');assert((await c.eval("document.querySelector('.transaction-semantic-table thead th')?.getAttribute('aria-sort')"))==='descending','DESC transaction aria-sort');

@@ -133,5 +133,19 @@ try{
  await openSibling('credit',uncertainId,1440,1000,'transaction-save-uncertain');
  await waitFor("function(id){const d=document.querySelector('.app-confirm-dialog');const confirm=[...d?.querySelectorAll('button')||[]].find(el=>el.textContent.trim()==='Διαγραφή');return !globalThis.__myfinhubQaReviewedEvent?.(id)&&Boolean(confirm?.disabled)&&d?.textContent.includes('Μην την καταχωρίσεις ξανά')}",'committed but unverified sibling deletion cannot retry',[uncertainId]);
  await screenshot('reviewed-delete-uncertain-credit');
+ console.log('Legacy correction QA: committed but unverified response locks repeat after reopening');
+ const ambiguousLegacyUrl=new URL(url.href);ambiguousLegacyUrl.searchParams.set('transaction-save-uncertain','1');
+ await viewport(1440,1000);await c.send('Page.navigate',{url:ambiguousLegacyUrl.href});
+ await waitFor("function(){return Boolean(document.querySelector('.transactions-approved-table tbody tr'))}",'legacy ambiguous receipt fixture');
+ await clickAria('Επεξεργασία Supermarket');
+ await waitFor("function(){return Boolean(document.querySelector('.legacy-transaction-editor'))}",'legacy ambiguous receipt editor');
+ await setInput('Ποσό ιστορικής κίνησης','43.25');
+ assert(await c.call("function(){const button=document.querySelector('.legacy-transaction-editor .save-button');if(!button)return false;button.click();button.click();return true}"),'same-turn legacy correction repeat');
+ await waitFor("function(){const e=document.querySelector('.legacy-transaction-editor');return Boolean(e?.querySelector('.save-button:disabled')&&e.querySelector('[role=alert]')?.textContent.includes('Μην την καταχωρίσεις ξανά')&&document.querySelector('[data-legacy-override=true]'))}",'committed legacy correction retains locked uncertain editor');
+ await screenshot('legacy-transaction-uncertain-locked-desktop');
+ await clickAria('Κλείσιμο επεξεργασίας ιστορικής κίνησης');
+ await waitFor("function(){return !document.querySelector('.legacy-transaction-editor')}",'uncertain legacy editor closed');
+ await clickAria('Επεξεργασία Supermarket');
+ await waitFor("function(){return !document.querySelector('.legacy-transaction-editor')&&document.querySelector('.action-status')?.textContent.includes('Μην την καταχωρίσεις ξανά')}",'uncertain legacy editor cannot reopen for blind retry');
  assert(runtimeErrors.length===0,`runtime exceptions: ${runtimeErrors.join(' | ')}`);assert(failedRequests.length===0,`network loading failures: ${failedRequests.join(' | ')}`);c.close();console.log('Legacy transaction management rendered QA passed.');
 }finally{child.kill('SIGTERM')}

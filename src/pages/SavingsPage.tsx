@@ -22,7 +22,7 @@ import { calendarMonthRange, dateOnlyToUtcDate, monthOnlyToUtcDate } from '../li
 import { financeAccountChoices, isSavingsAccount, isSavingContributionSource } from '../lib/accountSelection';
 import { defaultSavingContributionPair, savingContributionDraftError } from '../lib/ledgerFoundations';
 import { money, shortDate } from '../lib/format';
-import { parseMoneyInputAmount } from '../lib/moneyInput';
+import { parseMoneyInputAmount, parsePercentageInput } from '../lib/moneyInput';
 import { formatFinanceAxisEuro, zeroAnchoredFinanceAxis } from '../lib/financeChartAxis';
 import { SAVING_SOURCE_LABELS, operationalMonthlyFlow, savingsBreakdown, savingsHistoryPresentation } from '../lib/savings';
 import { reportingPeriodEndDate } from '../lib/reportingPeriod';
@@ -103,7 +103,7 @@ export function SavingsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
   const [entryBusy,setEntryBusy]=useState(false);
   const entrySavingRef=useRef(false);
   const [targetEditing,setTargetEditing]=useState(false);
-  const [targetText,setTargetText]=useState(String(Math.round(target*100)));
+  const [targetText,setTargetText]=useState(String(Number((target*100).toPrecision(15))));
   const [targetError,setTargetError]=useState('');
   const [targetBusy,setTargetBusy]=useState(false);
   const targetSavingRef=useRef(false);
@@ -134,14 +134,14 @@ export function SavingsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
   const modalRef=useModalFocus<HTMLElement>(open,'[data-autofocus="true"]',()=>{if(!entrySavingRef.current)setOpen(false)});
   const goalModalRef=useModalFocus<HTMLElement>(Boolean(goalEdit),'[data-goal-autofocus="true"]',()=>{if(!goalSavingRef.current)setGoalEdit(null)});
 
-  useEffect(()=>{if(!targetEditing)setTargetText(String(Math.round(target*100)))},[target,targetEditing]);
+  useEffect(()=>{if(!targetEditing)setTargetText(String(Number((target*100).toPrecision(15))))},[target,targetEditing]);
 
-  const startTargetEdit=()=>{setTargetText(String(Math.round(target*100)));setTargetError('');setTargetEditing(true)};
-  const cancelTargetEdit=()=>{if(targetSavingRef.current)return;setTargetText(String(Math.round(target*100)));setTargetError('');setTargetEditing(false)};
+  const startTargetEdit=()=>{setTargetText(String(Number((target*100).toPrecision(15))));setTargetError('');setTargetEditing(true)};
+  const cancelTargetEdit=()=>{if(targetSavingRef.current)return;setTargetText(String(Number((target*100).toPrecision(15))));setTargetError('');setTargetEditing(false)};
   const saveTarget=async()=>{
     if(targetSavingRef.current)return;
-    const numeric=parseMoneyInputAmount(targetText);
-    if(numeric===null||numeric<0||numeric>100){setTargetError('Βάλε ποσοστό από 0 έως 100.');return}
+    const numeric=parsePercentageInput(targetText);
+    if(numeric===null){setTargetError('Βάλε ποσοστό από 0 έως 100.');return}
     targetSavingRef.current=true;setTargetBusy(true);setTargetError('');
     try{
       await onSavingsTargetChange(numeric/100);
@@ -150,7 +150,7 @@ export function SavingsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
     finally{targetSavingRef.current=false;setTargetBusy(false)}
   };
   const renderTargetEditor=(surface:'desktop'|'mobile')=>targetEditing?<div className="settings-form savings-target-editor" data-savings-target-editor={surface}>
-    <label><span>Στόχος αποταμίευσης %</span><AppTextInput disabled={targetBusy} inputMode="decimal" value={targetText} onChange={event=>setTargetText(event.target.value)} aria-invalid={Boolean(targetError&&(parseMoneyInputAmount(targetText)===null||Number(targetText.replace(',','.'))>100))} aria-describedby={targetError?`savings-target-error-${surface}`:undefined} /></label>
+    <label><span>Στόχος αποταμίευσης %</span><AppTextInput disabled={targetBusy} inputMode="decimal" value={targetText} onChange={event=>setTargetText(event.target.value)} aria-invalid={Boolean(targetError&&parsePercentageInput(targetText)===null)} aria-describedby={targetError?`savings-target-error-${surface}`:undefined} /></label>
     {targetError?<FormError id={`savings-target-error-${surface}`}>{targetError}</FormError>:null}
     <div className="editor-actions"><Button type="button" variant="secondary" disabled={targetBusy} onClick={cancelTargetEdit}>Ακύρωση</Button><Button type="button" variant="primary" disabled={targetBusy} onClick={()=>void saveTarget()}>{targetBusy?'Αποθήκευση…':'Αποθήκευση στόχου'}</Button></div>
   </div>:null;

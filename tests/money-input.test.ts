@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeMoneyInputText, parseMoneyInputAmount, parseReviewedMoneyInput, sumValidMoneyInputAmounts } from '../src/lib/moneyInput.js';
+import { normalizeMoneyInputText, parseMoneyInputAmount, parsePercentageInput, parseReviewedMoneyInput, sumValidMoneyInputAmounts } from '../src/lib/moneyInput.js';
 
 describe('MoneyInput',()=>{
   it('normalizes comma decimal separators without changing the entered numeric intent',()=>{
@@ -58,4 +58,11 @@ it('preserves untouched imported precision but refuses malformed or newly sub-ce
   expect(parseReviewedMoneyInput('12,34',12)).toBe(12.34);
   expect(parseReviewedMoneyInput('-12.345',-12.345,true)).toBe(-12.345);
   expect(parseReviewedMoneyInput('-12.345',-12.345)).toBeNull();
+});
+
+it('rejects blank and nondecimal percentages without imposing a cent precision limit',()=>{
+  expect(parsePercentageInput('0')).toBe(0);
+  expect(parsePercentageInput('12,345')).toBe(12.345);
+  expect(parsePercentageInput('100')).toBe(100);
+  for(const input of ['',' ','1e2','0x10','-1','100.01','1,2.3'])expect(parsePercentageInput(input)).toBeNull();
 });
