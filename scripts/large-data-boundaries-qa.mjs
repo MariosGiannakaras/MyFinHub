@@ -58,6 +58,10 @@ try{
   assert(await c.call("function(){const button=[...document.querySelectorAll('.app-confirm-dialog button')].find(node=>node.textContent.trim()==='Διαγραφή');if(!button||button.disabled)return false;button.click();return true}"),'large budget confirmed deletion');
   await waitFor("function(label){return !document.querySelector('.app-confirm-dialog')&&![...document.querySelectorAll('.budget-setting-row button')].some(node=>node.getAttribute('aria-label')===label)}",'large budget mutation',[firstBudgetDeleteLabel]);
   results.budgetDeleteLatencyMs=Date.now()-deleteLatencyStart;
+  if(results.budgetDeleteLatencyMs>=1500){
+    writeFileSync(`${evidenceDir}/large-data-metrics.json`,JSON.stringify(results,null,2));
+    await screenshot('large-reports-budget-mutation-over-budget');
+  }
   assert(results.budgetDeleteLatencyMs<1500,`large budget mutation latency ${results.budgetDeleteLatencyMs}ms`);
   results.reportsHeapMb=await heapMb();
   assert(results.reportsHeapMb<256,`large reports heap ${results.reportsHeapMb.toFixed(1)} MiB`);

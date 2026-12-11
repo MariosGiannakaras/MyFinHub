@@ -26,10 +26,16 @@ export function expenseAllocations(data: FinanceData, month: string, asOf?: stri
   // historical parent; changing a taxonomy must not rewrite actual postings.
   const identities=Object.values(data.state.settings.categoryIdentities??{}).filter(record=>record.kind==='expense');
   const matches=(record:typeof identities[number],label:string)=>[record.label,...record.aliases].some(value=>categoryKey(value)===categoryKey(label));
-  const add=(source:{id:string;date:string;note:string;counterpartyId?:string},origin:'legacy'|'event',category:string|undefined,subcategory:string|undefined,amount:number,part?:SplitPart)=>{
-    const cents=moneyToCents(amount);
-    if(!Number.isSafeInteger(cents)||cents===0)return;
-    let cat=category?.trim()||'Άλλο',sub=subcategory?.trim()||undefined;
+  // Only reuse exact trimmed label pairs within this invocation. Unknown or
+  // ambiguous labels must retain their original spelling; a later projection
+  // must see the latest identity records even if the data object is reused.
+  const resolved=new Map<string,Map<string|undefined,{category:string;subcategory:string|undefined}>>();
+  const resolve=(rawCategory:string,rawSubcategory:string|undefined)=>{
+    let labels=resolved.get(rawCategory);
+    if(!labels){labels=new Map();resolved.set(rawCategory,labels);}
+    const cached=labels.get(rawSubcategory);
+    if(cached)return cached;
+    let cat=rawCategory,sub=rawSubcategory;
     const parents=identities.filter(record=>!record.parentId&&matches(record,cat));
     if(parents.length===1){
       cat=parents[0].label;
@@ -38,6 +44,14 @@ export function expenseAllocations(data: FinanceData, month: string, asOf?: stri
         if(children.length===1)sub=children[0].label;
       }
     }
+    const result={category:cat,subcategory:sub};
+    labels.set(rawSubcategory,result);
+    return result;
+  };
+  const add=(source:{id:string;date:string;note:string;counterpartyId?:string},origin:'legacy'|'event',category:string|undefined,subcategory:string|undefined,amount:number,part?:SplitPart)=>{
+    const cents=moneyToCents(amount);
+    if(!Number.isSafeInteger(cents)||cents===0)return;
+    const {category:cat,subcategory:sub}=resolve(category?.trim()||'Άλλο',subcategory?.trim()||undefined);
     rows.push({sourceId:origin+':'+source.id,...(part?{partId:part.id,partLabel:part.label}:{}),date:source.date,note:source.note,counterpartyId:source.counterpartyId,category:cat,subcategory:sub,cents});
   };
   for(const tx of effectiveLegacyTransactions(data)){

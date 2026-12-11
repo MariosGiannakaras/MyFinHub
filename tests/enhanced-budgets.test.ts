@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {activeBudgetPath,copyableBudgetDefinitions,withCopiedBudgetDefinitions,withBudgetDefinition,withoutBudgetDefinition,matchingBudget,budgetProgress,budgetProjectedCommitments,budgetStableId,categoryBudgetSpending,normalizeBudget,subcategoryBudgetSpending} from '../src/lib/budgets.js';
 import {ensureCategoryIdentities,resolveCategoryIdentity,resolveSubcategoryIdentity,renameCategoryIdentity,retireSubcategoryIdentity} from '../src/lib/categoryIdentity.js';
 import {createEvent,migrateData} from '../src/lib/domain.js';
+import {expenseAllocations} from '../src/lib/financeProjections.js';
 import {validateFinanceData} from '../server/validation.js';
 import type {FinanceData,MonthlyBudget} from '../src/types.js';
 
@@ -109,6 +110,50 @@ describe('#588 enhanced budgets: subcategory, rollover, nonposting commitments',
   expect(categoryBudgetSpending(d,'2026-08').get('New parent')).toBe(8.33);
   expect(JSON.stringify(d)).toBe(before);
  });
+ it('reuses exact allocation label pairs without losing ambiguity, history, cents or fresh identity edits',()=>{
+  const d=fixture();
+  const identities={
+    old:{id:'old',kind:'expense' as const,label:'Current parent',aliases:['Former parent']},
+    next:{id:'next',kind:'expense' as const,label:'New parent',aliases:[]},
+    child:{id:'child',kind:'expense' as const,label:'Current child',aliases:['Former child'],parentId:'next',parentAliases:['old']},
+    collision1:{id:'collision1',kind:'expense' as const,label:'Collision one',aliases:['Ambiguous parent']},
+    collision2:{id:'collision2',kind:'expense' as const,label:'Collision two',aliases:['Ambiguous parent']},
+    sibling1:{id:'sibling1',kind:'expense' as const,label:'One child',aliases:['Ambiguous child'],parentId:'old'},
+    sibling2:{id:'sibling2',kind:'expense' as const,label:'Two child',aliases:['Ambiguous child'],parentId:'old'}
+  };
+  d.state.settings.categoryIdentities=identities;
+  const entry=(kind:'expense'|'refund',amount:number,category:string,subcategory?:string)=>
+    classifiedEvent({kind,amount,category,subcategory,date:'2026-08-05',accountId:'bank',note:'QA'});
+  d.state.events=[
+    entry('expense',12.51,'Former parent','Former child'),
+    entry('refund',2.01,'Former parent','Former child'),
+    entry('expense',3.33,'New parent','Former child'),
+    entry('expense',4,'Former parent','Ambiguous child'),
+    entry('expense',5,'Ambiguous parent','Former child'),
+    entry('expense',6,'Unknown'),
+    entry('expense',7,'unknown'),
+    entry('expense',8,'Unknown','Unresolved child'),
+    entry('expense',9,'Unknown')
+  ];
+  const before=JSON.stringify(d);
+  const rows=()=>expenseAllocations(d,'2026-08','2026-08-17');
+  expect(rows().map(({category,subcategory,cents})=>[category,subcategory,cents])).toEqual([
+    ['Current parent','Current child',1251],
+    ['Current parent','Current child',-201],
+    ['New parent','Current child',333],
+    ['Current parent','Ambiguous child',400],
+    ['Ambiguous parent','Former child',500],
+    ['Unknown',undefined,600],
+    ['unknown',undefined,700],
+    ['Unknown','Unresolved child',800],
+    ['Unknown',undefined,900]
+  ]);
+  expect(rows().map(row=>row.sourceId)).toEqual(d.state.events.map(event=>'event:'+event.id));
+  expect(JSON.stringify(d)).toBe(before);
+  identities.old={...identities.old,label:'Renamed parent'};
+  expect(rows()[0]).toMatchObject({category:'Renamed parent',subcategory:'Current child',cents:1251});
+  expect(rows()[1]).toMatchObject({category:'Renamed parent',subcategory:'Current child',cents:-201});
+ });
  it('projects known due scheduled expense once without booking it or counting future cash as actual',()=>{
   const d=fixture();
   d.state.events=[classifiedEvent({kind:'expense',date:'2026-08-05',amount:20,accountId:'bank',
@@ -168,6 +213,38 @@ describe('#588 enhanced budgets: subcategory, rollover, nonposting commitments',
   expect(sub()?.projectedDue).toBe(30);
   expect(budgetProgress(d,'2026-08','2026-08-17').find(row=>row.scope==='category')?.projectedDue).toBe(60);
   expect(d.state.events).toHaveLength(0);
+ });
+ it('keeps projected cents, aliases and independent obligations exact across many budget scopes',()=>{
+  const d=fixture(),month='2026-08',asOf='2026-08-17';
+  const categories=Array.from({length:80},(_,i)=>i===0?'Current parent':`QA Category ${i}`);
+  d.state.settings.categoryIdentities={
+    parent:{id:'parent',kind:'expense',label:'Current parent',aliases:['Former parent']},
+    child:{id:'child',kind:'expense',label:'Current child',aliases:['Former child'],parentId:'parent'}
+  };
+  d.state.budgets=[
+    ...categories.map((category,i)=>({...budget(month,'category',100,category),...(i===0?{categoryIdentityId:'parent'}:{})})),
+    {...budget(month,'subcategory',100,'Current parent','Current child'),categoryIdentityId:'parent',subcategoryIdentityId:'child'},
+    budget(month,'subcategory',100,'Current parent','Unmatched child'),
+    budget(month,'overall',1000)
+  ];
+  d.state.scheduled=categories.flatMap((category,i)=>[1.01,2.02,3.03].map((amount,j)=>({
+    id:`scheduled-${i}-${j}`,dueDate:'2026-08-20',status:'pending' as const,kind:'expense' as const,
+    amount,note:'Independent obligation',category:i===0&&j===0?'Former parent':category,
+    ...(i===0&&j<2?{subcategory:j===0?'Former child':'Current child'}:{}),
+    accountId:'bank',createdAt:stamp,updatedAt:stamp
+  })));
+  const before=JSON.stringify(d);
+  const rows=()=>budgetProgress(d,month,asOf);
+  expect(budgetProjectedCommitments(d,month,asOf)).toHaveLength(240);
+  expect(rows().filter(row=>row.scope==='category').map(row=>row.projectedDue)).toEqual(Array(80).fill(6.06));
+  expect(rows().find(row=>row.subcategory==='Current child')?.projectedDue).toBe(3.03);
+  expect(rows().find(row=>row.subcategory==='Unmatched child')?.projectedDue).toBe(0);
+  expect(rows().find(row=>row.scope==='overall')).toMatchObject({used:0,projectedDue:484.8});
+  expect(budgetProgress(d,month,asOf,false).every(row=>row.projectedDue===0)).toBe(true);
+  expect(JSON.stringify(d)).toBe(before);
+  d.state.scheduled[0]!.status='completed';
+  expect(rows().find(row=>row.subcategory==='Current child')?.projectedDue).toBe(2.02);
+  expect(rows().find(row=>row.scope==='overall')?.projectedDue).toBe(483.79);
  });
  it('projects a later selected month by real recurring cadence and omits variable estimates from known due',()=>{
   const d=fixture(),asOf='2026-08-17',month='2026-09';
