@@ -114,6 +114,19 @@ describe('canonical credit-card stack adoption',()=>{
     expect(stack).not.toContain('Σύρε για οριστική διαγραφή');
   });
 
+  it('keeps normal PAN typography independent of reveal and compresses only long legacy PAN',()=>{
+    const css=readFileSync(new URL('../src/styles/canonical-credit-card-stack-1.css',import.meta.url),'utf8');
+    const mobile=readFileSync(new URL('../src/styles/canonical-credit-card-stack-4.css',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../scripts/credit-stack-remediation-qa.mjs',import.meta.url),'utf8');
+    expect(css).toContain('.card-number.card-number-long{');
+    expect(css).not.toContain('.payment-card[data-revealed="true"] .card-number');
+    expect(css).not.toContain('.masked{');
+    expect(stack).toContain("numberEl.classList.toggle('card-number-long',Boolean(revealed&&secret?.pan");
+    expect(stack).toContain("field.classList.remove('card-number-long')");
+    expect(mobile).toContain('.card-number{font-size:clamp(.86rem,4vw,1.12rem)');
+    expect(qa).toContain('normal PAN font, spacing and line height do not shrink on reveal');
+  });
+
   it('preserves the owner-approved flexible PAN policy when card secrets are revealed',()=>{
     expect(stack).toContain("function formatPan(value:string){return value.replace(/\\D/g,'').replace(/(.{4})/g,'$1 ').trim();}");
     expect(stack).not.toContain('.slice(0,16)');

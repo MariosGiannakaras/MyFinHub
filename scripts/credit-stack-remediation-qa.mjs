@@ -184,6 +184,22 @@ try{
   await viewport(375,812,true);
   assert(await c.call("function(){const n=document.querySelector('#myfinhub-card-stack .sr-status');return Boolean(n&&n.getAttribute('role')==='status'&&n.textContent==='Αντιγράφηκε'&&document.documentElement.scrollWidth<=innerWidth+1)}"),'mobile credit screen-reader-only status is accessible without document overflow');
   await shot('credit-stack-sensitive-copy-singleflight-mobile');
+  console.log('Credit PAN typography remains identical during normal reveal and hide');
+  const panMetrics=()=>c.call("function(){const el=document.querySelector('#myfinhub-card-stack .stack-card.top .card-number');if(!el)return null;const style=getComputedStyle(el);return {font:style.fontSize,spacing:style.letterSpacing,line:style.lineHeight,masked:el.classList.contains('masked'),long:el.classList.contains('card-number-long'),overflow:el.scrollWidth>el.clientWidth+1}}");
+  const revealClick=async()=>assert(await c.call("function(){const button=document.querySelector('#myfinhub-card-stack .stack-card.top .reveal-btn');button?.click();return Boolean(button)}"),'active card reveal control');
+  for(const [width,height,mobile] of [[1440,1000,false],[375,812,true],[320,700,true]]){
+    await viewport(width,height,mobile);
+    const masked=await panMetrics();
+    assert(masked?.masked&&!masked.long,'normal masked PAN before reveal');
+    await revealClick();
+    await waitFor("function(){return document.querySelector('#myfinhub-card-stack .stack-card.top .payment-card')?.dataset.revealed==='true'}",'normal PAN revealed');
+    const revealed=await panMetrics();
+    assert(revealed&&!revealed.masked&&!revealed.long&&!revealed.overflow&&masked.font===revealed.font&&masked.spacing===revealed.spacing&&masked.line===revealed.line,'normal PAN font, spacing and line height do not shrink on reveal at '+width);
+    await revealClick();
+    await waitFor("function(){return document.querySelector('#myfinhub-card-stack .stack-card.top .payment-card')?.dataset.revealed==='false'}",'normal PAN hidden');
+    const hidden=await panMetrics();
+    assert(hidden?.masked&&hidden.font===masked.font&&hidden.spacing===masked.spacing,'normal PAN typography restored without drift at '+width);
+  }
   assert(await c.call("function(){globalThis.__qaCreditSensitiveCopyRestore?.();return true}"),'credit stack clipboard fixture restored');
 
 
