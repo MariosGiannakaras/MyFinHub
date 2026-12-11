@@ -71,7 +71,7 @@
 }
 
 #myfinhub-card-stack .stack-stage{
-  width:min(540px,calc(100vw - 64px));
+  width:min(540px,100%);
   aspect-ratio:1.586/1;
   position:relative;
   perspective:1400px;

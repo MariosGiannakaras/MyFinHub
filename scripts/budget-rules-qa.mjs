@@ -155,6 +155,9 @@ try{
   await waitFor("function(){const rows=[...document.querySelectorAll('.budget-setting-row')].filter(node=>(node.textContent||'').includes('Συνολικό όριο'));const usedPct=parseFloat(rows[0]?.querySelector('.budget-meter i')?.style.width||'NaN');return rows.length===1&&Number.isFinite(usedPct)&&rows[0].classList.contains(usedPct>=50?'near':'ok')&&(rows[0].textContent||'').includes('6.000')}",'overall budget edit updates stable row');
   await screenshot('reports-budget-overall-desktop');
   await clickAria('Διαγραφή προϋπολογισμού συνολικά');
+  await waitFor("function(){return document.querySelector('.app-confirm-dialog[role=alertdialog]')?.textContent.includes('Διαγραφή προϋπολογισμού')}",'overall budget delete confirmation');
+  assert(await c.call("function(){return [...document.querySelectorAll('.budget-setting-row')].some(node=>node.textContent.includes('Συνολικό όριο'))}"),'reviewed budget remains until confirmation');
+  await clickText('.app-confirm-dialog button','Διαγραφή');
   await waitFor("function(){return ![...document.querySelectorAll('.budget-setting-row')].some(node=>(node.textContent||'').includes('Συνολικό όριο'))}",'overall budget delete');
   await selectBudgetScope('Κατηγορία');
   await waitFor("function(){return [...document.querySelectorAll('[data-budget-management] .budget-editor-grid label>span')].some(node=>(node.textContent||'').trim()==='Κατηγορία')}",'category budget restored');
@@ -498,7 +501,9 @@ try{
   assert(await c.call("function(){const editor=document.querySelector('[data-budget-management] .budget-editor-grid');return Boolean(editor&&[...editor.querySelectorAll('input')].some(input=>input.value==='175'))&&document.querySelectorAll('.budget-settings-list .budget-setting-row').length===1}"),'rejected budget save keeps draft and unchanged budget');
   await screenshot('reports-budget-rejected-save-desktop');
   await clickAria('Διαγραφή προϋπολογισμού Σταθερά έξοδα');
-  await waitFor("function(){return (document.querySelector('.budget-rule-settings .form-error[role=alert]')?.textContent||'').includes('Η δοκιμαστική αποθήκευση budget απέτυχε.')}",'rejected budget delete alerts');
+  await waitFor("function(){return document.querySelector('.app-confirm-dialog[role=alertdialog]')?.textContent.includes('Διαγραφή προϋπολογισμού')}",'rejected budget delete confirmation');
+  await clickText('.app-confirm-dialog button','Διαγραφή');
+  await waitFor("function(){return (document.querySelector('.app-confirm-dialog .form-error[role=alert]')?.textContent||'').includes('Η δοκιμαστική αποθήκευση budget απέτυχε.')}",'rejected budget delete alerts');
   assert(await c.call("function(){return document.querySelectorAll('.budget-settings-list .budget-setting-row').length===1}"),'rejected budget delete retains the original row');
   await screenshot('reports-budget-rejected-delete-desktop');
 
