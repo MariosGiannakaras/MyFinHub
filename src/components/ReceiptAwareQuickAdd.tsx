@@ -7,6 +7,7 @@ import { receiptSplitParts } from '../lib/receiptItemReview';
 import { saveFinanceThenCleanupReceipt } from '../lib/receiptPostSave';
 import type { FinanceData, FinanceEvent, EventKind } from '../types';
 import { QuickAdd, type QuickPrefill } from './QuickAdd';
+import { assertReviewedLinkedFee, linkedFeeFor, type LinkedFeeExpectation } from '../lib/linkedFees';
 import type { SharedPurchaseDraft } from '../lib/sharedPurchases';
 import { ConfirmDialog } from './ConfirmDialog';
 const ReceiptInbox=lazy(async()=>({default:(await import('./ReceiptInbox')).ReceiptInbox}));
@@ -15,7 +16,7 @@ export function ReceiptAwareQuickAdd({
   open,
   data,
   asOf,
-  initial,
+  initial:incomingInitial,
   initialKind = 'expense',
   prefill = null,
   motionMode = 'system',
@@ -35,13 +36,16 @@ export function ReceiptAwareQuickAdd({
   prefill?: QuickPrefill | null;
   motionMode?: 'system' | 'reduced' | 'full';
   onClose: () => void;
-  onCreate: (event: FinanceEvent) => Promise<void>;
-  onCreateLinkedTransfer?: (principal: FinanceEvent, fee: FinanceEvent | null) => Promise<void>;
+  onCreate: (event: FinanceEvent,expectedUpdatedAt?:string) => Promise<void>;
+  onCreateLinkedTransfer?: (principal: FinanceEvent, fee: FinanceEvent | null,expected?:LinkedFeeExpectation) => Promise<void>;
   onCreateSharedPurchase?: (draft:SharedPurchaseDraft,rootId?:string,expectedUpdatedAt?:string)=>Promise<void>;
   onReceiptCleanupFailure?: (draftId: string) => void;
   onOpenLending?: (action:'lend'|'repay')=>void;
   currentBalance: (accountId: string) => number;
 }) {
+  // ContextualQuickAdd keys this owner by the reviewed editor token.
+  const [initial]=useState(()=>incomingInitial??null);
+  const [feeExpectation]=useState<LinkedFeeExpectation>(()=>{const fee=initial?linkedFeeFor(data,initial.id):null;return {principalUpdatedAt:initial?.updatedAt??null,feeId:fee?.id??null,feeUpdatedAt:fee?.updatedAt??null}});
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [receiptDraftId, setReceiptDraftId] = useState<string | null>(null);
   const [receiptProposal, setReceiptProposal] = useState<ReceiptProposal | null>(null);
@@ -101,6 +105,7 @@ export function ReceiptAwareQuickAdd({
   };
 
   const verifyReceiptBeforeFinance=async()=>{
+    if(initial)assertReviewedLinkedFee(data,initial.id,feeExpectation);
     if(receiptDraftId)await assertReceiptDraftUnposted(receiptDraftId);
     if(receiptDraftId)await reserveReceiptDraftForPosting(receiptDraftId);
   };
@@ -128,9 +133,9 @@ export function ReceiptAwareQuickAdd({
       setReceiptProposal(null);
     }
   };
-  const create = async (event:FinanceEvent)=>completeWithReceipt(()=>onCreate(event));
+  const create = async (event:FinanceEvent)=>completeWithReceipt(()=>onCreate(event,initial?.updatedAt));
   const createLinked = onCreateLinkedTransfer
-    ? (principal:FinanceEvent,fee:FinanceEvent|null)=>completeWithReceipt(()=>onCreateLinkedTransfer(principal,fee))
+    ? (principal:FinanceEvent,fee:FinanceEvent|null)=>completeWithReceipt(()=>onCreateLinkedTransfer(principal,fee,feeExpectation))
     : undefined;
 
   if (!open) return null;
@@ -147,6 +152,7 @@ export function ReceiptAwareQuickAdd({
         prefill={receiptDraftId ? receiptPrefill : prefill}
         motionMode={motionMode}
         externalConfirmationOpen={receiptSwitchConfirmOpen}
+        allowSaveAndNew={!receiptDraftId&&!prefill&&!initial}
         onDraftDirtyChange={setQuickDirty}
         onClose={onClose}
         onCreate={create}

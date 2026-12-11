@@ -14,6 +14,12 @@
    and a real outline on ordinary keyboard targets using system colors. */
 @media (forced-colors:active){
   :is(button,input,select,textarea,summary,a,[tabindex]):focus-visible,.app-input-shell:focus-within{outline:2px solid Highlight!important;outline-offset:2px;box-shadow:none!important}
-  .app-input-shell>.app-control:focus-visible{outline:0!important}
+  .app-input-shell>.app-control:focus{outline:0!important;box-shadow:none!important}
   .app-input-shell:focus-within{border-color:Highlight!important}
 }
+
+/* Disabled primary/destructive actions share a readable neutral surface. */
+.save-button:disabled{background:var(--surface-inset)!important;color:var(--text-secondary)!important;border-color:var(--control-border)!important;opacity:1!important;box-shadow:none!important;transform:none!important;cursor:not-allowed}
+.save-button:disabled[aria-busy=true]{cursor:wait}
+label.app-checkbox-choice,.form-grid label.app-checkbox-choice{display:flex;align-items:center;gap:8px;min-height:40px;min-width:0}
+.app-checkbox-choice>input[type=checkbox]{width:var(--choice-size,18px);height:var(--choice-size,18px);flex:0 0 var(--choice-size,18px);margin:0;accent-color:var(--accent)}

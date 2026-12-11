@@ -1,6 +1,5 @@
 import { cardNetworkBrand } from '../lib/cardNetworks';
 import type { CardNetwork } from '../types';
-import './CardNetworkMark.css';
 
 export function CardNetworkMark({network,detail}:{network:CardNetwork;detail:string}){
   const brand=cardNetworkBrand(network);

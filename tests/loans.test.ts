@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEvent } from '../src/lib/domain.js';
-import { loanInstallmentPaymentPlan, loanOutstanding, loanPaidAmount, loanPaidCount, loanUndatedPaidBaseline, loanPaymentEvents, loanRemainingInstallments, loanPaymentInstallmentCount, loanVisualInstallmentProgress, preserveLoanPaymentLink, setLoanPaymentInstallmentCount } from '../src/lib/loans.js';
+import { assertLinkedLoanEdit, loanInstallmentPaymentPlan, loanOutstanding, loanPaidAmount, loanPaidCount, loanUndatedPaidBaseline, loanPaymentEvents, loanRemainingInstallments, loanPaymentInstallmentCount, loanVisualInstallmentProgress, preserveLoanPaymentLink, setLoanPaymentInstallmentCount } from '../src/lib/loans.js';
 import { preserveLoanLegacyBaseline } from '../src/lib/loanLegacyBaseline.js';
 import type { FinanceData, FinanceEvent, Loan } from '../src/types.js';
 
@@ -145,4 +145,16 @@ describe('loan payment linkage', () => {
     expect(loanPaidAmount(data,{...updated,installment:40.25})).toBe(106.47);
     expect(loanPaidCount(data,updated)).toBe(4);
   });
+});
+
+it('rejects reclassification of a reviewed linked installment or reversal of self-loan direction',()=>{
+  const ordinary=createEvent({kind:'expense',date:'2026-08-12',amount:25,note:'Installment',accountId:'cash',loanId:'loan-1'});
+  const transfer=createEvent({kind:'transfer',date:ordinary.date,amount:25,note:'Transfer',fromAccountId:'cash',toAccountId:'savings',loanId:'loan-1'});
+  expect(()=>preserveLoanPaymentLink(transfer,ordinary)).toThrow();
+  const data={seed:{accounts:[{id:'cash',kind:'cash',name:'Cash'},{id:'savings',kind:'savings',name:'Savings'}],loans:[]},state:{settings:{},customLoans:[{...loan,id:'self',kind:'self-loan'}],events:[]}} as unknown as FinanceData;
+  const previous={...transfer,loanId:'self'};
+  data.state.events=[previous];
+  expect(()=>assertLinkedLoanEdit(data,{...previous,note:'Corrected note'},previous)).not.toThrow();
+  expect(()=>assertLinkedLoanEdit(data,{...previous,fromAccountId:'savings',toAccountId:'cash'},previous)).toThrow();
+  expect(()=>assertLinkedLoanEdit(data,{...previous,loanId:undefined},previous)).toThrow();
 });

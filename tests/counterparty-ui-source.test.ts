@@ -6,8 +6,8 @@ describe('owner-selected stable identity UI',()=>{
   const directory=readFileSync('src/components/CounterpartyDirectorySettings.tsx','utf8');
   const quick=readFileSync('src/components/QuickAdd.tsx','utf8');
   const selector=readFileSync('src/components/CounterpartyQuickSelector.tsx','utf8');
-  expect(settings).toContain('onFinanceDurably(current=>withCounterparty(current,record))');
-  expect(directory).toContain('await onSave(record)');
+  expect(settings).toContain('onFinanceDurably(current=>withCounterparty(current,record,expected))');
+  expect(directory).toContain('await mutation.run(()=>onSave(record,original)');
   expect(directory).toContain('crypto.randomUUID()');
   expect(directory).toContain('<AppTextInput');
   expect(directory).toContain('<AppSelectInput');

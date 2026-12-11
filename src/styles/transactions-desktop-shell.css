@@ -1,6 +1,6 @@
 /* Transactions desktop workspace refinements only.
    AppShell/navigation/branding/search/topbar geometry is route-invariant. */
 @media(min-width:981px){
-  .transactions-approved-heading>div{width:100%;min-width:0}
-  .transactions-approved-heading p{white-space:nowrap}
+  .transactions-approved-heading>div{flex:1 1 auto;min-width:0}
+  .transactions-approved-heading p{max-width:68ch}
 }

@@ -43,7 +43,7 @@ describe('Quick Entry intent UI source contract',()=>{
 
   it('keeps raw split-part values visible but maps only valid cents to finance state',()=>{
     expect(quickAdd).toContain('const [splitAmountText,setSplitAmountText]=useState<Record<string,string>>({})');
-    expect(quickAdd).toContain("value={rawSplitAmount??String(p.amount||'')}");
+    expect(quickAdd).toContain("value={rawSplitAmount??(p.amount?p.amount.toFixed(2).replace('.',','):'')}");
     expect(quickAdd).toContain('<MoneyInput data-autofocus={i===0?true:undefined}');
     expect(quickAdd).toContain('<CategorySelectInput settings={data.state.settings} kind="expense" category={p.category}');
     expect(quickAdd).toContain('sumValidMoneyInputAmounts(parts.map(part=>splitAmountText[part.id]');
@@ -73,7 +73,7 @@ describe('Quick Entry intent UI source contract',()=>{
   });
 
   it('shows only actual funded accounts in multi-source expense mode and preserves ordinary account editing on exit',()=>{
-    expect(quickAdd).toContain("!transferLike && kind!=='card_purchase'&&!(kind==='expense'&&multiFundingOpen)");
+    expect(quickAdd).toContain("!transferLike && kind!=='card_purchase' && kind!=='lending_writeoff' && !(kind==='expense'&&multiFundingOpen)");
     expect(quickAdd).toContain("event=createMultiSourcePurchaseEvent(data");
     const qa=readFileSync(new URL('../scripts/action-center-context-qa.mjs',import.meta.url),'utf8');
     expect(qa).toContain('multi-source entry hides the unrelated single-account selector');
@@ -214,4 +214,15 @@ describe('Quick Entry intent UI source contract',()=>{
     expect(quickAdd).toContain('Σχόλιο <em>προαιρετικό</em>');
     expect(quickAdd).toContain('Σύντομη περιγραφή μόνο αν χρειάζεται');
   });
+});
+
+it('keeps new draft defaults eligible and freezes reviewed edit/prefill across unrelated refreshes',()=>{
+  expect(quickAdd).toContain('const [prefill]=useState(()=>incomingPrefill)');
+  expect(quickAdd).toContain('const [reviewedFee]=useState(');
+  expect(quickAdd).toContain('const fallbackAccount=quickAccounts[0]?.id||\'\';');
+  expect(quickAdd).toContain('const defaults=defaultsFor(initialKind)');
+  expect(quickAdd).toContain('reset();if(!keepOpen||initial||!allowSaveAndNew||prefill)onClose()');
+  const browser=readFileSync(new URL('../scripts/action-center-context-qa.mjs',import.meta.url),'utf8');
+  expect(browser).toContain('save-new retains dirty draft and prevents duplicate before receipt');
+  expect(browser).toContain('save-new clears only after confirmed receipt');
 });

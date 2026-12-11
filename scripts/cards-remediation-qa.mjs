@@ -27,8 +27,10 @@ try{
   const waitFor=async(fn,label,args=[])=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(100)}throw new Error(`Timed out waiting for ${label}`)};
   const navigate=async(state='')=>{const url=new URL(baseUrl);url.searchParams.set('page','cards');if(state)url.searchParams.set('state',state);await c.send('Page.navigate',{url:url.href});await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Κάρτες')&&Boolean(document.querySelector('.cards-prototype-workspace'))}",'Cards page');await waitFor("function(){return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='false'}",'Cards masked reload');assert(await c.call("function(){const button=document.querySelector('#main-workspace .privacy-toggle');button?.click();return Boolean(button)}"),'explicit Cards reveal');await waitFor("function(){return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='true'}",'Cards revealed');await sleep(100)};
   const shot=async name=>{const result=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/${name}.png`,Buffer.from(result.data,'base64'))};
-  const state=()=>c.call(`function(){const workspace=document.querySelector('.cards-workspace'),grid=document.querySelector('.cards-grid'),columns=[...document.querySelectorAll('.cards-bank-column')],hint=document.querySelector('.cards-workspace-scroll-hint'),recent=document.querySelector('.cards-surrounding-recent-list'),card=document.querySelector('.prototype-payment-card'),reveal=card?.querySelector('.card-icon-reveal'),management=card?.querySelector('.card-icon-management'),controls=[...(card?.querySelectorAll('.card-toolbar .card-icon-btn')||[])],label=card?.querySelector('.card-field-label'),bankMeta=document.querySelector('.bank-column-title small'),kpi=[...document.querySelectorAll('.cards-surrounding-kpi')].find(node=>(node.textContent||'').includes('Τράπεζες με κάρτα')),root=getComputedStyle(document.documentElement);const rect=node=>{const r=node?.getBoundingClientRect();return r?{left:r.left,right:r.right,width:r.width,height:r.height}:null};const style=node=>node?getComputedStyle(node):null;return {columns:columns.length,columnWidths:columns.map(node=>rect(node)?.width||0),workspaceClient:workspace?.clientWidth||0,workspaceScroll:workspace?.scrollWidth||0,singleBank:workspace?.dataset.singleBank==='true',scrollLeft:workspace?.scrollLeft||0,hintVisible:Boolean(hint&&rect(hint)?.height),gridWidth:rect(grid)?.width||0,recentWidth:rect(recent)?.width||0,labelSize:parseFloat(style(label)?.fontSize||'0'),revealBg:style(reveal)?.backgroundColor||'',managementBg:style(management)?.backgroundColor||'',managementOpacity:parseFloat(style(management)?.opacity||'1'),toolbarIcons:controls.map(node=>({label:node.getAttribute('aria-label')||'',bg:style(node)?.backgroundColor||'',shadow:style(node)?.boxShadow||'',opacity:parseFloat(style(node)?.opacity||'0'),stroke:parseFloat(style(node.querySelector('svg'))?.strokeWidth||'0'),pseudo:getComputedStyle(node,'::before').content,pseudoDisplay:getComputedStyle(node,'::before').display,cssWidth:parseFloat(style(node)?.width||'0'),width:rect(node)?.width||0})),bankMetaColor:style(bankMeta)?.color||'',bankAddColor:style(document.querySelector('.bank-column-head .bank-add-btn'))?.color||'',textSecondary:root.getPropertyValue('--text-secondary').trim(),kpiText:kpi?.textContent||'',addCard:[...document.querySelectorAll('.page-heading button')].some(node=>(node.textContent||'').includes('Προσθήκη κάρτας')),addBank:[...document.querySelectorAll('.page-heading button')].some(node=>(node.textContent||'').includes('Προσθήκη τράπεζας')),overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}}`);
+  const state=()=>c.call(`function(){const workspace=document.querySelector('.cards-workspace'),grid=document.querySelector('.cards-grid'),columns=[...document.querySelectorAll('.cards-bank-column')],hint=document.querySelector('.cards-workspace-scroll-hint'),recent=document.querySelector('.cards-surrounding-recent-list'),card=document.querySelector('.prototype-payment-card'),reveal=card?.querySelector('.card-icon-reveal'),management=card?.querySelector('.card-icon-management'),controls=[...(card?.querySelectorAll('.card-toolbar .card-icon-btn')||[])],label=card?.querySelector('.card-field-label'),bankMeta=document.querySelector('.bank-column-title small'),kpi=[...document.querySelectorAll('.cards-surrounding-kpi')].find(node=>(node.textContent||'').includes('Τράπεζες με κάρτα')),root=getComputedStyle(document.documentElement);const rect=node=>{const r=node?.getBoundingClientRect();return r?{left:r.left,right:r.right,width:r.width,height:r.height}:null};const style=node=>node?getComputedStyle(node):null;return {columns:columns.length,columnWidths:columns.map(node=>rect(node)?.width||0),workspaceClient:workspace?.clientWidth||0,workspaceScroll:workspace?.scrollWidth||0,singleBank:workspace?.dataset.singleBank==='true',scrollLeft:workspace?.scrollLeft||0,hintVisible:Boolean(hint&&rect(hint)?.height),gridWidth:rect(grid)?.width||0,recentWidth:rect(recent)?.width||0,labelSize:parseFloat(style(label)?.fontSize||'0'),revealBg:style(reveal)?.backgroundColor||'',managementBg:style(management)?.backgroundColor||'',managementOpacity:parseFloat(style(management)?.opacity||'1'),toolbarIcons:controls.map(node=>({label:node.getAttribute('aria-label')||'',bg:style(node)?.backgroundColor||'',shadow:style(node)?.boxShadow||'',opacity:parseFloat(style(node)?.opacity||'0'),stroke:parseFloat(style(node.querySelector('svg'))?.strokeWidth||'0'),pseudo:getComputedStyle(node,'::before').content,pseudoDisplay:getComputedStyle(node,'::before').display,cssWidth:parseFloat(style(node)?.width||'0'),width:rect(node)?.width||0})),bankMetaColor:style(bankMeta)?.color||'',bankAddColor:style(document.querySelector('.bank-column-head .bank-add-btn'))?.color||'',bankAddBg:style(document.querySelector('.bank-column-head .bank-add-btn'))?.backgroundColor||'',bankAddAccent:document.querySelector('.bank-column-head .bank-add-btn')?.classList.contains('icon-button-accent')||false,accentColor:style(document.querySelector('.top-actions .icon-button-accent'))?.color||'',textSecondary:root.getPropertyValue('--text-secondary').trim(),kpiText:kpi?.textContent||'',addCard:[...document.querySelectorAll('.page-heading button')].some(node=>(node.textContent||'').includes('Προσθήκη κάρτας')),addBank:[...document.querySelectorAll('.page-heading button')].some(node=>(node.textContent||'').includes('Προσθήκη τράπεζας')),overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}}`);
 
+  const luminance=color=>{const channels=(color.match(/[\d.]+/g)||[]).slice(0,3).map(n=>Number(n)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return channels.length===3?.2126*channels[0]+.7152*channels[1]+.0722*channels[2]:NaN};
+  const bankAccentReadable=current=>{const a=luminance(current.bankAddColor),b=luminance(current.bankAddBg);return current.bankAddAccent&&current.bankAddColor===current.accentColor&&(Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=3};
   console.log('Cards remediation QA: standard one-card domain state');
   await viewport(1440,1000);await navigate('');
   let current=await state();
@@ -38,7 +40,7 @@ try{
   assert(current.kpiText.includes('1'),'Cards-domain bank KPI counts the represented bank');
   assert(current.addCard&&current.addBank,'both add-card and custom-bank management remain reachable');
   assert(current.labelSize>=10,'card VALID THRU and CVV microcopy stays readable');
-  assert(current.bankAddColor==='rgb(47, 111, 237)',`desktop bank-add glyph must contrast on pale fill: ${current.bankAddColor}`);
+  assert(bankAccentReadable(current),`desktop bank-add glyph must match shared accent and contrast: ${current.bankAddColor}`);
   assert(current.toolbarIcons.length===3&&current.toolbarIcons.some(icon=>icon.label.includes('Εμφάνιση στοιχείων'))&&current.toolbarIcons.some(icon=>icon.label.includes('Επεξεργασία κάρτας'))&&current.toolbarIcons.some(icon=>icon.label.includes('Αρχειοθέτηση κάρτας'))&&current.toolbarIcons.every(icon=>icon.bg==='rgba(0, 0, 0, 0)'&&icon.shadow==='none'&&icon.opacity>=.9&&icon.stroke>=2.3&&icon.width>=30&&icon.width<=41),'card icon controls retain the owner-approved uniform unboxed visual hierarchy');
   assert(current.recentWidth<=1121&&current.overflow<=1,'recent activity stays within controlled measure without page overflow');
   await shot('cards-remediation-one-card-1440');
@@ -75,7 +77,7 @@ try{
     assert(current.singleBank&&current.workspaceScroll<=current.workspaceClient+1,
       `${width}px one-bank Cards needs no native horizontal gallery scrollbar: ${JSON.stringify(current)}`);
     assert(current.toolbarIcons.length===3&&current.toolbarIcons.every(icon=>icon.bg==='rgba(0, 0, 0, 0)'&&icon.shadow==='none'&&icon.pseudoDisplay==='none'&&icon.opacity>=.9&&icon.stroke>=2.3&&Math.abs(icon.cssWidth-40)<=.1&&icon.width>=40&&icon.width<=44),`${width}px toolbar has three plain bold icons, no mobile pseudo-box, with 40px touch targets: ${JSON.stringify(current.toolbarIcons)}`);
-    assert(current.bankAddColor==='rgb(47, 111, 237)',`${width}px light bank-add glyph must remain blue on pale background: ${current.bankAddColor}`);
+    assert(bankAccentReadable(current),`${width}px light bank-add glyph must match shared accent and contrast on its actual background: ${current.bankAddColor}`);
     await shot(`cards-remediation-mobile-unboxed-${width}`);
   }
 
@@ -97,7 +99,7 @@ try{
   await c.call("async function(){localStorage.setItem('myfinhub.theme','dark');const mod=await import('/src/lib/theme.ts');mod.applyThemePreference('dark');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return document.documentElement.dataset.theme}");
   await viewport(1440,1000);await navigate('cards-rich');current=await state();
   assert(current.bankMetaColor&&current.toolbarIcons.length===3&&current.toolbarIcons.every(icon=>icon.bg==='rgba(0, 0, 0, 0)'&&icon.shadow==='none'&&icon.opacity>=.9&&icon.stroke>=2.3)&&current.overflow<=1,'dark bank metadata and plain high-contrast card utilities remain visible and contained');
-  assert(current.bankAddColor==='rgb(47, 111, 237)',`desktop dark bank-add glyph must remain blue on pale background: ${current.bankAddColor}`);
+  assert(bankAccentReadable(current),`desktop dark bank-add glyph must match shared accent and contrast on its actual background: ${current.bankAddColor}`);
   await shot('cards-remediation-rich-dark-1440');
   for(const [width,height,theme] of [[1442,931,'dark'],[375,812,'dark'],[1442,931,'light']]){
     await viewport(width,height);
@@ -128,7 +130,7 @@ try{
   }
   await c.call("async function(){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference('dark')}");
   await viewport(375,812);await navigate('');current=await state();
-  assert(current.bankAddColor==='rgb(47, 111, 237)',`375px dark bank-add glyph must remain blue on pale background: ${current.bankAddColor}`);
+  assert(bankAccentReadable(current),`375px dark bank-add glyph must match shared accent and contrast on its actual background: ${current.bankAddColor}`);
   await shot('cards-remediation-mobile-dark-bank-add-375');
 
   console.log('Cards remediation QA: debit/prepaid archive exits with nine visible slices before state transition');
@@ -232,6 +234,31 @@ try{
   await waitFor("function(){return Boolean(document.querySelector('.prototype-payment-card'))&&!document.querySelector('.r-card-archive-shred')&&document.querySelector('.r-card-status')?.textContent.includes('δεν επιβεβαιώθηκε')}",'rejected archive remains visible and announces failure');
   assert(await c.call("function(){return !document.querySelector('.cards-archive .card-archive-row')&&!document.querySelector('.r-card-status')?.textContent.includes('αρχειοθετήθηκε') }"),'rejected archive has no archived row or success state');
   await shot('cards-archive-rejected-receipt');
+
+  console.log('Cards metadata QA: create, rename and confirm unused custom bank deletion');
+  await viewport(1280,900);
+  await navigate('minimal');
+  const bankCountBefore=await c.call("function(){return document.querySelectorAll('.bank-column-head').length}");
+  const clickBankAction=async label=>assert(await c.call("function(label){const b=[...document.querySelectorAll('button')].find(x=>x.getAttribute('aria-label')===label||x.textContent.trim()===label);if(!b||b.disabled)return false;b.scrollIntoView({block:'center',behavior:'instant'});b.click();return true}",[label]),'bank action '+label);
+  const enterAuditBankName=async name=>{
+    await waitFor("function(){return Boolean(document.querySelector('.picker input[aria-label=\"Όνομα τράπεζας\"]'))}",'bank name editor');
+    assert(await c.call("function(name){const input=document.querySelector('.picker input[aria-label=\"Όνομα τράπεζας\"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,name);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return true}",[name]),'enter bank name');
+    assert(await c.call("function(){const b=document.querySelector('.picker .modal-primary');if(!b||b.disabled)return false;b.click();return true}"),'save reviewed bank');
+  };
+  await clickBankAction('Προσθήκη τράπεζας');
+  await enterAuditBankName('QA AUDIT BANK');
+  await waitFor("function(n){return !document.querySelector('.picker')&&document.querySelectorAll('.bank-column-head').length===n+1&&Boolean(document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT BANK\"]'))}",'new custom bank acknowledged',[bankCountBefore]);
+  await clickBankAction('Μετονομασία QA AUDIT BANK');
+  await enterAuditBankName('QA AUDIT RENAMED');
+  await waitFor("function(n){return !document.querySelector('.picker')&&document.querySelectorAll('.bank-column-head').length===n+1&&!document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT BANK\"]')&&Boolean(document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT RENAMED\"]'))}",'same bank column renamed',[bankCountBefore]);
+  await c.call("function(){document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT RENAMED\"]').scrollIntoView({block:'center',behavior:'instant'});return true}");
+  await shot('cards-custom-bank-renamed');
+  await clickBankAction('Διαγραφή QA AUDIT RENAMED');
+  await waitFor("function(){return document.querySelector('.app-confirm-dialog[role=alertdialog]')?.textContent.includes('QA AUDIT RENAMED')&&Boolean(document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT RENAMED\"]'))}",'unused custom bank remains until exact confirmation');
+  await shot('cards-custom-bank-delete-confirmation');
+  assert(await c.call("function(){const b=[...document.querySelectorAll('.app-confirm-dialog button')].find(x=>x.textContent.trim()==='Διαγραφή τράπεζας');if(!b||b.disabled)return false;b.click();return true}"),'confirm exact unused bank');
+  await waitFor("function(n){return !document.querySelector('.app-confirm-dialog')&&document.querySelectorAll('.bank-column-head').length===n&&!document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT RENAMED\"]')}",'only unused bank removed',[bankCountBefore]);
+  await shot('cards-custom-bank-deleted');
 
   c.close();console.log(`Cards remediation QA passed. Evidence: ${evidenceDir}`);
 }finally{child.kill('SIGTERM')}

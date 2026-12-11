@@ -9,13 +9,13 @@ describe('Cards shared action primitive ownership',()=>{
     expect(cards).toContain("from '../components/Button'");
     expect(cards).toContain("from '../components/IconButton'");
     expect(cards.match(/<Button/g)).toHaveLength(7);
-    expect(cards.match(/<IconButton/g)).toHaveLength(2);
+    expect(cards.match(/<IconButton/g)).toHaveLength(4);
     expect(cards.match(/<Button[^>]+variant=\"primary\"/g)).toHaveLength(4);
     expect(cards.match(/<Button[^>]+variant=\"secondary\"/g)).toHaveLength(2);
     expect(cards.match(/<Button[^>]+variant=\"danger\"/g)).toHaveLength(1);
-    expect(cards).toContain('<Button type="button" variant="secondary" onClick={()=>{setBankName(\'\');setError(\'\');setBankOpen(true)}}>');
+    expect(cards).toContain('<Button type="button" variant="secondary" disabled={bankBlocked} onClick={()=>{setEditingBankId(null);setEditingBankName(null);setBankName(\'\');setError(\'\');bankMutation.resetError();setBankOpen(true)}}>');
     expect(cards).toContain('<Button type="button" variant="primary" onClick={()=>openCardCreate()}><Plus/> Προσθήκη κάρτας</Button>');
-    expect(cards).toContain('<IconButton type="button" className="bank-add-btn"');
+    expect(cards).toContain('<IconButton type="button" variant="accent" className="bank-add-btn"');
     expect(cards).toContain('<IconButton type="button" className="close-picker" aria-label="Κλείσιμο"');
     expect(cards).toContain('<Button type="button" variant="secondary" className="modal-secondary"');
     expect(cards).toContain('<Button type="button" variant="primary" className="modal-primary"');

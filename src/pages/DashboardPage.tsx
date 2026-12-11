@@ -9,15 +9,15 @@ import { PageHeader } from '../components/PageHeader';
 import { FinancialPositionSummary } from '../components/FinancialPositionSummary';
 import { FinanceIcon } from '../components/FinanceIcon';
 import type { QuickPrefill } from '../components/QuickAdd';
+import type { RankedCommandSearchItem } from '../lib/commandSearch';
 import { budgetProgress } from '../lib/budgets';
-import { visibleAttentionItems } from '../lib/attention';
+import { dashboardAttentionProjection } from '../lib/attention';
 import { effectiveLegacySemantics, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, monthRange } from '../lib/domain';
 import { financeAccountChoices } from '../lib/accountSelection';
 import { isSavingsAccount } from '../lib/accountSemantics';
 import { dashboardAccountHistory, dashboardBalanceChanges, dashboardHistoryStart, dashboardPreviousMonthValues, dashboardSavingsGoal, type DashboardAccountPoint } from '../lib/dashboardAccounts';
 import { monotoneChartPath } from '../lib/monotoneChartPath';
 import { addCalendarDays } from '../lib/dateOnly';
-import { cashFlowForecast } from '../lib/forecast';
 import { money } from '../lib/format';
 import { receivableCashDirection } from '../lib/receivableCashDirection';
 import { upcomingPaymentGroup } from '../lib/forecastPresentation';
@@ -29,7 +29,7 @@ import type { Account, FinanceData, FinanceEvent, LegacyTransaction } from '../t
 import './DashboardCompletion.css';
 
 const chartColors=['#36c978','#3f8df5','#ffb52e','#a65ad9','#d64fb6','#98a4b7','#25b9d7','#7656d6'];
-type DashboardMovement={id:string;date:string;note:string;category:string;kind:string;amount:number;accountId?:string;expense:boolean;neutral:boolean};
+type DashboardMovement={id:string;source:'legacy'|'event';sourceId:string;date:string;note:string;category:string;kind:string;amount:number;accountId?:string;expense:boolean;neutral:boolean};
 type DailyFlow={day:number;income:number;expense:number};
 type UpcomingItem={id:string;group:string;name:string;dateLabel:string;amount:number;category?:string};
 
@@ -94,20 +94,20 @@ function AccountBalanceChart({series,comparison=[],tone,currentMonth,target,labe
 function movementFromLegacy(data:FinanceData,tx:LegacyTransaction):DashboardMovement{
   const impact=flowImpactLegacy(data,tx);const expense=impact.expense>0;const neutral=impact.income===0&&impact.expense===0;const amount=impact.income>0?impact.income:expense?-impact.expense:impact.refund>0?impact.refund:tx.amount;
   const {kind,category,subcategory}=effectiveLegacySemantics(data,tx);
-  return {id:`legacy:${tx.id}`,date:tx.date,note:transactionNoteParts({note:tx.note,kind,category,subcategory}).title,category,kind,amount,accountId:tx.accountId||tx.fromAccountId,expense,neutral};
+  return {id:`legacy:${tx.id}`,source:'legacy',sourceId:tx.id,date:tx.date,note:transactionNoteParts({note:tx.note,kind,category,subcategory}).title,category,kind,amount,accountId:tx.accountId||tx.fromAccountId,expense,neutral};
 }
 function movementFromEvent(event:FinanceEvent):DashboardMovement{
   const impact=flowImpactEvent(event);const expense=impact.expense>0;const neutral=impact.income===0&&impact.expense===0;const amount=impact.income>0?impact.income:expense?-impact.expense:impact.refund>0?impact.refund:event.amount;
-  return {id:`event:${event.id}`,date:event.date,note:transactionNoteParts(event).title,category:event.category||'Άλλο',kind:event.kind,amount,accountId:event.accountId||event.fromAccountId,expense,neutral};
+  return {id:`event:${event.id}`,source:'event',sourceId:event.id,date:event.date,note:transactionNoteParts(event).title,category:event.category||'Άλλο',kind:event.kind,amount,accountId:event.accountId||event.fromAccountId,expense,neutral};
 }
 
-export function DashboardPage({ data, month, asOf, motionMode='system', privacyVisible, onPrivacyVisibleChange, onQuickAdd: _onQuickAdd, onAccountQuickAdd, onTransactions, onPlanning, onAttention, onReports }: {data:FinanceData;month:string;asOf:string;motionMode?:'system'|'reduced'|'full';privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onQuickAdd:(prefill?:QuickPrefill)=>void;onAccountQuickAdd:(accountId:string,kind:string)=>void;onTransactions:(accountId?:string)=>void;onPlanning:()=>void;onAttention:()=>void;onReports:()=>void}) {
+export function DashboardPage({ data, month, asOf, motionMode='system', privacyVisible, onPrivacyVisibleChange, onQuickAdd: _onQuickAdd, onAccountQuickAdd, onTransactions, onTransactionFocus, onPlanning, onAttention, onReports }: {data:FinanceData;month:string;asOf:string;motionMode?:'system'|'reduced'|'full';privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onQuickAdd:(prefill?:QuickPrefill)=>void;onAccountQuickAdd:(accountId:string,kind:string)=>void;onTransactions:(accountId?:string)=>void;onTransactionFocus:(action:Extract<RankedCommandSearchItem['action'],{type:'transaction_focus'}>)=>void;onPlanning:()=>void;onAttention:()=>void;onReports:()=>void}) {
   const systemReduced=useReducedMotion();const reduce=Boolean(systemReduced)||motionMode==='reduced';const animateCharts=motionMode==='full'&&!reduce;
   const [renderDeferredCharts,setRenderDeferredCharts]=useState(false);
   const [mobileAnalyticsExpanded,setMobileAnalyticsExpanded]=useState(false);
   const [mobileAnalyticsChartsReady,setMobileAnalyticsChartsReady]=useState(false);
   const [mobileViewport,setMobileViewport]=useState(()=>typeof window!=='undefined'&&window.matchMedia('(max-width:680px)').matches);
-  useEffect(()=>{let secondFrame=0;let settled=false;const reveal=()=>{if(settled)return;settled=true;setRenderDeferredCharts(true)};const fallback=window.setTimeout(reveal,700);const firstFrame=requestAnimationFrame(()=>{secondFrame=requestAnimationFrame(reveal)});return()=>{settled=true;window.clearTimeout(fallback);cancelAnimationFrame(firstFrame);if(secondFrame)cancelAnimationFrame(secondFrame)}},[]);
+  useEffect(()=>{if(!privacyVisible){setRenderDeferredCharts(false);return}let secondFrame=0;let settled=false;const reveal=()=>{if(settled)return;settled=true;setRenderDeferredCharts(true)};const fallback=window.setTimeout(reveal,700);const firstFrame=requestAnimationFrame(()=>{secondFrame=requestAnimationFrame(reveal)});return()=>{settled=true;window.clearTimeout(fallback);cancelAnimationFrame(firstFrame);if(secondFrame)cancelAnimationFrame(secondFrame)}},[privacyVisible]);
   useEffect(()=>{const query=window.matchMedia('(max-width:680px)');const sync=()=>setMobileViewport(query.matches);sync();query.addEventListener('change',sync);return()=>query.removeEventListener('change',sync)},[]);
   useEffect(()=>{if(!mobileViewport||!mobileAnalyticsExpanded||!renderDeferredCharts){setMobileAnalyticsChartsReady(false);return}let secondFrame=0;let settled=false;const reveal=()=>{if(settled)return;settled=true;setMobileAnalyticsChartsReady(true)};const fallback=window.setTimeout(reveal,250);const firstFrame=requestAnimationFrame(()=>{secondFrame=requestAnimationFrame(reveal)});return()=>{settled=true;window.clearTimeout(fallback);cancelAnimationFrame(firstFrame);if(secondFrame)cancelAnimationFrame(secondFrame)}},[mobileViewport,mobileAnalyticsExpanded,renderDeferredCharts]);
   const heavyChartsReady=renderDeferredCharts&&(!mobileViewport||mobileAnalyticsChartsReady);
@@ -126,7 +126,7 @@ export function DashboardPage({ data, month, asOf, motionMode='system', privacyV
         const group=groups.get(event.id);
         if(!group)return movementFromEvent(event);
         const kind=event.kind==='transfer'?'shared_settlement':'shared_advance';
-        return {id:`event:${event.id}`,date:event.date,note:transactionNoteParts({note:event.note,kind}).title,
+        return {id:`event:${event.id}`,source:'event',sourceId:event.id,date:event.date,note:transactionNoteParts({note:event.note,kind}).title,
           category:eventKindLabel(kind)+' · Συνολική πληρωμή',kind,amount:group.grossAmount,
           accountId:event.fromAccountId||event.accountId,expense:false,neutral:true};
       });
@@ -154,20 +154,20 @@ export function DashboardPage({ data, month, asOf, motionMode='system', privacyV
   const comparisonText=(value:number|null)=>privacyVisible?monthComparisonLabel(value,previousMonthLabel):'••••••';
   const incomeCumulative=dailyFlow.reduce<number[]>((rows,row)=>{rows.push((rows.at(-1)??0)+row.income);return rows},[]);const expenseCumulative=dailyFlow.reduce<number[]>((rows,row)=>{rows.push((rows.at(-1)??0)+row.expense);return rows},[]);
 
+  const {forecast,attentionCount}=useMemo(()=>dashboardAttentionProjection(data,asOf),[data,asOf]);
   const upcoming=useMemo<UpcomingItem[]>(()=>{
     const groupRank:Record<string,number>={'Συνδρομές':0,'Πάγια':1,'Δόσεις / Δάνεια':2,'Προγραμματισμένα':3,'Καταχωρισμένα':3};
-    return cashFlowForecast(data,asOf,30).movements.filter(item=>item.portfolioDelta<-.005)
+    return forecast.movements.filter(item=>item.portfolioDelta<-.005)
       .map(item=>({id:item.id,group:upcomingPaymentGroup(item),name:item.label,dateLabel:formatShortDay(item.date),amount:Math.abs(item.portfolioDelta),category:item.source==='loan'?'Δάνειο':item.category}))
       .sort((a,b)=>(groupRank[a.group]??9)-(groupRank[b.group]??9)).slice(0,4);
-  },[data,asOf]);
+  },[forecast]);
 
   const visibleSecondary=remaining.slice(0,4);const hiddenSecondary=Math.max(0,remaining.length-visibleSecondary.length);
   const largestCategory=categories[0];const daysElapsed=month===asOf.slice(0,7)?Math.max(1,Number(asOf.slice(-2))):Number(range.end.slice(-2));const previousDays=Math.max(1,Number(previousRange.end.slice(-2)));
   const averageDailyExpense=flow.expense/daysElapsed;const previousAverageDailyExpense=previousFlow.expense/previousDays;const dailyExpenseComparison=monthComparisonPercent(averageDailyExpense,previousAverageDailyExpense);
-  const budgetRows=budgetProgress(data,month,asOf,false);const budgetHighlight=budgetRows.find(row=>row.status==='exceeded')??budgetRows.slice().sort((a,b)=>b.ratio-a.ratio||a.id.localeCompare(b.id))[0];
+  const budgetRows=useMemo(()=>budgetProgress(data,month,asOf,false),[data,month,asOf]);const budgetHighlight=budgetRows.find(row=>row.status==='exceeded')??budgetRows.slice().sort((a,b)=>b.ratio-a.ratio||a.id.localeCompare(b.id))[0];
   const openingDate=previousDate(range.start);const openingBalances=selectAccountBalances(data,openingDate);const openingTotal=accounts.reduce((sum,account)=>sum+(openingBalances[account.id]??0),0);const endingTotal=accounts.reduce((sum,account)=>sum+(balances[account.id]??0),0);
   const privacyMoney=(value:number)=>privacyVisible?money.format(value):'•••••• €';
-  const attentionCount=visibleAttentionItems(data,asOf).length;
 
   return <div className="page-stack dashboard-approved" data-approved-dashboard="true">
     <span className="sr-only">Νέα κίνηση διαθέσιμη από τη Γρήγορη κίνηση.</span>
@@ -210,12 +210,12 @@ export function DashboardPage({ data, month, asOf, motionMode='system', privacyV
       })}
     </section>
 
-    {remaining.length?<section className="approved-secondary-panel" data-dashboard-section="other-balances"><div className="approved-section-title"><strong>Λοιποί λογαριασμοί</strong></div><div className="approved-secondary-grid" data-content-entrance="grid">{visibleSecondary.map(account=><article className="approved-secondary-account" key={account.id}><BankBrandMark id={account.providerId??account.provider??account.id} name={compactAccountLabel(account,data)}/><div><small>{compactAccountLabel(account,data)}</small><b>{privacyMoney(balances[account.id]??0)}</b></div><Button type="button" variant="ghost" onClick={()=>onTransactions()}>Συναλλαγές</Button></article>)}{hiddenSecondary>0?<article className="approved-secondary-account approved-secondary-more"><div><small>+ {hiddenSecondary} ακόμα</small></div><Button type="button" variant="ghost" onClick={()=>onTransactions()}>Συναλλαγές</Button></article>:null}</div></section>:null}
+    {remaining.length?<section className="approved-secondary-panel" data-dashboard-section="other-balances"><div className="approved-section-title"><strong>Λοιποί λογαριασμοί</strong></div><div className="approved-secondary-grid" data-content-entrance="grid">{visibleSecondary.map(account=><article className="approved-secondary-account" key={account.id}><BankBrandMark id={account.providerId??account.provider??account.id} name={compactAccountLabel(account,data)}/><div><small>{compactAccountLabel(account,data)}</small><b>{privacyMoney(balances[account.id]??0)}</b></div><Button type="button" variant="ghost" aria-label={`Συναλλαγές για ${compactAccountLabel(account,data)}`} onClick={()=>onTransactions(account.id)}>Συναλλαγές</Button></article>)}{hiddenSecondary>0?<article className="approved-secondary-account approved-secondary-more"><div><small>+ {hiddenSecondary} ακόμα</small></div><Button type="button" variant="ghost" onClick={()=>onTransactions()}>Συναλλαγές</Button></article>:null}</div></section>:null}
 
     <FinancialPositionSummary data={data} asOf={periodEndDate} privacyVisible={privacyVisible}/>
 
     <section className="approved-mid-grid" data-dashboard-section="pending">
-      <article className="approved-panel approved-movements"><div className="approved-panel-head"><strong>Κινήσεις μήνα</strong><Button type="button" variant="ghost" onClick={()=>onTransactions()}>Προβολή όλων</Button></div>{movements.length?<><div className="movement-head"><span>Συναλλαγή</span><span>Κατηγορία</span><span>Ημερομηνία</span><span>Ποσό</span></div><div className="movement-list" data-content-entrance="list">{movements.slice(0,5).map(item=><div className="movement-row" key={item.id}><span className="movement-title"><FinanceIcon settings={data.state.settings} kind={item.kind} category={item.category} note={item.note} size={14}/><b title={item.note}>{item.note}</b></span><small title={item.kind==='refund'?eventKindLabel('refund')+' · '+item.category:item.category}>{item.kind==='refund'?eventKindLabel('refund')+' · ':''}{item.category}</small><small>{formatShortDay(item.date)}</small><b style={{color:economicColor(receivableCashDirection(item.kind)<0?'expense':receivableCashDirection(item.kind)>0?'income':item.kind==='split'&&!item.expense&&!item.neutral?'income':item.kind)}}>{privacyVisible?movementAmountLabel(item):'•••••• €'}</b></div>)}</div><Button type="button" variant="ghost" className="approved-footer-link" onClick={()=>onTransactions()}>Προβολή όλων των κινήσεων <ArrowRight size={14}/></Button></>:<div className="dashboard-empty-state" role="status"><List size={24}/><b>Δεν υπάρχουν κινήσεις αυτόν τον μήνα</b><span>Η περιοχή θα γεμίσει μόλις καταχωριστούν συναλλαγές στην επιλεγμένη περίοδο.</span><Button type="button" variant="secondary" onClick={()=>onTransactions()}>Άνοιγμα συναλλαγών</Button></div>}</article>
+      <article className="approved-panel approved-movements"><div className="approved-panel-head"><strong>Κινήσεις μήνα</strong><Button type="button" variant="ghost" onClick={()=>onTransactions()}>Προβολή όλων</Button></div>{movements.length?<><div className="movement-head"><span>Συναλλαγή</span><span>Κατηγορία</span><span>Ημερομηνία</span><span>Ποσό</span></div><div className="movement-list" data-content-entrance="list">{movements.slice(0,5).map(item=><button type="button" className="movement-row" key={item.id} data-dashboard-transaction-id={item.sourceId} data-dashboard-transaction-source={item.source} onClick={()=>onTransactionFocus({type:'transaction_focus',id:item.sourceId,source:item.source,date:item.date})}><span className="movement-title"><FinanceIcon settings={data.state.settings} kind={item.kind} category={item.category} note={item.note} size={14}/><b title={item.note}>{item.note}</b></span><small title={item.kind==='refund'?eventKindLabel('refund')+' · '+item.category:item.category}>{item.kind==='refund'?eventKindLabel('refund')+' · ':''}{item.category}</small><small>{formatShortDay(item.date)}</small><b style={{color:economicColor(receivableCashDirection(item.kind)<0?'expense':receivableCashDirection(item.kind)>0?'income':item.kind==='split'&&!item.expense&&!item.neutral?'income':item.kind)}}>{privacyVisible?movementAmountLabel(item):'•••••• €'}</b></button>)}</div><Button type="button" variant="ghost" className="approved-footer-link" onClick={()=>onTransactions()}>Προβολή όλων των κινήσεων <ArrowRight size={14}/></Button></>:<div className="dashboard-empty-state" role="status"><List size={24}/><b>Δεν υπάρχουν κινήσεις αυτόν τον μήνα</b><span>Η περιοχή θα γεμίσει μόλις καταχωριστούν συναλλαγές στην επιλεγμένη περίοδο.</span><Button type="button" variant="secondary" onClick={()=>onTransactions()}>Άνοιγμα συναλλαγών</Button></div>}</article>
 
       <article className="approved-panel approved-upcoming"><span className="sr-only">Προγραμματισμένες, προβλεπόμενες και καταχωρισμένες μελλοντικές πληρωμές.</span><div className="approved-panel-head"><strong>Επερχόμενες πληρωμές</strong><Button type="button" variant="ghost" onClick={onPlanning}>Προβολή όλων</Button></div>{upcoming.length?<div className="upcoming-list" data-content-entrance="list">{upcoming.map(item=><div className="upcoming-row" key={item.id}><FinanceIcon className="upcoming-icon" settings={data.state.settings} kind="expense" category={item.category} note={item.name} size={15}/><div>{item.group.trim().toLocaleLowerCase('el-GR')!==item.name.trim().toLocaleLowerCase('el-GR')?<small title={item.group}>{item.group}</small>:null}<b title={item.name}>{item.name}</b></div><span>{item.dateLabel}</span><strong>{privacyVisible?`−${money.format(item.amount)}`:'•••••• €'}</strong></div>)}</div>:<div className="dashboard-empty-state dashboard-upcoming-empty" role="status"><CalendarDays size={24}/><b>Δεν υπάρχουν επερχόμενες πληρωμές</b><span>Δεν προβλέπεται πληρωμή για τις επόμενες 30 ημέρες.</span><Button type="button" variant="secondary" onClick={onPlanning}>Άνοιγμα προγραμματισμού</Button></div>}</article>
 

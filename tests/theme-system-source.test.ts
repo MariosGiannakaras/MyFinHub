@@ -50,6 +50,10 @@ describe('theme architecture source contract',()=>{
     expect(settings).toContain("tabIndex={value === option.value ? 0 : -1}");
     expect(settings).toContain("tabIndex={theme === option.value ? 0 : -1}");
     expect(settings).toContain("event.key==='ArrowDown'?'ArrowRight':event.key==='ArrowUp'?'ArrowLeft'");
+    expect(rendered).toContain("key:'Tab',code:'Tab',windowsVirtualKeyCode:9");
+    expect(rendered).toContain("selected text-size radio is the preceding keyboard stop");
+    expect(rendered).toContain("selected?.matches(':focus-visible')");
+    expect(rendered).toContain("settings.focused&&settings.focusVisible&&parseFloat(settings.outlineWidth)>=2");
     expect(rendered).toContain('theme ArrowRight wraps Dark to System and persists');
     expect(rendered).toContain('text-size End selects large');
     expect(rendered).toContain('text-size radio ArrowLeft focus');
@@ -115,7 +119,13 @@ describe('theme architecture source contract',()=>{
     const controls=readFileSync('src/styles/app-controls.css','utf8');
     expect(controls).toContain('@media (forced-colors:active)');
     expect(controls).toContain('outline:2px solid Highlight!important');
-    expect(controls).toContain('.app-input-shell>.app-control:focus-visible{outline:0!important}');
+    expect(controls).toContain('.app-input-shell>.app-control:focus-visible{outline:0!important;box-shadow:none!important}');
+    const forcedColors=controls.slice(controls.indexOf('@media (forced-colors:active)'),controls.indexOf('/* Disabled primary/destructive actions'));
+    expect(forcedColors).toContain('.app-input-shell>.app-control:focus{outline:0!important;box-shadow:none!important}');
+    expect(forcedColors).toContain('.app-input-shell:focus-within{outline:2px solid Highlight!important;outline-offset:2px;box-shadow:none!important}');
+    expect(forcedColors).toContain('.app-input-shell:focus-within{border-color:Highlight!important}');
+    expect(rendered).toContain("forced.innerStyle==='none'&&forced.innerShadow==='none'");
+    expect(rendered).toContain('forced-colors-login-password-focused');
     expect(rendered).toContain("name:'forced-colors',value:'active'");
     expect(rendered).toContain('forced colors retains a single visible composite field outline');
     expect(rendered).toContain('OS reduced motion disables Login entrance and smooth scrolling');

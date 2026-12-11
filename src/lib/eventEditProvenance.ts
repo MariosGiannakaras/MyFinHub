@@ -1,4 +1,5 @@
-import type { FinanceEvent } from '../types.js';
+import { lendingRepaymentLimit } from './lending.js';
+import type { FinanceData, FinanceEvent } from '../types.js';
 
 /**
  * A finance event's origin is historical provenance, not the actor on its
@@ -20,4 +21,17 @@ export function preserveEntryEditProvenance(next:FinanceEvent,previous:FinanceEv
   if(next.kind==='saving_cash_offset'&&previous.savingSource)
     next.savingSource=previous.savingSource;
   return next;
+}
+
+/** The reviewed event must still exist at the same revision; never recreate a removed edit. */
+export function assertReviewedEvent(data:FinanceData,id:string,expectedUpdatedAt:string){
+  const current=(data.state.events??[]).find(event=>event.id===id);
+  if(!current||current.updatedAt!==expectedUpdatedAt)throw new Error('Η κίνηση έχει αλλάξει ή αφαιρεθεί. Ανανέωσε πριν συνεχίσεις.');
+}
+
+/** An edited write-off replaces its own old non-cash reduction, not another claim. */
+export function assertWriteoffEdit(data:FinanceData,event:FinanceEvent,expectedUpdatedAt?:string){
+  if(event.kind!=='lending_writeoff')return;
+  const comparison=expectedUpdatedAt===undefined?data:{...data,state:{...data.state,events:(data.state.events??[]).filter(row=>row.id!==event.id)}};
+  if(event.amount>lendingRepaymentLimit(comparison,event.person??'',event.date)+.005)throw new Error('Η διαγραφή υπερβαίνει τη διαθέσιμη απαίτηση στην επιλεγμένη ημερομηνία.');
 }

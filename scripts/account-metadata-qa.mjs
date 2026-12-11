@@ -53,7 +53,7 @@ try{
   await viewport(1440,1000);await navigate('dashboard');
   await waitFor("function(){return Boolean(document.querySelector('[data-account-iban=\"piraeus-payroll\"]'))}",'dashboard IBAN');
   const dashboardState=await c.call("function(){const payroll=document.querySelector('[data-account-iban=\"piraeus-payroll\"]')?.textContent||'';const cash=document.querySelector('[data-account-iban=\"cash\"]')?.textContent||'';const copy=document.querySelector('.primary-balance-card[data-account-id=\"piraeus-payroll\"] .account-iban-copy');const rect=copy?.getBoundingClientRect();const style=copy?getComputedStyle(copy):null;return {payroll,cash,copies:document.querySelectorAll('.account-iban-copy').length,copyOpacity:Number(style?.opacity||0),copyVisible:Boolean(copy&&rect&&rect.width>=47.5&&rect.height>=47.5&&style?.display!=='none'&&style?.visibility!=='hidden')}}");
-  assert(dashboardState.payroll.includes('GR16 •••• •••• •••• 0695'),'configured payroll IBAN is masked on Dashboard');
+  assert(dashboardState.payroll.includes('GR16 •••• 0695'),'configured payroll IBAN is masked on Dashboard');
   assert(!dashboardState.payroll.includes('0110 1250 0000 0001 2300 695'),'Dashboard does not expose the full payroll IBAN');
   assert(dashboardState.cash.includes('Πορτοφόλι'),'cash account uses a wallet label instead of implying a missing IBAN');
   assert(dashboardState.copies>=2,'configured IBANs expose copy controls');
@@ -76,13 +76,14 @@ try{
 
 
   console.log('Account metadata QA: IBAN same-turn clipboard copy single-flight and stale alert recovery');
-  const clipboardPending=await c.call("function(){const original=Object.getOwnPropertyDescriptor(navigator,'clipboard');const state={clipboardRequests:0,release:null};window.__qaIbanPending=state;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>{state.clipboardRequests++;return new Promise(resolve=>{state.release=resolve})}}});window.__qaRestorePendingIban=()=>{if(original)Object.defineProperty(navigator,'clipboard',original);else delete navigator.clipboard;delete window.__qaIbanPending};return true}");
+  const clipboardPending=await c.call("function(){const original=Object.getOwnPropertyDescriptor(navigator,'clipboard');const state={clipboardRequests:0,release:null,value:null};window.__qaIbanPending=state;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:value=>{state.clipboardRequests++;state.value=value;return new Promise(resolve=>{state.release=resolve})}}});window.__qaRestorePendingIban=()=>{if(original)Object.defineProperty(navigator,'clipboard',original);else delete navigator.clipboard;delete window.__qaIbanPending};return true}");
   assert(clipboardPending,'pending clipboard fixture installed');
   try{
     const clicked=await c.call("function(){const button=document.querySelector('.primary-balance-card[data-account-id=\"piraeus-payroll\"] .account-iban-copy');button?.click();button?.click();return Boolean(button)}");
     assert(clicked,'two same-turn IBAN copy clicks reached real button');
     const clipboardRequests=await c.call("function(){return window.__qaIbanPending?.clipboardRequests}");
     assert(clipboardRequests===1,'exactly one pending clipboard request despite two same-turn clicks');
+    assert(await c.call("function(){return window.__qaIbanPending?.value==='GR1601101250000000012300695'}"),'explicit clipboard copy retains the complete normalized IBAN despite compact mask');
     await waitFor("function(){const root=document.querySelector('.primary-balance-card[data-account-id=\"piraeus-payroll\"]');return !root?.querySelector('[role=alert]')&&!root?.querySelector('[role=status]')}",'previous IBAN failure feedback clears on new attempt');
     assert(await c.call("function(){const state=window.__qaIbanPending;state?.release?.();return Boolean(state?.release)}"),'acknowledge pending clipboard once');
     await waitFor("function(){const root=document.querySelector('.primary-balance-card[data-account-id=\"piraeus-payroll\"]');return Boolean(root?.querySelector('[role=status]'))&&!root?.querySelector('[role=alert]')}",'only the acknowledged IBAN copy announces success');
@@ -191,7 +192,7 @@ try{
   console.log('Account metadata QA: mobile Dashboard keeps masked IBAN and copy target');
   await viewport(375,812);await navigate('dashboard');await waitFor("function(){return Boolean(document.querySelector('[data-account-iban=\"piraeus-payroll\"]'))}",'mobile dashboard IBAN');
   await scrollTo('.primary-balance-grid');await noOverflow('account metadata dashboard mobile');await touchTargets('account metadata dashboard mobile','.primary-balance-grid .account-iban-copy',48);
-  const mobilePayroll=await c.call("function(){return document.querySelector('[data-account-iban=\"piraeus-payroll\"]')?.textContent||''}");assert(mobilePayroll.includes('GR16 •••• •••• •••• 0695'),'fresh mobile QA route keeps the payroll IBAN masked');assert(!mobilePayroll.includes('0110 1250 0000 0001 2300 695'),'mobile Dashboard does not expose the full payroll IBAN');
+  const mobilePayroll=await c.call("function(){return document.querySelector('[data-account-iban=\"piraeus-payroll\"]')?.textContent||''}");assert(mobilePayroll.includes('GR16 •••• 0695'),'fresh mobile QA route keeps the payroll IBAN masked');assert(!mobilePayroll.includes('0110 1250 0000 0001 2300 695'),'mobile Dashboard does not expose the full payroll IBAN');
   await screenshot('account-metadata-dashboard-mobile');
 
   console.log('Account metadata QA: mobile Account Management editor stays usable');

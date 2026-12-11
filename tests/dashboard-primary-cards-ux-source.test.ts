@@ -68,7 +68,7 @@ describe('Desktop primary account card reconciliation (#597)',()=>{
       expect(shell).toContain("dashboardAccountFocusKey={dashboardAccountFocusKey}");
       expect(shell).toContain("if(page!=='transactions')setDashboardAccountId(null)");
     }
-    expect(ledger).toContain("setAccount(dashboardAccountId)");
+    expect(ledger).toContain("setAccount(dashboardAccountId??'all')");
     expect(ledger).toContain("dashboardAccountFocusKey");
     expect(ledger).toContain("<option value=\"all\">Όλοι οι λογαριασμοί</option>");
     expect(ledger).toContain("(account==='all'||r.accountIds.includes(account))");

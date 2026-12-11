@@ -46,7 +46,7 @@ describe('#649 I19.04 fail closed after uncertain finance write acknowledgments'
       expect(source).toContain('visibleError?<FormError id=');
       expect(source.indexOf('let financeDispatched=false')).toBeLessThan(source.indexOf('financeDispatched=true;'));
     }
-    expect(contextual).toContain("await onCompleteScheduled(transitionScheduled(scheduled,'completed',event.id),event)");
+    expect(contextual).toContain("await onCompleteScheduled(transitionScheduled(scheduled,'completed',event.id),event,scheduled.updatedAt)");
     expect(contextual).toContain('await onCreateLinkedTransfer(event,fee)');
     expect(quick).toContain('await onCreateLinkedTransfer(event,fee)');
     expect(quick).toContain('await onBeforeFinanceWrite?.();');

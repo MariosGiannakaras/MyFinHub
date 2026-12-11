@@ -1,3 +1,5 @@
+import {assertReviewedEvent,assertWriteoffEdit} from '../src/lib/eventEditProvenance.js';
+import {qaFinanceData} from '../src/qaFixture.js';
 import {describe,expect,it} from 'vitest';
 import {createEvent} from '../src/lib/domain.js';
 import {preserveEntryEditProvenance} from '../src/lib/eventEditProvenance.js';
@@ -65,4 +67,19 @@ describe('#649 I19.01 generic edit must not erase non-editable finance provenanc
     const fresh=saving();
     expect(preserveEntryEditProvenance(fresh,null)).toBe(fresh);
   });
+});
+
+it('rejects stale/removed ordinary edits and limits a write-off correction to its actual claim',()=>{
+  const data=structuredClone(qaFinanceData());
+  const advance=createEvent({kind:'lending',person:'QA isolated claim',date:'2026-08-12',amount:100,note:'QA claim',accountId:'piraeus-payroll'});
+  const writeoff=createEvent({kind:'lending_writeoff',person:'QA isolated claim',date:'2026-08-13',amount:40,note:'QA writeoff'});
+  data.state.events=[advance,writeoff];
+  expect(()=>assertReviewedEvent(data,writeoff.id,writeoff.updatedAt)).not.toThrow();
+  expect(()=>assertReviewedEvent(data,writeoff.id,'stale')).toThrow();
+  expect(()=>assertReviewedEvent(data,'removed',writeoff.updatedAt)).toThrow();
+  expect(()=>assertWriteoffEdit(data,{...writeoff,amount:90},writeoff.updatedAt)).not.toThrow();
+  expect(()=>assertWriteoffEdit(data,{...writeoff,amount:100.01},writeoff.updatedAt)).toThrow();
+  expect(()=>assertWriteoffEdit(data,{...writeoff,person:'QA unrelated claim',amount:1},writeoff.updatedAt)).toThrow();
+  expect(()=>assertWriteoffEdit(data,{...writeoff,amount:60.01},undefined)).toThrow();
+  expect(writeoff.legs).toEqual([]);
 });

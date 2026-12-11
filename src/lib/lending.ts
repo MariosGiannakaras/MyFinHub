@@ -114,3 +114,46 @@ export function lendingRepaymentLimit(data:FinanceData,person:string,date:string
   for(const checkpoint of checkpoints)limit=Math.min(limit,lendingOutstandingFor(data,target,checkpoint));
   return Math.max(0,limit);
 }
+
+export function isSeededLendingPerson(data:FinanceData,person:string){
+  const key=cleanString(person).toLocaleLowerCase('el-GR');
+  if(!key)return false;
+  return asArray<Record<string,unknown>>(data.seed.lending).some(legacy=>cleanString(legacy.person).toLocaleLowerCase('el-GR')===key);
+}
+
+/** Only affects presentation; canonical lendingRows/lendingHistory are unfiltered. */
+export function isLendingPersonArchived(data:FinanceData,person:string):boolean{
+  return asArray<string>(data.state.settings.archivedLendingPeople).includes(cleanString(person));
+}
+
+export function withLendingPersonArchived(data:FinanceData,person:string,archived:boolean):FinanceData{
+  const target=cleanString(person);
+  if(!target||target.length>1000)throw new Error('Διάλεξε έγκυρο πρόσωπο.');
+  if(archived&&!lendingRows(data).some(row=>row.person===target))throw new Error('Το πρόσωπο δεν υπάρχει πλέον.');
+  const names=new Set(asArray<string>(data.state.settings.archivedLendingPeople));
+  if(archived)names.add(target);else names.delete(target);
+  if(names.size>10000)throw new Error('Το αρχείο προσώπων έχει φτάσει το επιτρεπόμενο όριο.');
+  return {...data,state:{...data.state,settings:{...data.state.settings,archivedLendingPeople:[...names].sort()}}};
+}
+
+export function renameLendingPerson(data:FinanceData,oldPerson:string,newRawPerson:string,now=new Date().toISOString()):FinanceData{
+  const current=cleanString(oldPerson);
+  const next=cleanString(newRawPerson);
+  if(!current||!next)throw new Error('Συμπλήρωσε έγκυρο όνομα προσώπου.');
+  if(current===next)return data;
+  if(isSeededLendingPerson(data,current))throw new Error('Τα ονόματα του αρχικού ιστορικού δεν μετονομάζονται.');
+  const nextKey=next.toLocaleLowerCase('el-GR');
+  if(lendingRows(data).some(row=>row.person!==current&&row.person.toLocaleLowerCase('el-GR')===nextKey)){
+    throw new Error('Υπάρχει ήδη πρόσωπο με αυτό το όνομα.');
+  }
+  const events=(data.state.events??[]).map(event=>cleanString(event.person)===current?{...event,person:next,updatedAt:now}:event);
+  const lendingPlans=(data.state.lendingPlans??[]).map(plan=>cleanString(plan.person)===current?{...plan,person:next}:plan);
+  const lendingCustom=(data.state.lendingCustom??[]).map(item=>{
+    if(!item||typeof item!=='object')return item;
+    const rec=item as Record<string,unknown>;
+    return cleanString(rec.person)===current?{...rec,person:next}:item;
+  });
+  const archivedLendingPeople=data.state.settings.archivedLendingPeople?.map(name=>name===current?next:name);
+  const settings=archivedLendingPeople?{...data.state.settings,archivedLendingPeople:[...new Set(archivedLendingPeople)]}:data.state.settings;
+  return {...data,state:{...data.state,events,lendingPlans,lendingCustom,settings}};
+}

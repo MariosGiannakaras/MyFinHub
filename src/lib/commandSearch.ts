@@ -1,7 +1,7 @@
 import { allCards, cardBanks, cardKindLabel } from './cards.js';
 import { allAccounts, effectiveLegacySemantics, effectiveLegacyTransactions } from './domain.js';
 import { isSavingsAccount } from './accountSemantics.js';
-import { lendingRows } from './lending.js';
+import { isLendingPersonArchived, lendingRows } from './lending.js';
 import { loanRemainingInstallments } from './loans.js';
 import { accountDisplayName, eventKindLabel, transactionNoteParts } from './ui.js';
 import { sharedPurchaseViews } from './sharedPurchases.js';
@@ -86,7 +86,7 @@ export function buildCommandSearchIndex(data:FinanceData,asOf?:string):CommandSe
   if(loanRemainingInstallments(data,loan,asOf)>0)rows.push(item({id:`action:loan-payment:${loan.id}`,kind:'command',title:`Πληρωμή ${loan.name}`,subtitle:'Πληρωμή συγκεκριμένης δόσης ή δανείου',keywords:[loan.name,loan.provider??'','πληρωμή','δόση','δάνειο'],action:{type:'loan_payment',loanId:loan.id,accountId:loan.defaultAccountId},priority:19}));
  }
  for(const lending of lendingRows(data,asOf)){
-  rows.push(item({id:`lending:${lending.person}`,kind:'lending',title:lending.person,subtitle:'Δανεικά / επιστροφές',keywords:[lending.person,'δανεικά','επιστροφή'],action:{type:'lending_person_focus',person:lending.person},priority:57}));
+  rows.push(item({id:`lending:${lending.person}`,kind:'lending',title:lending.person,subtitle:isLendingPersonArchived(data,lending.person)?'Αρχείο δανεικών / επιστροφών':'Δανεικά / επιστροφές',keywords:[lending.person,'δανεικά','επιστροφή'],action:{type:'lending_person_focus',person:lending.person},priority:57}));
   if(lending.outstanding>0)rows.push(item({id:`action:lending:${lending.person}`,kind:'command',title:`Καταγραφή επιστροφής · ${lending.person}`,subtitle:'Μείωση εκκρεμούς ποσού από συγκεκριμένο πρόσωπο',keywords:[lending.person,'επιστροφή','είσπραξη'],action:{type:'lending_repayment',person:lending.person,accountId:data.state.settings.defaultIncomeAccount},priority:20}));
  }
  for(const recurring of allRecurringItems(data)){
@@ -107,12 +107,12 @@ export function buildCommandSearchIndex(data:FinanceData,asOf?:string):CommandSe
  return rows;
 }
 
-function subsequenceScore(text:string,query:string){let cursor=0,gaps=0,last=-1;for(const char of query){const next=text.indexOf(char,cursor);if(next<0)return 0;if(last>=0)gaps+=Math.max(0,next-last-1);last=next;cursor=next+1}return Math.max(80,300-gaps*4-Math.max(0,text.length-query.length))}
+function subsequenceScore(text:string,query:string){if(query.length<=4)return 0;let cursor=0,gaps=0,last=-1;for(const char of query){const next=text.indexOf(char,cursor);if(next<0)return 0;if(last>=0)gaps+=Math.max(0,next-last-1);last=next;cursor=next+1}return gaps>6?0:Math.max(80,300-gaps*4-Math.max(0,text.length-query.length))}
 function textScore(text:string,query:string){if(!query)return 0;if(text===query)return 1000;if(text.startsWith(query))return 900;if(text.split(' ').some(word=>word.startsWith(query)))return 780;if(text.includes(query))return 680;return subsequenceScore(text,query)}
 function itemScore(row:CommandSearchItem,query:string){const normalized=normalizeCommandText(query);if(!normalized)return 0;const haystacks=[row.title,row.subtitle,...row.keywords].map(normalizeCommandText).filter(Boolean);const tokens=normalized.split(' ').filter(Boolean);let total=0;for(const token of tokens){const best=Math.max(...haystacks.map(value=>textScore(value,token)),0);if(best<=0)return 0;total+=best}const phrase=Math.max(...haystacks.map(value=>textScore(value,normalized)),0);return total+phrase+Math.max(0,80-row.priority)}
 
 export function searchCommandItems(data:FinanceData,query:string,{recentIds=[],limit=14,asOf}:{recentIds?:string[];limit?:number;asOf?:string}={}):RankedCommandSearchItem[]{
- const index=buildCommandSearchIndex(data,asOf);const recentRank=new Map(recentIds.map((id,index)=>[id,recentIds.length-index]));const normalized=normalizeCommandText(query);
+ const index=buildCommandSearchIndex(data,asOf);const uniqueRecent=[...new Set(recentIds)].slice(0,8);const recentRank=new Map(uniqueRecent.map((id,index)=>[id,uniqueRecent.length-index]));const normalized=normalizeCommandText(query);
  const ranked=index.flatMap(row=>{
   const recentPosition=recentRank.get(row.id)??0;
   if(normalized){const base=itemScore(row,normalized);if(base<=0)return [];return [{...row,score:base+recentPosition*8}]}

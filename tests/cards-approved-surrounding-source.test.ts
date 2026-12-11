@@ -11,12 +11,14 @@ const finalScreenshots=readFileSync(new URL('../scripts/final-screenshots-qa.mjs
 
 describe('approved Cards surrounding desktop target source contract',()=>{
   it('keeps the pale bank-add button blue across light/dark despite the stronger legacy bank-header selector',()=>{
-    expect(cardLayoutCss).toMatch(/\.bank-column-head \.bank-add-btn\{[^}]*color:#2f6fed/);
+    expect(cardLayoutCss).toContain('.bank-column-head .bank-add-btn{width:29px;height:29px;min-width:29px;');
+    expect(source).toContain('variant="accent" className="bank-add-btn"');
+    expect(semanticTheme).toContain('.icon-button-accent,.top-actions .icon-button-accent{background:var(--accent-soft)!important');
     expect(source).toContain('className="bank-add-btn"');
     // Insertion of semantic theme !important rules must not supersede the
     // specialized bank-add color; :where keeps unrelated icon specificity.
-    expect(semanticTheme).toContain('.icon-button:where(:not(.bank-add-btn))');
-    expect(semanticTheme).toContain('.icon-button:where(:not(.bank-add-btn)):hover');
+    expect(semanticTheme).not.toContain('.icon-button:where(:not(.bank-add-btn))');
+    expect(semanticTheme).toContain('.icon-button:hover');
     expect(semanticTheme).not.toContain('.text-size-picker button,.bank-add-btn,.inline-icon-action');
     expect(finalScreenshots).toContain("if(page==='cards')");
     expect(finalScreenshots).toContain('Cards bank-add icon contrast regression');

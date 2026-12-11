@@ -4,6 +4,14 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
+### v1.7.7 release candidate — independently reconciled finance and UI workflows (#716)
+
+- Transactions: private local downloads of the complete current filtered/sorted ledger as genuine Excel (.xlsx), UTF-8 TXT or CSV; all-history scope, typed numeric amounts, formula-safe text and money-reveal protection. Correct chronological balances, signed totals, reviewed legacy correction/restore, duplicate drafts and linked fees.
+- Quick Entry, Planning, recurring, loans and credit: corrected valid inputs, writeoff person/account semantics, scheduled subcategory provenance, durable reviewed actions, save-and-new receipt handling and guarded definition deletion.
+- Reversible category/subcategory retirement and restoration; archive/restore lending persons without deleting financial history or outstanding receivables. Atomic previous-month budget copying, reviewed counterparty merge/unused deletion and safe custom bank lifecycle.
+- Theme, contrast/focus, account/IBAN controls, authentic card/provider artwork, responsive ledger, Reports, Dashboard and navigation refinements; canonical forecast/attention projection reused without changing finance math.
+- All 64 original changed files independently reviewed, including reworked or rejected unsafe changes. Implementations 5/5 · sub-implementations 14/14 complete. Integrated #716 into develop `4db15117b278e8925ad6d5203e8f6da6d46b0545`; [integration CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/48804253499) passed. No new migration, API endpoint contract, dependency, Android or production data change. Exact release gates, production smoke and new immutable Windows publication pending. Existing v1.7.6 download remains the verified public installer.
+
 ## [1.7.6] — 2026-12-09 (Web/API production and Windows desktop)
 
 ### Accepted finance, privacy and maintenance milestone (#649 / #701 / #704 / #713)

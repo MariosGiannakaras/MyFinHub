@@ -1,15 +1,9 @@
 import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAccountMetadata } from '../hooks/useAccountMetadata';
-import { formatIban } from '../lib/iban';
+import { formatIban, maskIban } from '../lib/iban';
 import { copyTextWithFallback } from '../lib/copyTextWithFallback';
 import { IconButton } from './IconButton';
-
-function compactIban(value:string){
-  const normalized=value.replace(/\s+/g,'');
-  if(normalized.length<=8)return value;
-  return `${normalized.slice(0,4)} •••• •••• •••• ${normalized.slice(-4)}`;
-}
 
 export function AccountIban({accountId,variant='default',fallback}:{accountId:string;variant?:'default'|'dashboard';fallback?:string}){
   const metadata=useAccountMetadata();
@@ -22,7 +16,7 @@ export function AccountIban({accountId,variant='default',fallback}:{accountId:st
   const iban=record?.iban??null;
   const formattedIban=iban?formatIban(iban):'';
   const compact=variant==='dashboard';
-  const visibleIban=iban?(compact?compactIban(formattedIban):formattedIban):'';
+  const visibleIban=iban?(compact?maskIban(iban):formattedIban):'';
   const copyLabel=formattedIban?(compact?'Αντιγραφή IBAN':`Αντιγραφή IBAN ${formattedIban}`):'';
   const copy=async()=>{
     if(!iban||copyInFlight.current)return;

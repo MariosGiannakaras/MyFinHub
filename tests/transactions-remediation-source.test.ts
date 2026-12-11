@@ -19,7 +19,7 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
   });
   it('keeps the desktop filtered-row details button a truthful open/close toggle',()=>{
     const crudQa=readFileSync(new URL('../scripts/completion-functional-crud-qa.mjs',import.meta.url),'utf8');
-    expect(page).toContain("if(isSelected){setDetailOpen(false);return}setSelectedId(r.id);setDetailOpen(true)");
+    expect(page).toContain("if(isSelected){setDetailOpen(false);return}setSelectedId(transactionIdentityKey(r));setDetailOpen(true)");
     expect(crudQa).toContain('deferred Freddo search has settled in the visible ledger');
     expect(crudQa).toContain('selected modern event details close and expose collapsed ARIA state');
     expect(crudQa).toContain('filtered modern event detail panel reopens for edit');
@@ -162,15 +162,16 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
     const lifecycle=readFileSync(new URL('../scripts/legacy-transaction-management-qa.mjs',import.meta.url),'utf8');
     const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
     const synthetic=readFileSync(new URL('../src/qa.tsx',import.meta.url),'utf8');
-    expect(app).toContain('const deleteEventDurably=async(id:string)=>{');
+    expect(app).toContain('const deleteEventDurably=async(id:string,expected:');
     const durableDelete=app.slice(app.indexOf('const deleteEventDurably='),app.indexOf('const editLegacy='));
-    expect(durableDelete).toContain('return finance.updateDurably(current=>{');
-    expect(durableDelete).toContain('const next=withoutEventGroup(current,id);');
-    expect(durableDelete).toContain('if(event.loanId)assertLoanLiabilityMutation(current,next);\n      return next;');
-    expect(app).toContain('withoutEventGroup(current,id)');
-    expect(page).toContain("if(target.source==='event')await onDeleteEvent(target.id)");
-    expect(page).toContain('else await onDeleteLegacy(target.id)');
-    expect(page).toContain('setDeleteError(userErrorMessage(reason');
+    expect(durableDelete).toContain('return finance.updateDurably(current=>withoutReviewedEvent(current,id,expected));');
+    expect(durableDelete).toContain('withoutReviewedEvent(current,id,expected)');
+    expect(app).toContain('withoutReviewedEvent(current,id,expected)');
+    expect(page).toContain("if(target.source==='event')await onDeleteEvent(target.id,target.review)");
+    expect(page).toContain('else await onDeleteLegacy(target.id,target.review)');
+    expect(page).toContain('deletion.run(async()=>');
+    expect(page).toContain('error={deleteError} busy={deleteBusy} confirmDisabled={deletion.unverified}');
+    expect(readFileSync(new URL('../src/hooks/useDurableConfirmation.ts',import.meta.url),'utf8')).toContain('setError(userErrorMessage(reason,fallback))');
     expect(synthetic).toContain("params.get('transaction-save-failure')==='1'");
     expect(synthetic).toContain("params.get('transaction-save-pending')==='1'");
     expect(lifecycle).toContain('rejected override preserves draft but never the ledger mutation');

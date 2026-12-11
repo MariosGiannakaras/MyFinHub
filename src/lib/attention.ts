@@ -3,7 +3,7 @@ import { categoryPath } from './categories.js';
 import { creditCards, creditDebtForCard, creditLimitForCard, cardLabel } from './cards.js';
 import { creditStatementViews } from './creditStatements.js';
 import { accountBalances, allAccounts, effectiveLegacyTransactions } from './domain.js';
-import { addDays, cashFlowForecast, LOW_BALANCE_THRESHOLD } from './forecast.js';
+import { addDays, cashFlowForecast, LOW_BALANCE_THRESHOLD, type CashFlowForecast } from './forecast.js';
 import { lendingOutstandingFor } from './lending.js';
 import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { activeRecurringItems, recurringCycleRemaining, recurringDueCycle } from './recurring.js';
@@ -166,11 +166,14 @@ function lendingAttention(data:FinanceData,asOf:string):AttentionItem[]{
   return latestOverdueLendingEvents(data,asOf).map(event=>make({id:`lending:${event.person}`,kind:'lending',severity:'danger',title:`Επιστροφή από ${event.person}`,reason:'Η ρητή αναμενόμενη ημερομηνία επιστροφής έχει περάσει και παραμένει υπόλοιπο προς είσπραξη.',dueDate:event.expectedReturnDate,amount:lendingOutstandingFor(data,event.person!,asOf),accountId:event.accountId,person:event.person,action:'collect_lending'}));
 }
 
-function forecastAttention(data:FinanceData,asOf:string):AttentionItem[]{
-  const forecast=cashFlowForecast(data,asOf,30);return forecast.accounts.flatMap(account=>{
+function forecastAttention(data:FinanceData,asOf:string,forecast:CashFlowForecast):AttentionItem[]{
+  return forecast.accounts.flatMap(account=>{
     const name=accountName(data,account.accountId);
-    if(account.firstNegativeDate)return [make({id:`forecast:${account.accountId}`,kind:'forecast',severity:'danger',title:`Προβλεπόμενο αρνητικό υπόλοιπο · ${name}`,reason:`Η ντετερμινιστική προβολή 30 ημερών περνά κάτω από μηδέν στις ${account.firstNegativeDate.split('-').reverse().join('/')}.`,dueDate:account.firstNegativeDate,amount:account.minimum,accountId:account.accountId,action:'open_forecast'})];
-    if(account.firstLowDate&&account.minimum<LOW_BALANCE_THRESHOLD)return [make({id:`forecast:${account.accountId}`,kind:'forecast',severity:'warning',title:`Προβλεπόμενο χαμηλό υπόλοιπο · ${name}`,reason:`Η ντετερμινιστική προβολή 30 ημερών πέφτει κάτω από ${LOW_BALANCE_THRESHOLD}€ στις ${account.firstLowDate.split('-').reverse().join('/')}.`,dueDate:account.firstLowDate,amount:account.minimum,accountId:account.accountId,action:'open_forecast'})];
+    const worsening=forecast.points.find(point=>point.balances[account.accountId]<account.current-.005);
+    const negativeDate=account.firstNegativeDate===asOf&&account.current<0&&worsening?worsening.date:account.firstNegativeDate;
+    const lowDate=account.firstLowDate===asOf&&account.current<LOW_BALANCE_THRESHOLD&&worsening?worsening.date:account.firstLowDate;
+    if(negativeDate)return [make({id:`forecast:${account.accountId}`,kind:'forecast',severity:'danger',title:`Προβλεπόμενο αρνητικό υπόλοιπο · ${name}`,reason:account.current<0&&worsening?`Η ντετερμινιστική προβολή 30 ημερών επιδεινώνει το ήδη αρνητικό υπόλοιπο στις ${negativeDate.split('-').reverse().join('/')}.`:`Η ντετερμινιστική προβολή 30 ημερών δείχνει αρνητικό υπόλοιπο από ${negativeDate.split('-').reverse().join('/')}.`,dueDate:negativeDate,amount:account.minimum,accountId:account.accountId,action:'open_forecast'})];
+    if(lowDate&&account.minimum<LOW_BALANCE_THRESHOLD)return [make({id:`forecast:${account.accountId}`,kind:'forecast',severity:'warning',title:`Προβλεπόμενο χαμηλό υπόλοιπο · ${name}`,reason:account.current<LOW_BALANCE_THRESHOLD&&worsening?`Η ντετερμινιστική προβολή 30 ημερών επιδεινώνει το ήδη χαμηλό υπόλοιπο στις ${lowDate.split('-').reverse().join('/')}.`:`Η ντετερμινιστική προβολή 30 ημερών δείχνει υπόλοιπο κάτω από ${LOW_BALANCE_THRESHOLD}€ από ${lowDate.split('-').reverse().join('/')}.`,dueDate:lowDate,amount:account.minimum,accountId:account.accountId,action:'open_forecast'})];
     return [];
   });
 }
@@ -210,10 +213,22 @@ function duplicateTransactionAttention(data:FinanceData,asOf:string):AttentionIt
 }
 
 function priority(item:AttentionItem){return item.severity==='danger'?0:item.severity==='warning'?1:2}
-export function allAttentionItems(data:FinanceData,asOf:string):AttentionItem[]{
-  const items=[...currentBalanceAttention(data,asOf),...scheduledAttention(data,asOf),...recurringAttention(data,asOf),...recurringExpiryAttention(data,asOf),...loanAttention(data,asOf),...creditAttention(data,asOf),...lendingAttention(data,asOf),...forecastAttention(data,asOf),...budgetAttention(data,asOf),...uncategorizedTransactionAttention(data,asOf),...duplicateTransactionAttention(data,asOf)];
-  const dedup=new Map<string,AttentionItem>();for(const item of items){const current=dedup.get(item.id);if(!current||priority(item)<priority(current))dedup.set(item.id,item)}
+function collectAttentionItems(data:FinanceData,asOf:string,forecast:CashFlowForecast):AttentionItem[]{
+  const items=[...currentBalanceAttention(data,asOf),...scheduledAttention(data,asOf),...recurringAttention(data,asOf),...recurringExpiryAttention(data,asOf),...loanAttention(data,asOf),...creditAttention(data,asOf),...lendingAttention(data,asOf),...forecastAttention(data,asOf,forecast),...budgetAttention(data,asOf),...uncategorizedTransactionAttention(data,asOf),...duplicateTransactionAttention(data,asOf)];
+  const currentLowAccounts=new Map(items.filter(item=>item.kind==='account_balance'&&item.accountId).map(item=>[item.accountId!,item]));
+  const dedup=new Map<string,AttentionItem>();
+  for(const item of items){
+    const currentBalance=item.accountId?currentLowAccounts.get(item.accountId):undefined;
+    // Deduplicate only the same date and amount, never a worsening forecast.
+    if(item.kind==='forecast'&&currentBalance&&item.dueDate===currentBalance.dueDate&&item.amount!==undefined&&currentBalance.amount!==undefined&&Math.abs(item.amount-currentBalance.amount)<.005)continue;
+    const current=dedup.get(item.id);
+    if(!current||priority(item)<priority(current))dedup.set(item.id,item);
+  }
   return [...dedup.values()].sort((a,b)=>priority(a)-priority(b)||(a.dueDate??'9999').localeCompare(b.dueDate??'9999')||a.title.localeCompare(b.title,'el'));
+}
+
+export function allAttentionItems(data:FinanceData,asOf:string):AttentionItem[]{
+  return collectAttentionItems(data,asOf,cashFlowForecast(data,asOf,30));
 }
 
 function attentionDecisionVisible(item:AttentionItem,decision:AttentionDecision|undefined,asOf:string){
@@ -223,8 +238,25 @@ function attentionDecisionVisible(item:AttentionItem,decision:AttentionDecision|
   return true;
 }
 
+function filterVisibleAttention(data:FinanceData,asOf:string,items:AttentionItem[]){
+  const decisions=data.state.attentionDecisions??{};return items.filter(item=>attentionDecisionVisible(item,decisions[item.id],asOf));
+}
+
 export function visibleAttentionItems(data:FinanceData,asOf:string){
-  const decisions=data.state.attentionDecisions??{};return allAttentionItems(data,asOf).filter(item=>attentionDecisionVisible(item,decisions[item.id],asOf));
+  return filterVisibleAttention(data,asOf,allAttentionItems(data,asOf));
+}
+
+// One read-only projection of the same snapshot/date feeds both Dashboard consumers.
+export function dashboardAttentionProjection(data:FinanceData,asOf:string){
+  const forecast=cashFlowForecast(data,asOf,30);
+  return {forecast,attentionCount:filterVisibleAttention(data,asOf,collectAttentionItems(data,asOf,forecast)).length};
+}
+
+export function suppressedAttentionItems(data:FinanceData,asOf:string){
+  const decisions=data.state.attentionDecisions??{};
+  return allAttentionItems(data,asOf)
+    .map(item=>({item,decision:decisions[item.id]}))
+    .filter((entry):entry is {item:AttentionItem;decision:AttentionDecision}=>Boolean(entry.decision)&&!attentionDecisionVisible(entry.item,entry.decision,asOf));
 }
 
 export function attentionSnoozeDecision(item:AttentionItem,asOf:string):AttentionDecision{
@@ -234,4 +266,22 @@ export function attentionSnoozeDecision(item:AttentionItem,asOf:string):Attentio
 export function attentionDismissDecision(item:AttentionItem):AttentionDecision{
   if(item.severity==='danger')throw new Error('Μια επείγουσα οικονομική εκκρεμότητα δεν μπορεί να κρυφτεί μόνιμα. Μπορείς να την αναβάλεις προσωρινά.');
   return {status:'dismissed',fingerprint:item.fingerprint,decidedAt:new Date().toISOString()};
+}
+// Restore only the decision the owner actually reviewed, never a later dismissal.
+export function restoreAttentionDecision(data:FinanceData,id:string,expected:AttentionDecision):FinanceData{
+  const current=data.state.attentionDecisions?.[id];
+  if(!current||current.fingerprint!==expected.fingerprint||current.status!==expected.status||current.decidedAt!==expected.decidedAt||current.snoozedUntil!==expected.snoozedUntil)throw new Error('Η απόφαση έχει αλλάξει. Ανανέωσε πριν συνεχίσεις.');
+  const rest={...data.state.attentionDecisions};delete rest[id];
+  return {...data,state:{...data.state,attentionDecisions:rest}};
+}
+
+/** Apply only the reviewed, still-visible advisory and its exact previous decision. */
+export function withAttentionDecision(data:FinanceData,asOf:string,item:AttentionItem,decision:AttentionDecision,expected:AttentionDecision|undefined):FinanceData{
+  const current=data.state.attentionDecisions?.[item.id];
+  if(current?.fingerprint!==expected?.fingerprint||current?.status!==expected?.status||current?.decidedAt!==expected?.decidedAt||current?.snoozedUntil!==expected?.snoozedUntil)throw new Error('Η απόφαση έχει αλλάξει. Ανανέωσε πριν συνεχίσεις.');
+  const reviewed=visibleAttentionItems(data,asOf).find(row=>row.id===item.id);
+  if(!reviewed||reviewed.fingerprint!==item.fingerprint||decision.fingerprint!==reviewed.fingerprint)throw new Error('Η ειδοποίηση έχει αλλάξει. Έλεγξε ξανά την εκκρεμότητα.');
+  if(decision.status==='dismissed'&&(reviewed.severity==='danger'||decision.snoozedUntil!==undefined))throw new Error('Η ειδοποίηση δεν μπορεί να αποκρυφτεί.');
+  if(decision.status==='snoozed'&&decision.snoozedUntil!==addDays(asOf,reviewed.severity==='danger'?1:3))throw new Error('Μη έγκυρη διάρκεια αναβολής.');
+  return {...data,state:{...data.state,attentionDecisions:{...(data.state.attentionDecisions??{}),[item.id]:decision}}};
 }

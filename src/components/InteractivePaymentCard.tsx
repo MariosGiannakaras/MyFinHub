@@ -269,7 +269,7 @@ export function InteractivePaymentCard({
   const shownCvv=visible&&revealed.cvv?revealed.cvv:'•••';
 
   return <div className={`card-slot r-card-slot prototype-card-slot ${large?'is-large':''}`}>
-    {detailsEditor ? detailsEditor : <article ref={cardRef} data-command-card-id={card.id} tabIndex={-1} className={`payment-card r-payment-card prototype-payment-card ${theme} ${deleteOpen?'delete-armed':''} ${large?'is-large':''}`} style={{'--delete-p':deleteProgress} as React.CSSProperties} onPointerEnter={pointerEnter} onPointerMove={pointerMove} onPointerLeave={resetTilt} onPointerCancel={resetTilt} aria-label={`${cardLabel(card)} · ${bank.name}`}>
+    {detailsEditor ? detailsEditor : <article ref={cardRef} data-command-card-id={card.id} data-card-tone={cardBrandSurfaceTone(card)} tabIndex={-1} className={`payment-card r-payment-card prototype-payment-card ${theme} ${deleteOpen?'delete-armed':''} ${large?'is-large':''}`} style={{'--delete-p':deleteProgress} as React.CSSProperties} onPointerEnter={pointerEnter} onPointerMove={pointerMove} onPointerLeave={resetTilt} onPointerCancel={resetTilt} aria-label={`${cardLabel(card)} · ${bank.name}`}>
       <div className="card-inner">
         <>
         <header className="card-header" inert={deleteOpen}>

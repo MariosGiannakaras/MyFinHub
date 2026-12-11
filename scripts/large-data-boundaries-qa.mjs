@@ -51,9 +51,12 @@ try{
   assert(initialBudgets.more,'large budgets expose progressive disclosure');
   const firstBudgetDeleteLabel=await c.call("function(){return document.querySelector('.budget-setting-row button[aria-label^=\"Διαγραφή προϋπολογισμού\"]')?.getAttribute('aria-label')||''}");
   assert(firstBudgetDeleteLabel,'large budget delete action exists');
-  const deleteLatencyStart=Date.now();
   assert(await c.call("function(label){const button=[...document.querySelectorAll('.budget-setting-row button[aria-label^=\"Διαγραφή προϋπολογισμού\"]')].find(node=>node.getAttribute('aria-label')===label);if(!button)return false;button.click();return true}",[firstBudgetDeleteLabel]),'large budget delete action is actionable');
-  await waitFor("function(label){return ![...document.querySelectorAll('.budget-setting-row button[aria-label^=\"Διαγραφή προϋπολογισμού\"]')].some(node=>node.getAttribute('aria-label')===label)}",'large budget mutation',[firstBudgetDeleteLabel]);
+  await waitFor("function(){return document.querySelector('.app-confirm-dialog[role=alertdialog]')?.textContent.includes('Διαγραφή προϋπολογισμού')}",'large budget confirmation');
+  assert(await c.call("function(label){return [...document.querySelectorAll('.budget-setting-row button')].some(node=>node.getAttribute('aria-label')===label)}",[firstBudgetDeleteLabel]),'large budget remains before reviewed confirmation');
+  const deleteLatencyStart=Date.now();
+  assert(await c.call("function(){const button=[...document.querySelectorAll('.app-confirm-dialog button')].find(node=>node.textContent.trim()==='Διαγραφή');if(!button||button.disabled)return false;button.click();return true}"),'large budget confirmed deletion');
+  await waitFor("function(label){return !document.querySelector('.app-confirm-dialog')&&![...document.querySelectorAll('.budget-setting-row button')].some(node=>node.getAttribute('aria-label')===label)}",'large budget mutation',[firstBudgetDeleteLabel]);
   results.budgetDeleteLatencyMs=Date.now()-deleteLatencyStart;
   assert(results.budgetDeleteLatencyMs<1500,`large budget mutation latency ${results.budgetDeleteLatencyMs}ms`);
   results.reportsHeapMb=await heapMb();

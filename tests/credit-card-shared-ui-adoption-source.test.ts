@@ -9,10 +9,10 @@ describe('Credit Card shared Button ownership',()=>{
     expect(source).toContain("from '../components/Button'");
     expect(source).toContain("from '../components/IconButton'");
     expect(source.match(/<Button\b/g)).toHaveLength(22);
-    expect(source.match(/<IconButton\b/g)).toHaveLength(8);
+    expect(source.match(/<IconButton\b/g)).toHaveLength(9);
     expect(source.match(/<Button[^>]+variant=\"primary\"/g)).toHaveLength(7);
-    expect(source.match(/<Button[^>]+variant=\"secondary\"/g)).toHaveLength(12);
-    expect(source.match(/<Button[^>]+variant=\"ghost\"/g)).toHaveLength(2);
+    expect(source.match(/<Button[^>]+variant=\"secondary\"/g)).toHaveLength(13);
+    expect(source.match(/<Button[^>]+variant=\"ghost\"/g)).toHaveLength(1);
     expect(source.match(/<Button[^>]+variant=\"danger\"/g)).toHaveLength(1);
     expect(source).toContain('data-credit-rates');
     expect(source).toContain('aria-labelledby="credit-rate-dialog-title"');

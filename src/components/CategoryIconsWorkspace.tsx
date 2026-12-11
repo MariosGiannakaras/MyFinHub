@@ -1,4 +1,4 @@
-import { Archive, ArrowDown, ArrowUp, ChevronDown, MoveRight, Pencil, Plus, X } from 'lucide-react';
+import { Archive, ArrowDown, ArrowUp, ChevronDown, MoveRight, Pencil, Plus, RotateCcw, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { categoryTree } from '../lib/categories';
 import { CATEGORY_ICON_PACKS, encodeCategoryIconValue } from '../lib/categoryIconRegistry';
@@ -13,9 +13,10 @@ import {
   withSubcategoryIconOverride,
   type CategoryKind,
 } from '../lib/categoryIconPreferences';
-import { ensureCategoryIdentities } from '../lib/categoryIdentity';
+import { ensureCategoryIdentities, retiredCategoryIdentities, retiredSubcategoryIdentities } from '../lib/categoryIdentity';
 import {
   taxonomyCategoryId,
+  taxonomyIdentityUsageCount,
   taxonomyOperationPreview,
   taxonomyRetirementDependencies,
   taxonomySubcategoryId,
@@ -52,6 +53,9 @@ export function CategoryIconsWorkspace({data,asOf,settings,onChange,onTaxonomyOp
   const[operationBusy,setOperationBusy]=useState(false);
   const normalized=useMemo(()=>ensureCategoryIdentities(settings),[settings]);
   const tree=categoryTree(normalized,kind);
+  const retiredCategories=useMemo(()=>retiredCategoryIdentities(normalized,kind),[normalized,kind]);
+  const retiredSubcategories=useMemo(()=>retiredSubcategoryIdentities(normalized,kind),[normalized,kind]);
+  const retiredTotal=retiredCategories.length+retiredSubcategories.length;
   const noun=kind==='expense'?'εξόδων':'εσόδων';
   const showTaxonomy=view!=='icons';
   const showIcons=view!=='taxonomy';
@@ -205,6 +209,25 @@ export function CategoryIconsWorkspace({data,asOf,settings,onChange,onTaxonomyOp
       })}
     </div>
     {!tree.length?<p className="empty-inline">Δεν υπάρχουν κατηγορίες {noun}.</p>:null}
+    {showTaxonomy&&retiredTotal?<details className="taxonomy-icon-disclosure" data-retired-taxonomy>
+      <summary className="taxonomy-subcategory-heading"><div><b>Αποσυρμένες κατηγορίες &amp; υποκατηγορίες · {retiredTotal}</b><small>Μπορείς να επαναφέρεις μια αποσυρμένη επιλογή με την ίδια ταυτότητα. Οι ιστορικές αναφορές παραμένουν ανέπαφες.</small></div><ChevronDown size={16} aria-hidden="true"/></summary>
+      <div className="taxonomy-subcategory-section taxonomy-subcategory-content" inert={operationBusy}>
+        <div className="taxonomy-subcategory-list" role="list" aria-label={`Αποσυρμένες κατηγορίες ${noun}`}>
+          {retiredCategories.map(record=>{const used=taxonomyIdentityUsageCount(data,kind,record.id);return <article className="taxonomy-subcategory-row" role="listitem" key={record.id} data-retired-category-id={record.id}>
+            <div className="taxonomy-subcategory-main"><div><b>{record.label}</b><small>{used>0?`Κατηγορία · ${used} ιστορικές/ενεργές αναφορές`:'Κατηγορία · χωρίς αναφορές'}</small></div></div>
+            <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
+              <Button type="button" variant="secondary" onClick={()=>void perform({type:'restore-category',kind,identityId:record.id})}><RotateCcw size={14} aria-hidden="true"/> Επαναφορά</Button>
+            </div>
+          </article>})}
+          {retiredSubcategories.map(({record,parent})=>{const used=taxonomyIdentityUsageCount(data,kind,record.id);return <article className="taxonomy-subcategory-row" role="listitem" key={record.id} data-retired-subcategory-id={record.id}>
+            <div className="taxonomy-subcategory-main"><div><b>{record.label}</b><small>{`Υποκατηγορία της «${parent.label}» · ${used>0?`${used} αναφορές`:'χωρίς αναφορές'}`}</small></div></div>
+            <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
+              <Button type="button" variant="secondary" onClick={()=>void perform({type:'restore-subcategory',kind,identityId:record.id})}><RotateCcw size={14} aria-hidden="true"/> Επαναφορά</Button>
+            </div>
+          </article>})}
+        </div>
+      </div>
+    </details>:null}
     {showTaxonomy?<ConfirmDialog
       open={Boolean(retirement&&!retirement.dependencies.length)}
       title={`Απόσυρση «${retirement?.label??''}»`}

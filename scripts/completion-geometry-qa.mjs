@@ -27,7 +27,7 @@ class Cdp{
 }
 const assert=(value,message)=>{if(!value)throw new Error(`Geometry QA assertion failed: ${message}`)};
 const analysisFn=`function(){
-  const visible=node=>{const s=getComputedStyle(node),r=node.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)!==0&&r.width>0&&r.height>0};
+  const visible=node=>{for(let details=node.closest('details:not([open])');details;details=details.parentElement?.closest('details:not([open])')){if(details!==node&&!details.querySelector(':scope > summary')?.contains(node))return false}const s=getComputedStyle(node),r=node.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)!==0&&r.width>0&&r.height>0};
   const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
   const selector=node=>{const id=node.id?'#'+node.id:'';const cls=[...node.classList].slice(0,3).map(v=>'.'+v).join('');return (node.tagName.toLowerCase()+id+cls).slice(0,180)};
   const horizontalHost=node=>{let parent=node.parentElement;while(parent&&parent!==document.body){const s=getComputedStyle(parent);if(['auto','scroll'].includes(s.overflowX)&&parent.scrollWidth>parent.clientWidth+1)return parent;parent=parent.parentElement}return null};
@@ -90,6 +90,12 @@ try{
       await c.send('Page.navigate',{url:url.href});
       for(let i=0;i<140;i+=1){if(await c.call("function(){return document.readyState==='complete'&&Boolean(document.querySelector('#main-workspace h1'))}"))break;await sleep(80)}
       await sleep(120);
+      // Closed native details may expose layout rects for unpainted descendants.
+      // Test the genuine expanded history as well, not phantom closed controls.
+      if(viewport.mobile&&page==='savings'){
+        assert(await c.call("function(){const details=document.querySelector('[data-savings-period-history]');if(details&&!details.open)details.querySelector('summary')?.click();return Boolean(details?.open)}"),'mobile savings history expands for real geometry coverage');
+        await sleep(120);
+      }
       const scrollHeight=await c.call("function(){return document.documentElement.scrollHeight}");
       const stops=[0,Math.max(0,Math.round((scrollHeight-viewport.height)/2)),Math.max(0,scrollHeight-viewport.height)];
       for(const y of [...new Set(stops)]){

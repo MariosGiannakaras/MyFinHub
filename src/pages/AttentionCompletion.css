@@ -1,1 +1,7 @@
 @media(max-width:760px){.attention-mobile-more{width:100%;min-height:44px;margin-top:10px;justify-content:center}}
+
+.attention-suppressed{padding:10px 14px;border-radius:12px;min-width:0}
+.attention-suppressed>summary{cursor:pointer;font-weight:650;font-size:.9rem}
+.attention-suppressed-list{display:grid;gap:8px;margin-top:10px}
+.attention-suppressed-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:.85rem}
+.attention-suppressed-row>span{min-width:0;overflow-wrap:anywhere;flex:1 1 12rem}

@@ -1,4 +1,6 @@
 import type { FinanceData, FinanceEvent, Loan } from '../types.js';
+import { isSavingsAccount } from './accountSemantics.js';
+import { allAccounts } from './domain.js';
 import { moneyToCents } from './money.js';
 import { loanLiabilityEventError } from './loanLiabilityContract.js';
 import { isLoanPrincipalBaseline, isLoanPrincipalEvidenceHistory, loanPrincipalAtDate } from './loanPrincipalEvidence.js';
@@ -10,7 +12,20 @@ export function isSelfLoan(loan:Loan){return loan.kind==='self-loan'||loan.sourc
 
 export function loanPaymentEvents(data:FinanceData,loan:Loan,asOf?:string){
   const linked=(data.state.events??[]).filter(event=>event.loanId===loan.id&&(!asOf||event.date<=asOf));
-  const payments=isSelfLoan(loan)?linked.filter(event=>event.kind==='transfer'&&/^(?:ΕΠΙΣΤΡΟΦΗ|RETURN)(?:\s|:|$)/i.test(event.note.trim())):linked;
+  if(!isSelfLoan(loan))return linked.sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
+  const accounts=data.state?.settings?allAccounts(data):(data.seed?.accounts??[]);
+  const accountById=new Map(accounts.map(account=>[account.id,account]));
+  const payments=linked.filter(event=>{
+    if(event.kind!=='transfer')return false;
+    const toAccount=event.toAccountId?accountById.get(event.toAccountId):undefined;
+    const fromAccount=event.fromAccountId?accountById.get(event.fromAccountId):undefined;
+    if(fromAccount&&isSavingsAccount(fromAccount))return false;
+    if(toAccount&&!isSavingsAccount(toAccount))return false;
+    if(fromAccount&&toAccount)return true;
+    // Keep explicitly linked older RETURN records when account metadata is
+    // incomplete, but never let a note contradict known transfer direction.
+    return /^(?:ΕΠΙΣΤΡΟΦΗ|RETURN)(?:\s|:|$)/i.test(event.note.trim());
+  });
   return payments.sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -97,10 +112,32 @@ export function activeLongTermLoanObligations(data:FinanceData,asOf?:string):Lon
 }
 
 export function preserveLoanPaymentLink(next: FinanceEvent, previous?: FinanceEvent | null) {
+  if(previous?.loanId&&next.kind!==previous.kind)throw new Error('Η συνδεδεμένη κίνηση δανείου δεν αλλάζει οικονομικό τύπο.');
   if (previous?.loanId) next.loanId = previous.loanId;
   const previousCount=previous?loanPaymentInstallmentCount(previous):1;
   if(previous&&previous.installmentCount!==undefined&&next.installmentCount===undefined)next.installmentCount=previousCount;
   return next;
+}
+
+/** Preserve the original self-loan advance/repayment direction on an edit.
+ * Unknown legacy roles may be kept but must not be silently reclassified. */
+export function assertLinkedLoanEdit(data:FinanceData,next:FinanceEvent,previous:FinanceEvent|undefined){
+  if(!previous?.loanId)return;
+  if(next.loanId!==previous.loanId||next.kind!==previous.kind||
+     loanPaymentInstallmentCount(next)!==loanPaymentInstallmentCount(previous)||
+     Boolean(next.funding?.length)!==Boolean(previous.funding?.length))
+    throw new Error('Η συνδεδεμένη κίνηση δανείου πρέπει να διατηρήσει τον τύπο, τη σύνδεση και τις δόσεις της.');
+  const loan=effectiveLiabilityLoans(data).get(previous.loanId);
+  if(!loan||!isSelfLoan(loan)||previous.kind!=='transfer')return;
+  if(next.fromAccountId===previous.fromAccountId&&next.toAccountId===previous.toAccountId){
+    if(loanPaymentEvents(data,loan).some(row=>row.id===previous.id)!==loanPaymentEvents({...data,state:{...data.state,events:[next]}},loan).some(row=>row.id===next.id))
+      throw new Error('Η διόρθωση δεν μπορεί να αλλάξει τη σημασία της μεταφοράς της ΒΟΗΘΕΙΑΣ.');
+    return;
+  }
+  const accounts=new Map(allAccounts(data).map(account=>[account.id,account]));
+  const direction=(event:FinanceEvent)=>{const from=accounts.get(event.fromAccountId??''),to=accounts.get(event.toAccountId??'');return from&&to&&isSavingsAccount(from)!==isSavingsAccount(to)?(isSavingsAccount(from)?'advance':'repayment'):null};
+  const oldDirection=direction(previous);
+  if(!oldDirection||oldDirection!==direction(next))throw new Error('Η μεταφορά της ΒΟΗΘΕΙΑΣ πρέπει να διατηρήσει την αρχική κατεύθυνση αποταμίευσης.');
 }
 
 /** Principal is independent of the existing gross installment balance. */
@@ -274,4 +311,32 @@ export function assertExplicitLoanMetadataChange(previous:FinanceData,next:Finan
 export function assertLoanLiabilityMutation(previous:FinanceData,next:FinanceData){
   const error=loanLiabilityStateError(next)||loanLiabilityTransitionError(previous,next);
   if(error)throw new Error(error);
+}
+
+export function canDeleteCustomLoan(data:FinanceData,loanId:string){
+  const loan=(data.state.customLoans??[]).find(item=>item.id===loanId);
+  if(!loan||(data.seed.loans??[]).some(item=>item.id===loanId))return false;
+  if(loan.paidCount||loan.legacyPaidAmount||loan.forgivenAmount||loan.principalBaseline||
+    loan.principalEvidenceHistory?.length||loan.schedule?.length||
+    data.state.loanExtra?.[loanId]||data.state.loanOverrides?.[loanId])return false;
+  return !(data.state.events??[]).some(event=>event.loanId===loanId);
+}
+
+export function withoutCustomLoan(data:FinanceData,loanId:string):FinanceData{
+  if(!canDeleteCustomLoan(data,loanId)){
+    throw new Error('Μπορούν να διαγραφούν μόνο προσαρμοσμένες υποχρεώσεις χωρίς πληρωμές ή ιστορικά στοιχεία.');
+  }
+  const loanOverrides={...(data.state.loanOverrides??{})};
+  delete loanOverrides[loanId];
+  const loanExtra={...(data.state.loanExtra??{})};
+  delete loanExtra[loanId];
+  return {
+    ...data,
+    state:{
+      ...data.state,
+      customLoans:(data.state.customLoans??[]).filter(loan=>loan.id!==loanId),
+      loanOverrides,
+      loanExtra,
+    },
+  };
 }

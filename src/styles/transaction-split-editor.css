@@ -60,6 +60,7 @@
   width: min(1050px, calc(100vw - 36px));
   box-sizing: border-box;
 }
+.legacy-transaction-editor .form-grid>label{min-width:0}
 
 @media (max-width: 640px) {
   .transaction-split-details {

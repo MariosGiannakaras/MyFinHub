@@ -6,6 +6,7 @@ import {
   renameSubcategoryIdentity,
   resolveCategoryIdentity,
   resolveSubcategoryIdentity,
+  retireCategoryIdentity, retireSubcategoryIdentity, restoreCategoryIdentity, restoreSubcategoryIdentity,
 } from '../src/lib/categoryIdentity.js';
 import { categoryIconPreferenceKey, subcategoryIconPreferenceKey } from '../src/lib/categoryIconPreferences.js';
 import { migrateProductData } from '../src/lib/productMigration.js';
@@ -45,6 +46,22 @@ function financeData():FinanceData{
 }
 
 describe('stable category identities',()=>{
+  it('restores approved category and child in their canonical relative order while preserving chosen icons and identities',()=>{
+    const initial=ensureCategoryIdentities({...settings(),expenseCategories:['JobFood','Καφές','Όχημα','Άλλο'],expenseCategoryTree:[{name:'JobFood',subcategories:[]},{name:'Καφές',subcategories:[]},{name:'Όχημα',subcategories:['Βενζίνη','Service','ΚΤΕΟ']},{name:'Άλλο',subcategories:[]}],categoryIcons:{[categoryIconPreferenceKey('expense','Καφές')]:'coffee'},subcategoryIcons:{[subcategoryIconPreferenceKey('expense','Όχημα','Service')]:'wrench'}});
+    const coffee=resolveCategoryIdentity(initial,'expense','Καφές')!;
+    const service=resolveSubcategoryIdentity(initial,'expense','Όχημα','Service')!;
+    let retired=retireCategoryIdentity(initial,'expense',coffee.id);
+    retired=retireSubcategoryIdentity(retired,'expense',service.id);
+    expect(retired.expenseCategories).not.toContain('Καφές');
+    expect(retired.categoryIcons).toEqual(initial.categoryIcons);
+    expect(retired.subcategoryIcons).toEqual(initial.subcategoryIcons);
+    let restored=restoreCategoryIdentity(JSON.parse(JSON.stringify(retired)),'expense',coffee.id);
+    restored=restoreSubcategoryIdentity(restored,'expense',service.id);
+    expect(restored.expenseCategoryTree).toEqual(initial.expenseCategoryTree);
+    expect(resolveCategoryIdentity(restored,'expense','Καφές')?.id).toBe(coffee.id);
+    expect(resolveSubcategoryIdentity(restored,'expense','Όχημα','Service')?.id).toBe(service.id);
+  });
+
   it('assigns deterministic category and subcategory ids and remains idempotent',()=>{
     const first=ensureCategoryIdentities(settings());
     const food=resolveCategoryIdentity(first,'expense','Φαγητό');

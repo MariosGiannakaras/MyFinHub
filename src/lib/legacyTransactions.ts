@@ -1,4 +1,6 @@
 import type { FinanceData, LegacyTransaction } from '../types.js';
+import { allAccounts } from './domain.js';
+import { ApiError } from './api.js';
 
 function deletedIds(value: FinanceData['state']['deleted']) {
   if (Array.isArray(value)) return new Set(value);
@@ -11,6 +13,20 @@ function legacyTransactionIsDeleted(data: FinanceData, id: string) {
 
 function seedLegacyTransaction(data: FinanceData, id: string) {
   return data.seed.transactions.find((transaction) => transaction.id === id);
+}
+
+export type LegacyTransactionReview={id:string;fingerprint:string;overridden:boolean;deleted:boolean};
+export function reviewLegacyTransaction(data:FinanceData,id:string):LegacyTransactionReview|null{
+  const seed=seedLegacyTransaction(data,id);
+  if(!seed)return null;
+  const override=data.state.overrides?.[id]??null,deleted=legacyTransactionIsDeleted(data,id);
+  return {id,overridden:Boolean(override),deleted,fingerprint:JSON.stringify([seed,override,deleted,data.state.reviewDecisions?.[id]??null])};
+}
+function assertLegacyReview(data:FinanceData,id:string,expected?:LegacyTransactionReview){
+  if(!expected)return;
+  const current=reviewLegacyTransaction(data,id);
+  if(!current||expected.id!==id||current.fingerprint!==expected.fingerprint)
+    throw new ApiError('Η ιστορική κίνηση ή η διόρθωσή της άλλαξε. Έλεγξε ξανά την τελευταία κατάσταση.',409,'REVISION_CONFLICT');
 }
 
 export function effectiveLegacyTransaction(data: FinanceData, id: string): LegacyTransaction | null {
@@ -30,7 +46,7 @@ function validIsoDate(value: string) {
 }
 
 function requireKnownAccount(data: FinanceData, id: string | undefined, label: string) {
-  if (!id || !data.seed.accounts.some((account) => account.id === id)) throw new Error(`${label} δεν είναι πλέον διαθέσιμος.`);
+  if (!id || !allAccounts(data).some((account) => account.id === id && account.kind !== 'credit')) throw new Error(`${label} δεν είναι πλέον διαθέσιμος.`);
   return id;
 }
 
@@ -77,7 +93,8 @@ export function normalizeLegacyOverride(data: FinanceData, input: LegacyTransact
   };
 }
 
-export function withLegacyOverride(data: FinanceData, input: LegacyTransaction): FinanceData {
+export function withLegacyOverride(data: FinanceData, input: LegacyTransaction,expected?:LegacyTransactionReview): FinanceData {
+  assertLegacyReview(data,input.id,expected);
   const override = normalizeLegacyOverride(data, input);
   const deleted = deletedIds(data.state.deleted);
   deleted.delete(override.id);
@@ -94,18 +111,29 @@ export function withLegacyOverride(data: FinanceData, input: LegacyTransaction):
   };
 }
 
-export function withLegacyTombstone(data: FinanceData, id: string): FinanceData {
+export function withLegacyTombstone(data: FinanceData, id: string,expected?:LegacyTransactionReview): FinanceData {
+  assertLegacyReview(data,id,expected);
   if (!seedLegacyTransaction(data, id)) throw new Error('Η ιστορική κίνηση δεν υπάρχει πλέον στο αρχικό εισαγόμενο αρχείο.');
   const deleted = deletedIds(data.state.deleted);
   deleted.add(id);
   return { ...data, state: { ...data.state, deleted: [...deleted] } };
 }
 
-export function restoreLegacyOriginal(data: FinanceData, id: string): FinanceData {
+export function restoreLegacyOriginal(data: FinanceData, id: string,expected?:LegacyTransactionReview): FinanceData {
+  assertLegacyReview(data,id,expected);
   if (!seedLegacyTransaction(data, id)) throw new Error('Η ιστορική κίνηση δεν υπάρχει πλέον στο αρχικό εισαγόμενο αρχείο.');
   const deleted = deletedIds(data.state.deleted);
   deleted.delete(id);
   const overrides = { ...(data.state.overrides ?? {}) };
   delete overrides[id];
   return { ...data, state: { ...data.state, overrides, deleted: [...deleted] } };
+}
+
+/** Reverse only the tombstone; retain existing corrections and review decisions. */
+export function restoreLegacyVisibility(data:FinanceData,id:string,expected?:LegacyTransactionReview):FinanceData {
+  assertLegacyReview(data,id,expected);
+  if(!seedLegacyTransaction(data,id))throw new Error('Η ιστορική κίνηση δεν υπάρχει πλέον.');
+  const deleted=deletedIds(data.state.deleted);
+  if(!deleted.delete(id))throw new Error('Η κίνηση έχει ήδη επανέλθει.');
+  return {...data,state:{...data.state,deleted:[...deleted]}};
 }

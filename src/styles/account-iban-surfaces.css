@@ -7,7 +7,7 @@
 
 .primary-balance-card .account-iban{padding-right:2px}
 
-.account-iban-dashboard{height:18px;margin-top:1px;gap:4px;align-items:center;max-width:220px}
+.account-iban-dashboard{height:18px;margin-top:1px;gap:4px;align-items:center;max-width:none}
 .account-iban-dashboard .account-iban-value{font-size:10.5px;line-height:16px;font-weight:600;letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 .account-iban-dashboard .account-iban-copy{width:32px;height:32px;flex-basis:32px;margin:-7px 0 -7px -2px;border:0;border-radius:999px;background:transparent;color:var(--muted)}
 .account-iban-dashboard .account-iban-copy:hover{background:var(--surface-2);color:var(--blue)}
