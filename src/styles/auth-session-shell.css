@@ -9,10 +9,8 @@
 .login-form,.login-field{min-width:0;grid-template-columns:minmax(0,1fr)}
 .login-form{display:grid;gap:14px}
 .login-form label{display:grid;gap:6px;color:var(--ink-2);font-size:var(--ux-small-size);font-weight:750}
-.login-submit{width:100%;min-height:44px;margin-top:2px;color:#fff!important;-webkit-text-fill-color:#fff;font-size:var(--ux-small-size);line-height:1.4}
-.login-submit-label{display:inline-block;color:#fff;-webkit-text-fill-color:#fff;font-weight:750;opacity:1}
-.login-submit:disabled{opacity:.65;cursor:wait;transform:none}
-.login-submit:disabled .login-submit-label{opacity:1}
+.login-submit{width:100%;min-height:44px;margin-top:2px;font-size:var(--ux-small-size);line-height:1.4}
+.login-submit-label{font-weight:750}
 .login-error{border:1px solid rgba(214,64,88,.18);background:rgba(214,64,88,.07);color:#b32942;border-radius:12px;padding:10px 11px;font-size:var(--ux-small-size);line-height:1.45}
 .login-footnote{color:var(--text-secondary);font-size:var(--ux-tiny-size);line-height:1.5}
 .mfa-setup{display:grid;justify-items:center;gap:14px;padding:16px;border-radius:18px;text-align:center}

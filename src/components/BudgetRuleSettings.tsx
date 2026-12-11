@@ -122,7 +122,7 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
         </label>:null}
         <label><span>Όριο €</span><MoneyInput disabled={blocked} value={budgetAmount} onValueChange={setBudgetAmount} placeholder="0,00" invalid={Boolean(budgetError)}/></label>
         <label><span>Προειδοποίηση %</span><AppTextInput disabled={blocked} inputMode="decimal" value={budgetAlert} onChange={event=>setBudgetAlert(event.target.value.replace(',','.'))}/></label>
-        <label className="budget-carryover-toggle"><input type="checkbox" disabled={blocked} checked={budgetCarryover} onChange={event=>setBudgetCarryover(event.target.checked)}/>
+        <label className="app-checkbox-choice budget-carryover-toggle"><input type="checkbox" disabled={blocked} checked={budgetCarryover} onChange={event=>setBudgetCarryover(event.target.checked)}/>
           <span>Προαιρετική μεταφορά αχρησιμοποίητου ορίου από τον προηγούμενο μήνα</span>
         </label>
       </div>

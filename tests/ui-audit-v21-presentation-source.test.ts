@@ -73,8 +73,8 @@ describe('v2.1 audit presentation regression contracts (#646)',()=>{
 
   it('uses a destructive theme token without changing the confirmed solid-red dialog action',()=>{
     expect(theme).toContain('.save-button{background:var(--accent-gradient)!important');
-    expect(theme).toContain('.save-button.destructive-action{background:var(--error-bg)!important');
-    expect(theme).toContain('.save-button.destructive-action{background:var(--error-bg)!important');
+    expect(theme).toContain('.save-button.destructive-action:not(:disabled){background:var(--error-bg)!important');
+    expect(theme).toContain('.save-button.destructive-action:not(:disabled){background:var(--error-bg)!important');
     expect(theme).toContain('.app-confirm-dialog .save-button.destructive-action');
     expect(theme).toContain('background:var(--danger-solid)!important;color:var(--white)!important;border-color:var(--danger-solid)!important');
   });

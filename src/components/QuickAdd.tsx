@@ -477,7 +477,7 @@ export function QuickAdd({ open, data, asOf, initial, initialKind='expense', pre
             </>:null}
           </>:null}
           {kind==='expense'&&!sharedMode?<div className="multi-funding-editor wide" data-multi-funding>
-            <label className="multi-funding-choice"><input type="checkbox" disabled={linkedRecurringPayment||linkedLoanPayment} checked={multiFundingOpen} onChange={e=>{setMultiFundingOpen(e.target.checked);if(e.target.checked&&fundingRows.length<2)setFundingRows(freshFundingRows());mark()}}/><span>Πληρωμή από περισσότερες πηγές</span></label>
+            <label className="app-checkbox-choice multi-funding-choice"><input type="checkbox" disabled={linkedRecurringPayment||linkedLoanPayment} checked={multiFundingOpen} onChange={e=>{setMultiFundingOpen(e.target.checked);if(e.target.checked&&fundingRows.length<2)setFundingRows(freshFundingRows());mark()}}/><span>Πληρωμή από περισσότερες πηγές</span></label>
             {multiFundingOpen?<><div className="split-head"><b>Πηγές χρηματοδότησης</b><span aria-live="polite">Άθροισμα: {fundingPreview===null?'—':money.format(fundingPreview)}</span></div>
             {fundingRows.map((row,index)=><div className="multi-funding-row" role="group" aria-label={`Πηγή πληρωμής ${index+1}`} key={row.id}>
               <AppSelectInput aria-label={`Λογαριασμός ή πιστωτική πηγής ${index+1}`} value={row.sourceKey} onChange={e=>{setFundingRows(rows=>rows.map(item=>item.id===row.id?{...item,sourceKey:e.target.value}:item));mark()}}>

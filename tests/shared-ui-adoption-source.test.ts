@@ -228,10 +228,13 @@ describe('shared finance UI adoption contracts',()=>{
     expect(tooltip).toContain("node.dataset.tooltipDismissed='true'");
     expect(tooltip).toContain('if(node.dataset.tooltipDismissed||!bubble.getClientRects().length)return;');
     expect(tooltip).toContain("const activate=()=>{delete node.dataset.tooltipDismissed;place()}");
-    for(const event of ['mouseenter','focusin']){
-      expect(tooltip).toContain("node.addEventListener('"+event+"',activate)");
-      expect(tooltip).toContain("node.removeEventListener('"+event+"',activate)");
+    for(const [event,handler] of [['pointerenter','pointerEnter'],['focusin','keyboardFocus']]){
+      expect(tooltip).toContain("node.addEventListener('"+event+"',"+handler+")");
+      expect(tooltip).toContain("node.removeEventListener('"+event+"',"+handler+")");
     }
+    expect(tooltip).toContain("event.pointerType!=='touch'&&event.buttons===0");
+    expect(tooltip).toContain("event.target.matches(':focus-visible')");
+    expect(owner).toContain("onPointerDown={event=>{if(event.pointerType==='touch')setActive(false)}}");
     expect(tooltip).toContain("window.addEventListener('keydown',dismiss,true)");
     expect(tooltip).toContain("window.removeEventListener('keydown',dismiss,true)");
     expect(tooltip).toContain("bubble.removeEventListener('click',stopClick)");

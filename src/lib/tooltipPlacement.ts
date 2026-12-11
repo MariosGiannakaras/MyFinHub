@@ -41,9 +41,11 @@ export function observeTooltip(node:HTMLSpanElement,side:TooltipSide){
     delete bubble.dataset.placedSide;
   };
   const activate=()=>{delete node.dataset.tooltipDismissed;place()};
+  const pointerEnter=(event:PointerEvent)=>{if(event.pointerType!=='touch'&&event.buttons===0)activate()};
+  const keyboardFocus=(event:FocusEvent)=>{if(event.target instanceof HTMLElement&&event.target.matches(':focus-visible'))activate()};
   const stopClick=(event:MouseEvent)=>event.stopPropagation();
-  node.addEventListener('mouseenter',activate);
-  node.addEventListener('focusin',activate);
+  node.addEventListener('pointerenter',pointerEnter);
+  node.addEventListener('focusin',keyboardFocus);
   bubble.addEventListener('click',stopClick);
   window.addEventListener('keydown',dismiss,true);
   place();
@@ -51,8 +53,8 @@ export function observeTooltip(node:HTMLSpanElement,side:TooltipSide){
   window.addEventListener('resize',place);window.addEventListener('scroll',place,true);
   return()=>{
     observer.disconnect();
-    node.removeEventListener('mouseenter',activate);
-    node.removeEventListener('focusin',activate);
+    node.removeEventListener('pointerenter',pointerEnter);
+    node.removeEventListener('focusin',keyboardFocus);
     bubble.removeEventListener('click',stopClick);
     window.removeEventListener('keydown',dismiss,true);
     window.removeEventListener('resize',place);

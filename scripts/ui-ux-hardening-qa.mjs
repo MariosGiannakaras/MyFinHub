@@ -166,6 +166,29 @@ try{
   await screenshot('desktop-refresh-tooltip-reentered');
   await c.send('Input.dispatchMouseEvent',{type:'mousePressed',x:tooltipSemantics.x,y:tooltipSemantics.y,button:'left',clickCount:1});await sleep(60);assert(await c.eval("document.querySelector('.top-actions button[aria-label=\"Ανανέωση δεδομένων\"]')?.matches(':active')"),'refresh action exposes real pressed state');await screenshot('desktop-refresh-pressed');await c.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:tooltipSemantics.x,y:tooltipSemantics.y,button:'left',clickCount:1});await viewport(375,812);await navigate({page:'dashboard'},PAGE_HEADINGS.dashboard);assert(await c.eval("getComputedStyle(document.querySelector('.app-tooltip-bubble')).display==='none'"),'touch layout suppresses sticky tooltip bubbles while retaining accessible names');
 
+  // Real touch input can synthesize mouse/focus events. Do not let a
+  // pointer-focused control retain a visual tooltip after touch activation.
+  await c.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  await navigate({page:'dashboard'},PAGE_HEADINGS.dashboard);
+  const touchRefresh=await c.eval("(()=>{const b=document.querySelector('.top-actions button[aria-label=\\\"Ανανέωση δεδομένων\\\"]');if(!b)return null;const r=b.getBoundingClientRect();return r.width&&r.height?{x:r.left+r.width/2,y:r.top+r.height/2}:null})()");
+  if(touchRefresh){
+    await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touchRefresh]});
+    await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await sleep(220);
+    assert(await c.eval("!Array.from(document.querySelectorAll('.app-tooltip-bubble[data-positioned]')).some(el=>getComputedStyle(el).visibility==='visible'&&getComputedStyle(el).display!=='none')"),'touch activation does not leave a sticky tooltip');
+    await screenshot('mobile-tooltip-touch-activation');
+  }
+  await c.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+
+  // Disabled auth submit retains a readable neutral surface instead of a
+  // translucent enabled gradient. Check both owner themes, not just CSS.
+  for(const theme of ['light','dark']){
+    await navigate({screen:'login',theme},null);
+    const state=await c.eval(`(()=>{const b=document.querySelector('.login-submit');if(!b)return null;const probe=document.createElement('span');probe.style.color='var(--text-secondary)';probe.style.background='var(--surface-inset)';b.append(probe);const s=getComputedStyle(b),p=getComputedStyle(probe),label=getComputedStyle(b.querySelector('.login-submit-label'));const result={disabled:b.disabled,opacity:Number(s.opacity),neutral:s.backgroundColor===p.backgroundColor&&s.backgroundImage==='none',text:s.color===p.color&&label.color===p.color,cursor:s.cursor};probe.remove();return result})()`);
+    assert(state?.disabled&&state.opacity===1&&state.neutral&&state.text&&state.cursor==='not-allowed','shared disabled auth action remains readable '+theme+': '+JSON.stringify(state));
+    await screenshot('login-disabled-shared-'+theme);
+  }
+
   console.log('UI/UX QA: sorting semantics and stable direction controls');
   await viewport(1440,1000);await navigate({page:'transactions'},PAGE_HEADINGS.transactions);const transactionDates=()=>c.eval("(()=>{const parse=value=>{const [day,month,year]=String(value||'').trim().split('/').map(Number);return year*10000+month*100+day};return [...document.querySelectorAll('.transaction-semantic-table tbody tr td:first-child')].map(node=>parse(node.textContent))})()");await clickText('.sort-direction-control button','ASC');await sleep(80);const ascTransactionTitles=await c.eval("[...document.querySelectorAll('.transaction-semantic-table tbody tr .transaction-title-line b')].map(node=>(node.textContent||'').trim())");const ascTransactionDates=await transactionDates();assert(ascTransactionTitles.length>=2&&ascTransactionTitles[0]==='Supermarket'&&ascTransactionDates.every((value,index)=>index===0||value>=ascTransactionDates[index-1]),'ASC transaction ordering');assert((await c.eval("document.querySelector('.transaction-semantic-table thead th')?.getAttribute('aria-sort')"))==='ascending','ASC transaction aria-sort');await clickText('.sort-direction-control button','DESC');await sleep(80);const descTransactionDates=await transactionDates();assert(descTransactionDates.length>=2&&descTransactionDates.every((value,index)=>index===0||value<=descTransactionDates[index-1]),'DESC transaction ordering');assert((await c.eval("document.querySelector('.transaction-semantic-table thead th')?.getAttribute('aria-sort')"))==='descending','DESC transaction aria-sort');
   await navigate({page:'loans'},PAGE_HEADINGS.loans);await clickText('.sort-direction-control button','ASC');await sleep(80);assert((await c.eval("document.querySelector('.loan-list-row h3')?.textContent"))==='Laptop','ASC loan ordering');await clickText('.sort-direction-control button','DESC');await sleep(80);assert((await c.eval("document.querySelector('.loan-list-row h3')?.textContent"))==='QA Long Loan','DESC loan ordering');
