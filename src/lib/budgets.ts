@@ -204,21 +204,26 @@ export function budgetProgress(data:FinanceData,month:string,asOf?:string,includ
   };
   const actual=spent(month,asOf);
   const commitments=asOf&&includeProjectedDue?budgetProjectedCommitments(data,month,asOf):[];
+  // Prepare each independent obligation once, not once per budget. Preserve
+  // the existing normalized pair matching and per-obligation cents/order.
+  const projected=commitments.map(obligation=>({
+    category:normalize(obligation.category),
+    subcategoryKeys:obligation.subcategory?pair(obligation.category,obligation.subcategory).split('\u001f'):undefined,
+    cents:cents(obligation.amount)
+  }));
   return selected.map(budget=>{
     const usedCents=useBudget(data,budget,actual);
     const carriedCents=previousCarry(budget,0);
     const baseCents=cents(budget.amount),limitCents=baseCents+carriedCents;
     const used=Math.max(0,usedCents);
-    const future=commitments.reduce((sum,obligation)=>{
-      const fake:MonthlyBudget={...budget};
-      const sources={
-        categories:new Map([[normalize(obligation.category),cents(obligation.amount)]]),
-        subcategories:new Map(obligation.subcategory?[[pair(obligation.category,obligation.subcategory),cents(obligation.amount)]]:[]),
-        categoryNames:new Map<string,string>(),
-        subcategoryNames:new Map<string,string>()
-      };
-      return sum+useBudget(data,fake,sources);
-    },0);
+    const future=!projected.length?0:budget.scope==='overall'?projected.reduce((sum,row)=>sum+row.cents,0):(()=>{
+      const {cats,subs}=identities(data,budget);
+      return projected.reduce((sum,row)=>{
+        if(budget.scope==='category')return sum+(cats.has(row.category)?row.cents:0);
+        const keys=row.subcategoryKeys;
+        return sum+(keys&&cats.has(keys[0])&&subs.has(keys[1])?row.cents:0);
+      },0);
+    })();
     const threshold=Math.min(.99,Math.max(.5,Number(budget.alertThreshold??DEFAULT_ALERT_THRESHOLD)));
     const ratio=limitCents>0?used/limitCents:0,projectedUsed=Math.max(0,usedCents+future);
     const projectedRatio=limitCents>0?projectedUsed/limitCents:0;
