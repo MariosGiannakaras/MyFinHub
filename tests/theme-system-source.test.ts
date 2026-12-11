@@ -50,6 +50,10 @@ describe('theme architecture source contract',()=>{
     expect(settings).toContain("tabIndex={value === option.value ? 0 : -1}");
     expect(settings).toContain("tabIndex={theme === option.value ? 0 : -1}");
     expect(settings).toContain("event.key==='ArrowDown'?'ArrowRight':event.key==='ArrowUp'?'ArrowLeft'");
+    expect(rendered).toContain("key:'Tab',code:'Tab',windowsVirtualKeyCode:9");
+    expect(rendered).toContain("selected text-size radio is the preceding keyboard stop");
+    expect(rendered).toContain("selected?.matches(':focus-visible')");
+    expect(rendered).toContain("settings.focused&&settings.focusVisible&&parseFloat(settings.outlineWidth)>=2");
     expect(rendered).toContain('theme ArrowRight wraps Dark to System and persists');
     expect(rendered).toContain('text-size End selects large');
     expect(rendered).toContain('text-size radio ArrowLeft focus');
