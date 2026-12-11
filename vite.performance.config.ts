@@ -50,7 +50,8 @@ export default defineConfig({
   build: {
     outDir: '.performance-dist',
     emptyOutDir: true,
-    sourcemap: false,
+    // Local synthetic performance fixture only; no source maps in the production build.
+    sourcemap: 'hidden',
     rollupOptions: {
       input: resolve(process.cwd(), 'qa.html'),
     },
