@@ -5,7 +5,7 @@
 <h1 align="center">MyFinHub</h1>
 <p align="center"><strong>Smart. Clear. In Control.</strong></p>
 <p align="center">Private, single-owner personal finance workspace for Windows, web and mobile.</p>
-<p align="center"><strong>Web/API and Windows v1.7.6 released</strong></p>
+<p align="center"><strong>Web/API v1.7.7 live · latest verified Windows release v1.7.6</strong></p>
 
 <p align="center">
   <a href="https://github.com/MariosGiannakaras/MyFinHub/releases/download/myfinhub-v1.7.6/MyFinHub-Setup-1.7.6-x64.exe"><img alt="Download MyFinHub for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-v1.7.6-2563EB?style=for-the-badge&logo=windows11&logoColor=white"></a>
