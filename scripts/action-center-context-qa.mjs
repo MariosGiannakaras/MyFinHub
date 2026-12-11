@@ -1,3 +1,4 @@
+import { captureQaElement } from './qa-element-screenshot.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -461,6 +462,7 @@ try{
     await waitFor("function(scope,id){const el=document.querySelector(scope+' [data-suppressed-attention-id='+CSS.escape(id)+']');return Boolean(el)&&!document.querySelector(scope+' [data-attention-id='+CSS.escape(id)+']')}",'reviewed suppression exact ID '+width,[scope,id]);
     await c.call("function(scope){const details=document.querySelector(scope+' .attention-suppressed');details.querySelector('summary').click()}",[scope]);
     await screenshot('attention-suppressed-'+width);
+    await captureQaElement(c,`${evidenceDir}/attention-suppressed-target-${width}.png`,scope+' [data-suppressed-attention-id='+JSON.stringify(id)+']');
     await c.call("function(scope,id){document.querySelector(scope+' [data-suppressed-attention-id='+CSS.escape(id)+'] button').click()}",[scope,id]);
     await waitFor("function(scope,id){return !document.querySelector(scope+' [data-suppressed-attention-id='+CSS.escape(id)+']')&&Boolean(document.querySelector(scope+' [data-attention-id='+CSS.escape(id)+']'))}",'exact suppression restored without undo '+width,[scope,id]);
     await screenshot('attention-restored-'+width);

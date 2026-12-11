@@ -1,3 +1,4 @@
+import { captureQaElement } from './qa-element-screenshot.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -149,6 +150,7 @@ try{
   await waitFor("function(){return (document.querySelector('[data-credit-rates] [role=status]')?.textContent||'').includes('Ενδεικτική εξόφληση')}",'advisory payoff result');
   assert((await c.call("function(){return document.querySelectorAll('.credit-purchases-table tbody tr').length}"))===beforeRows,'payoff simulation never posts ledger events');
   await shot(c,'credit-rate-payoff-desktop');
+  await captureQaElement(c,`${evidenceDir}/credit-rate-payoff-target-desktop.png`,'[data-credit-rates]');
   const enterPayoff=async(value)=>{assert(await c.call("function(value){const node=document.querySelector('[data-credit-rates] input[aria-label=\\\"Ποσό προσομοιωμένης μηνιαίας αποπληρωμής\\\"]');if(!node)return false;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set.call(node,value);node.dispatchEvent(new Event('input',{bubbles:true}));return true}",[value]),'payoff draft editable')};
   for(const malformed of ['1e2','0x20','50.001','0']){
     await enterPayoff(malformed);
@@ -159,6 +161,7 @@ try{
   await c.call("function(){document.querySelector('#main-workspace .privacy-toggle')?.click()}");
   await waitFor("function(){const panel=document.querySelector('[data-credit-rates]');return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='false'&&panel?.querySelector('[role=status]')?.textContent.includes('Εμφάνισε τα ποσά')&&!panel.textContent.includes('Ενδεικτική εξόφληση σε')&&!panel.textContent.includes('δεν προκύπτει εξόφληση')}",'masked payoff excludes derived duration and feasibility');
   await shot(c,'credit-rate-payoff-masked-desktop');
+  await captureQaElement(c,`${evidenceDir}/credit-rate-payoff-masked-target-desktop.png`,'[data-credit-rates]');
   await c.call("function(){document.querySelector('#main-workspace .privacy-toggle')?.click()}");
   await waitFor("function(){return document.querySelector('[data-credit-rates] [role=status]')?.textContent.includes('Ενδεικτική εξόφληση')}",'revealed payoff recomputes without posting');
   await openRate();

@@ -33,6 +33,9 @@ describe('Transactions exact finance receipt and non-destructive history contrac
       'scripts/ui-ux-hardening-qa.mjs',
       'scripts/receipt-local-ocr-qa.mjs',
       'scripts/credit-statements-qa.mjs',
+      'scripts/theme-system-qa.mjs',
+      'scripts/taxonomy-management-qa.mjs',
+      'scripts/action-center-context-qa.mjs',
     ]){
       const source=read(file);
       let count=0;
@@ -57,5 +60,9 @@ describe('Transactions exact finance receipt and non-destructive history contrac
     expect(qa).toContain("params.get('transaction-save-pending')==='1'");
     expect(rendered).toContain('legacy-transaction-receipt-failure-desktop');
     expect(rendered).toContain('legacy-transaction-receipt-pending-mobile');
+    expect(editor).toContain('<div className="entry-body"><div className="form-grid" inert={saving}>');
+    expect(editor).not.toContain('className="full"');
+    expect(rendered).toContain("editorFit('desktop uncertain receipt')");
+    expect(rendered).toContain("editorFit('mobile rejected receipt')");
   });
 });
