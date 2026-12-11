@@ -18,7 +18,7 @@ import { isSavingsAccount } from '../lib/accountSemantics';
 import { dashboardAccountHistory, dashboardBalanceChanges, dashboardHistoryStart, dashboardPreviousMonthValues, dashboardSavingsGoal, type DashboardAccountPoint } from '../lib/dashboardAccounts';
 import { monotoneChartPath } from '../lib/monotoneChartPath';
 import { addCalendarDays } from '../lib/dateOnly';
-import { money } from '../lib/format';
+import { money, formatShortDay, formatMonthLabel, formatShortDayWithYear } from '../lib/format';
 import { receivableCashDirection } from '../lib/receivableCashDirection';
 import { upcomingPaymentGroup } from '../lib/forecastPresentation';
 import { reportingPeriodEndDate, shiftReportingMonth } from '../lib/reportingPeriod';
@@ -38,9 +38,7 @@ const DashboardFlowChart=lazy(()=>import('../components/DashboardRecharts').then
 const DashboardCategoryChart=lazy(()=>import('../components/DashboardRecharts').then(module=>({default:module.DashboardCategoryChart})));
 
 function previousDate(date:string){return addCalendarDays(date,-1)}
-function formatShortDay(date:string){return new Intl.DateTimeFormat('el-GR',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(`${date}T12:00:00Z`)).replace('.','')}
-function formatMonthLabel(month:string){return new Intl.DateTimeFormat('el-GR',{month:'short',timeZone:'UTC'}).format(new Date(`${month}-01T12:00:00Z`)).replace('.','')}
-function formatRange(month:string){const {start,end}=monthRange(month);return `${new Intl.DateTimeFormat('el-GR',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(`${start}T12:00:00Z`)).replace('.','')} – ${new Intl.DateTimeFormat('el-GR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(`${end}T12:00:00Z`)).replace('.','')}`}
+function formatRange(month:string){const {start,end}=monthRange(month);return `${formatShortDay(start)} – ${formatShortDayWithYear(end)}`}
 function compactAccountLabel(account:Account,data:FinanceData){return accountDisplayName(data,account.id)||account.name||account.short||account.id}
 function signedMoney(value:number){return `${value<0?'−':''}${money.format(Math.abs(value))}`}
 function safePercent(value:number){return Number.isFinite(value)?Math.round(value):0}
@@ -158,8 +156,9 @@ export function DashboardPage({ data, month, asOf, motionMode='system', privacyV
   const upcoming=useMemo<UpcomingItem[]>(()=>{
     const groupRank:Record<string,number>={'Συνδρομές':0,'Πάγια':1,'Δόσεις / Δάνεια':2,'Προγραμματισμένα':3,'Καταχωρισμένα':3};
     return forecast.movements.filter(item=>item.portfolioDelta<-.005)
-      .map(item=>({id:item.id,group:upcomingPaymentGroup(item),name:item.label,dateLabel:formatShortDay(item.date),amount:Math.abs(item.portfolioDelta),category:item.source==='loan'?'Δάνειο':item.category}))
-      .sort((a,b)=>(groupRank[a.group]??9)-(groupRank[b.group]??9)).slice(0,4);
+      .map(item=>({item,group:upcomingPaymentGroup(item)}))
+      .sort((a,b)=>(groupRank[a.group]??9)-(groupRank[b.group]??9)).slice(0,4)
+      .map(({item,group})=>({id:item.id,group,name:item.label,dateLabel:formatShortDay(item.date),amount:Math.abs(item.portfolioDelta),category:item.source==='loan'?'Δάνειο':item.category}));
   },[forecast]);
 
   const visibleSecondary=remaining.slice(0,4);const hiddenSecondary=Math.max(0,remaining.length-visibleSecondary.length);

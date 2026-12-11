@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { formatShortDay, formatMonthLabel, formatShortDayWithYear } from '../src/lib/format.js';
 
 const dashboard=readFileSync(new URL('../src/pages/DashboardPage.tsx',import.meta.url),'utf8');
 const recharts=readFileSync(new URL('../src/components/DashboardRecharts.tsx',import.meta.url),'utf8');
@@ -7,6 +8,76 @@ const visualEvidence=readFileSync(new URL('../scripts/ui-ux-visual-evidence-qa.m
 const shellDashboard=readFileSync(new URL('../scripts/shell-dashboard-hierarchy-qa.mjs',import.meta.url),'utf8');
 
 describe('Dashboard first-paint performance contract',()=>{
+  it('reuses fixed UTC formatters while retaining exact Greek date labels across dates and years',()=>{
+    for(const date of ['2024-02-29','2026-01-01','2026-09-30','2026-12-31','2027-01-01','2024-02-29']){
+      const value=new Date(`${date}T12:00:00Z`);
+      const month=date.slice(0,7);
+      expect(formatShortDay(date)).toBe(new Intl.DateTimeFormat('el-GR',{day:'numeric',month:'short',timeZone:'UTC'}).format(value).replace('.',''));
+      expect(formatMonthLabel(month)).toBe(new Intl.DateTimeFormat('el-GR',{month:'short',timeZone:'UTC'}).format(new Date(`${month}-01T12:00:00Z`)).replace('.',''));
+      expect(formatShortDayWithYear(date)).toBe(new Intl.DateTimeFormat('el-GR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(value).replace('.',''));
+    }
+    const format=readFileSync(new URL('../src/lib/format.ts',import.meta.url),'utf8');
+    for(const name of ['shortDayFormatter','monthLabelFormatter','shortDayWithYearFormatter']){
+      expect(format).toContain(name+' ??= new Intl.DateTimeFormat');
+    }
+    expect(dashboard).not.toContain('new Intl.DateTimeFormat');
+    const upcoming=dashboard.slice(dashboard.indexOf('const upcoming=useMemo'),dashboard.indexOf('},[forecast]);'));
+    expect(upcoming).toContain('.sort((a,b)=>(groupRank[a.group]??9)-(groupRank[b.group]??9)).slice(0,4)');
+    expect(upcoming.indexOf('.slice(0,4)')).toBeLessThan(upcoming.indexOf('dateLabel:formatShortDay(item.date)'));
+  });
+
+  it('collects mapped startup CPU evidence only after a failed Lighthouse gate, never as an audit retry',()=>{
+    const workflow=readFileSync(new URL('../.github/workflows/performance-smoke.yml',import.meta.url),'utf8');
+    const config=readFileSync(new URL('../vite.performance.config.ts',import.meta.url),'utf8');
+    const diagnostic=readFileSync(new URL('../scripts/dashboard-cpu-profile.mjs',import.meta.url),'utf8');
+    expect(config).toContain("outDir: '.performance-dist'");
+    expect(config).toContain("sourcemap: 'hidden'");
+    expect(workflow).toContain('performance_failed=$failures');
+    expect(workflow).toContain('if [ "$performance_failed" -gt 0 ]; then');
+    expect(workflow.indexOf('node scripts/loading-shift-audit.mjs')).toBeLessThan(workflow.indexOf('node scripts/dashboard-cpu-profile.mjs'));
+    expect(workflow.indexOf('node scripts/dashboard-cpu-profile.mjs')).toBeLessThan(workflow.indexOf('if [ "$failures" -gt 0 ]; then exit 1; fi'));
+    expect(workflow.match(/node scripts\/performance-audit\.mjs/g)?.length).toBe(1);
+    expect(diagnostic).toContain("await send('Profiler.start');");
+    expect(diagnostic).toContain("await send('Profiler.stop')");
+    expect(diagnostic).toContain('findEntry(frame.lineNumber,frame.columnNumber)');
+    expect(diagnostic).toContain('mobile-dashboard-cpu-diagnostic.json');
+    expect(diagnostic).toContain("url.hostname!=='127.0.0.1'");
+  });
+
+  it('matches production global dialog lazy mounting in the shared rendered and performance fixture',()=>{
+    const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../src/qa.tsx',import.meta.url),'utf8');
+    const config=readFileSync(new URL('../vite.performance.config.ts',import.meta.url),'utf8');
+    for(const [component,state] of [['CommandPalette','commandOpen'],['ContextualQuickAdd','quickOpen'],['ConfirmDialog','recoverOpen']]){
+      expect(app).toContain(`const ${component} = namedLazy(() => import('./components/${component}'), '${component}');`);
+      expect(qa).toContain(`const ${component}=lazy(()=>import('./components/${component}').then(module=>({default:module.${component}})));`);
+      for(const source of [app,qa]){
+        expect(source).toContain(`{${state} ? <Suspense fallback={null}><${component} open`);
+        expect(source).not.toContain(`import { ${component}`);
+      }
+      expect(qa).toContain(`<${component} open={${state}}`);
+    }
+    expect(config).toContain('QA global dialog is not production-lazy and conditional');
+    expect(config).toContain('return null;');
+  });
+
+  it('waits for lazy Quick Entry readiness before the original validation and receipt assertions',()=>{
+    const completion=readFileSync(new URL('../scripts/ui-ux-completion-qa.mjs',import.meta.url),'utf8');
+    const budget=readFileSync(new URL('../scripts/budget-rules-qa.mjs',import.meta.url),'utf8');
+    const savings=completion.slice(completion.indexOf("await navigate({page:'savings'}"),completion.indexOf("await navigate({page:'lending'}"));
+    expect(savings).toContain("'Savings contextual Quick Entry ready'");
+    expect(savings.indexOf("'Savings contextual Quick Entry ready'")).toBeLessThan(savings.indexOf("await clickText('.contextual-quick-modal .editor-actions button'"));
+    expect(savings).toContain("'savings error association'");
+    const receipts=budget.slice(budget.indexOf("console.log('Budget/Rules QA: rejected and pending exact Quick Entry receipts')"));
+    expect(receipts.indexOf("await waitForGenericQuickEntry('rejected receipt Quick Entry ready')")).toBeLessThan(receipts.indexOf("await setLabelInput('Ποσό','26')"));
+    const pending=receipts.slice(receipts.indexOf("quickEntryReceiptUrl('quick-event-save-pending')"));
+    expect(pending.indexOf("await waitForGenericQuickEntry('pending receipt Quick Entry ready')")).toBeLessThan(pending.indexOf("await clickText('.generic-quick-modal footer button'"));
+    expect(budget).toContain('const waitForGenericQuickEntry=async label=>waitFor(');
+    expect(receipts).toContain('rejected finance receipt cannot create a finance write');
+    expect(receipts).toContain('generic Quick Entry submitted twice in one browser turn for regression');
+    expect(receipts).toContain('pending Quick Entry receipt locks exact finance-save action');
+  });
+
   it('keeps Recharts out of the initial Dashboard route module',()=>{
     expect(dashboard).not.toContain("from 'recharts'");
     expect(dashboard).toContain("lazy(()=>import('../components/DashboardRecharts')");
