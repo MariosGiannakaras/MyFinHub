@@ -22,3 +22,17 @@ export function sumValidMoneyInputAmounts(values:readonly string[]):number|null{
   }
   return cents/100;
 }
+
+/** Preserve an untouched imported amount; any changed draft must be exact cents. */
+export function parseReviewedMoneyInput(value:string,previous?:number,allowNegative=false):number|null{
+  if(previous!==undefined&&value===String(previous)&&isSafeMoneyValue(previous)&&(allowNegative||previous>=0))return previous;
+  return parseMoneyInputAmount(value,allowNegative);
+}
+
+/** Percentages are not money: preserve legitimate fractional percentages. */
+export function parsePercentageInput(value:string):number|null{
+  const text=value.trim();
+  if(!/^\d+(?:[.,]\d+)?$/.test(text))return null;
+  const amount=Number(text.replace(',','.'));
+  return Number.isFinite(amount)&&amount>=0&&amount<=100?amount:null;
+}

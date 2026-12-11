@@ -1,6 +1,7 @@
 import type { CategoryDefinition, CategoryIdentityRecord, FinanceSettings } from '../types.js';
 import { categoryKey, categoryTree } from './categories.js';
-import { moveSubcategoryIconPreferences, removeCategoryIconPreferences, removeSubcategoryIconPreferences, renameCategoryIconPreferences } from './categoryIconPreferences.js';
+import { moveSubcategoryIconPreferences, renameCategoryIconPreferences } from './categoryIconPreferences.js';
+import { OWNER_EXPENSE_TREE, OWNER_INCOME_TREE } from './ownerApprovedTaxonomyTree.js';
 
 export type CategoryKind=CategoryIdentityRecord['kind'];
 
@@ -200,8 +201,8 @@ export function retireSubcategoryIdentity(settings:FinanceSettings,kind:Category
   const childIndex=tree[parentIndex].subcategories.findIndex(label=>sameLabel(label,record.label));
   if(childIndex<0)throw new Error('Η υποκατηγορία έχει ήδη αποσυρθεί από το ενεργό δέντρο.');
   tree[parentIndex]={...tree[parentIndex],subcategories:tree[parentIndex].subcategories.filter((_,index)=>index!==childIndex)};
-  const cleaned=removeSubcategoryIconPreferences(normalized,kind,parent.label,record.label);
-  return withTree({...cleaned,categoryIdentities:records},kind,tree);
+  // Retirement removes only the active choice; owner icon/color preferences remain restorable.
+  return withTree({...normalized,categoryIdentities:records},kind,tree);
 }
 
 export function retireCategoryIdentity(settings:FinanceSettings,kind:CategoryKind,identityId:string):FinanceSettings{
@@ -214,6 +215,80 @@ export function retireCategoryIdentity(settings:FinanceSettings,kind:CategoryKin
   if(index<0)throw new Error('Η κατηγορία έχει ήδη αποσυρθεί από το ενεργό δέντρο.');
   if(tree[index].subcategories.length)throw new Error('Μετέφερε ή απέσυρε πρώτα όλες τις ενεργές υποκατηγορίες αυτής της κατηγορίας.');
   tree.splice(index,1);
-  const cleaned=removeCategoryIconPreferences(normalized,kind,record.label);
-  return withTree({...cleaned,categoryIdentities:records},kind,tree);
+  return withTree({...normalized,categoryIdentities:records},kind,tree);
+}
+
+export function retiredCategoryIdentities(settings:FinanceSettings,kind:CategoryKind):CategoryIdentityRecord[]{
+  const normalized=ensureCategoryIdentities(settings);
+  const records=Object.values(normalized.categoryIdentities??{});
+  const activeLabels=new Set(categoryTree(normalized,kind).map(item=>categoryKey(item.name)));
+  return records
+    .filter(record=>record.kind===kind&&!record.parentId&&!activeLabels.has(categoryKey(record.label)))
+    .sort((a,b)=>a.label.localeCompare(b.label,'el'));
+}
+
+export function retiredSubcategoryIdentities(settings:FinanceSettings,kind:CategoryKind):Array<{record:CategoryIdentityRecord;parent:CategoryIdentityRecord}>{
+  const normalized=ensureCategoryIdentities(settings);
+  const recordsById=normalized.categoryIdentities??{};
+  const tree=categoryTree(normalized,kind);
+  const activePairs=new Set<string>();
+  for(const parentItem of tree){
+    const pKey=categoryKey(parentItem.name);
+    for(const childLabel of parentItem.subcategories)activePairs.add(`${pKey}::${categoryKey(childLabel)}`);
+  }
+  return Object.values(recordsById)
+    .flatMap(record=>{
+      if(record.kind!==kind||!record.parentId)return [];
+      const parent=recordsById[record.parentId];
+      if(!parent||activePairs.has(`${categoryKey(parent.label)}::${categoryKey(record.label)}`))return [];
+      return [{record,parent}];
+    })
+    .sort((a,b)=>a.parent.label.localeCompare(b.parent.label,'el')||a.record.label.localeCompare(b.record.label,'el'));
+}
+
+// Preserve existing user ordering. Insert a restored approved identity before
+// the next approved sibling when available; custom identities append.
+function restoredIndex<T>(items:readonly T[],approved:readonly string[],label:string,labels:(item:T)=>readonly string[]){
+  const rank=(names:readonly string[])=>approved.findIndex(candidate=>names.some(name=>sameLabel(candidate,name)));
+  const target=rank([label]);
+  if(target<0)return items.length;
+  const next=items.findIndex(item=>rank(labels(item))>target);
+  return next<0?items.length:next;
+}
+
+export function restoreCategoryIdentity(settings:FinanceSettings,kind:CategoryKind,identityId:string):FinanceSettings{
+  const normalized=ensureCategoryIdentities(settings);
+  const records={...(normalized.categoryIdentities??{})};
+  const record=records[identityId];
+  if(!record||record.kind!==kind||record.parentId)throw new Error('Η κατηγορία δεν βρέθηκε.');
+  const tree=categoryTree(normalized,kind).map(item=>({...item,subcategories:[...item.subcategories]}));
+  if(tree.some(item=>sameLabel(item.name,record.label)))throw new Error('Η κατηγορία είναι ήδη ενεργή.');
+  if(conflictingRecord(records,kind,undefined,record.label,identityId))throw new Error('Το όνομα συγκρούεται με ενεργή ή δεσμευμένη κατηγορία.');
+  const approved=(kind==='expense'?OWNER_EXPENSE_TREE:OWNER_INCOME_TREE).map(item=>item.name);
+  const canonical=[record.label,...record.aliases].find(label=>approved.some(name=>sameLabel(name,label)))??record.label;
+  const index=restoredIndex(tree,approved,canonical,item=>{const identity=findRecord(records,kind,undefined,item.name);return [item.name,...(identity?.aliases??[])]});
+  tree.splice(index,0,{name:record.label,subcategories:[]});
+  return withTree({...normalized,categoryIdentities:records},kind,tree);
+}
+
+export function restoreSubcategoryIdentity(settings:FinanceSettings,kind:CategoryKind,identityId:string):FinanceSettings{
+  const normalized=ensureCategoryIdentities(settings);
+  const records={...(normalized.categoryIdentities??{})};
+  const record=records[identityId];
+  if(!record||record.kind!==kind||!record.parentId)throw new Error('Η υποκατηγορία δεν βρέθηκε.');
+  const parent=records[record.parentId];
+  if(!parent)throw new Error('Η γονική κατηγορία δεν βρέθηκε.');
+  const tree=categoryTree(normalized,kind).map(item=>({...item,subcategories:[...item.subcategories]}));
+  const parentIndex=tree.findIndex(item=>sameLabel(item.name,parent.label));
+  if(parentIndex<0)throw new Error(`Επανάφερε πρώτα τη γονική κατηγορία «${parent.label}».`);
+  if(tree[parentIndex].subcategories.some(label=>sameLabel(label,record.label)))throw new Error('Η υποκατηγορία είναι ήδη ενεργή.');
+  if(conflictingRecord(records,kind,parent.id,record.label,identityId))throw new Error('Το όνομα συγκρούεται με άλλη υποκατηγορία.');
+  const approvedParent=(kind==='expense'?OWNER_EXPENSE_TREE:OWNER_INCOME_TREE).find(item=>[parent.label,...parent.aliases].some(label=>sameLabel(item.name,label)));
+  const approved=approvedParent?.subcategories??[];
+  const canonical=[record.label,...record.aliases].find(label=>approved.some(name=>sameLabel(name,label)))??record.label;
+  const children=[...tree[parentIndex].subcategories];
+  const index=restoredIndex(children,approved,canonical,label=>{const identity=findRecord(records,kind,parent.id,label);return [label,...(identity?.aliases??[])]});
+  children.splice(index,0,record.label);
+  tree[parentIndex]={...tree[parentIndex],subcategories:children};
+  return withTree({...normalized,categoryIdentities:records},kind,tree);
 }

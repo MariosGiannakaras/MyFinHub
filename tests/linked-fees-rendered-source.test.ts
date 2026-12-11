@@ -6,16 +6,18 @@ describe('linked transfer fee rendered and revision contract (#588 B2)',()=>{
     const qa=readFileSync('src/qa.tsx','utf8');
     const browser=readFileSync('scripts/ledger-foundations-qa.mjs','utf8');
     const wrapper=readFileSync('src/components/ReceiptAwareQuickAdd.tsx','utf8');
-    expect(app).toContain('finance.updateDurably(current=>replaceLinkedTransferWithFee(current,principal,fee))');
-    expect(app).toContain('const withoutEventGroup=');
-    expect(app).toContain('finance.update(current=>withoutEventGroup(current,id))');
-    expect(app).toContain('const next=withoutEventGroup(current,id);');
-    expect(app).toContain('if(event.loanId)assertLoanLiabilityMutation(current,next);');
-    expect(app).toContain('if(event.loanId)assertLoanLiabilityMutation(current,next);\n      return next;');
-    expect(app).toContain('event.id!==id&&event.feeForEventId!==id');
-    expect(qa).toContain('update(current=>replaceLinkedTransferWithFee(current,principal,fee))');
+    expect(app).toContain('finance.updateDurably(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee,expected)})');
+    const reducer=readFileSync('src/lib/reviewedEventDeletion.ts','utf8');
+    expect(reducer).toContain('removeSharedPurchase(data,event.sharedPurchaseGroupId)');
+    expect(reducer).toContain('if(event.loanId)assertLoanLiabilityMutation(data,next);');
+    expect(app).toContain('const deleteEventDurably=async(id:string,expected:');
+    expect(app).toContain('return finance.updateDurably(current=>withoutReviewedEvent(current,id,expected));');
+    expect(app).toContain('withoutReviewedEvent(current,id,expected)');
+    expect(reducer).toContain('row.id!==id&&row.feeForEventId!==id');
+    expect(qa).toContain('update(current=>withoutReviewedEvent(current,id,expected))');
+    expect(qa).toContain('update(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee,expected)})');
     expect(wrapper).toContain('onCreateLinkedTransfer={createLinked}');
-    expect(wrapper).toContain('completeWithReceipt(()=>onCreateLinkedTransfer(principal,fee))');
+    expect(wrapper).toContain('completeWithReceipt(()=>onCreateLinkedTransfer(principal,fee,feeExpectation))');
     const receiptSave=readFileSync('src/lib/receiptPostSave.ts','utf8');
     expect(receiptSave.indexOf('await saveFinance();')).toBeLessThan(receiptSave.indexOf('await deleteLocalDraft()'));
     expect(receiptSave).toContain('catch{');
@@ -35,4 +37,15 @@ describe('linked transfer fee rendered and revision contract (#588 B2)',()=>{
     expect(browser).toContain('one Redo restores transfer and commission');
     expect(browser).toContain('ledger-linked-fee-desktop.png');
   });
+});
+
+it('passes exact reviewed principal and fee versions through the durable boundary',()=>{
+  const wrapper=readFileSync('src/components/ReceiptAwareQuickAdd.tsx','utf8');
+  const app=readFileSync('src/App.tsx','utf8');
+  const qa=readFileSync('src/qa.tsx','utf8');
+  expect(wrapper).toContain('const [initial]=useState(()=>incomingInitial??null)');
+  expect(wrapper).toContain('if(initial)assertReviewedLinkedFee(data,initial.id,feeExpectation)');
+  expect(wrapper).toContain('completeWithReceipt(()=>onCreate(event,initial?.updatedAt))');
+  expect(app).toContain('assertReviewedEvent(current,event.id,expectedUpdatedAt)');
+  expect(qa).toContain('assertReviewedEvent(current,event.id,expectedUpdatedAt)');
 });

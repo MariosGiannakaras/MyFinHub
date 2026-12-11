@@ -14,8 +14,9 @@ describe('#649 I20.02 distinct scheduled cancellation intent',()=>{
     expect(planning).toContain('cancelLabel="Διατήρηση"');
     expect(planning).toContain("confirmLabel={lifecycleTarget?.status==='cancelled'?'Ακύρωση':'Παράλειψη'}");
     expect(planning).toContain("tone={lifecycleTarget?.status==='cancelled'?'destructive':'default'}");
-    expect(planning).toContain("if(!lifecycleTarget||saving)return");
-    expect(planning).toContain("await onUpsertScheduled(transitionScheduled(item,status))");
+    expect(planning).toContain("if(!lifecycleTarget||writeInFlight.current||writeUnverified)return");
+    expect(planning).toContain("const next=transitionScheduled(item,status)");
+    expect(planning).toContain("await onUpsertScheduled(next,item.updatedAt)");
   });
 
   it('uses isolated Chromium bootstrap before the consolidated Planning browser assertions',()=>{

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { accountBalances } from '../src/lib/domain.js';
-import { allAttentionItems } from '../src/lib/attention.js';
+import { allAttentionItems, dashboardAttentionProjection, visibleAttentionItems } from '../src/lib/attention.js';
 import { cashFlowForecast } from '../src/lib/forecast.js';
 import { forecastSourceSummary, completedScheduledDescription } from '../src/lib/forecastPresentation.js';
 import { shortDate } from '../src/lib/format.js';
 import { migrateProductData } from '../src/lib/productMigration.js';
-import { createScheduledTransaction, pendingScheduled, scheduledHistory, scheduledLifecycle, scheduledToEvent, transitionScheduled } from '../src/lib/scheduled.js';
+import { assertScheduledWrite, createScheduledTransaction, pendingScheduled, scheduledHistory, scheduledLifecycle, scheduledToEvent, transitionScheduled } from '../src/lib/scheduled.js';
 import type { FinanceData } from '../src/types.js';
 
 function baseData(): FinanceData {
@@ -28,6 +28,22 @@ function baseData(): FinanceData {
 }
 
 describe('time-aware finance model', () => {
+  it('uses the same canonical forecast and active Attention count for Dashboard, including a changed snapshot and date',()=>{
+    const data=baseData();
+    const item=createScheduledTransaction(data,{id:'dashboard-forecast',kind:'expense',dueDate:'2026-08-20',amount:125,accountId:'bank',category:'Άλλο',note:'Planned charge'});
+    const pending={...data,state:{...data.state,scheduled:[item]}};
+    const cancelled={...pending,state:{...pending.state,scheduled:[transitionScheduled(item,'cancelled')]}};
+    for(const [snapshot,asOf] of [[pending,'2026-08-17'],[cancelled,'2026-08-17'],[pending,'2026-08-21']] as const){
+      const before=JSON.stringify(snapshot);
+      const projection=dashboardAttentionProjection(snapshot,asOf);
+      expect(projection.forecast).toEqual(cashFlowForecast(snapshot,asOf,30));
+      expect(projection.attentionCount).toBe(visibleAttentionItems(snapshot,asOf).length);
+      expect(JSON.stringify(snapshot)).toBe(before);
+    }
+    expect(dashboardAttentionProjection(pending,'2026-08-17').forecast.movements.some(row=>row.id===item.id||row.source==='scheduled')).toBe(true);
+    expect(dashboardAttentionProjection(cancelled,'2026-08-17').forecast.movements.some(row=>row.source==='scheduled')).toBe(false);
+  });
+
   it('discloses every forecast source and resolves completed schedules to the actual linked event date',()=>{
     const data=baseData();
     const item=createScheduledTransaction(data,{id:'presentation-test',kind:'expense',dueDate:'2026-08-20',amount:125,accountId:'bank',note:'Planned charge'});
@@ -67,7 +83,15 @@ describe('time-aware finance model', () => {
     expect(accountBalances(draft,'2026-08-21').bank).toBe(1000);
     const event=scheduledToEvent(draft,edited,{date:'2026-08-21',amount:90.25,accountId:'bank'});
     const completed=transitionScheduled(edited,'completed',event.id);
+    expect(()=>assertScheduledWrite(draft,completed,edited.updatedAt,event)).not.toThrow();
+    expect(()=>assertScheduledWrite(draft,completed,'2000-01-01T00:00:00Z',event)).toThrow(/άλλαξε/);
+    expect(()=>assertScheduledWrite(draft,completed,edited.updatedAt)).toThrow(/ενιαία/);
+    expect(()=>assertScheduledWrite(draft,edited,null)).toThrow(/υπάρχει/);
+    expect(()=>assertScheduledWrite(draft,completed,edited.updatedAt,{...event,id:'wrong'})).toThrow(/αντιστοιχεί/);
     const saved={...draft,state:{...draft.state,scheduled:[completed],events:[event]}};
+    expect(()=>assertScheduledWrite(saved,completed,edited.updatedAt,event)).toThrow(/έκλεισε/);
+    expect(()=>assertScheduledWrite(saved,edited,edited.updatedAt)).toThrow(/έκλεισε/);
+    expect(()=>transitionScheduled(completed,'skipped')).toThrow(/κλείσει/);
     expect(saved.state.events).toHaveLength(1);
     expect(saved.state.events?.[0]).toMatchObject({id:event.id,kind:'expense',amount:90.25,legs:[{accountId:'bank',amount:-90.25}]});
     expect(pendingScheduled(saved)).toEqual([]);
@@ -213,4 +237,25 @@ describe('time-aware finance model', () => {
     const migrated = migrateProductData(data);
     expect(migrated.state.scheduled).toEqual([item]);
   });
+});
+
+it('keeps the booked low balance and later worsening forecast distinct, without duplicate static negative alerts',()=>{
+  const data=baseData(),asOf='2026-08-17';
+  data.seed.snapshots=[{date:asOf,balances:{bank:50,savings:500}}];
+  expect(allAttentionItems(data,asOf).find(row=>row.id==='current-balance:bank')?.amount).toBe(50);
+  expect(allAttentionItems(data,asOf).some(row=>row.id==='forecast:bank')).toBe(false);
+  data.state.scheduled=[createScheduledTransaction(data,{kind:'expense',dueDate:'2026-08-22',amount:20,accountId:'bank',note:'Future bill'})];
+  expect(allAttentionItems(data,asOf).find(row=>row.id==='forecast:bank')).toMatchObject({severity:'warning',dueDate:'2026-08-22',amount:30});
+  data.state.scheduled=[createScheduledTransaction(data,{kind:'expense',dueDate:'2026-08-22',amount:80,accountId:'bank',note:'Future bill'})];
+  expect(allAttentionItems(data,asOf).find(row=>row.id==='forecast:bank')).toMatchObject({severity:'danger',dueDate:'2026-08-22',amount:-30});
+  data.seed.snapshots=[{date:asOf,balances:{bank:-10,savings:500}}];data.state.scheduled=[];
+  expect(allAttentionItems(data,asOf).some(row=>row.id==='forecast:bank')).toBe(false);
+  expect(allAttentionItems(data,asOf).find(row=>row.id==='current-balance:bank')?.amount).toBe(-10);
+});
+
+it('preserves the reviewed scheduled subcategory on the single actual completion',()=>{
+  const data=baseData();
+  const item=createScheduledTransaction(data,{kind:'expense',dueDate:'2026-08-20',amount:12.25,accountId:'bank',note:'Scheduled category',category:'Άλλο',subcategory:'Reviewed child'});
+  const event=scheduledToEvent(data,item,{date:'2026-08-21'});
+  expect(event).toMatchObject({category:'Άλλο',subcategory:'Reviewed child',amount:12.25,date:'2026-08-21',legs:[{accountId:'bank',amount:-12.25}]});
 });

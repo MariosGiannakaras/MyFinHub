@@ -1,0 +1,5 @@
+/* Component-owned analysis rows: adapt to actual panel width, not route viewport. */
+.expense-analysis-list{container-type:inline-size;min-width:0}
+.expense-analysis-list>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:8px 16px;align-items:center;padding:8px 0}
+.expense-analysis-list>div>div{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+@container(max-width:500px){.expense-analysis-list>div{grid-template-columns:minmax(0,1fr)}}

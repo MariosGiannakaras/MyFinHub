@@ -30,6 +30,9 @@ export default defineConfig(({ mode }) => ({
           groups: [{
             name: 'category-icon-semantic-defaults',
             test: /[\\/]src[\\/]lib[\\/]categoryIconSemanticDefaults\.ts$/,
+          }, {
+            name: 'domain-shared-math',
+            test: /[\\/]src[\\/]lib[\\/](money|dateOnly|legacyLendingSnapshot|loanLiabilityContract)\.ts$/,
           }],
         },
       },

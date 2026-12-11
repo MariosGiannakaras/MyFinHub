@@ -8,9 +8,9 @@ import { centsToMoney, moneyToCents } from './money.js';
  * ID ordering as the ledger, and never write fabricated times or balances.
  * Without a day-close snapshot, require the visible legs to reconcile against
  * both canonical daily closes; an incomplete historical day stays unknown. */
-export function accountRunningBalances(data:FinanceData,month:string){
+function runningBalancesFor(data:FinanceData,includesDate:(date:string)=>boolean){
   type Row={id:string;source:'legacy'|'event';date:string;legs:{accountId:string;amount:number}[]};
-  const rows:Row[]=effectiveLegacyTransactions(data).filter(tx=>tx.date.startsWith(month)).map(tx=>({id:tx.id,source:'legacy',date:tx.date,legs:legacyCashLegs(tx)}));
+  const rows:Row[]=effectiveLegacyTransactions(data).filter(tx=>includesDate(tx.date)).map(tx=>({id:tx.id,source:'legacy',date:tx.date,legs:legacyCashLegs(tx)}));
   const events=data.state.events??[];
   const roots=new Map(events.filter(event=>event.sharedPurchaseGroupId===event.id&&['transfer','lending'].includes(event.kind)).map(event=>[event.id,event]));
   const groupedLegs=new Map<string,Row['legs']>();
@@ -19,7 +19,7 @@ export function accountRunningBalances(data:FinanceData,month:string){
     if(root&&event.id!==root.id&&event.date===root.date&&['expense','split'].includes(event.kind)){
       const legs=groupedLegs.get(root.id)??[];
       legs.push(...event.legs);groupedLegs.set(root.id,legs);
-    }else if(event.date.startsWith(month))rows.push({id:event.id,source:'event',date:event.date,legs:[...event.legs]});
+    }else if(includesDate(event.date))rows.push({id:event.id,source:'event',date:event.date,legs:[...event.legs]});
   }
   for(const row of rows)if(row.source==='event')row.legs.push(...(groupedLegs.get(row.id)??[]));
   rows.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)||b.source.localeCompare(a.source));
@@ -59,3 +59,8 @@ export function accountRunningBalances(data:FinanceData,month:string){
   }
   return result;
 }
+
+export function accountRunningBalances(data:FinanceData,month:string){return runningBalancesFor(data,date=>date.startsWith(month))}
+
+/** Include all same-day ledger legs, even when only some rows are visible. */
+export function accountRunningBalancesForDates(data:FinanceData,dates:readonly string[]){const selected=new Set(dates);return runningBalancesFor(data,date=>selected.has(date))}

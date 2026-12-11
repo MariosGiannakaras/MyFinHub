@@ -23,7 +23,7 @@ describe('receipt to Quick Entry contract',()=>{
     expect(inbox).toContain('onApply: (draftId: string, proposal: ReceiptProposal) => void');
     expect(inbox).not.toContain('onCreate: (event: FinanceEvent)');
     expect(bridge).toContain('await saveFinanceThenCleanupReceipt(');
-    expect(bridge).toContain('const create = async (event:FinanceEvent)=>completeWithReceipt(()=>onCreate(event));');
+    expect(bridge).toContain('const create = async (event:FinanceEvent)=>completeWithReceipt(()=>onCreate(event,initial?.updatedAt));');
     expect(bridge).toContain('handledId?async()=>{await markReceiptDraftPosted(handledId);await deleteReceiptDraft(handledId)}:null');
     expect(bridge).not.toContain('void deleteReceiptDraft(handledId)');
   });
@@ -39,7 +39,7 @@ describe('receipt to Quick Entry contract',()=>{
 
   it('keeps linked transfers on the same durable finance-then-local-cleanup boundary',()=>{
     expect(bridge).toContain('const createLinked = onCreateLinkedTransfer');
-    expect(bridge).toContain('completeWithReceipt(()=>onCreateLinkedTransfer(principal,fee))');
+    expect(bridge).toContain('completeWithReceipt(()=>onCreateLinkedTransfer(principal,fee,feeExpectation))');
     expect(bridge).toContain('onCreateLinkedTransfer={createLinked}');
     expect(contextual).toContain('onReceiptCleanupFailure={onReceiptCleanupFailure}');
   });

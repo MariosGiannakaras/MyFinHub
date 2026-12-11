@@ -8,6 +8,8 @@ import {
   renameSubcategoryIdentity,
   resolveCategoryIdentity,
   resolveSubcategoryIdentity,
+  restoreCategoryIdentity,
+  restoreSubcategoryIdentity,
   retireCategoryIdentity,
   retireSubcategoryIdentity,
   subcategoryIdentityLabelAvailable,
@@ -24,7 +26,9 @@ export type TaxonomyOperation=
   | {type:'reorder-subcategory';kind:CategoryKind;identityId:string;direction:TaxonomyDirection}
   | {type:'move-subcategory';kind:CategoryKind;identityId:string;targetCategoryId:string}
   | {type:'retire-category';kind:CategoryKind;identityId:string}
-  | {type:'retire-subcategory';kind:CategoryKind;identityId:string};
+  | {type:'retire-subcategory';kind:CategoryKind;identityId:string}
+  | {type:'restore-category';kind:CategoryKind;identityId:string}
+  | {type:'restore-subcategory';kind:CategoryKind;identityId:string};
 
 export type TaxonomyRetirementDependency={
   kind:'subcategory'|'recurring'|'scheduled'|'rule'|'budget';
@@ -166,6 +170,8 @@ export function applyTaxonomyOperationToSettings(settings:FinanceSettings,operat
   if(operation.type==='move-subcategory')return moveSubcategoryIdentity(normalized,operation.kind,operation.identityId,operation.targetCategoryId);
   if(operation.type==='retire-category')return retireCategoryIdentity(normalized,operation.kind,operation.identityId);
   if(operation.type==='retire-subcategory')return retireSubcategoryIdentity(normalized,operation.kind,operation.identityId);
+  if(operation.type==='restore-category')return restoreCategoryIdentity(normalized,operation.kind,operation.identityId);
+  if(operation.type==='restore-subcategory')return restoreSubcategoryIdentity(normalized,operation.kind,operation.identityId);
 
   if(operation.type==='reorder-category'){
     const record=normalized.categoryIdentities?.[operation.identityId];
@@ -176,6 +182,7 @@ export function applyTaxonomyOperationToSettings(settings:FinanceSettings,operat
     return ensureCategoryIdentities(withTree(normalized,operation.kind,swap(tree,index,operation.direction)));
   }
 
+  if(operation.type!=='reorder-subcategory')throw new Error('Μη υποστηριζόμενη ενέργεια κατηγορίας. Οι αποσυρμένες ταυτότητες διατηρούνται.');
   const record=normalized.categoryIdentities?.[operation.identityId];
   if(!record||record.kind!==operation.kind||!record.parentId)throw new Error('Η υποκατηγορία δεν βρέθηκε.');
   const parent=normalized.categoryIdentities?.[record.parentId];
@@ -247,6 +254,68 @@ function reconcileSubcategoryBudgets(data:FinanceData,asOf:string,
     return {...budget,category:nextCategory,subcategory:nextSubcategory,
       ...(budget.categoryIdentityId!==undefined?{categoryIdentityId:nextCategoryId}:{})};
   });
+}
+
+export function taxonomyIdentityUsageCount(data:FinanceData,kind:CategoryKind,identityId:string){
+  const settings=ensureCategoryIdentities(data.state.settings);
+  const records=settings.categoryIdentities??{};
+  const record=records[identityId];
+  if(!record||record.kind!==kind)return 0;
+  const labels=new Set([record.label,...(record.aliases??[])].map(categoryKey));
+  const legacy=[...(data.seed.transactions??[]),...Object.values(data.state.overrides??{}),...(data.state.customTransactions??[])];
+  const decisions=Object.values(data.state.reviewDecisions??{});
+  const recurring=[...(data.seed.recurring??[]),...Object.values(data.state.recurringOverrides??{}),...(data.state.recurringCustom??[])];
+  const loans=[...(data.seed.loans??[]),...Object.values(data.state.loanOverrides??{}),...(data.state.customLoans??[])];
+  let count=Object.prototype.hasOwnProperty.call(settings.expenseAnalysis?.categoryDefaults??{},identityId)?1:0;
+  if(!record.parentId){
+    for(const item of Object.values(records)){
+      if(item.kind===kind&&(item.parentId===identityId||(item.parentAliases??[]).includes(identityId)))count+=1;
+    }
+    const matchesCat=(cat?:string)=>Boolean(cat&&labels.has(categoryKey(cat)));
+    for(const event of data.state.events??[]){
+      if(matchesCat(event.category))count+=1;
+      for(const part of event.parts??[])if(matchesCat(part.category))count+=1;
+    }
+    for(const tx of legacy)if(matchesCat(tx.category))count+=1;
+    for(const decision of decisions){
+      if(matchesCat(decision.category))count+=1;
+      for(const part of decision.parts??[])if(matchesCat(part.category))count+=1;
+    }
+    for(const item of recurring)if(matchesCat(item.category))count+=1;
+    for(const loan of loans)if(matchesCat(loan.expenseCategory))count+=1;
+    for(const item of data.state.scheduled??[])if(matchesCat(item.category))count+=1;
+    for(const rule of data.state.transactionRules??[])if(matchesCat(rule.action.category))count+=1;
+    if(kind==='expense'){
+      for(const budget of data.state.budgets??[]){
+        if(budget.categoryIdentityId===identityId||matchesCat(budget.category))count+=1;
+      }
+    }
+    return count;
+  }
+  const parentIds=new Set([record.parentId,...(record.parentAliases??[])]);
+  const parentLabels=new Set<string>();
+  for(const pid of parentIds){
+    const parent=records[pid];
+    if(!parent)continue;
+    for(const lbl of [parent.label,...(parent.aliases??[])])parentLabels.add(categoryKey(lbl));
+  }
+  const matchesSub=(cat?:string,sub?:string)=>Boolean(cat&&sub&&parentLabels.has(categoryKey(cat))&&labels.has(categoryKey(sub)));
+  for(const event of data.state.events??[]){
+    if(matchesSub(event.category,event.subcategory))count+=1;
+    for(const part of event.parts??[])if(matchesSub(part.category,part.subcategory))count+=1;
+  }
+  for(const tx of legacy)if(matchesSub(tx.category,tx.subcategory))count+=1;
+  for(const decision of decisions)for(const part of decision.parts??[])if(matchesSub(part.category,part.subcategory))count+=1;
+  for(const item of recurring)if(matchesSub(item.category,item.subcategory))count+=1;
+  for(const loan of loans)if(matchesSub(loan.expenseCategory,loan.expenseSubcategory))count+=1;
+  for(const item of data.state.scheduled??[])if(matchesSub(item.category,item.subcategory))count+=1;
+  for(const rule of data.state.transactionRules??[])if(matchesSub(rule.action.category,rule.action.subcategory))count+=1;
+  if(kind==='expense'){
+    for(const budget of data.state.budgets??[]){
+      if(budget.subcategoryIdentityId===identityId||matchesSub(budget.category,budget.subcategory))count+=1;
+    }
+  }
+  return count;
 }
 
 export function applyTaxonomyOperation(data:FinanceData,operation:TaxonomyOperation,asOf:string):FinanceData{

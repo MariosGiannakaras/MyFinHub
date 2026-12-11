@@ -34,9 +34,9 @@ describe('consolidated Stage 2 shared action adoption',()=>{
     expect(contextual).toContain('inert={saving}');
     expect(contextual).toContain('if(saving)return;');
     expect(contextual).toContain("event=scheduledToEvent(data,scheduled,{date,amount:numeric,accountId,fromAccountId,toAccountId})");
-    expect(contextual).toContain("await onCompleteScheduled(transitionScheduled(scheduled,'completed',event.id),event);");
+    expect(contextual).toContain("await onCompleteScheduled(transitionScheduled(scheduled,'completed',event.id),event,scheduled.updatedAt);");
     expect(contextual).toContain("onClose();return;");
-    expect(contextual.indexOf("await onCompleteScheduled(transitionScheduled(scheduled,'completed',event.id),event);")).toBeLessThan(contextual.indexOf("onClose();return;"));
+    expect(contextual.indexOf("await onCompleteScheduled(transitionScheduled(scheduled,'completed',event.id),event,scheduled.updatedAt);")).toBeLessThan(contextual.indexOf("onClose();return;"));
     expect(contextual).toContain('await onCreate(event);');
     expect(contextual).toContain('if(editingPayment)await onCreate(event,editingPayment.updatedAt);');
     expect(contextual.indexOf('await onCreate(event,editingPayment.updatedAt);')).toBeLessThan(contextual.indexOf('onClose();\n    }catch(reason)'));
@@ -51,9 +51,9 @@ describe('consolidated Stage 2 shared action adoption',()=>{
 
   it('moves nine taxonomy form/editor actions while retaining raw taxonomy composites',()=>{
     expect(taxonomy).toContain("from './Button'");
-    expect(taxonomy.match(/<Button/g)).toHaveLength(9);
+    expect(taxonomy.match(/<Button/g)).toHaveLength(11);
     expect(taxonomy.match(/<Button[^>]+variant="primary"/g)).toHaveLength(4);
-    expect(taxonomy.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(5);
+    expect(taxonomy.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(7);
     expect(taxonomy).not.toContain('className="save-button"');
     expect(taxonomy).not.toContain('className="secondary"');
     expect(taxonomy).toContain('CATEGORY_ICON_PACKS.map(item=><button type="button"');

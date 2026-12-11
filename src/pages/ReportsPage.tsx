@@ -36,7 +36,7 @@ const ACCOUNT_COLORS=['#2f6fed','#14a77f','#7a5af8','#f59e0b','#8b95ad'];
 
 type ActivityRow={kind:string;id:string;date:string;title:string;category:string;subcategory?:string;amount:number;income:number;destination?:'credit';cardId?:string};
 
-export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChange,onUpsertBudget,onDeleteBudget,onOpenRules,onOpenCreditCard,onExpenseAnalysisEdit}:{data:FinanceData;month:string;asOf:string;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onUpsertBudget:(budget:MonthlyBudget)=>Promise<void>;onDeleteBudget:(id:string)=>Promise<void>;onOpenRules?:()=>void;onOpenCreditCard?:(cardId?:string)=>void;onExpenseAnalysisEdit:(edit:ExpenseAnalysisEdit)=>Promise<void>}){
+export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChange,onUpsertBudget,onDeleteBudget,onCopyPreviousBudgets,onOpenRules,onOpenCreditCard,onExpenseAnalysisEdit}:{data:FinanceData;month:string;asOf:string;privacyVisible:boolean;onPrivacyVisibleChange:(visible:boolean)=>void;onUpsertBudget:(budget:MonthlyBudget,expected:MonthlyBudget|null)=>Promise<void>;onDeleteBudget:(expected:MonthlyBudget)=>Promise<void>;onCopyPreviousBudgets?:(fromMonth:string,toMonth:string)=>Promise<void>;onOpenRules?:()=>void;onOpenCreditCard?:(cardId?:string)=>void;onExpenseAnalysisEdit:(edit:ExpenseAnalysisEdit)=>Promise<void>}){
  const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
  const privacyPercent=(value:number|null,digits=0)=>privacyVisible?percent(value,digits):'•••%';
  useEffect(()=>{
@@ -175,7 +175,7 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
  const [mobileSupportExpanded,setMobileSupportExpanded]=useState(false);
 
  return <div className="page-stack reports-dashboard reports-composite reports-dense">
-  <PageHeader id="report-overview" className="report-heading" eyebrow="ΑΝΑΦΟΡΕΣ" title="Αναφορές" description={<p>Οικονομική εικόνα για <span className="report-selected-period" aria-label={`Επιλεγμένη περίοδος ${monthLabel}`}>{monthLabel}</span>, με τάσεις και προϋπολογισμούς από τα canonical δεδομένα της περιόδου.</p>} actions={<MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/>}/>
+  <PageHeader id="report-overview" className="report-heading" eyebrow="ΑΝΑΦΟΡΕΣ" title="Αναφορές" description={<p>Οικονομική εικόνα για <span className="report-selected-period" aria-label={`Επιλεγμένη περίοδος ${monthLabel}`}>{monthLabel}</span>, με τάσεις και προϋπολογισμούς από τα καταγεγραμμένα δεδομένα της περιόδου.</p>} actions={<MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/>}/>
 
   <nav className="report-section-nav" aria-label="Ενότητες αναφορών" onClick={event=>{
     const link=(event.target as HTMLElement).closest<HTMLAnchorElement>('a[data-report-section]');
@@ -228,7 +228,7 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
      <div className="report-budget-attention" aria-label="Προϋπολογισμοί που χρειάζονται προσοχή"><div className="report-budget-attention-head"><span>Τι χρειάζεται προσοχή</span><small>Υψηλότερη χρήση πρώτα.</small></div>{budgetAttentionRows.map(row=><article key={row.id} className={`report-budget-attention-row ${row.status}`}><div><b>{row.scope==='overall'?'Συνολικό όριο':row.category}</b><small>{privacyMoney(row.used)} / {privacyMoney(row.limit)}</small></div><strong>{privacyPercent(row.ratio)}</strong><div className="report-budget-meter">{privacyVisible?<i style={{width:`${Math.min(100,row.ratio*100)}%`}}/>:null}</div></article>)}</div>
     </div>
    </>:<div className="empty-state report-budget-empty"><b>Δεν υπάρχουν ενεργοί προϋπολογισμοί.</b><span>Πρόσθεσε συνολικό ή ανά κατηγορία όριο μόνο αν θέλεις να παρακολουθείς budget για αυτή την περίοδο.</span></div>}
-   <details id="report-budgets" data-budget-management className="report-budget-management"><summary>{budgetRows.length?'Διαχείριση προϋπολογισμών':'Ορισμός προϋπολογισμού'}</summary><BudgetRuleSettings privacyVisible={privacyVisible} data={data} asOf={asOf} budgetMonth={month} budgetRows={budgetRows} onUpsertBudget={onUpsertBudget} onDeleteBudget={onDeleteBudget}/></details>
+   <details id="report-budgets" data-budget-management className="report-budget-management"><summary>{budgetRows.length?'Διαχείριση προϋπολογισμών':'Ορισμός προϋπολογισμού'}</summary><BudgetRuleSettings privacyVisible={privacyVisible} data={data} asOf={asOf} budgetMonth={month} budgetRows={budgetRows} onUpsertBudget={onUpsertBudget} onDeleteBudget={onDeleteBudget} onCopyPreviousBudgets={onCopyPreviousBudgets}/></details>
    {onOpenRules?<Button type="button" variant="secondary" className="report-rules-link" onClick={onOpenRules}>Διαχείριση κανόνων αυτόματης ταξινόμησης στις Ρυθμίσεις</Button>:null}
   </section>
 
@@ -263,6 +263,6 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
    <article className="panel surface-raised savings-report-breakdown report-savings-sources"><div className="panel-head"><div><span>Πηγές αποταμίευσης</span><small>Πώς σχηματίστηκε η αποταμίευση.</small></div><PiggyBank aria-hidden="true"/></div>{Object.entries(snapshot.savings.bySource).map(([source,value])=><div key={source}><span>{SAVING_SOURCE_LABELS[source as keyof typeof SAVING_SOURCE_LABELS]}</span><b><AnimatedAmount hidden={!privacyVisible} value={value}/></b></div>)}<div className="savings-total-row"><span><WalletCards size={16} aria-hidden="true"/> Σύνολο</span><b><AnimatedAmount hidden={!privacyVisible} value={snapshot.savings.total}/></b></div></article>
   </section>
 
-  <section className="report-footnote surface-raised" aria-label="Σημείωση αναφορών"><CircleCheck aria-hidden="true"/><div><b>Σημείωση</b><span>Οι αναφορές χρησιμοποιούν τα canonical οικονομικά δεδομένα του MyFinHub. Μεταφορές, αποπληρωμές πιστωτικών και άλλες ουδέτερες κινήσεις δεν διπλομετρώνται ως έξοδα.</span></div></section>
+  <section className="report-footnote surface-raised" aria-label="Σημείωση αναφορών"><CircleCheck aria-hidden="true"/><div><b>Σημείωση</b><span>Οι αναφορές χρησιμοποιούν τα καταγεγραμμένα οικονομικά δεδομένα του MyFinHub. Μεταφορές, αποπληρωμές πιστωτικών και άλλες ουδέτερες κινήσεις δεν διπλομετρώνται ως έξοδα.</span></div></section>
  </div>
 }

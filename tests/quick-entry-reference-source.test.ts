@@ -37,14 +37,14 @@ describe('Quick Entry owner-reference contract',()=>{
     const negative=readFileSync('scripts/budget-rules-qa.mjs','utf8');
     expect(app).toContain('onCreate={addEventDurably}');
     expect(app).toContain('const addEventDurably=async(event:FinanceEvent,expectedUpdatedAt?:string)=>{');
-    expect(app).toContain('return finance.updateDurably(current=>withEvent(current,event));');
+    expect(app).toContain('assertReviewedEvent(current,event.id,expectedUpdatedAt);assertWriteoffEdit(current,event,expectedUpdatedAt);const previous=');
     expect(app).toContain('return finance.updateDurably(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));');
     expect(quick).toContain('await onCreate(event)');
     expect(quick).toContain('busy={saving}');
     expect(quick).toContain('inert={saving}');
     expect(contextual).toContain('await onCreate(event)');
     expect(contextual).toContain('busy={saving}');
-    expect(receiptAware).toContain('const create = async (event:FinanceEvent)=>completeWithReceipt(()=>onCreate(event))');
+    expect(receiptAware).toContain('const create = async (event:FinanceEvent)=>completeWithReceipt(()=>onCreate(event,initial?.updatedAt))');
     expect(receiptAware).toContain('await saveFinanceThenCleanupReceipt(');
     const postSave=readFileSync('src/lib/receiptPostSave.ts','utf8');
     expect(postSave.indexOf('await saveFinance();')).toBeLessThan(postSave.indexOf('await deleteLocalDraft()'));
@@ -83,10 +83,10 @@ describe('Quick Entry owner-reference contract',()=>{
     expect(contextual).toContain("event=createEvent({kind:'card_payment',date,amount:numeric");
     expect(app).toContain('const exists=events.some(existing=>existing.id===event.id);');
     expect(app).toContain('events:exists?events.map(existing=>existing.id===event.id?prepared.event:existing):[...events,prepared.event]');
-    expect(app).toContain('return finance.updateDurably(current=>withEvent(current,event));');
+    expect(app).toContain('assertReviewedEvent(current,event.id,expectedUpdatedAt);assertWriteoffEdit(current,event,expectedUpdatedAt);const previous=');
     expect(app).toContain('return finance.updateDurably(current=>withExplicitLoanPayment(current,event,expectedUpdatedAt));');
     expect(contextual).toContain('if(editingPayment)await onCreate(event,editingPayment.updatedAt);');
-    expect(app).toContain('finance.updateDurably(current=>replaceLinkedTransferWithFee(current,principal,fee))');
+    expect(app).toContain('finance.updateDurably(current=>{const prepared=prepareCreditStatementEvent(current,principal);return replaceLinkedTransferWithFee({...current,state:{...current.state,creditStatements:prepared.statements}},prepared.event,fee,expected)})');
   });
 
   it('covers actual shortcut postings, contextual lending and safe receipt outcomes',()=>{

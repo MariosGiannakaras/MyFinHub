@@ -26,3 +26,9 @@ export function formatIban(value:string|null|undefined){
   const normalized=normalizeIban(value);
   return normalized?normalized.match(/.{1,4}/g)?.join(' ')??normalized:'';
 }
+
+/** Dashboard disclosure keeps only the outer four characters of a full IBAN. */
+export function maskIban(value:string|null|undefined){
+  const normalized=normalizeIban(value);
+  return !normalized?'':normalized.length<15?'••••':`${normalized.slice(0,4)} •••• ${normalized.slice(-4)}`;
+}

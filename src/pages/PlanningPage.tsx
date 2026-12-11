@@ -27,12 +27,15 @@ import { formatFinanceAxisEuro } from '../lib/financeChartAxis';
 import { createScheduledTransaction, pendingScheduled, scheduledHistory, scheduledLifecycle, scheduledToEvent, transitionScheduled } from '../lib/scheduled';
 import { accountDisplayName } from '../lib/ui';
 import { userErrorMessage } from '../lib/userMessage';
+import { parseMoneyInputAmount } from '../lib/moneyInput';
+import { financeWriteDefinitelyRejected, FINANCE_RECEIPT_UNVERIFIED } from '../lib/financeWriteOutcome';
 import type { FinanceData, FinanceEvent, ScheduledKind, ScheduledTransaction } from '../types';
 import './PlanningCompletion.css';
 
 type Draft = {
   id?: string;
   createdAt?: string;
+  expectedUpdatedAt?:string;
   kind: ScheduledKind;
   dueDate: string;
   amount: string;
@@ -55,8 +58,8 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
   onPrivacyVisibleChange:(visible:boolean)=>void;
   commandScheduledId?:string|null;
   commandScheduledKey?:number;
-  onUpsertScheduled: (item: ScheduledTransaction) => Promise<void>;
-  onCompleteScheduled: (item: ScheduledTransaction, event: FinanceEvent) => Promise<void>;
+  onUpsertScheduled: (item: ScheduledTransaction,expectedUpdatedAt:string|null) => Promise<void>;
+  onCompleteScheduled: (item: ScheduledTransaction, event: FinanceEvent,expectedUpdatedAt:string) => Promise<void>;
 }) {
   const accounts = allAccounts(data).filter((account) => account.kind !== 'credit');
   const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
@@ -74,6 +77,8 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
   const [completeError, setCompleteError] = useState('');
   const [lifecycleError,setLifecycleError]=useState('');
   const [saving,setSaving]=useState(false);
+  const writeInFlight=useRef(false);
+  const [writeUnverified,setWriteUnverified]=useState(false);
   const [message, setMessage] = useState('');
   const [mobileDetailsExpanded,setMobileDetailsExpanded]=useState(false);
   const [scheduledListLimit,setScheduledListLimit]=useState(12);
@@ -121,7 +126,7 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
   const startEdit = (item: ScheduledTransaction) => {
     if (item.status !== 'pending') return;
     setError('');
-    setDraft({ id: item.id, createdAt: item.createdAt, kind: item.kind, dueDate: item.dueDate, amount: String(item.amount), note: item.note, category: item.category || (item.kind === 'income' ? defaultCategory(data.state.settings,'income') : defaultCategory(data.state.settings,'expense')) || 'Άλλο', subcategory: item.subcategory || '', accountId: item.accountId || data.state.settings.defaultExpenseAccount || accounts[0]?.id || '', fromAccountId: item.fromAccountId || pair.from, toAccountId: item.toAccountId || pair.to });
+    setDraft({ id: item.id, createdAt: item.createdAt, expectedUpdatedAt:item.updatedAt, kind: item.kind, dueDate: item.dueDate, amount: String(item.amount), note: item.note, category: item.category || (item.kind === 'income' ? defaultCategory(data.state.settings,'income') : defaultCategory(data.state.settings,'expense')) || 'Άλλο', subcategory: item.subcategory || '', accountId: item.accountId || data.state.settings.defaultExpenseAccount || accounts[0]?.id || '', fromAccountId: item.fromAccountId || pair.from, toAccountId: item.toAccountId || pair.to });
   };
   const closeDraft = () => { if(saving)return;setDraft(null);setError(''); };
   const changeKind = (kind: ScheduledKind) => {
@@ -131,15 +136,17 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
     setDraft({ ...draft, kind, category, subcategory: '', accountId, fromAccountId: pair.from, toAccountId: pair.to });
   };
   const saveDraft = async () => {
-    if (!draft||saving) return;
+    if (!draft||writeInFlight.current||writeUnverified) return;
+    const amount=parseMoneyInputAmount(draft.amount);
+    if(amount===null||amount<=0){setError('Συμπλήρωσε θετικό ποσό σε ευρώ και λεπτά.');return}
     try {
-      const item = createScheduledTransaction(data, { id: draft.id, createdAt: draft.createdAt, kind: draft.kind, dueDate: draft.dueDate, amount: Number(draft.amount.replace(',', '.')), note: draft.note, category: draft.category, subcategory: draft.subcategory || undefined, accountId: draft.accountId, fromAccountId: draft.fromAccountId, toAccountId: draft.toAccountId });
-      setSaving(true);
-      await onUpsertScheduled(item);
+      const item = createScheduledTransaction(data, { id: draft.id, createdAt: draft.createdAt, kind: draft.kind, dueDate: draft.dueDate, amount, note: draft.note, category: draft.category, subcategory: draft.subcategory || undefined, accountId: draft.accountId, fromAccountId: draft.fromAccountId, toAccountId: draft.toAccountId });
+      writeInFlight.current=true;setSaving(true);
+      await onUpsertScheduled(item,draft.expectedUpdatedAt??null);
       setMessage(draft.id ? 'Η ενημέρωση της προγραμματισμένης κίνησης αποθηκεύτηκε.' : 'Η νέα προγραμματισμένη κίνηση αποθηκεύτηκε. Δεν επηρεάζει το πραγματικό υπόλοιπο μέχρι να ολοκληρωθεί.');
       setDraft(null);setError('');
-    } catch (cause) { setError(userErrorMessage(cause, 'Δεν μπορέσαμε να αποθηκεύσουμε την προγραμματισμένη κίνηση. Έλεγξε τα στοιχεία.')); }
-    finally{setSaving(false)}
+    } catch (cause) { if(writeInFlight.current&&!financeWriteDefinitelyRejected(cause)){setWriteUnverified(true);setError(FINANCE_RECEIPT_UNVERIFIED)}else setError(userErrorMessage(cause, 'Δεν μπορέσαμε να αποθηκεύσουμε την προγραμματισμένη κίνηση. Έλεγξε τα στοιχεία.')); }
+    finally{writeInFlight.current=false;setSaving(false)}
   };
 
   const startComplete = (item: ScheduledTransaction) => {
@@ -148,37 +155,40 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
   };
   const closeComplete = () => { if(saving)return;setComplete(null);setCompleteError(''); };
   const submitComplete = async () => {
-    if (!complete||saving) return;
+    if (!complete||writeInFlight.current||writeUnverified) return;
+    const amount=parseMoneyInputAmount(actualAmount);
+    if(amount===null||amount<=0){setCompleteError('Συμπλήρωσε θετικό πραγματικό ποσό σε ευρώ και λεπτά.');return}
     try {
-      const event = scheduledToEvent(data, complete, { date: actualDate, amount: Number(actualAmount.replace(',', '.')), accountId: actualAccount, fromAccountId: actualFrom, toAccountId: actualTo });
+      const event = scheduledToEvent(data, complete, { date: actualDate, amount, accountId: actualAccount, fromAccountId: actualFrom, toAccountId: actualTo });
       const completed = transitionScheduled(complete, 'completed', event.id);
-      setSaving(true);
-      await onCompleteScheduled(completed, event);
+      writeInFlight.current=true;setSaving(true);
+      await onCompleteScheduled(completed, event,complete.updatedAt);
       setMessage(`Η πραγματική κίνηση για «${complete.note}» αποθηκεύτηκε.`);
       setComplete(null);setCompleteError('');
-    } catch (cause) { setCompleteError(userErrorMessage(cause, 'Δεν μπορέσαμε να ολοκληρώσουμε την κίνηση. Έλεγξε ποσό, ημερομηνία και λογαριασμό.')); }
-    finally{setSaving(false)}
+    } catch (cause) { if(writeInFlight.current&&!financeWriteDefinitelyRejected(cause)){setWriteUnverified(true);setCompleteError(FINANCE_RECEIPT_UNVERIFIED)}else setCompleteError(userErrorMessage(cause, 'Δεν μπορέσαμε να ολοκληρώσουμε την κίνηση. Έλεγξε ποσό, ημερομηνία και λογαριασμό.')); }
+    finally{writeInFlight.current=false;setSaving(false)}
   };
   const requestLifecycle=(item:ScheduledTransaction,status:'skipped'|'cancelled')=>{
     if(saving)return;setLifecycleError('');setLifecycleTarget({item,status});
   };
   const confirmLifecycle=async()=>{
-    if(!lifecycleTarget||saving)return;
+    if(!lifecycleTarget||writeInFlight.current||writeUnverified)return;
     const {item,status}=lifecycleTarget;
     try{
-      setSaving(true);
-      await onUpsertScheduled(transitionScheduled(item,status));
+      const next=transitionScheduled(item,status);
+      writeInFlight.current=true;setSaving(true);
+      await onUpsertScheduled(next,item.updatedAt);
       setMessage(status==='cancelled'?'Η ακύρωση αποθηκεύτηκε. Το ιστορικό διατηρείται.':'Η παράλειψη αποθηκεύτηκε στο ιστορικό.');
       setLifecycleTarget(null);setLifecycleError('');
-    }catch(cause){setLifecycleError(userErrorMessage(cause,'Δεν μπορέσαμε να αποθηκεύσουμε την αλλαγή κατάστασης.'))}
-    finally{setSaving(false)}
+    }catch(cause){if(writeInFlight.current&&!financeWriteDefinitelyRejected(cause)){setWriteUnverified(true);setLifecycleError(FINANCE_RECEIPT_UNVERIFIED)}else setLifecycleError(userErrorMessage(cause,'Δεν μπορέσαμε να αποθηκεύσουμε την αλλαγή κατάστασης.'))}
+    finally{writeInFlight.current=false;setSaving(false)}
   };
 
   const draftCategoryKind = draft?.kind === 'income' ? 'income' : 'expense';
   const portfolioDelta = forecast.projectedPortfolio - forecast.currentPortfolio;
   const lowAccounts = forecast.accounts.filter((row) => row.firstLowDate || row.firstNegativeDate);
 
-  return <div className="page-stack planning-page" aria-busy={saving||undefined}>
+  return <div className="page-stack planning-page" aria-busy={saving||undefined}>{writeUnverified?<FormError id="planning-write-unverified">{FINANCE_RECEIPT_UNVERIFIED}</FormError>:null}
     <PageHeader eyebrow="ΠΡΟΓΡΑΜΜΑΤΙΣΜΟΣ" title="Προγραμματισμός & πρόβλεψη ρευστότητας" description={<p>Οι προγραμματισμένες κινήσεις είναι μεμονωμένα σχέδια και δεν αλλάζουν τα πραγματικά υπόλοιπα. Η πρόβλεψη είναι ντετερμινιστική προβολή γνωστών ροών, όχι βεβαιότητα για το μέλλον.</p>} actions={<><MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/><Button type="button" variant="primary" disabled={saving} onClick={startNew}><Plus size={17}/> Νέα προγραμματισμένη κίνηση</Button></>}/>
     {message ? <div className="action-status" role="status" aria-live="polite">{message}</div> : null}
 
@@ -208,9 +218,9 @@ export function PlanningPage({ data, asOf, privacyVisible, onPrivacyVisibleChang
     <Button type="button" variant="secondary" className="planning-mobile-disclosure" aria-expanded={mobileDetailsExpanded} onClick={()=>setMobileDetailsExpanded(value=>!value)}>{mobileDetailsExpanded?'Λιγότερες λεπτομέρειες':'Περισσότερες λεπτομέρειες'}</Button>
     <section className={`planning-lower-grid ${mobileDetailsExpanded?'':'mobile-collapsed'}`}><article className="panel surface-raised"><div className="panel-head"><div><span>Επόμενες γνωστές ροές</span><small>Η σειρά που χρησιμοποιεί η προβολή.</small></div></div>{forecast.movements.length ? <div className="forecast-movement-list" data-content-entrance="list">{forecast.movements.slice(0, 8).map((movement) => <div key={movement.id}><span><b>{movement.label}</b><small>{forecastSourceLabel[movement.source]} · {shortDate(movement.date)}</small></span><strong className={movement.portfolioDelta < 0 ? 'negative' : movement.portfolioDelta > 0 ? 'positive' : ''}>{!privacyVisible?'•••••• €':movement.portfolioDelta === 0 ? '0€ καθαρά' : `${movement.portfolioDelta > 0 ? '+' : '−'}${privacyMoney(Math.abs(movement.portfolioDelta))}`}</strong></div>)}</div> : <div className="empty-inline">Δεν υπάρχει γνωστή μελλοντική ροή στον επιλεγμένο ορίζοντα.</div>}</article><article className="panel surface-raised"><div className="panel-head"><div><span>Ιστορικό προγραμματισμένων κινήσεων</span><small>Οι ολοκληρωμένες, παραλειφθείσες και ακυρωμένες κινήσεις διατηρούνται στο ιστορικό.</small></div></div>{history.length ? <div className="scheduled-history-list">{history.slice(0, 8).map((item) => { const lifecycle = scheduledLifecycle(item, asOf); return <div key={item.id}><span><b>{item.note}</b><small>{shortDate(item.dueDate)} · {kindLabel[item.kind]}</small>{item.status==='completed'?<small>{completedScheduledDescription(data,item,asOf)}</small>:null}</span><em className={`scheduled-status ${lifecycle}`}>{lifecycleLabel[lifecycle]}</em><strong>{privacyMoney(item.amount)}</strong></div> })}</div> : <div className="empty-inline">Δεν υπάρχει ιστορικό προγραμματισμένων κινήσεων.</div>}</article></section>
 
-    {draft ? <div className="editor-backdrop" onMouseDown={closeDraft}><section ref={draftRef} className="panel surface-raised editor-dialog planning-editor" role="dialog" aria-busy={saving||undefined} aria-modal="true" aria-labelledby="scheduled-editor-title" tabIndex={-1} onMouseDown={(event) => event.stopPropagation()}><div className="panel-head"><div><span id="scheduled-editor-title">{draft.id ? 'Επεξεργασία προγραμματισμένης' : 'Νέα προγραμματισμένη κίνηση'}</span><small>Το σχέδιο δεν επηρεάζει το πραγματικό υπόλοιπο πριν την ολοκλήρωση.</small></div><IconButton type="button" aria-label="Κλείσιμο" disabled={saving} onClick={closeDraft}><X/></IconButton></div><div className="kind-grid scheduled-kind-grid" inert={saving} role="group" aria-label="Είδος προγραμματισμένης κίνησης"><button type="button" className={draft.kind === 'expense' ? 'active' : ''} aria-pressed={draft.kind === 'expense'} onClick={() => changeKind('expense')}><ArrowDown/><b>Πληρωμή</b><small>Μελλοντικό έξοδο</small></button><button type="button" className={draft.kind === 'income' ? 'active' : ''} aria-pressed={draft.kind === 'income'} onClick={() => changeKind('income')}><ArrowUp/><b>Έσοδο</b><small>Γνωστό μελλοντικό έσοδο</small></button><button type="button" className={draft.kind === 'transfer' ? 'active' : ''} aria-pressed={draft.kind === 'transfer'} onClick={() => changeKind('transfer')}><ArrowLeftRight/><b>Μεταφορά</b><small>Εσωτερική, καθαρά 0€</small></button></div><div className="form-grid" inert={saving}><label><span>Ποσό</span><MoneyInput data-autofocus="true" value={draft.amount} onValueChange={(amount)=>setDraft({...draft,amount})}/></label><label><span>Προγραμματισμένη ημερομηνία</span><AppDateInput value={draft.dueDate} min={draft.id ? undefined : asOf} onChange={(event) => setDraft({ ...draft, dueDate: event.target.value })}/></label>{draft.kind === 'transfer' ? <><label><span>Από</span><AppSelectInput value={draft.fromAccountId} onChange={(event) => setDraft({ ...draft, fromAccountId: event.target.value })}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label><label><span>Προς</span><AppSelectInput value={draft.toAccountId} onChange={(event) => setDraft({ ...draft, toAccountId: event.target.value })}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label></> : <><label><span>Λογαριασμός</span><AppSelectInput value={draft.accountId} onChange={(event) => setDraft({ ...draft, accountId: event.target.value })}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label><label><span>Κατηγορία / υποκατηγορία</span><CategorySelectInput settings={data.state.settings} kind={draftCategoryKind} category={draft.category} subcategory={draft.subcategory} genericOnly aria-label="Κατηγορία ή υποκατηγορία προγραμματισμένης κίνησης" onChange={(selection) => setDraft({ ...draft, category: selection.category, subcategory: selection.subcategory })}/></label></>}<label className="wide"><span>Περιγραφή</span><AppTextInput value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} placeholder="π.χ. Ετήσια ασφάλεια"/></label></div>{error ? <FormError id="scheduled-editor-error">{error}</FormError> : null}<div className="editor-actions"><Button type="button" variant="secondary" disabled={saving} onClick={closeDraft}>Ακύρωση</Button><Button type="button" variant="primary" disabled={saving} onClick={()=>void saveDraft()}><Check size={16}/> {saving?'Αποθήκευση…':draft.id ? 'Αποθήκευση αλλαγών' : 'Προσθήκη στο πρόγραμμα'}</Button></div></section></div> : null}
+    {draft ? <div className="editor-backdrop" onMouseDown={closeDraft}><section ref={draftRef} className="panel surface-raised editor-dialog planning-editor" role="dialog" aria-busy={saving||undefined} aria-modal="true" aria-labelledby="scheduled-editor-title" tabIndex={-1} onMouseDown={(event) => event.stopPropagation()}><div className="panel-head"><div><span id="scheduled-editor-title">{draft.id ? 'Επεξεργασία προγραμματισμένης' : 'Νέα προγραμματισμένη κίνηση'}</span><small>Το σχέδιο δεν επηρεάζει το πραγματικό υπόλοιπο πριν την ολοκλήρωση.</small></div><IconButton type="button" aria-label="Κλείσιμο" disabled={saving} onClick={closeDraft}><X/></IconButton></div><div className="kind-grid scheduled-kind-grid" inert={saving} role="group" aria-label="Είδος προγραμματισμένης κίνησης"><button type="button" className={draft.kind === 'expense' ? 'active' : ''} aria-pressed={draft.kind === 'expense'} onClick={() => changeKind('expense')}><ArrowDown/><b>Πληρωμή</b><small>Μελλοντικό έξοδο</small></button><button type="button" className={draft.kind === 'income' ? 'active' : ''} aria-pressed={draft.kind === 'income'} onClick={() => changeKind('income')}><ArrowUp/><b>Έσοδο</b><small>Γνωστό μελλοντικό έσοδο</small></button><button type="button" className={draft.kind === 'transfer' ? 'active' : ''} aria-pressed={draft.kind === 'transfer'} onClick={() => changeKind('transfer')}><ArrowLeftRight/><b>Μεταφορά</b><small>Εσωτερική, καθαρά 0€</small></button></div><div className="form-grid" inert={saving}><label><span>Ποσό</span><MoneyInput data-autofocus="true" value={draft.amount} invalid={Boolean(error&&(parseMoneyInputAmount(draft.amount)??0)<=0)} onValueChange={(amount)=>setDraft({...draft,amount})}/></label><label><span>Προγραμματισμένη ημερομηνία</span><AppDateInput value={draft.dueDate} min={draft.id ? undefined : asOf} onChange={(event) => setDraft({ ...draft, dueDate: event.target.value })}/></label>{draft.kind === 'transfer' ? <><label><span>Από</span><AppSelectInput value={draft.fromAccountId} onChange={(event) => setDraft({ ...draft, fromAccountId: event.target.value })}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label><label><span>Προς</span><AppSelectInput value={draft.toAccountId} onChange={(event) => setDraft({ ...draft, toAccountId: event.target.value })}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label></> : <><label><span>Λογαριασμός</span><AppSelectInput value={draft.accountId} onChange={(event) => setDraft({ ...draft, accountId: event.target.value })}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label><label><span>Κατηγορία / υποκατηγορία</span><CategorySelectInput settings={data.state.settings} kind={draftCategoryKind} category={draft.category} subcategory={draft.subcategory} genericOnly aria-label="Κατηγορία ή υποκατηγορία προγραμματισμένης κίνησης" onChange={(selection) => setDraft({ ...draft, category: selection.category, subcategory: selection.subcategory })}/></label></>}<label className="wide"><span>Περιγραφή</span><AppTextInput value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} placeholder="π.χ. Ετήσια ασφάλεια"/></label></div>{error ? <FormError id="scheduled-editor-error">{error}</FormError> : null}<div className="editor-actions"><Button type="button" variant="secondary" disabled={saving} onClick={closeDraft}>Ακύρωση</Button><Button type="button" variant="primary" disabled={saving||writeUnverified} onClick={()=>void saveDraft()}><Check size={16}/> {saving?'Αποθήκευση…':draft.id ? 'Αποθήκευση αλλαγών' : 'Προσθήκη στο πρόγραμμα'}</Button></div></section></div> : null}
 
-    {complete ? <div className="editor-backdrop" onMouseDown={closeComplete}><section ref={completeRef} className="panel surface-raised editor-dialog completion-dialog" role="dialog" aria-busy={saving||undefined} aria-modal="true" aria-labelledby="scheduled-complete-title" tabIndex={-1} onMouseDown={(event) => event.stopPropagation()}><div className="panel-head"><div><span id="scheduled-complete-title">Ολοκλήρωση πραγματικής κίνησης</span><small>«{complete.note}» · προγραμματισμένο {privacyMoney(complete.amount)} στις {shortDate(complete.dueDate)}</small></div><IconButton type="button" aria-label="Κλείσιμο" disabled={saving} onClick={closeComplete}><X/></IconButton></div><div className="completion-note">Εδώ επιβεβαιώνεις τι έγινε πραγματικά. Μπορείς να αλλάξεις ημερομηνία, ποσό και λογαριασμό χωρίς να αλλάξει το αρχικό scheduled ιστορικό.</div><div className="form-grid" inert={saving}><label><span>Πραγματικό ποσό</span><MoneyInput data-autofocus="true" value={actualAmount} onValueChange={setActualAmount}/></label><label><span>Πραγματική ημερομηνία</span><AppDateInput value={actualDate} onChange={(event) => setActualDate(event.target.value)}/></label>{complete.kind === 'transfer' ? <><label><span>Από λογαριασμό</span><AppSelectInput value={actualFrom} onChange={(event) => setActualFrom(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label><label><span>Προς λογαριασμό</span><AppSelectInput value={actualTo} onChange={(event) => setActualTo(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label></> : <label><span>Πραγματικός λογαριασμός</span><AppSelectInput value={actualAccount} onChange={(event) => setActualAccount(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label>}</div>{completeError ? <FormError id="scheduled-complete-error">{completeError}</FormError> : null}<div className="editor-actions"><Button type="button" variant="secondary" disabled={saving} onClick={closeComplete}>Πίσω</Button><Button type="button" variant="primary" disabled={saving} onClick={()=>void submitComplete()}><Check size={16}/> {saving?"Αποθήκευση…":"Καταχώριση πραγματικής κίνησης"}</Button></div></section></div> : null}
-    <ConfirmDialog open={Boolean(lifecycleTarget)} busy={saving} error={lifecycleError} title={lifecycleTarget?.status==='cancelled'?'Ακύρωση προγραμματισμένης;':'Παράλειψη προγραμματισμένης;'} description={lifecycleTarget?`Η κίνηση «${lifecycleTarget.item.note}» θα ${lifecycleTarget.status==='cancelled'?'ακυρωθεί':'σημειωθεί ως παραλειφθείσα'}, θα παραμείνει στο ιστορικό και δεν θα επηρεάσει υπόλοιπα.`:'Η κίνηση θα παραμείνει στο ιστορικό χωρίς επίδραση στα υπόλοιπα.'} confirmLabel={lifecycleTarget?.status==='cancelled'?'Ακύρωση':'Παράλειψη'} cancelLabel="Διατήρηση" tone={lifecycleTarget?.status==='cancelled'?'destructive':'default'} onConfirm={()=>void confirmLifecycle()} onCancel={()=>{if(!saving){setLifecycleTarget(null);setLifecycleError("")}}}/>
+    {complete ? <div className="editor-backdrop" onMouseDown={closeComplete}><section ref={completeRef} className="panel surface-raised editor-dialog completion-dialog" role="dialog" aria-busy={saving||undefined} aria-modal="true" aria-labelledby="scheduled-complete-title" tabIndex={-1} onMouseDown={(event) => event.stopPropagation()}><div className="panel-head"><div><span id="scheduled-complete-title">Ολοκλήρωση πραγματικής κίνησης</span><small>«{complete.note}» · προγραμματισμένο {privacyMoney(complete.amount)} στις {shortDate(complete.dueDate)}</small></div><IconButton type="button" aria-label="Κλείσιμο" disabled={saving} onClick={closeComplete}><X/></IconButton></div><div className="completion-note">Εδώ επιβεβαιώνεις τι έγινε πραγματικά. Μπορείς να αλλάξεις ημερομηνία, ποσό και λογαριασμό χωρίς να αλλάξει το αρχικό scheduled ιστορικό.</div><div className="form-grid" inert={saving}><label><span>Πραγματικό ποσό</span><MoneyInput data-autofocus="true" value={actualAmount} invalid={Boolean(completeError&&(parseMoneyInputAmount(actualAmount)??0)<=0)} onValueChange={setActualAmount}/></label><label><span>Πραγματική ημερομηνία</span><AppDateInput value={actualDate} onChange={(event) => setActualDate(event.target.value)}/></label>{complete.kind === 'transfer' ? <><label><span>Από λογαριασμό</span><AppSelectInput value={actualFrom} onChange={(event) => setActualFrom(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label><label><span>Προς λογαριασμό</span><AppSelectInput value={actualTo} onChange={(event) => setActualTo(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label></> : <label><span>Πραγματικός λογαριασμός</span><AppSelectInput value={actualAccount} onChange={(event) => setActualAccount(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(data, account.id)}</option>)}</AppSelectInput></label>}</div>{completeError ? <FormError id="scheduled-complete-error">{completeError}</FormError> : null}<div className="editor-actions"><Button type="button" variant="secondary" disabled={saving} onClick={closeComplete}>Πίσω</Button><Button type="button" variant="primary" disabled={saving||writeUnverified} onClick={()=>void submitComplete()}><Check size={16}/> {saving?"Αποθήκευση…":"Καταχώριση πραγματικής κίνησης"}</Button></div></section></div> : null}
+    <ConfirmDialog open={Boolean(lifecycleTarget)} busy={saving} error={lifecycleError} confirmDisabled={writeUnverified} title={lifecycleTarget?.status==='cancelled'?'Ακύρωση προγραμματισμένης;':'Παράλειψη προγραμματισμένης;'} description={lifecycleTarget?`Η κίνηση «${lifecycleTarget.item.note}» θα ${lifecycleTarget.status==='cancelled'?'ακυρωθεί':'σημειωθεί ως παραλειφθείσα'}, θα παραμείνει στο ιστορικό και δεν θα επηρεάσει υπόλοιπα.`:'Η κίνηση θα παραμείνει στο ιστορικό χωρίς επίδραση στα υπόλοιπα.'} confirmLabel={lifecycleTarget?.status==='cancelled'?'Ακύρωση':'Παράλειψη'} cancelLabel="Διατήρηση" tone={lifecycleTarget?.status==='cancelled'?'destructive':'default'} onConfirm={()=>void confirmLifecycle()} onCancel={()=>{if(!saving){setLifecycleTarget(null);setLifecycleError("")}}}/>
   </div>;
 }

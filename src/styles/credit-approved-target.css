@@ -1,6 +1,7 @@
 /* Owner-approved Credit Card desktop target.
  * Surrounding page presentation only: canonical card artwork/vault internals stay untouched.
  */
+.credit-card-redesign-page{min-width:0;grid-template-columns:minmax(0,1fr);container-type:inline-size}
 @media (min-width:1100px){
   .credit-card-redesign-page{gap:16px}
 
@@ -19,25 +20,23 @@
     position:relative;min-height:430px;padding:20px 34px 14px;border:0;border-radius:0;
     background:transparent;box-shadow:none;display:grid;place-items:center;overflow:visible;
   }
-  .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-card #myfinhub-card-stack{width:min(100%,620px)}
 
-  /* The canonical stack already owns card switching through its drag/restack
-   * animation. Do not render a second competing navigation layer. */
-  .credit-card-view-controls{display:none}
-
-  .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats{
+  /* The stage is the unique owner of these stats; statement summaries reuse
+   * the stats class but are not direct children of the stage. */
+  .credit-card-stage>.credit-card-stage-stats{
     min-height:430px;padding:22px 24px;border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;
     display:grid;grid-template-columns:1fr;align-content:start;gap:0;
   }
-  .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats::before{
+  .credit-card-stage>.credit-card-stage-stats::before{
     content:"Υπόλοιπο & όριο";display:block;margin-bottom:10px;color:var(--ink);font-size:16px;line-height:1.2;font-weight:820;
   }
-  .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats>div{min-width:0;padding:10px 0;border:0;background:transparent;box-shadow:none}
-  .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats>div+div{border-top:1px solid color-mix(in srgb,var(--line) 78%,transparent)}
-  .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats span{display:block;margin-bottom:5px;color:var(--text-secondary);font-size:var(--ux-dense-label-size);font-weight:760;letter-spacing:.015em}
-  .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats b{display:block;color:var(--ink);font-size:27px;line-height:1.08;font-weight:840;letter-spacing:-.025em}
-  .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats>[data-credit-stat=available]>b{color:var(--green)}
-  .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats small{display:block;margin-top:5px;color:var(--text-secondary);font-size:var(--ux-dense-label-size);line-height:1.4}
+  .credit-card-stage>.credit-card-stage-stats>div{min-width:0;padding:10px 0;border:0;background:transparent;box-shadow:none}
+  .credit-card-stage>.credit-card-stage-stats>div+div{border-top:1px solid color-mix(in srgb,var(--line) 78%,transparent)}
+  .credit-card-stage>.credit-card-stage-stats span{display:block;margin-bottom:5px;color:var(--text-secondary);font-size:var(--ux-dense-label-size);font-weight:760;letter-spacing:.015em}
+  .credit-card-stage>.credit-card-stage-stats b{display:block;color:var(--ink);font-size:27px;line-height:1.08;font-weight:840;letter-spacing:-.025em}
+  .credit-card-stage>.credit-card-stage-stats>[data-credit-stat=available]>b{color:var(--green)}
+  .credit-card-stage>.credit-card-stage-stats small{display:block;margin-top:5px;color:var(--text-secondary);font-size:var(--ux-dense-label-size);line-height:1.4}
+  .credit-card-stage>.credit-card-stage-stats small.credit-limit-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
   .credit-card-redesign-page>.credit-card-stage .credit-usage{height:10px;margin-top:9px;border-radius:999px;overflow:hidden}
   .credit-card-redesign-page>.credit-card-stage .credit-usage>i{border-radius:999px}
 
@@ -78,10 +77,16 @@
   .credit-card-redesign-page>[data-credit-rates]{order:6}
   .credit-card-redesign-page>.deleted-credit-history{order:7}
 }
+@container(max-width:900px){
+  .credit-card-redesign-page>.page-heading{flex-wrap:wrap}
+  .credit-card-redesign-page>.page-heading>div{min-width:0}
+  .credit-card-redesign-page .heading-actions{flex-wrap:wrap;max-width:100%}
+  .credit-card-redesign-page>.credit-card-stage{grid-template-columns:minmax(0,1fr);gap:12px}
+  .credit-card-stage>.credit-card-stage-stats{min-height:0;border-left:0;border-top:1px solid var(--line)}
+}
 
 /* Phase 1 does not redesign mobile. Keep the canonical mobile card stack and
  * the newly exposed cycle action within the existing mobile touch contract. */
 @media (max-width:1099px){
-  .credit-card-view-controls{display:none}
   .credit-cycle-link{min-height:44px;width:100%;padding-inline:0}
 }

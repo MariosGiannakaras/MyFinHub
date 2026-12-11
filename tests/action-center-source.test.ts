@@ -21,8 +21,8 @@ describe('Action Center production integration contracts',()=>{
   });
 
   it('routes persisted attention decisions through the shared finance update/undo pipeline',()=>{
-    expect(app).toMatch(/const decideAttention = .*finance\.update/s);
-    expect(app).toContain('attentionDecisions: { ...(current.state.attentionDecisions ?? {}), [id]: decision }');
+    expect(app).toContain('onFinanceDurably={finance.updateDurably}');
+    expect(app).not.toContain('const decideAttention =');
   });
   it('keeps focused rendered proof for the restored legacy split-review editor',()=>{
     expect(qa).toContain("params.get('state')==='split-review'");

@@ -70,3 +70,8 @@ export function withConfirmedLendingPlan(data:FinanceData,draft:LendingSettlemen
     ...(data.state.lendingPlans??[]).filter(plan=>plan.person!==record.person),record
   ]}};
 }
+
+export function withoutConfirmedLendingPlan(data:FinanceData,person:string):FinanceData{
+  const target=person.trim();
+  return {...data,state:{...data.state,lendingPlans:(data.state.lendingPlans??[]).filter(plan=>plan.person!==target)}};
+}

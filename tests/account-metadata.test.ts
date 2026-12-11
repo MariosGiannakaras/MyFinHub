@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../server/http.js';
 import { parseAccountMetadataExpectedRevision, parseAccountMetadataWrite } from '../server/accountMetadataHandler.js';
-import { assertValidIban, formatIban, isValidIban, normalizeIban } from '../src/lib/iban.js';
+import { assertValidIban, formatIban, isValidIban, maskIban, normalizeIban } from '../src/lib/iban.js';
 
 const migration=readFileSync(new URL('../supabase/migrations/20260824205000_add_account_metadata.sql',import.meta.url),'utf8');
 const grantHardening=readFileSync(new URL('../supabase/migrations/20260825195120_tighten_account_metadata_function_grants.sql',import.meta.url),'utf8');
@@ -83,7 +83,11 @@ describe('account IBAN metadata',()=>{
     expect(financeHook.toLowerCase()).not.toContain('iban');
     expect(dashboardSource).toContain('<AccountIban accountId={account.id} variant="dashboard"');
     expect(accountIbanSource).toContain("variant?:'default'|'dashboard'");
-    expect(accountIbanSource).toContain('••••');
+    expect(accountIbanSource).toContain('compact?maskIban(iban):formattedIban');
+    expect(maskIban(' gr16 0110 1250 0000 0001 2300 695 ')).toBe('GR16 •••• 0695');
+    expect(maskIban('GB82 WEST 1234 5698 7654 32')).toBe('GB82 •••• 5432');
+    expect(maskIban('SHORT')).toBe('••••');
+    expect(maskIban(null)).toBe('');
     expect(settingsSource).toContain('<AccountManagementSettings');
     expect(accountManagerSource).toContain('useAccountMetadata');
     expect(accountManagerSource).toContain('saveAccountMetadata');

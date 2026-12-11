@@ -34,7 +34,8 @@ describe('#649 unsaved Quick Entry/receipt review protection',()=>{
 
   it('locks both finance submission owners before any async import or React repaint (#649 I19.02)',()=>{
     for(const owner of [generic,contextual]){
-      const start=owner.indexOf('const submit=async()=>{');
+      const start=owner.indexOf(owner===generic?'const submit=async(keepOpen=false)=>{':'const submit=async()=>{');
+      expect(start).toBeGreaterThanOrEqual(0);
       const lock=owner.indexOf('submitInFlight.current=true;setSaving(true);',start);
       const firstAwait=owner.indexOf('await ',start);
       expect(owner).toContain('const submitInFlight=useRef(false)');
@@ -96,19 +97,20 @@ describe('#649 unsaved Quick Entry/receipt review protection',()=>{
     expect(receiptQa).toContain('receipt-local-mobile-switch-unsaved-confirm');
   });
   it('keeps Quick Entry portalled receipt launch inert and retry errors honest until acknowledged finance receipt',()=>{
-    expect(generic).toMatch(/const submit=async\(\)=>\{\s*if\(saving\|\|submitInFlight\.current\|\|receiptUnverifiedRef\.current\)return;[\s\S]*?setError\(''\);\s*let financeDispatched=false;\s*try\{/);
+    expect(generic).toMatch(/const submit=async\(keepOpen=false\)=>\{\s*if\(saving\|\|submitInFlight\.current\|\|receiptUnverifiedRef\.current\)return;[\s\S]*?setError\(''\);\s*let financeDispatched=false;\s*try\{/);
     expect(generic).toContain('<footer inert={saving}>');
     expect(generic).toContain('await onCreate(event);');
-    expect(generic).toContain('reset();onClose();');
+    expect(generic).toContain('reset();if(!keepOpen||initial||!allowSaveAndNew||prefill)onClose();');
+    expect(generic).toContain('!initial&&!prefill&&allowSaveAndNew');
     const shared=generic.indexOf('await onCreateSharedPurchase(draft,');
     const ordinary=generic.indexOf('await onCreate(event);');
     const linked=generic.indexOf('await onCreateLinkedTransfer(event,fee);');
     expect(shared).toBeGreaterThan(0);
     expect(linked).toBeGreaterThan(shared);
     expect(ordinary).toBeGreaterThan(linked);
-    expect(generic.slice(shared,linked)).toMatch(/await onCreateSharedPurchase\([^\n]+\);\s*reset\(\);onClose\(\);return;/);
-    expect(generic.slice(linked,ordinary)).not.toContain('reset();onClose();');
-    expect(generic.slice(ordinary)).toMatch(/^await onCreate\(event\);\s*}\s*reset\(\);onClose\(\);/);
+    expect(generic.slice(shared,linked)).toMatch(/await onCreateSharedPurchase\([^\n]+\);\s*reset\(\);if\(!keepOpen\|\|initial\|\|!allowSaveAndNew\|\|prefill\)onClose\(\);return;/);
+    expect(generic.slice(linked,ordinary)).not.toContain('reset();');
+    expect(generic.slice(ordinary)).toMatch(/^await onCreate\(event\);\s*}\s*reset\(\);if\(!keepOpen\|\|initial\|\|!allowSaveAndNew\|\|prefill\)onClose\(\);/);
     expect(budgetQa).toContain('rejected finance receipt cannot create a finance write or unlock synthetic Undo');
     expect(budgetQa).toContain('pending generic finance receipt locks portalled receipt launch');
     expect(budgetQa).toContain('real Chromium pointer cannot open receipt capture during pending finance save');

@@ -12,13 +12,13 @@ const profile='/tmp/myfinhub-theme-system-qa-chrome';
 const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1',`--user-data-dir=${profile}`,'--no-sandbox','--disable-gpu','about:blank'],{stdio:'ignore'});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitHttp(url){for(let i=0;i<100;i++){try{const response=await fetch(url);if(response.ok)return}catch{}await sleep(120)}throw new Error(`Timed out waiting for ${url}`)}
-class Cdp{constructor(url){this.url=url;this.id=0;this.pending=new Map()}async open(){await new Promise((resolve,reject)=>{this.ws=new WebSocket(this.url);this.ws.onopen=resolve;this.ws.onerror=reject;this.ws.onmessage=event=>{const message=JSON.parse(event.data);if(!message.id)return;const pending=this.pending.get(message.id);if(!pending)return;this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}})}send(method,params={}){const id=++this.id;return new Promise((resolve,reject)=>{this.pending.set(id,{resolve,reject});this.ws.send(JSON.stringify({id,method,params}))})}async call(fn,args=[]){const root=await this.send('Runtime.evaluate',{expression:'globalThis'});const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration:fn,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.text||'Runtime call failed');return result.result.value}close(){this.ws?.close()}}
+class Cdp{constructor(url){this.url=url;this.id=0;this.pending=new Map()}async open(){await new Promise((resolve,reject)=>{this.ws=new WebSocket(this.url);this.ws.onopen=resolve;this.ws.onerror=reject;this.ws.onmessage=event=>{const message=JSON.parse(event.data);if(!message.id)return;const pending=this.pending.get(message.id);if(!pending)return;this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}})}send(method,params={}){const id=++this.id;return new Promise((resolve,reject)=>{this.pending.set(id,{resolve,reject});this.ws.send(JSON.stringify({id,method,params}))})}async call(fn,args=[]){const root=await this.send('Runtime.evaluate',{expression:'globalThis'});const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration:fn,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text||'Runtime call failed');return result.result.value}close(){this.ws?.close()}}
 const assert=(value,message)=>{if(!value)throw new Error(`Theme system QA assertion failed: ${message}`)};
 const pages={dashboard:'Οι λογαριασμοί μου',transactions:'Συναλλαγές',savings:'Αποταμίευση',cards:'Κάρτες',credit:'Πιστωτική Κάρτα',loans:'Δόσεις & Δάνεια',lending:'Δανεικά / Οφειλές',recurring:'Πάγια & Συνδρομές',planning:'Προγραμματισμός & πρόβλεψη ρευστότητας',attention:'Έλεγχος',reports:'Αναφορές',settings:'Ρυθμίσεις'};
 const tabletPages=new Set(['dashboard','transactions','credit','reports','settings']);
 try{
   await waitHttp(`http://127.0.0.1:${port}/json/version`);
-  const target=await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(baseUrl)}`,{method:'PUT'}).then(response=>response.json());
+  const target=await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent('about:blank')}`,{method:'PUT'}).then(response=>response.json());
   const c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');await c.send('Runtime.enable');
   const viewport=(width,height,mobile=false)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
   const waitFor=async(fn,label,args=[])=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(80)}throw new Error(`Timed out waiting for ${label}`)};
@@ -55,6 +55,10 @@ try{
     const surface=await computedContrast('.attention-approved-summary-card');
     if(theme==='dark')assert(surface&&surface.backgroundLuminance<.12,'Attention summary stays on a dark semantic surface');
   };
+  // The target returned by /json/new is not proof that the application document
+  // has loaded. Establish a real same-origin workspace before storage or import.
+  await viewport(1440,900,false);
+  await navigate('dashboard',pages.dashboard);
   console.log('Theme system QA: full Light/Dark desktop + mobile route matrix');
   for(const theme of ['light','dark']){
     for(const item of [{mode:'desktop',width:1440,height:900,mobile:false},{mode:'mobile',width:375,height:812,mobile:true}]){
@@ -112,8 +116,15 @@ try{
 
   console.log('Theme system QA: Settings switching, selection and focus contract');
   await viewport(1440,900,false);await navigate('settings',pages.settings);await applyTheme('dark');
-  let settings=await c.call(`function(){const groups=[...document.querySelectorAll('[role="radiogroup"]')];const group=groups.find(node=>node.getAttribute('aria-label')==='Θέμα εμφάνισης');const buttons=[...group?.querySelectorAll('button')||[]];const selected=buttons.find(button=>button.getAttribute('aria-checked')==='true');selected?.focus();const style=selected?getComputedStyle(selected):null;return {buttons:buttons.map(button=>button.innerText.trim()),selected:selected?.innerText||'',outlineWidth:style?.outlineWidth||'',outlineStyle:style?.outlineStyle||'',heading:document.querySelector('#main-workspace h1')?.textContent||''}}`);
-  assert(settings.buttons.length===3,'Settings exposes exactly Σύστημα, Φωτεινό and Σκούρο theme choices');assert(settings.buttons.join('|')==='Σύστημα|Φωτεινό|Σκούρο',`Settings theme choices remain localized: ${JSON.stringify(settings.buttons)}`);assert(settings.selected.includes('Σκούρο'),'Σκούρο choice is selected');assert(settings.heading.includes('Ρυθμίσεις'),'theme selection preserves current route');assert(parseFloat(settings.outlineWidth)>=2&&settings.outlineStyle!=='none','focused selected theme control has a visible focus indicator');await shot('dark-settings-selected-focus-desktop');
+  // navigate() deliberately reveals the privacy control via click. Script focus
+  // alone inherits the last input modality and does not guarantee :focus-visible.
+  // Start at the preceding selected text-size radio, then exercise real Tab.
+  const textStart=await c.call("function(){const selected=document.querySelector('[role=radiogroup][aria-label=\"Μέγεθος κειμένου\"] [aria-checked=true]');selected?.focus();return Boolean(selected&&document.activeElement===selected&&selected.tabIndex===0)}");
+  assert(textStart,'selected text-size radio is the preceding keyboard stop');
+  await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  const settings=await c.call(`function(){const groups=[...document.querySelectorAll('[role="radiogroup"]')];const group=groups.find(node=>node.getAttribute('aria-label')==='Θέμα εμφάνισης');const buttons=[...group?.querySelectorAll('button')||[]];const selected=buttons.find(button=>button.getAttribute('aria-checked')==='true');const style=selected?getComputedStyle(selected):null;return {focused:document.activeElement===selected,focusVisible:Boolean(selected?.matches(':focus-visible')),activeLabel:document.activeElement?.textContent?.trim()||'',buttons:buttons.map(button=>button.innerText.trim()),selected:selected?.innerText||'',outlineWidth:style?.outlineWidth||'',outlineStyle:style?.outlineStyle||'',heading:document.querySelector('#main-workspace h1')?.textContent||''}}`);
+  assert(settings.buttons.length===3,'Settings exposes exactly Σύστημα, Φωτεινό and Σκούρο theme choices');assert(settings.buttons.join('|')==='Σύστημα|Φωτεινό|Σκούρο',`Settings theme choices remain localized: ${JSON.stringify(settings.buttons)}`);assert(settings.selected.includes('Σκούρο'),'Σκούρο choice is selected');assert(settings.heading.includes('Ρυθμίσεις'),'theme selection preserves current route');assert(settings.focused&&settings.focusVisible&&parseFloat(settings.outlineWidth)>=2&&settings.outlineStyle!=='none','keyboard-focused selected theme control has a visible focus indicator: '+JSON.stringify(settings));await shot('dark-settings-selected-focus-desktop');
   const arrow=async key=>{await c.send('Input.dispatchKeyEvent',{type:'keyDown',key,code:key});await c.send('Input.dispatchKeyEvent',{type:'keyUp',key,code:key})};
   const radioState="function(label){const group=[...document.querySelectorAll('[role=radiogroup]')].find(node=>node.getAttribute('aria-label')===label),buttons=[...group?.querySelectorAll('button[role=radio]')||[]],selected=buttons.find(button=>button.getAttribute('aria-checked')==='true');return Boolean(selected&&document.activeElement===selected&&selected.tabIndex===0&&buttons.filter(button=>button.tabIndex===0).length===1)}";
   assert(await c.call(radioState,['Θέμα εμφάνισης']),'selected theme is the only Tab stop in its radio group');
@@ -183,11 +194,18 @@ try{
   console.log('Theme system QA: forced colors preserve a real composite focus outline');
   const authUrl=new URL(baseUrl);authUrl.searchParams.set('screen','login');
   await c.send('Page.navigate',{url:authUrl.href});
-  await waitFor("function(){return !!document.querySelector('#login-email')}",'forced colors Login');
+  await waitFor("function(){return document.readyState==='complete'&&!!document.querySelector('#login-email')&&!!document.querySelector('#login-password')}",'forced colors Login');
   await c.send('Emulation.setEmulatedMedia',{features:[{name:'forced-colors',value:'active'}]});
-  const forced=await c.call("function(){const field=document.querySelector('#login-email'),shell=field?.closest('.app-input-shell');field?.focus();const s=shell?getComputedStyle(shell):null,inner=field?getComputedStyle(field):null;return {mode:matchMedia('(forced-colors:active)').matches,focused:document.activeElement===field,outer:parseFloat(s?.outlineWidth||'0'),style:s?.outlineStyle,inner:parseFloat(inner?.outlineWidth||'0'),shadow:s?.boxShadow}}");
-  assert(forced.mode&&forced.focused&&forced.outer>=2&&forced.style==='solid'&&forced.inner===0&&forced.shadow==='none','forced colors retains a single visible composite field outline: '+JSON.stringify(forced));
-  await shot('forced-colors-login-focused');
+  await c.call("function(){document.querySelector('#login-email').focus();return true}");
+  for(const selector of ['#login-email','#login-password']){
+    if(selector==='#login-password'){
+      await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+      await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+    }
+    const forced=await c.call(`async function(selector){await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const field=document.querySelector(selector),shell=field?.closest('.app-input-shell');const s=shell?getComputedStyle(shell):null,inner=field?getComputedStyle(field):null;return {mode:matchMedia('(forced-colors:active)').matches,focused:document.activeElement===field,focusVisible:field?.matches(':focus-visible'),fieldClass:field?.className,outer:parseFloat(s?.outlineWidth||'0'),style:s?.outlineStyle,inner:parseFloat(inner?.outlineWidth||'0'),innerStyle:inner?.outlineStyle,innerShadow:inner?.boxShadow,shadow:s?.boxShadow}}`,[selector]);
+    assert(forced.mode&&forced.focused&&forced.outer>=2&&forced.style==='solid'&&forced.innerStyle==='none'&&forced.innerShadow==='none'&&forced.shadow==='none','forced colors retains a single visible composite field outline '+selector+': '+JSON.stringify(forced));
+    await shot(selector==='#login-email'?'forced-colors-login-focused':'forced-colors-login-password-focused');
+  }
   await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   const reduced=await c.call("function(){const card=document.querySelector('.login-card'),style=getComputedStyle(card);return {media:matchMedia('(prefers-reduced-motion: reduce)').matches,animation:style.animationName,seconds:parseFloat(style.animationDuration),scroll:getComputedStyle(document.documentElement).scrollBehavior}}");
   assert(reduced.media&&(reduced.animation==='none'||reduced.seconds<=.00001)&&reduced.scroll==='auto','OS reduced motion disables Login entrance and smooth scrolling');

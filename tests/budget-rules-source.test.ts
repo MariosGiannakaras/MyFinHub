@@ -25,11 +25,11 @@ describe('category budget and rule integration source contracts',()=>{
   });
 
   it('routes budgets, savings target and credit limits to their natural product surfaces while preserving legacy compatibility',()=>{
-    expect(app).toContain('const upsertBudget=(budget:MonthlyBudget)=>finance.updateDurably');
-    expect(app).toContain('const deleteBudget=(id:string)=>finance.updateDurably');
-    expect(budgetEditor).toContain('await onUpsertBudget(next)');
-    expect(budgetEditor).toContain('await onDeleteBudget(id)');
-    expect(budgetEditor).toContain('disabled={busy}');
+    expect(app).toContain('await finance.updateDurably(current=>withBudgetDefinition(current,budget,expected))');
+    expect(app).toContain('await finance.updateDurably(current=>withoutBudgetDefinition(current,expected))');
+    expect(budgetEditor).toContain('await mutation.run(()=>onUpsertBudget(next,expected)');
+    expect(budgetEditor).toContain('await mutation.run(()=>onDeleteBudget(expected)');
+    expect(budgetEditor).toContain('disabled={blocked}');
     expect(app).toContain('const updateSavingsTarget=(rate:number)=>finance.updateDurably');
     expect(savings).toContain('await onSavingsTargetChange(numeric/100)');
     expect(savings).toContain('disabled={targetBusy}');

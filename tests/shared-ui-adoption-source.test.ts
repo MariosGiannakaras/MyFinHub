@@ -54,8 +54,8 @@ describe('shared finance UI adoption contracts',()=>{
     expect(recurring).toMatch(/<span>Κάθε<\/span><AppTextInput type=\"number\"/);
     expect(loans).toMatch(/Αριθμός δόσεων<\/span><AppTextInput type=\"number\"/);
     expect(budgetRules).toContain('Προειδοποίηση %');
-    expect(budgetRules).toContain('<AppTextInput disabled={busy} inputMode="decimal" value={budgetAlert}');
-    expect(budgetRules).toContain('await onUpsertBudget(next)');
+    expect(budgetRules).toContain('<AppTextInput disabled={blocked} inputMode="decimal" value={budgetAlert}');
+    expect(budgetRules).toContain('await mutation.run(()=>onUpsertBudget(next,expected)');
     expect(rulesWorkspace).toContain('priority:editingRule?.priority??nextPriority');
     expect(budgetRules).not.toContain('nextPriority');
     expect(budgetRules).not.toContain('<span>Προτεραιότητα</span>');
@@ -120,13 +120,13 @@ describe('shared finance UI adoption contracts',()=>{
   it('adopts shared action primitives for Lending generic actions while preserving domain and composite controls',()=>{
     expect(lending).toContain("from '../components/Button'");
     expect(lending).toContain("from '../components/IconButton'");
-    expect(lending.match(/<Button/g)).toHaveLength(15);
+    expect(lending.match(/<Button/g)).toHaveLength(18);
     expect(lending.match(/action:'writeoff'/g)).toHaveLength(2);
     expect(lending).toContain('onSaveLendingPlan?:(draft:LendingSettlementDraft)=>Promise<void>');
-    expect(lending.match(/<IconButton/g)).toHaveLength(1);
+    expect(lending.match(/<IconButton/g)).toHaveLength(6);
     expect(lending.match(/<button/g)).toHaveLength(2);
-    expect(lending.match(/<Button[^>]+variant="primary"/g)).toHaveLength(3);
-    expect(lending.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(8);
+    expect(lending.match(/<Button[^>]+variant="primary"/g)).toHaveLength(4);
+    expect(lending.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(10);
     expect(lending.match(/<Button[^>]+variant="ghost"/g)).toHaveLength(4);
     expect(lending).toContain('<IconButton type="button" aria-label="Κλείσιμο κίνησης δανεικών"');
     expect(lending).not.toContain('className="save-button"');
@@ -148,7 +148,7 @@ describe('shared finance UI adoption contracts',()=>{
     expect(recurring).toContain('</Button><Button type="button" variant="primary" onClick={startNew}');
     expect(recurring).not.toContain('trailing={<Button type="button" variant="primary" onClick={startNew}');
     expect(recurring).toContain('onClick={()=>setHistoryLimit(limit=>limit+24)}');
-    expect(recurring.match(/<IconButton/g)).toHaveLength(6);
+    expect(recurring.match(/<IconButton/g)).toHaveLength(11);
     expect(recurring.match(/<Button[^>]+variant="primary"/g)).toHaveLength(4);
     expect(recurring.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(7);
     expect(recurring).toContain('<Button type="button" variant="primary" onClick={startNew}');
@@ -169,14 +169,14 @@ describe('shared finance UI adoption contracts',()=>{
   it('adopts shared action primitives for Loans page and row controls',()=>{
     expect(loans).toContain("from '../components/Button'");
     expect(loans).toContain("from '../components/IconButton'");
-    expect(loans.match(/<Button/g)).toHaveLength(10);
-    expect(loans.match(/<IconButton/g)).toHaveLength(1);
+    expect(loans.match(/<Button/g)).toHaveLength(11);
+    expect(loans.match(/<IconButton/g)).toHaveLength(3);
     expect(loans.match(/<button/g)??[]).toHaveLength(0);
     expect(loans.match(/<Button[^>]+variant="primary"/g)).toHaveLength(3);
     expect(loans.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(7);
     expect(loans).toContain('<Button type="button" variant="secondary" onClick={()=>{setReverifyPrincipal(!reverifyPrincipal)');
     expect(loans).toContain("Επανεπιβεβαίωση κεφαλαίου");
-    expect(loans).toContain('<Button type="button" variant="secondary" onClick={()=>startNew(\'self-loan\')}');
+    expect(loans).toContain('<Button type="button" variant="secondary" title="Δάνειο από τον εαυτό σου (από Αποταμίευση)" onClick={()=>startNew(\'self-loan\')}');
     expect(loans).toContain('<Button type="button" variant="primary" onClick={()=>startNew(\'installment\')}');
     expect(loans).toContain('<IconButton type="button" aria-label="Κλείσιμο επεξεργασίας δόσεων"');
     expect(loans).not.toContain('className="save-button"');
@@ -212,7 +212,7 @@ describe('shared finance UI adoption contracts',()=>{
   it('keeps keyboard focus and pointer affordances visible without relying on hover alone',()=>{
     expect(sharedControls).toContain(':where(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:0;box-shadow:var(--focus)!important}');
     expect(hardening).not.toContain('button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible');
-    expect(hardening).toContain('.app-tooltip:hover .app-tooltip-bubble,.app-tooltip:focus-within .app-tooltip-bubble');
+    expect(hardening).toContain('.app-tooltip[data-tooltip-active="true"] .app-tooltip-bubble{display:block}');
     expect(baseStyles).toContain('cursor:pointer');
     const tooltip=read('src/lib/tooltipPlacement.ts');
     expect(tooltip).toContain('const candidates=[side,opposite[side]');
@@ -228,15 +228,20 @@ describe('shared finance UI adoption contracts',()=>{
     expect(tooltip).toContain("node.dataset.tooltipDismissed='true'");
     expect(tooltip).toContain('if(node.dataset.tooltipDismissed||!bubble.getClientRects().length)return;');
     expect(tooltip).toContain("const activate=()=>{delete node.dataset.tooltipDismissed;place()}");
-    for(const event of ['mouseenter','focusin']){
-      expect(tooltip).toContain("node.addEventListener('"+event+"',activate)");
-      expect(tooltip).toContain("node.removeEventListener('"+event+"',activate)");
+    for(const [event,handler] of [['pointerenter','pointerEnter'],['focusin','keyboardFocus']]){
+      expect(tooltip).toContain("node.addEventListener('"+event+"',"+handler+")");
+      expect(tooltip).toContain("node.removeEventListener('"+event+"',"+handler+")");
     }
+    expect(tooltip).toContain("event.pointerType!=='touch'&&event.buttons===0");
+    expect(tooltip).toContain("event.target.matches(':focus-visible')");
+    expect(owner).toContain("onPointerDown={event=>{if(event.pointerType==='touch')setActive(false)}}");
     expect(tooltip).toContain("window.addEventListener('keydown',dismiss,true)");
     expect(tooltip).toContain("window.removeEventListener('keydown',dismiss,true)");
     expect(tooltip).toContain("bubble.removeEventListener('click',stopClick)");
     expect(tooltip).not.toContain('preventDefault');
     expect(owner).not.toContain('tooltipDismissed');
+    expect(owner).toContain("querySelector(':focus-visible')");
+    expect(owner).toContain("data-tooltip-active={active?'true':undefined}");
     expect(owner).not.toContain('setDismissed');
     expect(owner).toContain("import('../lib/tooltipPlacement')");
     expect(read('src/styles/reporting-period-controls.css')).not.toContain('.period-control span');

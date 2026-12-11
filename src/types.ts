@@ -396,6 +396,8 @@ export type ExpenseAnalysisEdit =
   | { kind: 'allocation'; month: string; asOf: string; sourceId: string; partId?: string;
       fingerprint: string; expected?: ExpenseClass; classification?: ExpenseClass };
 export interface FinanceSettings {
+  /** Presentation only. Exact canonical lending person names; never excludes a receivable from finance calculations. */
+  archivedLendingPeople?: string[];
   expenseAnalysis?: ExpenseAnalysisPreferences;
   excludedFromAvailable: string[];
   accountNames: Record<string, string>;
