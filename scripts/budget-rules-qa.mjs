@@ -554,6 +554,17 @@ try{
   await navigate('reports','budget-enhanced',1440,1000);
   await waitFor("function(){return Boolean(document.querySelector('#report-budgets summary'))}",'enhanced budgets panel');
   await clickText('#report-budgets summary','Ορισμός προϋπολογισμού');
+  await waitFor("function(){return [...document.querySelectorAll('[data-budget-management] button')].some(b=>b.textContent.includes('Αντιγραφή από προηγούμενο μήνα')&&!b.disabled)}",'copyable previous-month budget');
+  await clickText('[data-budget-management] button','Αντιγραφή από προηγούμενο μήνα');
+  await waitFor("function(){const rows=[...document.querySelectorAll('.budget-setting-row')];return rows.length===1&&rows[0].textContent.includes('Σούπερ μάρκετ')&&rows[0].textContent.includes('50')&&!([...document.querySelectorAll('[data-budget-management] button')].some(b=>b.textContent.includes('Αντιγραφή από προηγούμενο μήνα')))}",'one copied budget; no duplicate copy');
+  await screenshot('reports-budget-copy-previous-month-desktop');
+  await clickAria('Επεξεργασία προϋπολογισμού Τρόφιμα › Σούπερ μάρκετ');
+  await setLabelInput('Όριο €','999');
+  await clickText('[data-budget-management] button','Ακύρωση');
+  await waitFor("function(){const rows=[...document.querySelectorAll('.budget-setting-row')];return rows.length===1&&rows[0].textContent.includes('50')&&!rows[0].textContent.includes('999')&&!([...document.querySelectorAll('[data-budget-management] button')].some(b=>b.textContent.includes('Αποθήκευση αλλαγών')))}",'cancel discards draft only');
+  await screenshot('reports-budget-copy-cancel-desktop');
+  await clickAria('Αναίρεση τελευταίας αλλαγής');
+  await waitFor("function(){return !document.querySelector('.budget-setting-row')&&[...document.querySelectorAll('[data-budget-management] button')].some(b=>b.textContent.includes('Αντιγραφή από προηγούμενο μήνα'))}",'atomic copy undo restores original month');
   await selectBudgetScope('Υποκατηγορία');
   await selectOwnedOption('Κατηγορία / υποκατηγορία','Σούπερ μάρκετ');
   const carryoverOn=await c.call("function(){const checkbox=document.querySelector('[data-budget-management] .budget-carryover-toggle input');if(!checkbox)return false;checkbox.click();return checkbox.checked}");

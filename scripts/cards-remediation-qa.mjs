@@ -235,5 +235,30 @@ try{
   assert(await c.call("function(){return !document.querySelector('.cards-archive .card-archive-row')&&!document.querySelector('.r-card-status')?.textContent.includes('αρχειοθετήθηκε') }"),'rejected archive has no archived row or success state');
   await shot('cards-archive-rejected-receipt');
 
+  console.log('Cards metadata QA: create, rename and confirm unused custom bank deletion');
+  await viewport(1280,900);
+  await navigate('minimal');
+  const bankCountBefore=await c.call("function(){return document.querySelectorAll('.bank-column-head').length}");
+  const clickBankAction=async label=>assert(await c.call("function(label){const b=[...document.querySelectorAll('button')].find(x=>x.getAttribute('aria-label')===label||x.textContent.trim()===label);if(!b||b.disabled)return false;b.scrollIntoView({block:'center',behavior:'instant'});b.click();return true}",[label]),'bank action '+label);
+  const enterAuditBankName=async name=>{
+    await waitFor("function(){return Boolean(document.querySelector('.picker input[aria-label=\"Όνομα τράπεζας\"]'))}",'bank name editor');
+    assert(await c.call("function(name){const input=document.querySelector('.picker input[aria-label=\"Όνομα τράπεζας\"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,name);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return true}",[name]),'enter bank name');
+    assert(await c.call("function(){const b=document.querySelector('.picker .modal-primary');if(!b||b.disabled)return false;b.click();return true}"),'save reviewed bank');
+  };
+  await clickBankAction('Προσθήκη τράπεζας');
+  await enterAuditBankName('QA AUDIT BANK');
+  await waitFor("function(n){return !document.querySelector('.picker')&&document.querySelectorAll('.bank-column-head').length===n+1&&Boolean(document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT BANK\"]'))}",'new custom bank acknowledged',[bankCountBefore]);
+  await clickBankAction('Μετονομασία QA AUDIT BANK');
+  await enterAuditBankName('QA AUDIT RENAMED');
+  await waitFor("function(n){return !document.querySelector('.picker')&&document.querySelectorAll('.bank-column-head').length===n+1&&!document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT BANK\"]')&&Boolean(document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT RENAMED\"]'))}",'same bank column renamed',[bankCountBefore]);
+  await c.call("function(){document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT RENAMED\"]').scrollIntoView({block:'center',behavior:'instant'});return true}");
+  await shot('cards-custom-bank-renamed');
+  await clickBankAction('Διαγραφή QA AUDIT RENAMED');
+  await waitFor("function(){return document.querySelector('.app-confirm-dialog[role=alertdialog]')?.textContent.includes('QA AUDIT RENAMED')&&Boolean(document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT RENAMED\"]'))}",'unused custom bank remains until exact confirmation');
+  await shot('cards-custom-bank-delete-confirmation');
+  assert(await c.call("function(){const b=[...document.querySelectorAll('.app-confirm-dialog button')].find(x=>x.textContent.trim()==='Διαγραφή τράπεζας');if(!b||b.disabled)return false;b.click();return true}"),'confirm exact unused bank');
+  await waitFor("function(n){return !document.querySelector('.app-confirm-dialog')&&document.querySelectorAll('.bank-column-head').length===n&&!document.querySelector('button[aria-label=\"Μετονομασία QA AUDIT RENAMED\"]')}",'only unused bank removed',[bankCountBefore]);
+  await shot('cards-custom-bank-deleted');
+
   c.close();console.log(`Cards remediation QA passed. Evidence: ${evidenceDir}`);
 }finally{child.kill('SIGTERM')}

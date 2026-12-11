@@ -750,6 +750,35 @@ try {
   await screenshot('counterparty-owner-directory-dark-mobile');
   await c.call("async function(){localStorage.setItem('myfinhub.theme','light');const theme=await import('/src/lib/theme.ts');theme.applyThemePreference('light');return true}");
   await c.send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  const addAuditIdentity=async name=>{
+    assert(await editName(name),'enter synthetic identity '+name);
+    assert(await c.call("function(){const b=[...document.querySelectorAll('.counterparty-directory-actions button')].find(x=>(x.textContent||'').trim()==='Προσθήκη ταυτότητας');if(!b||b.disabled)return false;b.click();return true}"),'create synthetic identity');
+    await waitFor("function(name){return [...document.querySelectorAll('.counterparty-directory-list li strong')].some(x=>x.textContent===name)}",'identity appears after receipt',[name]);
+  };
+  await addAuditIdentity('QA MERGE SOURCE');
+  assert(await c.call("function(){const d=document.querySelector('.counterparty-directory details');if(!d)return false;d.open=true;return true}"),'merge control reachable');
+  const selectAuditIdentity=async(label,name)=>{
+    assert(await c.call("function(label){const input=document.querySelector('input[aria-label='+JSON.stringify(label)+']');if(!input||input.disabled)return false;input.click();return true}",[label]),'open merge picker '+label);
+    await waitFor("function(name){return [...document.querySelectorAll('.owned-select-popover [role=option]')].some(x=>x.textContent.trim()===name||x.textContent.trim().startsWith(name+' ('))}",'exact merge identity option',[name]);
+    assert(await c.call("function(name){const option=[...document.querySelectorAll('.owned-select-popover [role=option]')].find(x=>x.textContent.trim()===name||x.textContent.trim().startsWith(name+' ('));option?.click();return Boolean(option)}",[name]),'select reviewed identity');
+  };
+  await selectAuditIdentity('Ταυτότητα προς κατάργηση','QA MERGE SOURCE');
+  await selectAuditIdentity('Ταυτότητα προορισμού','QA RENAMED MERCHANT');
+  assert(await c.call("function(){const b=[...document.querySelectorAll('.counterparty-directory details button')].find(x=>x.textContent.trim()==='Συγχώνευση');if(!b||b.disabled)return false;b.click();return true}"),'review merge');
+  await waitFor("function(){const d=document.querySelector('.app-confirm-dialog[role=alertdialog]');return d?.textContent.includes('QA MERGE SOURCE')&&d.textContent.includes('QA RENAMED MERCHANT')&&[...document.querySelectorAll('.counterparty-directory-list li strong')].filter(x=>['QA MERGE SOURCE','QA RENAMED MERCHANT'].includes(x.textContent)).length===2}",'merge confirmation names both identities before mutation');
+  await screenshot('counterparty-merge-confirmation-desktop');
+  assert(await c.call("function(){const b=[...document.querySelectorAll('.app-confirm-dialog button')].find(x=>x.textContent.trim()==='Συγχώνευση');if(!b||b.disabled)return false;b.click();return true}"),'confirm merge');
+  await waitFor("function(){const names=[...document.querySelectorAll('.counterparty-directory-list li strong')].map(x=>x.textContent);return !document.querySelector('.app-confirm-dialog')&&!names.includes('QA MERGE SOURCE')&&names.includes('QA RENAMED MERCHANT')}",'merged source removed and target retained');
+  assert(await c.call("function(){const b=document.querySelector('button[aria-label=\"Επεξεργασία QA RENAMED MERCHANT\"]');b?.click();return Boolean(b)}"),'review merged target aliases');
+  await waitFor("function(){return [...document.querySelectorAll('.counterparty-directory textarea')].some(x=>x.value.includes('QA MERGE SOURCE'))}",'merged source retained as alias');
+  await screenshot('counterparty-merge-alias-preserved');
+  assert(await c.call("function(){const b=[...document.querySelectorAll('.counterparty-directory-actions button')].find(x=>x.textContent.trim()==='Ακύρωση επεξεργασίας');b?.click();return Boolean(b)}"),'close alias review without mutation');
+  await addAuditIdentity('QA DELETE ONLY');
+  assert(await c.call("function(){const b=document.querySelector('button[aria-label=\"Διαγραφή QA DELETE ONLY\"]');b?.click();return Boolean(b)}"),'unused identity delete review');
+  await waitFor("function(){return document.querySelector('.app-confirm-dialog[role=alertdialog]')?.textContent.includes('QA DELETE ONLY')&&[...document.querySelectorAll('.counterparty-directory-list li strong')].some(x=>x.textContent==='QA DELETE ONLY')}",'unused identity remains until confirmation');
+  await screenshot('counterparty-unused-delete-confirmation');
+  assert(await c.call("function(){const b=[...document.querySelectorAll('.app-confirm-dialog button')].find(x=>x.textContent.trim()==='Διαγραφή');if(!b||b.disabled)return false;b.click();return true}"),'confirm unused identity delete');
+  await waitFor("function(){const names=[...document.querySelectorAll('.counterparty-directory-list li strong')].map(x=>x.textContent);return !document.querySelector('.app-confirm-dialog')&&!names.includes('QA DELETE ONLY')&&names.includes('QA RENAMED MERCHANT')}",'delete only reviewed unused identity');
   const quickOpened=await c.call("function(){const visible=x=>Boolean(x&&x.getClientRects().length);const b=[...document.querySelectorAll('[data-global-quick-entry]')].find(visible);b?.click();return Boolean(b)}");
   assert(quickOpened,'Quick Entry opens without implicit merchant selection');
   await waitFor("function(){return Boolean(document.querySelector('.quick-modal:not(.contextual-quick-modal) input[aria-label=\"Ρητή επιλογή αντισυμβαλλομένου\"]'))}",'lazy owner merchant selector on generic expense');

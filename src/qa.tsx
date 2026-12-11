@@ -278,6 +278,15 @@ function initialPage(raw:string|null):PageId{if(raw==='review')return 'attention
 function initialTextSize(raw:string|null):TextSizePreference{return raw==='compact'||raw==='large'?raw:'normal'}
 function buildQaData(params:URLSearchParams){
   const next=qaFinanceData();
+  if(params.get('state')==='viva-mark'){
+    // Exact synthetic account keeps its canonical payroll role; only provider artwork changes.
+    next.state.settings.accountOverrides={
+      ...(next.state.settings.accountOverrides??{}),
+      ...Object.fromEntries(next.seed.accounts.filter(account=>account.id==='piraeus-payroll').map(account=>[
+        account.id,{...account,provider:'viva',providerId:'viva'},
+      ])),
+    };
+  }
   if(params.get('state')==='planning-overdue'){
     next.state.scheduled=next.state.scheduled?.map(item=>item.id==='qa-scheduled-transfer'?{...item,dueDate:'2026-08-16'}:item);
   }
