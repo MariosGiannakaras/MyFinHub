@@ -37,6 +37,11 @@ function productionLikeQaLazyRoutes() {
         if (!code.includes(`<${component} `))
           throw new Error(`QA route is not reachable: ${component}`);
       }
+      for (const [component, state] of [['CommandPalette', 'commandOpen'], ['ContextualQuickAdd', 'quickOpen'], ['ConfirmDialog', 'recoverOpen']] as const) {
+        const dynamicImport = `const ${component}=lazy(()=>import('./components/${component}').then(module=>({default:module.${component}})));`;
+        if (!code.includes(dynamicImport) || !code.includes(`{${state} ? <Suspense fallback={null}><${component} open={${state}}`))
+          throw new Error(`QA global dialog is not production-lazy and conditional: ${component}`);
+      }
       if (!code.includes('<Suspense fallback={<PageSkeleton/>}>') ||
           !code.includes('<PageErrorBoundary resetKey={page}'))
         throw new Error('QA route loading/error boundary missing.');
