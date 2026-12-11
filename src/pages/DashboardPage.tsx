@@ -11,14 +11,13 @@ import { FinanceIcon } from '../components/FinanceIcon';
 import type { QuickPrefill } from '../components/QuickAdd';
 import type { RankedCommandSearchItem } from '../lib/commandSearch';
 import { budgetProgress } from '../lib/budgets';
-import { visibleAttentionItems } from '../lib/attention';
+import { dashboardAttentionProjection } from '../lib/attention';
 import { effectiveLegacySemantics, effectiveLegacyTransactions, flowImpactEvent, flowImpactLegacy, monthRange } from '../lib/domain';
 import { financeAccountChoices } from '../lib/accountSelection';
 import { isSavingsAccount } from '../lib/accountSemantics';
 import { dashboardAccountHistory, dashboardBalanceChanges, dashboardHistoryStart, dashboardPreviousMonthValues, dashboardSavingsGoal, type DashboardAccountPoint } from '../lib/dashboardAccounts';
 import { monotoneChartPath } from '../lib/monotoneChartPath';
 import { addCalendarDays } from '../lib/dateOnly';
-import { cashFlowForecast } from '../lib/forecast';
 import { money } from '../lib/format';
 import { receivableCashDirection } from '../lib/receivableCashDirection';
 import { upcomingPaymentGroup } from '../lib/forecastPresentation';
@@ -108,7 +107,7 @@ export function DashboardPage({ data, month, asOf, motionMode='system', privacyV
   const [mobileAnalyticsExpanded,setMobileAnalyticsExpanded]=useState(false);
   const [mobileAnalyticsChartsReady,setMobileAnalyticsChartsReady]=useState(false);
   const [mobileViewport,setMobileViewport]=useState(()=>typeof window!=='undefined'&&window.matchMedia('(max-width:680px)').matches);
-  useEffect(()=>{let secondFrame=0;let settled=false;const reveal=()=>{if(settled)return;settled=true;setRenderDeferredCharts(true)};const fallback=window.setTimeout(reveal,700);const firstFrame=requestAnimationFrame(()=>{secondFrame=requestAnimationFrame(reveal)});return()=>{settled=true;window.clearTimeout(fallback);cancelAnimationFrame(firstFrame);if(secondFrame)cancelAnimationFrame(secondFrame)}},[]);
+  useEffect(()=>{if(!privacyVisible){setRenderDeferredCharts(false);return}let secondFrame=0;let settled=false;const reveal=()=>{if(settled)return;settled=true;setRenderDeferredCharts(true)};const fallback=window.setTimeout(reveal,700);const firstFrame=requestAnimationFrame(()=>{secondFrame=requestAnimationFrame(reveal)});return()=>{settled=true;window.clearTimeout(fallback);cancelAnimationFrame(firstFrame);if(secondFrame)cancelAnimationFrame(secondFrame)}},[privacyVisible]);
   useEffect(()=>{const query=window.matchMedia('(max-width:680px)');const sync=()=>setMobileViewport(query.matches);sync();query.addEventListener('change',sync);return()=>query.removeEventListener('change',sync)},[]);
   useEffect(()=>{if(!mobileViewport||!mobileAnalyticsExpanded||!renderDeferredCharts){setMobileAnalyticsChartsReady(false);return}let secondFrame=0;let settled=false;const reveal=()=>{if(settled)return;settled=true;setMobileAnalyticsChartsReady(true)};const fallback=window.setTimeout(reveal,250);const firstFrame=requestAnimationFrame(()=>{secondFrame=requestAnimationFrame(reveal)});return()=>{settled=true;window.clearTimeout(fallback);cancelAnimationFrame(firstFrame);if(secondFrame)cancelAnimationFrame(secondFrame)}},[mobileViewport,mobileAnalyticsExpanded,renderDeferredCharts]);
   const heavyChartsReady=renderDeferredCharts&&(!mobileViewport||mobileAnalyticsChartsReady);
@@ -155,20 +154,20 @@ export function DashboardPage({ data, month, asOf, motionMode='system', privacyV
   const comparisonText=(value:number|null)=>privacyVisible?monthComparisonLabel(value,previousMonthLabel):'••••••';
   const incomeCumulative=dailyFlow.reduce<number[]>((rows,row)=>{rows.push((rows.at(-1)??0)+row.income);return rows},[]);const expenseCumulative=dailyFlow.reduce<number[]>((rows,row)=>{rows.push((rows.at(-1)??0)+row.expense);return rows},[]);
 
+  const {forecast,attentionCount}=useMemo(()=>dashboardAttentionProjection(data,asOf),[data,asOf]);
   const upcoming=useMemo<UpcomingItem[]>(()=>{
     const groupRank:Record<string,number>={'Συνδρομές':0,'Πάγια':1,'Δόσεις / Δάνεια':2,'Προγραμματισμένα':3,'Καταχωρισμένα':3};
-    return cashFlowForecast(data,asOf,30).movements.filter(item=>item.portfolioDelta<-.005)
+    return forecast.movements.filter(item=>item.portfolioDelta<-.005)
       .map(item=>({id:item.id,group:upcomingPaymentGroup(item),name:item.label,dateLabel:formatShortDay(item.date),amount:Math.abs(item.portfolioDelta),category:item.source==='loan'?'Δάνειο':item.category}))
       .sort((a,b)=>(groupRank[a.group]??9)-(groupRank[b.group]??9)).slice(0,4);
-  },[data,asOf]);
+  },[forecast]);
 
   const visibleSecondary=remaining.slice(0,4);const hiddenSecondary=Math.max(0,remaining.length-visibleSecondary.length);
   const largestCategory=categories[0];const daysElapsed=month===asOf.slice(0,7)?Math.max(1,Number(asOf.slice(-2))):Number(range.end.slice(-2));const previousDays=Math.max(1,Number(previousRange.end.slice(-2)));
   const averageDailyExpense=flow.expense/daysElapsed;const previousAverageDailyExpense=previousFlow.expense/previousDays;const dailyExpenseComparison=monthComparisonPercent(averageDailyExpense,previousAverageDailyExpense);
-  const budgetRows=budgetProgress(data,month,asOf,false);const budgetHighlight=budgetRows.find(row=>row.status==='exceeded')??budgetRows.slice().sort((a,b)=>b.ratio-a.ratio||a.id.localeCompare(b.id))[0];
+  const budgetRows=useMemo(()=>budgetProgress(data,month,asOf,false),[data,month,asOf]);const budgetHighlight=budgetRows.find(row=>row.status==='exceeded')??budgetRows.slice().sort((a,b)=>b.ratio-a.ratio||a.id.localeCompare(b.id))[0];
   const openingDate=previousDate(range.start);const openingBalances=selectAccountBalances(data,openingDate);const openingTotal=accounts.reduce((sum,account)=>sum+(openingBalances[account.id]??0),0);const endingTotal=accounts.reduce((sum,account)=>sum+(balances[account.id]??0),0);
   const privacyMoney=(value:number)=>privacyVisible?money.format(value):'•••••• €';
-  const attentionCount=visibleAttentionItems(data,asOf).length;
 
   return <div className="page-stack dashboard-approved" data-approved-dashboard="true">
     <span className="sr-only">Νέα κίνηση διαθέσιμη από τη Γρήγορη κίνηση.</span>

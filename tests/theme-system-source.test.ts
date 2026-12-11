@@ -120,6 +120,9 @@ describe('theme architecture source contract',()=>{
     expect(controls).toContain('@media (forced-colors:active)');
     expect(controls).toContain('outline:2px solid Highlight!important');
     expect(controls).toContain('.app-input-shell>.app-control:focus-visible{outline:0!important}');
+    expect(controls).toContain('.app-input-shell>.app-control:focus{outline:0!important;box-shadow:none!important}');
+    expect(rendered).toContain("forced.inner===0&&forced.innerStyle==='none'");
+    expect(rendered).toContain('forced-colors-login-password-focused');
     expect(rendered).toContain("name:'forced-colors',value:'active'");
     expect(rendered).toContain('forced colors retains a single visible composite field outline');
     expect(rendered).toContain('OS reduced motion disables Login entrance and smooth scrolling');

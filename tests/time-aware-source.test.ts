@@ -72,7 +72,8 @@ describe('time-aware product integration', () => {
     expect(presentation).toContain("if(item.source==='recurring')");
     expect(presentation).toContain("if(item.source==='loan')return 'Δόσεις / Δάνεια'");
     expect(presentation).toContain("item.source==='dated_event'?'Καταχωρισμένα':'Προγραμματισμένα'");
-    expect(dashboard).toContain('cashFlowForecast(data,asOf,30)');
+    expect(dashboard).toContain('dashboardAttentionProjection(data,asOf)');
+    expect(dashboard).toContain('return forecast.movements.filter');
     expect(dashboard).toContain('onPlanning');
     expect(dashboard).toContain('Νέα κίνηση');
   });

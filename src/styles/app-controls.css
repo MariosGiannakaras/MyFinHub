@@ -14,7 +14,7 @@
    and a real outline on ordinary keyboard targets using system colors. */
 @media (forced-colors:active){
   :is(button,input,select,textarea,summary,a,[tabindex]):focus-visible,.app-input-shell:focus-within{outline:2px solid Highlight!important;outline-offset:2px;box-shadow:none!important}
-  .app-input-shell>.app-control:focus-visible{outline:0!important}
+  .app-input-shell>.app-control:focus{outline:0!important;box-shadow:none!important}
   .app-input-shell:focus-within{border-color:Highlight!important}
 }
 

@@ -27,6 +27,17 @@ describe('Dashboard first-paint performance contract',()=>{
     expect(dashboard).toContain("{privacyVisible?(change<-.005?'↓':change>.005?'↑':'→'):null}");
   });
 
+  it('shares the same snapshot forecast across upcoming payments and the active alert count, without recalculating it on local UI updates',()=>{
+    const attention=readFileSync(new URL('../src/lib/attention.ts',import.meta.url),'utf8');
+    expect(dashboard).toContain('useMemo(()=>dashboardAttentionProjection(data,asOf),[data,asOf])');
+    expect(dashboard).toContain('return forecast.movements.filter');
+    expect(dashboard).toContain('},[forecast]);');
+    expect(dashboard).toContain('useMemo(()=>budgetProgress(data,month,asOf,false),[data,month,asOf])');
+    expect(attention).toContain('collectAttentionItems(data,asOf,forecast)');
+    expect(attention).toContain('...forecastAttention(data,asOf,forecast)');
+    expect(dashboard).toContain('if(!privacyVisible){setRenderDeferredCharts(false);return}');
+  });
+
   it('defers below-the-fold analytics until after the first paint without removing their fixed wrappers',()=>{
     expect(dashboard).toContain('requestAnimationFrame(()=>{secondFrame=requestAnimationFrame(reveal)})');
     expect(dashboard).toContain('window.setTimeout(reveal,700)');

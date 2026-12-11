@@ -3,7 +3,7 @@ import { categoryPath } from './categories.js';
 import { creditCards, creditDebtForCard, creditLimitForCard, cardLabel } from './cards.js';
 import { creditStatementViews } from './creditStatements.js';
 import { accountBalances, allAccounts, effectiveLegacyTransactions } from './domain.js';
-import { addDays, cashFlowForecast, LOW_BALANCE_THRESHOLD } from './forecast.js';
+import { addDays, cashFlowForecast, LOW_BALANCE_THRESHOLD, type CashFlowForecast } from './forecast.js';
 import { lendingOutstandingFor } from './lending.js';
 import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { activeRecurringItems, recurringCycleRemaining, recurringDueCycle } from './recurring.js';
@@ -166,8 +166,8 @@ function lendingAttention(data:FinanceData,asOf:string):AttentionItem[]{
   return latestOverdueLendingEvents(data,asOf).map(event=>make({id:`lending:${event.person}`,kind:'lending',severity:'danger',title:`Επιστροφή από ${event.person}`,reason:'Η ρητή αναμενόμενη ημερομηνία επιστροφής έχει περάσει και παραμένει υπόλοιπο προς είσπραξη.',dueDate:event.expectedReturnDate,amount:lendingOutstandingFor(data,event.person!,asOf),accountId:event.accountId,person:event.person,action:'collect_lending'}));
 }
 
-function forecastAttention(data:FinanceData,asOf:string):AttentionItem[]{
-  const forecast=cashFlowForecast(data,asOf,30);return forecast.accounts.flatMap(account=>{
+function forecastAttention(data:FinanceData,asOf:string,forecast:CashFlowForecast):AttentionItem[]{
+  return forecast.accounts.flatMap(account=>{
     const name=accountName(data,account.accountId);
     const worsening=forecast.points.find(point=>point.balances[account.accountId]<account.current-.005);
     const negativeDate=account.firstNegativeDate===asOf&&account.current<0&&worsening?worsening.date:account.firstNegativeDate;
@@ -213,8 +213,8 @@ function duplicateTransactionAttention(data:FinanceData,asOf:string):AttentionIt
 }
 
 function priority(item:AttentionItem){return item.severity==='danger'?0:item.severity==='warning'?1:2}
-export function allAttentionItems(data:FinanceData,asOf:string):AttentionItem[]{
-  const items=[...currentBalanceAttention(data,asOf),...scheduledAttention(data,asOf),...recurringAttention(data,asOf),...recurringExpiryAttention(data,asOf),...loanAttention(data,asOf),...creditAttention(data,asOf),...lendingAttention(data,asOf),...forecastAttention(data,asOf),...budgetAttention(data,asOf),...uncategorizedTransactionAttention(data,asOf),...duplicateTransactionAttention(data,asOf)];
+function collectAttentionItems(data:FinanceData,asOf:string,forecast:CashFlowForecast):AttentionItem[]{
+  const items=[...currentBalanceAttention(data,asOf),...scheduledAttention(data,asOf),...recurringAttention(data,asOf),...recurringExpiryAttention(data,asOf),...loanAttention(data,asOf),...creditAttention(data,asOf),...lendingAttention(data,asOf),...forecastAttention(data,asOf,forecast),...budgetAttention(data,asOf),...uncategorizedTransactionAttention(data,asOf),...duplicateTransactionAttention(data,asOf)];
   const currentLowAccounts=new Map(items.filter(item=>item.kind==='account_balance'&&item.accountId).map(item=>[item.accountId!,item]));
   const dedup=new Map<string,AttentionItem>();
   for(const item of items){
@@ -227,6 +227,10 @@ export function allAttentionItems(data:FinanceData,asOf:string):AttentionItem[]{
   return [...dedup.values()].sort((a,b)=>priority(a)-priority(b)||(a.dueDate??'9999').localeCompare(b.dueDate??'9999')||a.title.localeCompare(b.title,'el'));
 }
 
+export function allAttentionItems(data:FinanceData,asOf:string):AttentionItem[]{
+  return collectAttentionItems(data,asOf,cashFlowForecast(data,asOf,30));
+}
+
 function attentionDecisionVisible(item:AttentionItem,decision:AttentionDecision|undefined,asOf:string){
   if(!decision||decision.fingerprint!==item.fingerprint)return true;
   if(decision.status==='snoozed')return !decision.snoozedUntil||decision.snoozedUntil<=asOf;
@@ -234,8 +238,18 @@ function attentionDecisionVisible(item:AttentionItem,decision:AttentionDecision|
   return true;
 }
 
+function filterVisibleAttention(data:FinanceData,asOf:string,items:AttentionItem[]){
+  const decisions=data.state.attentionDecisions??{};return items.filter(item=>attentionDecisionVisible(item,decisions[item.id],asOf));
+}
+
 export function visibleAttentionItems(data:FinanceData,asOf:string){
-  const decisions=data.state.attentionDecisions??{};return allAttentionItems(data,asOf).filter(item=>attentionDecisionVisible(item,decisions[item.id],asOf));
+  return filterVisibleAttention(data,asOf,allAttentionItems(data,asOf));
+}
+
+// One read-only projection of the same snapshot/date feeds both Dashboard consumers.
+export function dashboardAttentionProjection(data:FinanceData,asOf:string){
+  const forecast=cashFlowForecast(data,asOf,30);
+  return {forecast,attentionCount:filterVisibleAttention(data,asOf,collectAttentionItems(data,asOf,forecast)).length};
 }
 
 export function suppressedAttentionItems(data:FinanceData,asOf:string){

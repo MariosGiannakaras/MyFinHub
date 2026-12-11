@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { accountBalances } from '../src/lib/domain.js';
-import { allAttentionItems } from '../src/lib/attention.js';
+import { allAttentionItems, dashboardAttentionProjection, visibleAttentionItems } from '../src/lib/attention.js';
 import { cashFlowForecast } from '../src/lib/forecast.js';
 import { forecastSourceSummary, completedScheduledDescription } from '../src/lib/forecastPresentation.js';
 import { shortDate } from '../src/lib/format.js';
@@ -28,6 +28,22 @@ function baseData(): FinanceData {
 }
 
 describe('time-aware finance model', () => {
+  it('uses the same canonical forecast and active Attention count for Dashboard, including a changed snapshot and date',()=>{
+    const data=baseData();
+    const item=createScheduledTransaction(data,{id:'dashboard-forecast',kind:'expense',dueDate:'2026-08-20',amount:125,accountId:'bank',category:'Άλλο',note:'Planned charge'});
+    const pending={...data,state:{...data.state,scheduled:[item]}};
+    const cancelled={...pending,state:{...pending.state,scheduled:[transitionScheduled(item,'cancelled')]}};
+    for(const [snapshot,asOf] of [[pending,'2026-08-17'],[cancelled,'2026-08-17'],[pending,'2026-08-21']] as const){
+      const before=JSON.stringify(snapshot);
+      const projection=dashboardAttentionProjection(snapshot,asOf);
+      expect(projection.forecast).toEqual(cashFlowForecast(snapshot,asOf,30));
+      expect(projection.attentionCount).toBe(visibleAttentionItems(snapshot,asOf).length);
+      expect(JSON.stringify(snapshot)).toBe(before);
+    }
+    expect(dashboardAttentionProjection(pending,'2026-08-17').forecast.movements.some(row=>row.id===item.id||row.source==='scheduled')).toBe(true);
+    expect(dashboardAttentionProjection(cancelled,'2026-08-17').forecast.movements.some(row=>row.source==='scheduled')).toBe(false);
+  });
+
   it('discloses every forecast source and resolves completed schedules to the actual linked event date',()=>{
     const data=baseData();
     const item=createScheduledTransaction(data,{id:'presentation-test',kind:'expense',dueDate:'2026-08-20',amount:125,accountId:'bank',note:'Planned charge'});

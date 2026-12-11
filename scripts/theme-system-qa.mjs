@@ -194,11 +194,18 @@ try{
   console.log('Theme system QA: forced colors preserve a real composite focus outline');
   const authUrl=new URL(baseUrl);authUrl.searchParams.set('screen','login');
   await c.send('Page.navigate',{url:authUrl.href});
-  await waitFor("function(){return !!document.querySelector('#login-email')}",'forced colors Login');
+  await waitFor("function(){return document.readyState==='complete'&&!!document.querySelector('#login-email')&&!!document.querySelector('#login-password')}",'forced colors Login');
   await c.send('Emulation.setEmulatedMedia',{features:[{name:'forced-colors',value:'active'}]});
-  const forced=await c.call("function(){const field=document.querySelector('#login-email'),shell=field?.closest('.app-input-shell');field?.focus();const s=shell?getComputedStyle(shell):null,inner=field?getComputedStyle(field):null;return {mode:matchMedia('(forced-colors:active)').matches,focused:document.activeElement===field,outer:parseFloat(s?.outlineWidth||'0'),style:s?.outlineStyle,inner:parseFloat(inner?.outlineWidth||'0'),shadow:s?.boxShadow}}");
-  assert(forced.mode&&forced.focused&&forced.outer>=2&&forced.style==='solid'&&forced.inner===0&&forced.shadow==='none','forced colors retains a single visible composite field outline: '+JSON.stringify(forced));
-  await shot('forced-colors-login-focused');
+  await c.call("function(){document.querySelector('#login-email').focus();return true}");
+  for(const selector of ['#login-email','#login-password']){
+    if(selector==='#login-password'){
+      await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+      await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+    }
+    const forced=await c.call(`async function(selector){await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const field=document.querySelector(selector),shell=field?.closest('.app-input-shell');const s=shell?getComputedStyle(shell):null,inner=field?getComputedStyle(field):null;return {mode:matchMedia('(forced-colors:active)').matches,focused:document.activeElement===field,focusVisible:field?.matches(':focus-visible'),fieldClass:field?.className,outer:parseFloat(s?.outlineWidth||'0'),style:s?.outlineStyle,inner:parseFloat(inner?.outlineWidth||'0'),innerStyle:inner?.outlineStyle,shadow:s?.boxShadow}}`,[selector]);
+    assert(forced.mode&&forced.focused&&forced.outer>=2&&forced.style==='solid'&&forced.inner===0&&forced.innerStyle==='none'&&forced.shadow==='none','forced colors retains a single visible composite field outline '+selector+': '+JSON.stringify(forced));
+    await shot(selector==='#login-email'?'forced-colors-login-focused':'forced-colors-login-password-focused');
+  }
   await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
   const reduced=await c.call("function(){const card=document.querySelector('.login-card'),style=getComputedStyle(card);return {media:matchMedia('(prefers-reduced-motion: reduce)').matches,animation:style.animationName,seconds:parseFloat(style.animationDuration),scroll:getComputedStyle(document.documentElement).scrollBehavior}}");
   assert(reduced.media&&(reduced.animation==='none'||reduced.seconds<=.00001)&&reduced.scroll==='auto','OS reduced motion disables Login entrance and smooth scrolling');
