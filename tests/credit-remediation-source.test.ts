@@ -151,6 +151,11 @@ describe('Credit post-v1.4 remediation contracts',()=>{
     expect(host).toContain('background:transparent;box-shadow:none;display:grid;place-items:center');
     expect(host).toContain('border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none');
     expect(host).toContain('.semantic-table{font-size:var(--ux-dense-data-size)}');
+    expect(host).toContain('.credit-card-stage>.credit-card-stage-stats{');
+    expect(host).not.toContain('.credit-card-redesign-page>.credit-card-stage>.credit-card-stage-stats');
+    expect(host).not.toContain('credit-card-view-controls');
+    expect(host).not.toContain('#myfinhub-card-stack{width:');
+    expect(stackOne).toContain('width:min(100%,620px)');
     expect(host).toContain('font-size:var(--ux-dense-label-size);color:var(--text-secondary)');
   });
 });
