@@ -5,9 +5,7 @@ import { initializeTheme } from './lib/theme';
 import { StrictMode, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppShell, type PageId } from './components/AppShell';
-import { CommandPalette } from './components/CommandPalette';
-import { ContextualQuickAdd, type QuickActionContext } from './components/ContextualQuickAdd';
-import { ConfirmDialog } from './components/ConfirmDialog';
+import type { QuickActionContext } from './components/ContextualQuickAdd';
 import { AppSelectInput } from './components/AppSelectInput';
 import { AppDateInput } from './components/AppDateInput';
 import { DesktopAppLockGate } from './components/DesktopAppLockGate';
@@ -39,6 +37,10 @@ import { applyTransactionRules } from './lib/transactionRules';
 import { prepareCreditStatementEvent } from './lib/creditStatements';
 import { qaFinanceData } from './qaFixture';
 import { DashboardPage } from './pages/DashboardPage';
+// Match App.tsx: closed global dialogs do not load or mount during route startup.
+const CommandPalette=lazy(()=>import('./components/CommandPalette').then(module=>({default:module.CommandPalette})));
+const ContextualQuickAdd=lazy(()=>import('./components/ContextualQuickAdd').then(module=>({default:module.ContextualQuickAdd})));
+const ConfirmDialog=lazy(()=>import('./components/ConfirmDialog').then(module=>({default:module.ConfirmDialog})));
 const TransactionsPage=lazy(()=>import('./pages/TransactionsPage').then(module=>({default:module.TransactionsPage})));
 const SavingsPage=lazy(()=>import('./pages/SavingsPage').then(module=>({default:module.SavingsPage})));
 const CardsPage=lazy(()=>import('./pages/CardsPage').then(module=>({default:module.CardsPage})));
@@ -984,9 +986,9 @@ function QaWorkspace(){
       {periodVisible?<div className="period-row"><PeriodControl month={month} asOf={today} onChange={setMonth}/><button type="button" className="text-button" data-qa-crash onClick={()=>setCrash(true)}>QA render failure</button></div>:<button type="button" className="text-button qa-crash-floating" data-qa-crash onClick={()=>setCrash(true)}>QA render failure</button>}
       {saveState==='loading'?<div className="qa-loading-route"><h1 className="sr-only">{QA_PAGE_HEADINGS[page]}</h1><PageSkeleton/></div>:<PageErrorBoundary resetKey={page} onDashboard={()=>{setLazyFailure(false);setCrash(false);setPage('dashboard')}}><Suspense fallback={<PageSkeleton/>}>{lazyFailure?<LazyResourceFailure/>:crash?<Crash/>:content}</Suspense></PageErrorBoundary>}
     </AppShell>
-    <CommandPalette open={commandOpen} data={data} asOf={today} motionMode="full" onClose={()=>setCommandOpen(false)} onExecute={handleCommand}/>
-    <ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} initial={editing} motionMode="full" onClose={()=>{setQuickOpen(false);setEditing(null);setQuickContext(null)}} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCreateSharedPurchase={addSharedPurchaseDurably} onCompleteScheduled={completeScheduledDurably} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={id=>accountBalances(data,today)[id]||0}/>
-    <ConfirmDialog open={recoverOpen} title="Φόρτωση τελευταίας αποθηκευμένης έκδοσης;" description="Η επαναφόρτωση θα απορρίψει τυχόν τοπικές αλλαγές που δεν αποθηκεύτηκαν και θα φορτώσει την τελευταία έκδοση από τη βάση." confirmLabel="Επαναφόρτωση" tone="destructive" motionMode="full" onConfirm={()=>{setRecoverOpen(false);setSaveState('saved')}} onCancel={()=>setRecoverOpen(false)}/>
+    {commandOpen ? <Suspense fallback={null}><CommandPalette open={commandOpen} data={data} asOf={today} motionMode="full" onClose={()=>setCommandOpen(false)} onExecute={handleCommand}/></Suspense> : null}
+    {quickOpen ? <Suspense fallback={null}><ContextualQuickAdd open={quickOpen} data={data} asOf={today} context={quickContext} initial={editing} motionMode="full" onClose={()=>{setQuickOpen(false);setEditing(null);setQuickContext(null)}} onCreate={addEventDurably} onCreateLinkedTransfer={addLinkedTransferDurably} onCreateSharedPurchase={addSharedPurchaseDurably} onCompleteScheduled={completeScheduledDurably} onReceiptCleanupFailure={receiptCleanup.onFailure} currentBalance={id=>accountBalances(data,today)[id]||0}/></Suspense> : null}
+    {recoverOpen ? <Suspense fallback={null}><ConfirmDialog open={recoverOpen} title="Φόρτωση τελευταίας αποθηκευμένης έκδοσης;" description="Η επαναφόρτωση θα απορρίψει τυχόν τοπικές αλλαγές που δεν αποθηκεύτηκαν και θα φορτώσει την τελευταία έκδοση από τη βάση." confirmLabel="Επαναφόρτωση" tone="destructive" motionMode="full" onConfirm={()=>{setRecoverOpen(false);setSaveState('saved')}} onCancel={()=>setRecoverOpen(false)}/></Suspense> : null}
   </>;
 }
 

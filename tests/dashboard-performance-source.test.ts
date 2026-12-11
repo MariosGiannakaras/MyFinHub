@@ -44,6 +44,23 @@ describe('Dashboard first-paint performance contract',()=>{
     expect(diagnostic).toContain("url.hostname!=='127.0.0.1'");
   });
 
+  it('matches production global dialog lazy mounting in the shared rendered and performance fixture',()=>{
+    const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../src/qa.tsx',import.meta.url),'utf8');
+    const config=readFileSync(new URL('../vite.performance.config.ts',import.meta.url),'utf8');
+    for(const [component,state] of [['CommandPalette','commandOpen'],['ContextualQuickAdd','quickOpen'],['ConfirmDialog','recoverOpen']]){
+      expect(app).toContain(`const ${component} = namedLazy(() => import('./components/${component}'), '${component}');`);
+      expect(qa).toContain(`const ${component}=lazy(()=>import('./components/${component}').then(module=>({default:module.${component}})));`);
+      for(const source of [app,qa]){
+        expect(source).toContain(`{${state} ? <Suspense fallback={null}><${component} open`);
+        expect(source).not.toContain(`import { ${component}`);
+      }
+      expect(qa).toContain(`<${component} open={${state}}`);
+    }
+    expect(config).toContain('QA global dialog is not production-lazy and conditional');
+    expect(config).toContain('return null;');
+  });
+
   it('keeps Recharts out of the initial Dashboard route module',()=>{
     expect(dashboard).not.toContain("from 'recharts'");
     expect(dashboard).toContain("lazy(()=>import('../components/DashboardRecharts')");
