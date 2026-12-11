@@ -66,7 +66,7 @@
 .transactions-approved .mobile-account-path{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .transactions-approved .mobile-transaction-progress{display:none}
 .transactions-detail-panel{min-height:420px;display:flex;flex-direction:column}
-@media(min-width:1181px){.transactions-detail-panel{position:sticky;top:88px;align-self:start;max-height:calc(100vh - 104px);overflow-y:auto}}
+@media(min-width:1181px) and (min-height:480px){.transactions-detail-panel{position:sticky;top:88px;align-self:start;min-height:0;max-height:calc(100dvh - 104px);overflow-y:auto}}
 .transactions-detail-head{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #e1e8f1}
 .transactions-detail-head strong{font-size:14px;color:#172b60}
 .transactions-detail-head button{width:30px;height:30px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;color:#37517d;cursor:pointer}

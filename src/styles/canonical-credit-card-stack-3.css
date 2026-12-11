@@ -68,7 +68,6 @@
 
 #myfinhub-card-stack .card-piraeus-yellow{
   --card-text:#0b3852;
-  --card-muted:rgba(11,56,82,.85);
   background:linear-gradient(145deg,#ffe000 0%,#ffd500 66%,#f3c900 100%);
   box-shadow:0 17px 34px rgba(145,111,0,.18),0 5px 14px rgba(111,79,0,.15),inset 0 1px 0 rgba(255,255,255,.35);
 }
@@ -122,7 +121,6 @@
 
 #myfinhub-card-stack .card-piraeus-virtual{
   --card-text:#0b3852;
-  --card-muted:rgba(11,56,82,.58);
   background:linear-gradient(122deg,rgba(255,255,255,.23),transparent 24%,transparent 68%,rgba(153,109,0,.05)),
     linear-gradient(145deg,#ffe99c 0%,#ffe18a 60%,#f4d66d 100%);
   box-shadow:0 17px 34px rgba(145,111,0,.14),0 5px 14px rgba(111,79,0,.11),inset 0 1px 0 rgba(255,255,255,.40);
