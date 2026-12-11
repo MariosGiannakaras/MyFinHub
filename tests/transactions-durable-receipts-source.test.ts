@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { Script } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 const read=(path:string)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
@@ -24,6 +25,30 @@ describe('Transactions exact finance receipt and non-destructive history contrac
     expect(page).toContain('setDeleteTarget(null)');
     expect(page).toContain('Η διαγραφή της κίνησης αποθηκεύτηκε.');
   });
+
+  it('parses static CDP browser function literals before the expensive rendered matrix',()=>{
+    for(const file of [
+      'scripts/legacy-transaction-management-qa.mjs',
+      'scripts/transactions-scanability-qa.mjs',
+      'scripts/ui-ux-hardening-qa.mjs',
+      'scripts/receipt-local-ocr-qa.mjs',
+      'scripts/credit-statements-qa.mjs',
+    ]){
+      const source=read(file);
+      let count=0;
+      for(const match of source.matchAll(/"(?:\\.|[^"\\])*"/g)){
+        let fn:string;
+        try{fn=JSON.parse(match[0])}catch{continue}
+        if(!/^(?:async )?function\(/.test(fn))continue;
+        count++;
+        const line=source.slice(0,match.index).split('\n').length;
+        // Compile only; never execute browser code in the unit-test process.
+        expect(()=>new Script('('+fn+')',{filename:file+':'+line}),file+':'+line).not.toThrow();
+      }
+      expect(count,file).toBeGreaterThan(0);
+    }
+  });
+
   it('leaves the legacy edit draft and confirmation open when a receipt is rejected',()=>{
     expect(editor).toContain('await onSave(normalized)');
     expect(editor).toContain('onRequestClose={()=>{if(!saving)onClose()}}');
