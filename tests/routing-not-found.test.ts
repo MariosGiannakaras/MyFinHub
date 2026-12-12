@@ -84,6 +84,10 @@ describe('routing and 404 contract',()=>{
     expect(heading).toContain('<h1 id={headingId} ref={headingRef}>');
     expect(heading).toContain("workspace.focus({ preventScroll: true })");
     expect(heading).toContain("heading.closest('[inert]')");
+    expect(heading).toContain('heading.getClientRects().length>0');
+    expect(heading).toContain('const observer=new ResizeObserver(syncHeading)');
+    expect(heading).toContain('observer.disconnect()');
+    expect(shellQa).toContain('visible responsive heading owns workspace accessible name');
     expect(heading).toContain("active===document.body||active?.closest('.sidebar nav,.mobile-nav,.brand-home-button')");
     expect(heading).toContain('cancelAnimationFrame(frame)');
     expect(shellQa).toContain('settled actual route workspace receives navigation focus');

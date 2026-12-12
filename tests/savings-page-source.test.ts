@@ -146,6 +146,18 @@ describe('Savings page action hierarchy',()=>{
     expect(remediationQa).toContain('saved cent-exact Savings goal visible and settled');
   });
 
+  it('masks actual progress values, CSS geometry and accessible values with the shared money visibility state',()=>{
+    expect(source).toContain("const privacyPercent=(value:number|null)=>!privacyVisible?'•••%'");
+    expect(source).toContain('const rate=flow.income>0?flow.saving/flow.income:null');
+    expect(source).toContain('const visibleProgress=privacyVisible?progress:null');
+    expect(source).toContain('privacyVisible&&goalProgress!==null?<i style=');
+    expect(source).toContain('privacyVisible?<i style={{width:`${personalProgress}%`}}/>:null');
+    expect(source).toContain('aria-valuenow={visibleProgress===null?undefined:Math.round(visibleProgress)}');
+    expect(source).toContain("'--progress':`${visibleProgress??0}%`");
+    expect(remediationQa).toContain('masked Savings contains no numeric progress or geometry');
+    expect(remediationQa).toContain('explicit reveal restores actual progress');
+  });
+
   it('uses the selected reporting-period end for balances and personal-goal progress',()=>{
     expect(source).toContain("import { reportingPeriodEndDate } from '../lib/reportingPeriod'");
     expect(source).toContain('const periodEndDate=reportingPeriodEndDate(month,asOf)');

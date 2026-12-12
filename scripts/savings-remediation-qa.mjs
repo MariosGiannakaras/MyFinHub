@@ -229,5 +229,20 @@ try{
     assert(routeGeometry?.boxes.length===2&&routeGeometry.boxes[0].text.includes('Κύριος λογαριασμός μισθοδοσίας με εξαιρετικά μεγάλο όνομα')&&routeGeometry.boxes.every(box=>box.fit&&box.value?.includes('€'))&&!routeGeometry.overflow,'full configured account name and route amounts remain visible '+width+': '+JSON.stringify(routeGeometry));
     await screenshot('savings-extreme-route-'+width);
   }
+  console.log('Savings QA: money privacy includes derived percentages and progress geometry');
+  for(const [width,height,mobile] of [[1440,1000,false],[834,1112,false],[375,812,true]]){
+    await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+    await c.send('Page.navigate',{url:url.href});
+    const visiblePercentState=()=>c.call("function(){const root=document.querySelector('.savings-page'),visible=n=>n.getClientRects().length>0;const metrics=[...root?.querySelectorAll('.savings-goal-progress b,.savings-rate b,.savings-rate-target b,.gauge-ring b')||[]].filter(visible);return {labels:metrics.map(n=>n.textContent),filled:root?.querySelectorAll('.savings-goal-progress i,.savings-target-track>span').length||0,aria:root?.querySelectorAll('.savings-target-track[aria-valuenow],.gauge-ring[aria-valuenow]').length||0,ring:root?.querySelector('.gauge-ring')?.style.getPropertyValue('--progress')}}");
+    await waitFor("function(){return !!document.querySelector('.savings-goal-progress b')&&document.querySelector('.privacy-toggle')?.getAttribute('aria-pressed')==='false'}",'masked Savings percentage state');
+    const masked=await visiblePercentState();
+    assert(masked.labels.length>0&&masked.labels.every(text=>text==='•••%')&&masked.filled===0&&masked.aria===0&&masked.ring==='0%','masked Savings contains no numeric progress or geometry at '+width);
+    await screenshot('savings-progress-masked-'+width);
+    await c.call("function(){const b=[...document.querySelectorAll('.privacy-toggle')].find(n=>n.getClientRects().length>0);b.click();return true}");
+    await waitFor("function(){return [...document.querySelectorAll('.savings-goal-progress b')].some(n=>n.getClientRects().length>0&&/[0-9]+%/.test(n.textContent))}",'revealed Savings goal percentage');
+    const revealed=await visiblePercentState();
+    assert(revealed.labels.some(text=>/[0-9]+%/.test(text))&&revealed.filled>0&&revealed.aria>0,'explicit reveal restores actual progress at '+width);
+    await screenshot('savings-progress-revealed-'+width);
+  }
   c.close();console.log('Savings remediation QA passed. Evidence: '+evidenceDir);
 }finally{await browserSession?.stop()}
