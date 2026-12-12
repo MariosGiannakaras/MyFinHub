@@ -209,6 +209,29 @@ try{
   await chooseOwned('Φίλτρο κατηγορίας','Όλες οι κατηγορίες');
   await waitFor("function(n){return document.querySelectorAll('.transactions-approved-table tbody .transaction-row').length===n}",'category filter reset',[baselineCount]);
 
+
+  console.log('Transactions QA: independent all-history scope and complete TXT export');
+  const visibleScopes=()=>c.call("function(){return [...document.querySelectorAll('input[aria-label=\\\"Εύρος περιόδου συναλλαγών\\\"]')].filter(n=>n.getClientRects().length>0).length}");
+  assert(await visibleScopes()===1,'one visible ledger scope per responsive layout (desktop)');
+  await chooseOwned('Εύρος περιόδου συναλλαγών','Όλο το ιστορικό');
+  await waitFor("function(){const footer=document.querySelector('.transactions-ledger-footer')?.textContent||'';return Number(footer.match(/από ([0-9]+) συναλλαγές/)?.[1]||0)>20}",'all-history ledger exceeds initial page');
+  const allCount=await c.call("function(){return Number(document.querySelector('.transactions-ledger-footer').textContent.match(/από ([0-9]+) συναλλαγές/)[1])}");
+  await c.call("function(){const original=URL.createObjectURL,click=HTMLAnchorElement.prototype.click,blobs=new Map();window.__txAllExport=null;URL.createObjectURL=function(b){const u=original.call(URL,b);blobs.set(u,b);return u};HTMLAnchorElement.prototype.click=function(){if(this.download.endsWith('.txt')&&this.download.startsWith('myfinhub-transactions-')){const b=blobs.get(this.href);b?.text().then(t=>{const lines=t.split('\\r\\n').slice(1),dates=lines.map(l=>l.split('\\t')[0]);window.__txAllExport={count:lines.length,ordered:dates.every((d,i)=>!i||d<=dates[i-1]),name:this.download}});return}return click.call(this)};window.__txRestoreAll=()=>{URL.createObjectURL=original;HTMLAnchorElement.prototype.click=click};return true}");
+  try{
+    await c.call("function(){document.querySelector('[data-transaction-export]').click();return true}");
+    await c.call("function(){document.querySelector('[data-export-format=txt]').click();return true}");
+    await waitFor("function(){return !!window.__txAllExport}",'full TXT capture');
+    const exported=await c.call("function(){return window.__txAllExport}");
+    assert(exported.count===allCount&&exported.ordered&&exported.name.includes('-all.txt'),'all-history TXT contains every filtered ledger row in date order');
+  }finally{await c.call("function(){window.__txRestoreAll();return true}")}
+  await c.call("function(){document.querySelector('.period-control button[aria-label=\\\"Προηγούμενος μήνας\\\"]').click();return true}");
+  await waitFor("function(n){return Number(document.querySelector('.transactions-ledger-footer')?.textContent?.match(/από ([0-9]+) συναλλαγές/)?.[1]||0)===n}",'all history remains independent of reporting month',[allCount]);
+  await c.call("function(){document.querySelector('.period-control button[aria-label^=\\\"Επόμενος μήνας\\\"]').click();return true}");
+  await chooseOwned('Εύρος περιόδου συναλλαγών','Επιλεγμένος μήνας');
+  await waitFor("function(n){return document.querySelectorAll('.transactions-approved-table tbody .transaction-row').length===n}",'month scope restores original rows',[baselineCount]);
+  await viewport(375,812);await sleep(180);assert(await visibleScopes()===1,'one visible ledger scope per responsive layout (mobile)');
+  await viewport(1280,900);await sleep(180);
+
   console.log('Transactions QA: large split disclosure');
   await clickAria('Γρήγορη κίνηση');await waitFor("function(){return Boolean(document.querySelector('.quick-modal'))}",'Quick Entry');await clickText('.generic-kind-grid button','Σύνθετη αγορά');
   await setAriaInput('Περιγραφή μέρους 1','Τρόφιμα εβδομάδας');await setAriaInput('Ποσό μέρους 1','40');await setAriaInput('Περιγραφή μέρους 2','Είδη σπιτιού');await setAriaInput('Ποσό μέρους 2','25');

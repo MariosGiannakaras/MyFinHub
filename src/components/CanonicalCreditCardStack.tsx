@@ -196,7 +196,7 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
       let server:Awaited<ReturnType<typeof revealCardSecret>>={};
       try{server=await revealCardSecret(card.id)}catch(error){
         if(!(error instanceof CardVaultClientError&&error.code==='CARD_SECRET_NOT_FOUND')){
-          if(effectActive&&currentCard(card.id)&&orderRef.current[0]===card.id)announce(cardVaultErrorMessage(error),'error');
+          if(effectActive&&stage.isConnected&&epoch===authScopeEpoch()&&currentCard(card.id)&&orderRef.current[0]===card.id)announce(cardVaultErrorMessage(error),'error');
           return null;
         }
       }
@@ -286,9 +286,9 @@ export function CanonicalCreditCardStack({cards,banks,selectedCardId,onActiveCar
         if(!value){announce('Δεν υπάρχει αποθηκευμένη τιμή για αντιγραφή','error');return}
         await copyTextWithFallback(value);
         // A pending copy must not overwrite status after switching/archiving cards.
-        if(effectActive&&currentCard(id)&&orderRef.current[0]===id)announce('Αντιγράφηκε');
+        if(effectActive&&stage.isConnected&&epoch===authScopeEpoch()&&currentCard(id)&&orderRef.current[0]===id)announce('Αντιγράφηκε');
       }catch{
-        if(effectActive&&currentCard(id)&&orderRef.current[0]===id)announce('Δεν ήταν δυνατή η αντιγραφή','error');
+        if(effectActive&&stage.isConnected&&epoch===authScopeEpoch()&&currentCard(id)&&orderRef.current[0]===id)announce('Δεν ήταν δυνατή η αντιγραφή','error');
       }finally{copyInFlight=false}
     }
     function bindTopCard(){const top=stage.querySelector<HTMLElement>('.stack-card.top');if(!top)return;top.querySelector<HTMLButtonElement>('.reveal-btn')?.addEventListener('click',event=>{event.stopPropagation();const button=event.currentTarget as HTMLButtonElement;void toggleReveal(button.dataset.id??'',top.querySelector<HTMLElement>('.payment-card'))});top.querySelectorAll<HTMLButtonElement>('.copy-btn').forEach(button=>button.addEventListener('click',event=>{event.stopPropagation();const target=event.currentTarget as HTMLButtonElement;void copyField(target.dataset.cardId??'',target.dataset.field as keyof Secrets)}));top.querySelector<HTMLButtonElement>('.edit-profile-btn')?.addEventListener('click',event=>{event.stopPropagation();const card=currentCard((event.currentTarget as HTMLButtonElement).dataset.id??'');if(card)editCardRef.current?.(card.source)});top.querySelector<HTMLButtonElement>('.edit-details-btn')?.addEventListener('click',event=>{event.stopPropagation();const card=currentCard((event.currentTarget as HTMLButtonElement).dataset.id??'');if(card&&!swiping&&!drag&&!deleteMode&&editDetailsRef.current){effectActive=false;revealedRef.current.clear();secretsRef.current.clear();updateSecretDom(card,top.querySelector<HTMLElement>('.payment-card')!,false);editDetailsRef.current?.(card.source)}});top.querySelector<HTMLButtonElement>('.delete-btn')?.addEventListener('click',event=>{event.stopPropagation();const button=event.currentTarget as HTMLButtonElement;armDelete(button.dataset.id??'',top.querySelector<HTMLElement>('.payment-card'))});}

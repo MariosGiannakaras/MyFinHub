@@ -44,6 +44,10 @@ describe('Dashboard selected reporting-period contract',()=>{
     expect(theme).toContain('.period-row{background:transparent!important;border-color:transparent!important;box-shadow:none!important');
     expect(theme).toContain('.period-control{background:var(--surface-inset)!important;border-color:var(--border-subtle)!important;box-shadow:var(--shadow-inset)!important');
     expect(theme).not.toContain('.period-row,.period-control{background:var(--surface-inset)!important');
+    expect(theme).toContain('.period-label{background:transparent!important;color:var(--ink)!important;box-shadow:none!important}');
+    const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+    expect(app).not.toContain('<span>Στοιχεία περιόδου</span>');
+    expect(renderedQa).toContain('shared month geometry stays contained and consistent across reporting routes');
   });
 
   it('proves historical month navigation changes primary-account balance and graph and restores current as-of state',()=>{

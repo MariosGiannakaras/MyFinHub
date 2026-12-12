@@ -114,3 +114,6 @@
   .transactions-approved-table td:last-child{width:48px}
 }
 @media(min-width:1400px){.transactions-approved-grid{grid-template-columns:minmax(0,1fr) minmax(320px,340px)}}
+
+.transaction-desktop-scope{display:inline-flex;align-items:center;gap:8px;min-width:0;color:var(--text-secondary);font-size:var(--ux-dense-label-size)}
+@media(max-width:680px){.transaction-desktop-scope{display:none}}

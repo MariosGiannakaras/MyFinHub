@@ -104,6 +104,14 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
     expect(qa).toContain('continuous ledger reveals additional rows on scroll');
   });
 
+  it('separates the reporting month from the ledger scope and prevents stale date filters',()=>{
+    expect(page.match(/<AppSelectInput aria-label="Εύρος περιόδου συναλλαγών"/g)).toHaveLength(1);
+    expect(page).toContain('transaction-desktop-scope');
+    expect(page).toContain('dateBoundsKey===boundsKey?storedDateStart:activeBounds.start');
+    expect(page).toContain('},[boundsKey,activeBounds.start,activeBounds.end])');
+    expect(qa).toContain('all-history TXT contains every filtered ledger row in date order');
+    expect(qa).toContain('one visible ledger scope per responsive layout');
+  });
   it('locks actual browser end-date/category filters and aligned semantic/footer counts (#649 I05.05)',()=>{
     expect(qa).toContain('Transactions QA: dated and categorized ledger filters');
     expect(qa).toContain('end-date filter preserves exact filtered/semantic rows');
