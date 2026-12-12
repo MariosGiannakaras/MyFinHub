@@ -39,15 +39,15 @@
   .recurring-workspace-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:var(--ux-dense-data-size)}
   .recurring-workspace-table thead th{height:37px;padding:7px 10px;border:0;background:transparent;color:var(--text-secondary);font-weight:780;text-align:left;white-space:nowrap}
   .recurring-workspace-table thead th[data-column=item]{width:28%}
-  .recurring-workspace-table thead th[data-column=next]{width:18%}
+  .recurring-workspace-table thead th[data-column=next]{width:18%;white-space:normal}
   .recurring-workspace-table thead th[data-column=account]{width:18%}
   .recurring-workspace-table thead th[data-column=amount]{width:12%}
   .recurring-workspace-table thead th[data-column=actions]{width:24%}
   .recurring-workspace-table tbody>tr[data-recurring-status="active"]>td{height:66px;padding:9px 10px;border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);background:var(--surface-2);vertical-align:middle}
   .recurring-workspace-table tbody>tr[data-recurring-status="active"]>td:first-child{border-left:1px solid var(--border-subtle)}
   .recurring-workspace-table tbody>tr[data-recurring-status="active"]>td:last-child{border-right:1px solid var(--border-subtle)}
-  .recurring-workspace-table tbody>tr:first-child>td:first-child{border-top-left-radius:12px}
-  .recurring-workspace-table tbody>tr:first-child>td:last-child{border-top-right-radius:12px}
+  .recurring-workspace-table tbody>tr[data-recurring-status="active"]:nth-child(2)>td:first-child{border-top-left-radius:12px}
+  .recurring-workspace-table tbody>tr[data-recurring-status="active"]:nth-child(2)>td:last-child{border-top-right-radius:12px}
   .recurring-workspace-table tbody>tr:last-child>td:first-child{border-bottom-left-radius:12px}
   .recurring-workspace-table tbody>tr:last-child>td:last-child{border-bottom-right-radius:12px}
   .recurring-workspace-table .semantic-list-title{gap:10px}
@@ -112,3 +112,13 @@
 .recurring-overdue{display:block;margin-top:3px;color:var(--error);font-weight:750;line-height:1.35}
 .recurring-approved-page .recurring-paid,.recurring-approved-page .recurring-pending,.recurring-approved-page .recurring-overdue{color:var(--ink);font-weight:750;border-inline-start:3px solid var(--recurring-state-color);padding-inline-start:5px}
 .recurring-paid{--recurring-state-color:var(--success)}.recurring-pending{--recurring-state-color:var(--warning)}.recurring-overdue{--recurring-state-color:var(--error)}
+
+/* Payment grouping is independent from definition lifecycle. Keep state text,
+   canonical dates and actual history; color is only a secondary cue. */
+.recurring-approved-page [data-payment-state=overdue]{--payment-state:var(--error)}
+.recurring-approved-page [data-payment-state=upcoming],.recurring-approved-page [data-payment-state=partial]{--payment-state:var(--warning)}
+.recurring-approved-page [data-payment-state=paid]{--payment-state:var(--success)}
+.recurring-approved-page [data-payment-state=undated],.recurring-approved-page [data-payment-state=unverified],.recurring-active-workspace[data-payment-unverified] [data-payment-state]{--payment-state:var(--border-strong)}
+.recurring-workspace-table tr[data-payment-state]>td:first-child,.mobile-recurring-row[data-payment-state],.recurring-paid-history>article[data-payment-state]{border-inline-start:3px solid var(--payment-state)}
+.recurring-workspace-table tr.recurring-payment-group-heading>th,.mobile-recurring-list .recurring-payment-group-heading{padding:10px 8px 6px;background:transparent;color:var(--ink);font-size:var(--ux-dense-data-size);font-weight:780;text-align:start;white-space:normal}
+.mobile-recurring-list>[data-payment-group]{display:grid;gap:8px;min-width:0}

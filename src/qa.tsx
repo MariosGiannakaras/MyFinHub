@@ -444,6 +444,8 @@ function buildQaData(params:URLSearchParams){
       {...base,id:'qa-cycle-paid',name:'QA Δεκέμβριος',day:5,firstExpectedDate:'2026-12-05'},
       {...base,id:'qa-cycle-missed',name:'QA Νοέμβριος — Πολύ μεγάλη ελληνική ονομασία επαναλαμβανόμενης υπηρεσίας',day:28,firstExpectedDate:'2026-11-28'},
       {...base,id:'qa-cycle-partial',name:'QA Μεταβλητό',amount:20,amountMode:'variable',estimateMin:15,estimateMax:25,day:3,firstExpectedDate:'2026-12-03'},
+      {...base,id:'qa-cycle-undated',name:'QA Άγνωστη ημερομηνία',day:null,firstExpectedDate:null},
+      {...base,id:'qa-cycle-unknown-price',name:'QA Άγνωστη τιμή',day:20,firstExpectedDate:'2026-12-20',priceHistory:[{effectiveDate:'2027-02-01',amount:12,amountMode:'fixed' as const}]},
       {...base,id:'qa-cycle-paused',name:'QA Ανενεργό',active:false,status:'paused',day:1,firstExpectedDate:'2026-11-01'},
     ];
     next.state.events=[

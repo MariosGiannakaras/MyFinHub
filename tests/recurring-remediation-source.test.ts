@@ -31,7 +31,7 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
 
   it('removes repeated cadence from the next-payment helper while preserving schedule facts',()=>{
     expect(page).toContain("filter(Boolean).join(' · ')||'Χωρίς πρόσθετα στοιχεία'");
-    const desktopNext=page.slice(page.indexOf('desktopUpcoming.map'),page.indexOf('desktop-recurring-more'));
+    const desktopNext=page.slice(page.indexOf('recurringPaymentGroups(desktopUpcoming).map'),page.indexOf('desktop-recurring-more'));
     expect(desktopNext.match(/recurringCadenceLabel\(item\)/g)?.length).toBe(1);
     expect(desktopNext).toContain('Συνήθης ημέρα');
     expect(desktopNext).toContain('Τελευταία πληρωμή');
@@ -44,6 +44,12 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
   it('keeps actual history and estimated obligations separate and chronologically ordered',()=>{
     expect(page).toContain('recurringPaymentHistory(data,asOf)');
     expect(page).toContain('data-recurring-payment-date={payment.date}');
+    expect(page).toContain('data-payment-group={group.state}');
+    expect(page).toContain('data-payment-state={group.state}');
+    expect(page).toContain('recurringPaymentGroups(mobileUpcoming).map');
+    expect(page).toContain("data-payment-state={!paymentConfirmed?'unverified':payment.recurringCycle?.settled===false?'partial':'paid'}");
+    expect(css).toContain('[data-payment-state=overdue]{--payment-state:var(--error)}');
+    expect(css).toContain('[data-payment-state=paid]{--payment-state:var(--success)}');
     expect(page).toContain('periodHistory.reduce((sum,row)=>sum+moneyToCents(row.payment.amount),0)');
     expect(page).toContain('data-payment-order={overdueDate??nextDate');
     expect(page).toContain('recurring-cycle-metrics');

@@ -47,7 +47,7 @@ try{
     await waitFor(`function(){return !!document.querySelector('[data-command-recurring-id="qa-cycle-paid"]')&&document.querySelector('.privacy-toggle')?.getAttribute('aria-pressed')==='false'}`,'masked December cycle fixture');
     await c.call(`async function(theme){localStorage.setItem('myfinhub.theme',theme);const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return true}`,[theme]);
   };
-  const cycles=()=>c.call(`function(){const visible=[...document.querySelectorAll('[data-payment-order]')].filter(row=>row.getClientRects().length);const get=id=>visible.find(row=>row.dataset.commandRecurringId===id);const read=(id,selector)=>[...(get(id)?.querySelectorAll(selector)||[])].map(node=>node.textContent||'').join(' | ');const history=[...document.querySelectorAll('[data-recurring-payment-date]')];return {order:visible.map(row=>row.dataset.paymentOrder),paid:read('qa-cycle-paid','.recurring-paid'),next:read('qa-cycle-paid','.recurring-pending'),missed:read('qa-cycle-missed','.recurring-overdue'),partial:read('qa-cycle-partial','.recurring-overdue'),history:history.map(row=>({date:row.dataset.recurringPaymentDate,text:row.textContent||'',paid:!!row.querySelector('.recurring-paid')})),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2,summary:document.querySelector('.recurring-cycle-metrics')?.textContent||'',unverified:!!document.querySelector('[aria-label="Πληρωμές και εκκρεμότητες μήνα"] [role=status]')}}`);
+  const cycles=()=>c.call(`function(){const visible=[...document.querySelectorAll('[data-payment-order]')].filter(row=>row.getClientRects().length);const get=id=>visible.find(row=>row.dataset.commandRecurringId===id);const read=(id,selector)=>[...(get(id)?.querySelectorAll(selector)||[])].map(node=>node.textContent||'').join(' | ');const history=[...document.querySelectorAll('[data-recurring-payment-date]')];return {order:visible.map(row=>row.dataset.paymentOrder),groups:[...document.querySelectorAll('[data-payment-group]')].filter(row=>row.getClientRects().length).map(row=>row.dataset.paymentGroup),states:Object.fromEntries(visible.map(row=>[row.dataset.commandRecurringId,row.dataset.paymentState])),unknownPrice:get('qa-cycle-unknown-price')?.textContent.includes('Άγνωστο ποσό'),undatedPending:!!get('qa-cycle-undated')?.querySelector('.recurring-pending'),paid:read('qa-cycle-paid','.recurring-paid'),next:read('qa-cycle-paid','.recurring-pending'),missed:read('qa-cycle-missed','.recurring-overdue'),partial:read('qa-cycle-partial','.recurring-overdue'),history:history.map(row=>({date:row.dataset.recurringPaymentDate,text:row.textContent||'',paid:!!row.querySelector('.recurring-paid'),state:row.dataset.paymentState})),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2,summary:document.querySelector('.recurring-cycle-metrics')?.textContent||'',unverified:!!document.querySelector('[aria-label="Πληρωμές και εκκρεμότητες μήνα"] [role=status]')}}`);
   const toggle=async()=>assert(await c.call("function(){const button=document.querySelector('.recurring-approved-page .privacy-toggle');button?.click();return Boolean(button)}"),'cycle privacy control');
   for(const [width,height,label] of [[1440,1000,'desktop'],[834,1112,'tablet'],[375,812,'mobile']]){
     for(const theme of ['light','dark']){
@@ -58,6 +58,8 @@ try{
       const detail=await cycles();
       assert(detail.order.every((date,i)=>!i||date>=detail.order[i-1])&&detail.order[0]==='2026-11-28','oldest recognized overdue precedes later cycles');
       assert(detail.paid.includes('06/12/2026')&&detail.next.includes('05/01/2027')&&detail.missed.includes('28/11/2026')&&detail.partial.includes('03/12/2026'),'actual paid date, next cycle and missed/partial obligations stay independent: '+JSON.stringify(detail));
+      assert(detail.groups.join('|')==='overdue|upcoming|undated'&&detail.states['qa-cycle-missed']==='overdue'&&detail.states['qa-cycle-partial']==='overdue'&&detail.states['qa-cycle-paid']==='upcoming'&&detail.states['qa-cycle-undated']==='undated'&&!detail.undatedPending&&detail.unknownPrice,'canonical obligation groups separate overdue, next and unknown dates/prices');
+      assert(detail.history.map(row=>row.state).join('|')==='partial|paid','partial actual payments are never styled as settled');
       assert(detail.history.map(row=>row.date).join('|')==='2026-12-04|2026-12-06'&&!detail.history[0].paid&&detail.history[1].paid&&!detail.overflow,'history uses actual chronological dates and distinct partial/paid text');
       await c.call(`function(){const row=[...document.querySelectorAll('[data-command-recurring-id="qa-cycle-missed"]')].find(node=>node.getClientRects().length);row?.scrollIntoView({block:'center',behavior:'instant'});return true}`);await sleep(150);
       await shot('recurring-cycle-'+theme+'-'+label);
@@ -90,11 +92,11 @@ try{
   await shot('recurring-cycle-receipt-pending');
   await c.call("function(){globalThis.__myfinhubQaCompleteQuickEventReceipt();delete globalThis.__myfinhubQaCompleteQuickEventReceipt;return true}");
   await waitFor("function(){return !document.querySelector('#context-quick-title')&&document.querySelectorAll('[data-recurring-payment-date]').length===3}",'confirmed late payment');
-  const paid=await cycles();assert(!paid.missed.includes('28/11/2026')&&paid.history.some(row=>row.date==='2026-12-08'&&row.text.includes('28/11/2026')),'late payment settles only its November target with December actual date');
+  const paid=await cycles();assert(paid.states['qa-cycle-missed']==='upcoming','confirmed late receipt moves only the settled obligation out of overdue group');assert(!paid.missed.includes('28/11/2026')&&paid.history.some(row=>row.date==='2026-12-08'&&row.text.includes('28/11/2026')),'late payment settles only its November target with December actual date');
   const history=async label=>{assert(await c.call(`function(label){const b=[...document.querySelectorAll('button')].find(node=>node.getAttribute('aria-label')===label&&!node.disabled&&node.getClientRects().length);b?.click();return Boolean(b)}`,[label]),'recurring history '+label)};
   await history('Αναίρεση τελευταίας αλλαγής');
   await waitFor("function(){return document.querySelectorAll('[data-recurring-payment-date]').length===2}",'recurring undo restores unpaid cycle');
-  assert((await cycles()).missed.includes('28/11/2026'),'undo restores original November obligation');
+  assert((await cycles()).missed.includes('28/11/2026')&&(await cycles()).states['qa-cycle-missed']==='overdue','undo restores original November obligation and its group');
   await history('Επαναφορά τελευταίας αναιρεμένης αλλαγής');
   await waitFor("function(){return document.querySelectorAll('[data-recurring-payment-date]').length===3}",'recurring redo restores actual payment');
   await history('Αναίρεση τελευταίας αλλαγής');
@@ -102,7 +104,7 @@ try{
   await openPayment();await setMode('quick-event-save-ambiguous');
   const ambiguousBefore=await attempts();assert(await submit(),'ambiguous recurring submit');
   await waitFor("function(){return document.querySelector('#context-quick-error')?.textContent.includes('Μην την καταχωρίσεις ξανά')&&document.querySelector('.contextual-quick-modal .editor-actions button.save-button')?.disabled===true}",'ambiguous recurring receipt prevents replay');
-  assert(await attempts()===ambiguousBefore+1&&(await cycles()).history.length===3&&(await cycles()).unverified&&!(await cycles()).history.some(row=>row.paid),'unverified payment is never presented as confirmed green');
+  assert(await attempts()===ambiguousBefore+1&&(await cycles()).history.length===3&&(await cycles()).unverified&&!(await cycles()).history.some(row=>row.paid||row.state!=='unverified'),'unverified payment is never presented as confirmed green');
   await shot('recurring-cycle-receipt-unverified');
   c.close();console.log(`Recurring remediation QA passed. Evidence: ${evidenceDir}`);
 }finally{child.kill('SIGTERM')}
