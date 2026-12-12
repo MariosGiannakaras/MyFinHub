@@ -72,7 +72,10 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
   it('prevents real amount text from overflowing into lifecycle controls',()=>{
     const base=readFileSync(new URL('../src/styles/recurring-operations-workspace.css',import.meta.url),'utf8');
     const qa=readFileSync(new URL('../scripts/recurring-remediation-qa.mjs',import.meta.url),'utf8');
-    expect(base).toContain('.recurring-workspace-table td.amount>b{white-space:normal;overflow-wrap:anywhere}');
+    expect(base).toContain('.recurring-workspace-table td>small,.recurring-workspace-table td.amount>b{white-space:normal;overflow-wrap:anywhere}');
+    expect(base).toContain('@media(max-width:1099px){.recurring-workspace-table{min-width:1040px}}');
+    expect(css).toContain('.recurring-workspace-table{width:100%;min-width:0;table-layout:fixed;');
+    expect(qa).toContain('b.right>wrap.right+1');
     expect(base).toContain('gap:5px;flex-wrap:wrap');
     expect(qa).toContain('textRects.some(rect=>!fits(rect,a)||buttons.some(button=>overlaps(rect,button)))');
     expect(qa).toContain('tablet scroll reaches full action cell');

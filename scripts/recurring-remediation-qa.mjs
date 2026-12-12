@@ -32,6 +32,8 @@ try{
   const rowGeometry=()=>c.call(`function(){
     const rows=[...document.querySelectorAll('.recurring-workspace-table tr[data-recurring-status=active]')].filter(row=>row.getClientRects().length);
     const failures=[];
+    const wrap=document.querySelector('.recurring-approved-table-wrap')?.getBoundingClientRect();
+    const desktop=innerWidth>=1100;
     for(const row of rows){
       const amount=row.querySelector('td.amount'),actions=row.querySelector('td.actions'),a=amount.getBoundingClientRect(),b=actions.getBoundingClientRect();
       const range=document.createRange(),textRects=[];
@@ -39,7 +41,7 @@ try{
       const buttons=[...actions.querySelectorAll('button')].filter(node=>node.getClientRects().length).map(node=>node.getBoundingClientRect());
       const fits=(rect,cell)=>rect.left>=cell.left-1&&rect.right<=cell.right+1&&rect.top>=cell.top-1&&rect.bottom<=cell.bottom+1;
       const overlaps=(x,y)=>x.left<y.right-1&&x.right>y.left+1&&x.top<y.bottom-1&&x.bottom>y.top+1;
-      if(!textRects.length||!buttons.length||textRects.some(rect=>!fits(rect,a)||buttons.some(button=>overlaps(rect,button)))||buttons.some(rect=>!fits(rect,b)))failures.push(row.dataset.commandRecurringId);
+      if(!textRects.length||!buttons.length||textRects.some(rect=>!fits(rect,a)||buttons.some(button=>overlaps(rect,button)))||buttons.some(rect=>!fits(rect,b))||(desktop&&(!wrap||a.left<wrap.left-1||b.right>wrap.right+1)))failures.push(row.dataset.commandRecurringId);
     }
     return {rows:rows.length,failures};
   }`);

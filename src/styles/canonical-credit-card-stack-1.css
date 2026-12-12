@@ -415,7 +415,7 @@
   stroke-linejoin:round;
 }
 
-#myfinhub-card-stack .card-number,#myfinhub-card-stack .card-field-value{
+#myfinhub-card-stack :is(.card-number,.card-field-value){
   user-select:text;
 }
 

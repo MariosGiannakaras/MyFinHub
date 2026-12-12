@@ -2,7 +2,7 @@
 
 ## Active workstream — owner app-wide UI/UX and logic review (PR #723)
 
-[Current plan and checkpoints](docs/audits/OWNER_APPWIDE_UX_LOGIC_REVIEW_20261212.md) · [live PR #723](https://github.com/MariosGiannakaras/MyFinHub/pull/723). Source 6/6 implementations · 13/13 sub-implementations; final runtime/visual acceptance 0/6. K passed full automated gates; L contains directly evidenced credit and Recurring visual corrections and stronger QA. Review exact live head CI and artifacts before protected integration into develop. Main remains the verified v1.7.7 release below; Windows publication and #616/#655 remain independent.
+[Current plan and checkpoints](docs/audits/OWNER_APPWIDE_UX_LOGIC_REVIEW_20261212.md) · [live PR #723](https://github.com/MariosGiannakaras/MyFinHub/pull/723). Source 6/6 implementations · 13/13 sub-implementations; final runtime/visual acceptance 0/6. K passed full automated gates; L contains visual corrections but failed one historical literal PAN CSS guard. M reconciles the guard, strengthens narrow-desktop Recurring containment and conserves CSS budget. Review exact live head CI and artifacts before protected integration into develop. Main remains the verified v1.7.7 release below; Windows publication and #616/#655 remain independent.
 
 ## Checkpoint 55 — verified Web/API v1.7.7 production and release metadata synchronization (2026-12-11)
 

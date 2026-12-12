@@ -44,7 +44,10 @@ describe('owner screenshot reconciliation #630 shared UX source locks',()=>{
     const debit=read('src/components/InteractivePaymentCard.css');
     const credit=read('src/styles/canonical-credit-card-stack-1.css');
     expect(debit).toContain('.prototype-payment-card:has(.card-number.revealed){aspect-ratio:1.586/1;min-height:207px}');
-    expect(credit).toContain('.card-number{white-space:normal;overflow-wrap:anywhere}');
+    const panRule=credit.match(/#myfinhub-card-stack\s+\.card-number\s*\{([^}]+)\}/)?.[1];
+    expect(panRule).toBeDefined();
+    expect(panRule).toMatch(/(?:^|;)\s*white-space:\s*normal\s*;/);
+    expect(panRule).toMatch(/(?:^|;)\s*overflow-wrap:\s*anywhere\s*;/);
     expect(credit).toContain('.card-number.card-number-long{');
     expect(credit).not.toContain('.payment-card[data-revealed="true"] .card-number');
   });
