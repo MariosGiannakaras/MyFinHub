@@ -93,11 +93,8 @@ jobs:
             throw "Packaged Electron resize probe returned unexpected size: $($probe.size -join 'x')."
           }
           Write-Host "Electron BrowserWindow title-bar states validated: maximize=$($probe.maximized), restore=$($probe.restored), resize=$($probe.size -join 'x')."
-          if (-not $probeProcess.HasExited) {
-            Wait-Process -Id $probeProcess.Id -Timeout 10 -ErrorAction SilentlyContinue
-            $probeProcess.Refresh()
-          }
-          if (-not $probeProcess.HasExited) {
+          # Wait on the original Process object, not a second PID lookup that can race normal exit.
+          if (-not $probeProcess.WaitForExit(10000)) {
             taskkill /PID $probeProcess.Id /T /F | Out-Null
             throw 'Packaged app did not exit after normal window close.'
           }

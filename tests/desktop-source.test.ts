@@ -330,7 +330,14 @@ describe('MyFinHub Windows desktop boundary', () => {
     expect(main).toContain('Object.values(result.zoom).every(Boolean)');
     expect(workflow).toContain('$probe.restoredFromMinimize');
     expect(workflow).toContain('$probe.zoom.upperBound');
+    // Normal close can finish at any point after the probe writes its result.
+    // Wait on the same Process instance; retain timeout, exit-code and backend checks.
+    expect(workflow).toContain('$probeProcess = Start-Process -FilePath $exe -PassThru');
+    expect(workflow).toContain('if (-not $probeProcess.WaitForExit(10000)) {');
+    expect(workflow).not.toContain('Wait-Process -Id $probeProcess.Id');
     expect(workflow).toContain('Packaged app did not exit after normal window close.');
+    expect(workflow).toContain('if ($probeProcess.ExitCode -ne 0)');
+    expect(workflow).toContain("if ($remainingBackend) { throw 'Packaged normal window close left the local backend running.' }");
     expect(main).toContain('if (!window.isDestroyed()) window.close()');
     expect(main).toContain('result.size = window.getSize()');
     expect(main).toContain("fs.writeFileSync(WINDOW_STATE_PROBE_PATH, JSON.stringify(result, null, 2)");

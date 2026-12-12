@@ -89,6 +89,14 @@ try{
     assert(desktop.modalRadius==='22px',`desktop modal radius is 22px: ${desktop.modalRadius}`);
     assert(desktop.modalDisplay==='grid','desktop modal uses grid shell');
     assert(desktop.kindCount===8&&desktop.activeCount===1,'desktop shows eight intent cards with one selected intent');
+    const intentVisual=()=>c.call("function(){const buttons=[...document.querySelectorAll('.generic-kind-grid button')];const selected=buttons.filter(b=>b.getAttribute('aria-pressed')==='true');const paint=b=>{const s=getComputedStyle(b);return [s.backgroundColor,s.borderColor,s.boxShadow].join('|')};return selected.length===1&&buttons.filter(b=>b!==selected[0]).every(b=>paint(b)!==paint(selected[0]))}");
+    assert(await intentVisual(),'selected intent visually differs from every resting intent in '+theme);
+    assert(await c.call("function(){const button=document.querySelectorAll('.generic-kind-grid button')[1];button?.click();return Boolean(button)}"),'select income intent');
+    await waitFor("function(){return document.querySelectorAll('.generic-kind-grid button')[1]?.getAttribute('aria-pressed')==='true'}",'income intent selected');
+    assert(await intentVisual(),'selected intent paint follows income selection in '+theme);
+    assert(await c.call("function(){const button=document.querySelector('.generic-kind-grid button');button?.click();return Boolean(button)}"),'return to expense intent');
+    await waitFor("function(){return document.querySelector('.generic-kind-grid button')?.getAttribute('aria-pressed')==='true'&&Boolean(document.querySelector('.frequent-strip button'))}",'expense intent and presets restored');
+    assert(await intentVisual(),'selected intent paint follows expense selection in '+theme);
     assert(desktop.kindColumns.split(' ').length===4,`desktop intent grid has four columns: ${desktop.kindColumns}`);
     assert(desktop.kindFirst&&desktop.kindFirst.height>=93,'desktop intent cards keep 94px reference height');
     assert(desktop.chipCount>0&&desktop.frequentColumns.split(' ').length===6,`desktop frequent strip has six columns: ${desktop.frequentColumns}`);

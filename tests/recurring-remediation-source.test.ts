@@ -31,7 +31,7 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
 
   it('removes repeated cadence from the next-payment helper while preserving schedule facts',()=>{
     expect(page).toContain("filter(Boolean).join(' · ')||'Χωρίς πρόσθετα στοιχεία'");
-    const desktopNext=page.slice(page.indexOf('desktopUpcoming.map'),page.indexOf('desktop-recurring-more'));
+    const desktopNext=page.slice(page.indexOf('recurringPaymentGroups(desktopUpcoming).map'),page.indexOf('desktop-recurring-more'));
     expect(desktopNext.match(/recurringCadenceLabel\(item\)/g)?.length).toBe(1);
     expect(desktopNext).toContain('Συνήθης ημέρα');
     expect(desktopNext).toContain('Τελευταία πληρωμή');
@@ -44,6 +44,12 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
   it('keeps actual history and estimated obligations separate and chronologically ordered',()=>{
     expect(page).toContain('recurringPaymentHistory(data,asOf)');
     expect(page).toContain('data-recurring-payment-date={payment.date}');
+    expect(page).toContain('data-payment-group={group.state}');
+    expect(page).toContain('data-payment-state={group.state}');
+    expect(page).toContain('recurringPaymentGroups(mobileUpcoming).map');
+    expect(page).toContain("data-payment-state={!paymentConfirmed?'unverified':payment.recurringCycle?.settled===false?'partial':'paid'}");
+    expect(css).toContain('[data-payment-state=overdue]{--payment-state:var(--error)}');
+    expect(css).toContain('[data-payment-state=paid]{--payment-state:var(--success)}');
     expect(page).toContain('periodHistory.reduce((sum,row)=>sum+moneyToCents(row.payment.amount),0)');
     expect(page).toContain('data-payment-order={overdueDate??nextDate');
     expect(page).toContain('recurring-cycle-metrics');
@@ -63,6 +69,17 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
     expect(page).toContain('γνωστό μέρος');
   });
 
+  it('prevents real amount text from overflowing into lifecycle controls',()=>{
+    const base=readFileSync(new URL('../src/styles/recurring-operations-workspace.css',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../scripts/recurring-remediation-qa.mjs',import.meta.url),'utf8');
+    expect(base).toContain('.recurring-workspace-table td>small,.recurring-workspace-table td.amount>b{white-space:normal;overflow-wrap:anywhere}');
+    expect(base).toContain('@media(max-width:1099px){.recurring-workspace-table{min-width:1040px}}');
+    expect(css).toContain('.recurring-workspace-table{width:100%;min-width:0;table-layout:fixed;');
+    expect(qa).toContain('b.right>wrap.right+1');
+    expect(base).toContain('gap:5px;flex-wrap:wrap');
+    expect(qa).toContain('textRects.some(rect=>!fits(rect,a)||buttons.some(button=>overlaps(rect,button)))');
+    expect(qa).toContain('tablet scroll reaches full action cell');
+  });
   it('makes zero inactive history visually subordinate and improves secondary contrast',()=>{
     expect(page).toContain("inactive-recurring ${inactive.length?'':'is-empty'}");
     expect(css).toContain('.inactive-recurring.is-empty{min-height:50px');

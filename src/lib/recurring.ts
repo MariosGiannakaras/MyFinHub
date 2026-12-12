@@ -253,6 +253,16 @@ export function recurringPaymentOrder(data:FinanceData,asOf:string){
     a.item.name.localeCompare(b.item.name,'el')||a.item.id.localeCompare(b.item.id));
 }
 
+/** Presentation only: one definition per group; keep canonical cycle dates and
+ * chronological ordering, without manufacturing a settled/overdue cycle. */
+export function recurringPaymentGroups(rows:ReturnType<typeof recurringPaymentOrder>){
+  const groups:{state:'overdue'|'upcoming'|'undated';rows:typeof rows}[]=[
+    {state:'overdue',rows:[]},{state:'upcoming',rows:[]},{state:'undated',rows:[]},
+  ];
+  for(const row of rows)groups[row.overdueDates.length?0:row.nextDate?1:2].rows.push(row);
+  return groups.filter(group=>group.rows.length>0);
+}
+
 /** Read-only chronological history, including inactive subscriptions and
  * actual linked imported payments. Never match by label or amount. */
 export function recurringPaymentHistory(data:FinanceData,asOf:string){

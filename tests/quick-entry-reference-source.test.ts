@@ -56,6 +56,13 @@ describe('Quick Entry owner-reference contract',()=>{
     expect(negative).toContain('quick-entry-finance-receipt-failure-mobile');
     expect(negative).toContain('quick-entry-finance-receipt-pending-desktop');
   });
+  it('keeps intent selection visibly distinct and transient presets restrained',()=>{
+    expect(css).toContain('.generic-kind-grid button[aria-pressed=true]{background:var(--surface-selected)');
+    expect(css).toContain('.frequent-strip button{flex:0 0 auto;min-height:44px;border:1px solid var(--control-border)');
+    expect(rendered).toContain('selected intent visually differs from every resting intent');
+    expect(rendered).toContain('selected intent paint follows income selection');
+    expect(rendered).toContain('selected intent paint follows expense selection');
+  });
   it('keeps frequent actions transient rather than selected controls',()=>{const frequent=quick.slice(quick.indexOf("kind==='expense'?<div className=\"frequent-strip\""),quick.indexOf('<div className="form-grid"'));expect(frequent).toContain('onClick=');expect(frequent).not.toContain('aria-pressed');expect(css).toContain('.frequent-strip button:active');expect(css).toContain('.frequent-strip>span{display:none}');expect(rendered).toContain('does not retain selection state')});
   it('matches owner desktop/tablet composition and floating-field grammar',()=>{expect(css).toContain('width:min(1020px,calc(100vw - 40px))');expect(css).toContain('grid-template-columns:repeat(4,minmax(0,1fr))');expect(css).toContain('grid-template-columns:repeat(6,minmax(0,1fr))');expect(css).toContain('grid-template-columns:repeat(3,minmax(0,1fr))');expect(css).toContain('grid-template-columns:repeat(2,minmax(0,1fr))');expect(css).toContain('.quick-field[data-filled="true"]:not(:focus-within)>span:first-child');expect(css).toContain('padding:15px 39px 4px 11px!important')});
   it('keeps receipt action semantic and footer-owned',()=>{expect(receiptAware).toContain('<small>Σάρωση & αυτόματη συμπλήρωση</small>');expect(receipt).toContain('min-width:280px;min-height:46px');expect(receipt).toContain('.quick-modal>footer .receipt-quick-launch{position:static')});

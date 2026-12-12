@@ -49,7 +49,12 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
 
   it('presents desktop row selection as a truthful single-select radio',()=>{
     expect(page).toContain('type="radio" name="desktop-transaction-selection"');
-    expect(css).toContain('.transactions-approved-check{appearance:none;width:15px;height:15px;border:1px solid var(--control-border);border-radius:50%');
+    expect(css).toContain('.transactions-approved-check{appearance:none;box-sizing:border-box;width:24px;height:24px;border:2px solid var(--control-border);border-radius:50%');
+    expect(css).toContain('.transactions-approved-check:focus-visible');
+    expect(page).not.toContain('<span className="transactions-approved-check" aria-hidden="true"/>');
+    expect(page).toContain('event.target===event.currentTarget');
+    expect(qa).toContain('keyboard Space selects exactly one native radio');
+    expect(qa).toContain('pointer selects exactly one native radio');
     expect(css).toContain('.transactions-approved-check:checked{background:var(--accent)');
   });
 
@@ -99,6 +104,14 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
     expect(qa).toContain('continuous ledger reveals additional rows on scroll');
   });
 
+  it('separates the reporting month from the ledger scope and prevents stale date filters',()=>{
+    expect(page.match(/<AppSelectInput aria-label="Εύρος περιόδου συναλλαγών"/g)).toHaveLength(1);
+    expect(page).toContain('transaction-desktop-scope');
+    expect(page).toContain('dateBoundsKey===boundsKey?storedDateStart:activeBounds.start');
+    expect(page).toContain('},[boundsKey,activeBounds.start,activeBounds.end])');
+    expect(qa).toContain('all-history TXT contains every filtered ledger row in date order');
+    expect(qa).toContain('one visible ledger scope per responsive layout');
+  });
   it('locks actual browser end-date/category filters and aligned semantic/footer counts (#649 I05.05)',()=>{
     expect(qa).toContain('Transactions QA: dated and categorized ledger filters');
     expect(qa).toContain('end-date filter preserves exact filtered/semantic rows');

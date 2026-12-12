@@ -391,6 +391,7 @@ function buildQaData(params:URLSearchParams){
     const payzy=params.get('state')==='credit-greek-nickname-payzy';
     next.state.cards=(next.state.cards??[]).map(card=>card.kind==='credit'&&card.active!==false?{...card,nickname:'Ύψος ΐΰ',...(payzy?{bankId:'payzy',designId:'payzy-neo'}:{})}:card);
   }
+  if(params.get('state')==='credit-first-card')next.state.cards=(next.state.cards??[]).filter(card=>card.kind!=='credit');
   if(params.get('state')==='credit-stack'||params.get('state')==='credit-stack-long'){
     const cards=next.state.cards??[],base=cards.find(card=>card.kind==='credit'&&card.active!==false);
     if(base){
@@ -401,6 +402,7 @@ function buildQaData(params:URLSearchParams){
       next.state.cards=[...cards.filter(card=>card.kind!=='credit'||card.active===false),base,...generated];
     }
   }
+  if(params.get('card-vault')==='credit-ready')next.state.cards=(next.state.cards??[]).map(card=>card.kind==='credit'&&card.active!==false?{...card,last4:'4242',vaultRef:card.id}:card);
   if(params.get('state')==='loans-liability'){
     next.seed.loans=[];next.state.loanOverrides={};next.state.loanExtra={};
     next.state.customLoans=[{id:'qa-external-liability',name:'QA External Loan',total:120,installment:30,installments:4,kind:'loan',accountingMode:'liability-repayment',principalBaseline:{date:'2026-08-01',principal:100},firstExpectedDate:'2026-08-17',defaultAccountId:'piraeus-payroll'}];
@@ -443,6 +445,8 @@ function buildQaData(params:URLSearchParams){
       {...base,id:'qa-cycle-paid',name:'QA Δεκέμβριος',day:5,firstExpectedDate:'2026-12-05'},
       {...base,id:'qa-cycle-missed',name:'QA Νοέμβριος — Πολύ μεγάλη ελληνική ονομασία επαναλαμβανόμενης υπηρεσίας',day:28,firstExpectedDate:'2026-11-28'},
       {...base,id:'qa-cycle-partial',name:'QA Μεταβλητό',amount:20,amountMode:'variable',estimateMin:15,estimateMax:25,day:3,firstExpectedDate:'2026-12-03'},
+      {...base,id:'qa-cycle-undated',name:'QA Άγνωστη ημερομηνία',day:null,firstExpectedDate:null},
+      {...base,id:'qa-cycle-unknown-price',name:'QA Άγνωστη τιμή',day:20,firstExpectedDate:'2026-12-20',priceHistory:[{effectiveDate:'2027-02-01',amount:12,amountMode:'fixed' as const}]},
       {...base,id:'qa-cycle-paused',name:'QA Ανενεργό',active:false,status:'paused',day:1,firstExpectedDate:'2026-11-01'},
     ];
     next.state.events=[

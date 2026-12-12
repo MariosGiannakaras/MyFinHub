@@ -163,6 +163,8 @@
     transform:none;
   }
 
+  #myfinhub-card-stack .card-number{font-size:clamp(.86rem,4vw,1.12rem);letter-spacing:.035em}
+
   #myfinhub-card-stack .card-fields{
     gap:10px;
     grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;

@@ -43,7 +43,8 @@ describe('Credit post-v1.4 remediation contracts',()=>{
     expect(page).toContain('onEditCard={openCardProfile}');
     expect(page).toContain('onEditDetails={openCardDetails}');
     expect(page).toContain('initialCard={profileCard} kindLock="credit"');
-    expect(page).toContain('<CardDetailsDialog open={Boolean(detailsCard)}');
+    expect(page).toContain('inline open card={detailsCard} bank={detailsBank} creditFace={face}');
+    expect(page).not.toContain('<CardDetailsDialog open={Boolean(detailsCard)}');
     expect(stack).toContain("const management=stackIndex===0?");
     expect(stack).toContain('editCardRef.current?.(card.source)');
     expect(stack).toContain('editDetailsRef.current?.(card.source)');

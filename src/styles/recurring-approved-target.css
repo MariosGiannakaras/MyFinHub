@@ -36,18 +36,18 @@
   .recurring-active-heading small{margin-top:3px;color:var(--text-secondary)}
 
   .recurring-approved-table-wrap{overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
-  .recurring-workspace-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:var(--ux-dense-data-size)}
+  .recurring-workspace-table{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:var(--ux-dense-data-size)}
   .recurring-workspace-table thead th{height:37px;padding:7px 10px;border:0;background:transparent;color:var(--text-secondary);font-weight:780;text-align:left;white-space:nowrap}
   .recurring-workspace-table thead th[data-column=item]{width:28%}
-  .recurring-workspace-table thead th[data-column=next]{width:18%}
+  .recurring-workspace-table thead th[data-column=next]{width:18%;white-space:normal}
   .recurring-workspace-table thead th[data-column=account]{width:18%}
   .recurring-workspace-table thead th[data-column=amount]{width:12%}
   .recurring-workspace-table thead th[data-column=actions]{width:24%}
   .recurring-workspace-table tbody>tr[data-recurring-status="active"]>td{height:66px;padding:9px 10px;border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);background:var(--surface-2);vertical-align:middle}
   .recurring-workspace-table tbody>tr[data-recurring-status="active"]>td:first-child{border-left:1px solid var(--border-subtle)}
   .recurring-workspace-table tbody>tr[data-recurring-status="active"]>td:last-child{border-right:1px solid var(--border-subtle)}
-  .recurring-workspace-table tbody>tr:first-child>td:first-child{border-top-left-radius:12px}
-  .recurring-workspace-table tbody>tr:first-child>td:last-child{border-top-right-radius:12px}
+  .recurring-workspace-table tbody>tr[data-recurring-status="active"]:nth-child(2)>td:first-child{border-top-left-radius:12px}
+  .recurring-workspace-table tbody>tr[data-recurring-status="active"]:nth-child(2)>td:last-child{border-top-right-radius:12px}
   .recurring-workspace-table tbody>tr:last-child>td:first-child{border-bottom-left-radius:12px}
   .recurring-workspace-table tbody>tr:last-child>td:last-child{border-bottom-right-radius:12px}
   .recurring-workspace-table .semantic-list-title{gap:10px}
@@ -55,7 +55,7 @@
   .recurring-workspace-table .semantic-list-title b{line-height:1.3}
   .recurring-workspace-table td>b,.recurring-workspace-table .recurring-account-name{display:block;color:var(--ink-2);font-weight:790}
   .recurring-workspace-table td small{display:block;margin-top:3px;color:var(--text-secondary);line-height:1.4}
-  .recurring-workspace-table td.amount b{font-size:12.5px;color:var(--ink);white-space:nowrap}
+  .recurring-workspace-table td.amount b{font-size:12.5px;color:var(--ink)}
   .recurring-workspace-table .recurring-actions{display:flex;justify-content:flex-end;gap:6px}
   .recurring-workspace-table .recurring-actions button:not(.save-button){--control-gradient:transparent;--control-border:transparent;--ink:var(--text-secondary);--shadow-soft:none;height:38px;min-width:38px;padding:0 9px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text-secondary);box-shadow:none}
   .recurring-workspace-table .recurring-actions button svg{width:15px;height:15px}
@@ -70,14 +70,14 @@
   .long-term-recurring-list{display:grid;gap:0}
   .long-term-loan-obligation{min-height:68px;display:grid;grid-template-columns:28% 18% 18% 12% 24%;align-items:center;padding:0;border:1px solid var(--border-subtle);border-top:0;border-radius:0;background:var(--surface-2)}
   .long-term-loan-obligation:last-child{border-radius:0 0 12px 12px}
-  .long-term-loan-obligation>div,.long-term-loan-obligation>strong{min-width:0;padding:9px 10px}
+  .long-term-loan-obligation>:is(div,strong){min-width:0;padding:9px 10px}
   .long-term-loan-copy{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:10px}
   .long-term-loan-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(145deg,#f0e8ff,#e6dcff);color:#7143db}
   .long-term-loan-copy b,.long-term-loan-next b,.long-term-loan-account b{display:block;color:var(--ink);line-height:1.35}
   .long-term-loan-copy small,.long-term-loan-next small,.long-term-loan-account small{display:block;margin-top:3px;color:var(--text-secondary);line-height:1.4}
   .long-term-loan-obligation>strong{font-size:12.5px;color:var(--ink);white-space:nowrap}
   .long-term-loan-actions{display:flex;justify-content:flex-end;gap:6px}
-  .long-term-loan-actions .linked-loan-pay,.long-term-loan-actions .linked-loan-open{min-height:38px;border-radius:10px;padding:0 10px;box-shadow:none}.long-term-loan-actions .linked-loan-open{color:var(--text-secondary)}
+  .long-term-loan-actions :is(.linked-loan-pay,.linked-loan-open){min-height:38px;border-radius:10px;padding:0 10px;box-shadow:none}.long-term-loan-actions .linked-loan-open{color:var(--text-secondary)}
   .long-term-loan-actions .linked-loan-pay{display:inline-flex;align-items:center;justify-content:center;gap:5px}
   .long-term-loans-open{display:none}
 
@@ -97,18 +97,28 @@
   .recurring-approved-heading h1 .sr-only{position:static!important;width:auto!important;height:auto!important;padding:0!important;margin:0!important;overflow:visible!important;clip:auto!important;white-space:normal!important;border:0!important}
   .recurring-summary-icon{display:none}
   .recurring-summary-card>div{min-width:0}
-  .recurring-summary-card>div>b,.recurring-summary-card>div>small{display:block}
+  .recurring-summary-card>div>:is(b,small){display:block}
   .recurring-group-heading{display:none}
   .long-term-loan-next,.long-term-loan-account,.long-term-loan-actions .linked-loan-open{display:none}
   .long-term-loan-copy{display:block}
   .long-term-loan-copy>.long-term-loan-icon{display:none}
   .long-term-loan-copy>div{min-width:0}
-  .long-term-loan-copy>div>b,.long-term-loan-copy>div>small{display:block}
+  .long-term-loan-copy>div>:is(b,small){display:block}
   .long-term-loan-copy>div>small{margin-top:3px}
   .long-term-loans-open{display:inline-flex}
 }
 
 /* Preserve future schedule while showing the shared Attention overdue cycle. */
 .recurring-overdue{display:block;margin-top:3px;color:var(--error);font-weight:750;line-height:1.35}
-.recurring-approved-page .recurring-paid,.recurring-approved-page .recurring-pending,.recurring-approved-page .recurring-overdue{color:var(--ink);font-weight:750;border-inline-start:3px solid var(--recurring-state-color);padding-inline-start:5px}
+.recurring-approved-page :is(.recurring-paid,.recurring-pending,.recurring-overdue){color:var(--ink);font-weight:750;border-inline-start:3px solid var(--recurring-state-color);padding-inline-start:5px}
 .recurring-paid{--recurring-state-color:var(--success)}.recurring-pending{--recurring-state-color:var(--warning)}.recurring-overdue{--recurring-state-color:var(--error)}
+
+/* Payment grouping is independent from definition lifecycle. Keep state text,
+   canonical dates and actual history; color is only a secondary cue. */
+.recurring-approved-page [data-payment-state=overdue]{--payment-state:var(--error)}
+.recurring-approved-page :is([data-payment-state=upcoming],[data-payment-state=partial]){--payment-state:var(--warning)}
+.recurring-approved-page [data-payment-state=paid]{--payment-state:var(--success)}
+.recurring-approved-page :is([data-payment-state=undated],[data-payment-state=unverified]),.recurring-active-workspace[data-payment-unverified] [data-payment-state]{--payment-state:var(--border-strong)}
+.recurring-workspace-table tr[data-payment-state]>td:first-child,.mobile-recurring-row[data-payment-state],.recurring-paid-history>article[data-payment-state]{border-inline-start:3px solid var(--payment-state)}
+.recurring-workspace-table tr.recurring-payment-group-heading>th,.mobile-recurring-list .recurring-payment-group-heading{padding:10px 8px 6px;background:transparent;color:var(--ink);font-size:var(--ux-dense-data-size);font-weight:780;text-align:start;white-space:normal}
+.mobile-recurring-list>[data-payment-group]{display:grid;gap:8px;min-width:0}

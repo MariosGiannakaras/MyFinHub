@@ -26,7 +26,7 @@ describe('Credit Card shared Button ownership',()=>{
     expect(source).toContain('<IconButton type="button" aria-label="Κλείσιμο αγοράς πιστωτικής"');
     expect(source).toContain('<IconButton type="button" className="close-picker" aria-label="Κλείσιμο αρχείου καρτών"');
     expect(source).toContain('<Button type="button" variant="primary" disabled={!card} onClick={openPurchase}');
-    expect(source).toContain('<Button type="button" variant="secondary" onClick={()=>setCreateOpen(true)}><Plus/> Προσθήκη πιστωτικής</Button>');
+    expect(source).toContain('<Button type="button" variant="secondary" data-credit-create-opener disabled={Boolean(detailsCard)} onClick={()=>setCreateOpen(true)}><Plus/> Προσθήκη πιστωτικής</Button>');
     expect(source).toContain('onEditCard={openCardProfile}');
     expect(source).toContain('onEditDetails={openCardDetails}');
     expect(source.match(/className="credit-history-more"/g)).toHaveLength(2);

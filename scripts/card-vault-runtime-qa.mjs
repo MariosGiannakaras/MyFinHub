@@ -35,7 +35,7 @@ class Cdp{
 const assert=(value,message)=>{if(!value)throw new Error(`Card-vault runtime QA assertion failed: ${message}`)};
 function vaultFixture(initialSecret){
   const original=globalThis.fetch.bind(globalThis);
-  const state={secret:initialSecret,calls:[],nextPutReceipt:null};
+  const state={secret:initialSecret,calls:[],nextPutReceipt:null,holdNextRead:false,releaseRead:null,readReleased:false};
   globalThis.__myfinhubQaCardVault=state;
   globalThis.fetch=async function(input,init){
     const raw=typeof input==='string'?input:input instanceof URL?input.href:input.url;
@@ -44,12 +44,18 @@ function vaultFixture(initialSecret){
     let body={};try{body=JSON.parse(typeof init?.body==='string'?init.body:'{}')}catch{}
     state.calls.push({method,cardId:body.cardId||null});
     if(method==='POST'){
+      if(state.holdNextRead){state.holdNextRead=false;const snapshot=state.secret;await new Promise(resolve=>{state.releaseRead=resolve});state.readReleased=true;return new Response(JSON.stringify(snapshot),{status:200,headers:{'content-type':'application/json'}})}
       if(!state.secret)return new Response(JSON.stringify({code:'CARD_SECRET_NOT_FOUND',error:'missing'}),{status:404,headers:{'content-type':'application/json'}});
       return new Response(JSON.stringify(state.secret),{status:200,headers:{'content-type':'application/json'}});
     }
     if(method==='PUT'){
-      state.secret={pan:body.pan||undefined,expiry:body.expiry||undefined,cvv:body.cvv||undefined};
+      if(state.nextPutReceipt==='reject'){state.nextPutReceipt=null;return new Response(JSON.stringify({code:'INVALID_CARD_PAN'}),{status:400,headers:{'content-type':'application/json'}})}
+      state.secret={pan:body.pan||undefined,expiry:body.expiry||undefined,cvv:body.cvv||state.secret?.cvv||undefined};
       const digits=String(body.pan||'').replace(/\D/g,'');
+      if(state.nextPutReceipt==='hold'){
+        state.nextPutReceipt=null;
+        await new Promise(resolve=>{state.releasePut=resolve});
+      }
       if(state.nextPutReceipt==='missing'){
         state.nextPutReceipt=null;
         // Server committed the encrypted secret; only the reply body is lost.
@@ -72,7 +78,9 @@ try{
   const target=await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'}).then(response=>response.json());
   c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');await c.send('Runtime.enable');
   await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
-  const waitFor=async(fn,label,args=[])=>{for(let i=0;i<150;i+=1){if(await c.call(fn,args))return;await sleep(80)}throw new Error(`Timed out waiting for ${label}`)};
+  // Coerce inside Chromium, before CDP returnByValue serializes the result.
+  // A truthy DOM node is a valid readiness condition, not a serializable value.
+  const waitFor=async(fn,label,args=[])=>{const predicate=`async function(...args){return Boolean(await (${fn})(...args))}`;for(let i=0;i<150;i+=1){if(await c.call(predicate,args))return;await sleep(80)}throw new Error(`Timed out waiting for ${label}`)};
   const setInput=async(label,value)=>{const ok=await c.call("function(label,value){const input=[...document.querySelectorAll('input,textarea')].find(node=>node.getAttribute('aria-label')===label);if(!input)return false;const proto=input instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;const setter=Object.getOwnPropertyDescriptor(proto,'value')?.set;setter?.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return true}",[label,value]);assert(ok,`missing input ${label}`);await sleep(60)};
   const pressEscape=async()=>{await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27,nativeVirtualKeyCode:27});await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27,nativeVirtualKeyCode:27})};
   const clickAria=async label=>{const ok=await c.call("function(label){const button=[...document.querySelectorAll('button')].find(node=>node.getAttribute('aria-label')===label&&node.getClientRects().length>0);button?.click();return Boolean(button)}",[label]);assert(ok,`missing button ${label}`);await sleep(80)};
@@ -235,6 +243,151 @@ try{
   assert(staleResult.reads>=1&&staleResult.released===staleResult.reads&&staleResult.pending===0&&staleResult.error.includes('σύνδεση άλλαξε')&&!staleResult.pan&&!staleResult.cvv,'real Chromium discarded every pending old-session Card Vault read without rendering secrets');
   await screenshot('card-vault-stale-auth-scope-read-desktop');
   await c.call("function(){globalThis.fetch=globalThis.__qaVaultOldAuth.original;delete globalThis.__qaVaultOldAuth;return true}");
+
+  console.log('Card Vault runtime QA: credit inline receipt and session boundaries');
+  const creditUrl=new URL(baseUrl);creditUrl.searchParams.set('page','credit');creditUrl.searchParams.set('state','credit-stack');creditUrl.searchParams.set('card-vault','credit-ready');
+  const openCredit=async()=>{
+    assert(await c.call("function(){const button=document.querySelector('.stack-card.top .edit-details-btn');if(!button)return false;button.click();return true}"),'open selected credit secure face');
+    await waitFor("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline');return !!e&&!!e.querySelector('textarea:not(:disabled)')&&!e.hasAttribute('aria-busy')&&!document.querySelector('.stack-card,.ghost-back')&&e.contains(document.activeElement)}",'credit secure face ready without stack clones');
+  };
+  // Every independent case gets a new document and an empty call ledger.
+  // Never reuse the previous case's already-mounted card or uncertain receipt.
+  let creditCase=0;
+  const creditReady=async()=>{
+    const fresh=new URL(creditUrl);fresh.searchParams.set('vault-case',String(++creditCase));
+    await c.send('Page.navigate',{url:fresh.href});
+    await waitFor("function(href){return location.href===href&&!!document.querySelector('.stack-card.top .edit-details-btn')&&globalThis.__myfinhubQaCardVault?.calls.length===0}",'fresh credit synthetic fixture',[fresh.href]);
+  };
+  await creditReady();
+  const creditId=await c.call("function(){return document.querySelector('.stack-card.top').dataset.cardId}");
+  await openCredit();
+  await waitFor("function(){return document.querySelector('.card-inline-pan')?.value==='4242 4242 4242 4242'}",'credit vault readback loads exact selected identity');
+  await setInput('Αριθμός κάρτας','5555 5555 5555 9999');
+  await setInput('Λήξη κάρτας','12/31');
+  await setInput('CVV κάρτας','123');
+  assert(await c.call("function(){globalThis.__myfinhubQaCardVault.nextPutReceipt='reject';return true}"),'credit rejected receipt setup');
+  await clickAria('Αποθήκευση στοιχείων κάρτας');
+  await waitFor("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline');return Boolean(e?.querySelector('[role=alert]')?.textContent?.includes('16 ψηφία')&&e.querySelector('button.card-inline-save:not(:disabled)'))}",'definite credit rejection preserves retryable draft');
+  assert(await c.call("function(id){const q=globalThis.__myfinhubQaCardVault;return q.calls.filter(x=>x.method==='PUT').length===1&&q.calls.every(x=>x.cardId===id)&&q.secret.pan==='4242424242424242'}",[creditId]),'rejected credit write leaves server secret unchanged and targets only selected identity');
+  await c.call("function(){globalThis.__myfinhubQaCardVault.nextPutReceipt='hold';const b=document.querySelector('.card-inline-save');b.focus();b.click();b.click();return true}");
+  await waitFor("function(){return typeof globalThis.__myfinhubQaCardVault.releasePut==='function'&&document.querySelector('.card-inline-save')?.disabled&&document.querySelector('.credit-inline-mode button[aria-label^=\"Ακύρωση επεξεργασίας\"]')?.disabled}",'held credit receipt disables repeated save');
+  await pressEscape();
+  assert(await c.call("function(){return !!document.querySelector('.credit-inline-mode .app-card-details-inline')&&globalThis.__myfinhubQaCardVault.calls.filter(x=>x.method==='PUT').length===2}"),'Escape cannot cancel an in-flight credit write or replay it');
+  await c.call("function(){globalThis.__myfinhubQaCardVault.releasePut();return true}");
+  await waitFor("function(id){return document.querySelector('.stack-card.top')?.dataset.cardId===id&&!document.querySelector('.app-card-details-inline')&&document.querySelector('.stack-card.top .payment-card')?.dataset.revealed==='false'}",'confirmed credit receipt returns same masked card',[creditId]);
+  await c.call("function(){document.querySelector('.stack-card.top .reveal-btn').click();return true}");
+  await waitFor("function(){return document.querySelector('.stack-card.top [data-secret=number]')?.textContent==='5555 5555 5555 9999'}",'credit reveal after edit re-reads current vault value');
+  await c.call("function(){window.dispatchEvent(new Event('myfinhub:auth-scope-reset'));return true}");
+  await waitFor("function(){return document.querySelector('.stack-card.top .payment-card')?.dataset.revealed==='false'&&!document.querySelector('.stack-card.top [data-secret=number]')?.textContent?.includes('5555 5555')}",'auth retirement masks previously revealed credit cache');
+  await openCredit();
+  await waitFor("function(){return document.querySelector('.card-inline-pan')?.value==='5555 5555 5555 9999'}",'credit editor read after new scope');
+  await c.call("function(){window.dispatchEvent(new Event('myfinhub:auth-scope-reset'));return true}");
+  await waitFor("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline');return e?.querySelector('.card-inline-pan')?.value===''&&e.querySelector('.card-inline-cvv')?.value===''&&e.querySelector('.card-inline-save')?.disabled&&e.querySelector('[role=alert]')?.textContent?.includes('σύνδεση άλλαξε')}",'auth retirement clears loaded credit fields and forbids stale write');
+  await screenshot('credit-inline-retired-scope');
+  await pressEscape();
+  await waitFor("function(){return !document.querySelector('.app-card-details-inline')}",'retired credit editor closed');
+
+  await c.send('Emulation.setDeviceMetricsOverride',{width:375,height:812,deviceScaleFactor:1,mobile:true});
+  await creditReady();await openCredit();
+  await setInput('Αριθμός κάρτας','4242 4242 4242 4242');await setInput('Λήξη κάρτας','12/31');await setInput('CVV κάρτας','123');
+  await c.call("function(){globalThis.__myfinhubQaCardVault.nextPutReceipt='missing';return true}");
+  await clickAria('Αποθήκευση στοιχείων κάρτας');
+  await waitFor("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline');return e?.querySelector('.form-error')?.textContent?.includes('ίσως ολοκληρώθηκε')&&e.querySelector('.card-inline-save')?.disabled}",'credit unknown receipt keeps visible recovery and blocks replay');
+  await clickAria('Αποθήκευση στοιχείων κάρτας');
+  assert(await c.call("function(){return globalThis.__myfinhubQaCardVault.calls.filter(x=>x.method==='PUT').length===1}"),'credit unknown receipt cannot produce a duplicate PUT');
+  await screenshot('credit-inline-unverified-mobile');
+  await clickAria('Ακύρωση επεξεργασίας στοιχείων κάρτας');
+  await waitFor("function(){return !document.querySelector('.app-card-details-inline')}",'mobile closes unverified credit editor');
+
+  // Use fresh synthetic fixture; test creation without inheriting uncertain state.
+  await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  await creditReady();
+  const originalCount=await c.call("function(){return document.querySelectorAll('.stack-card').length}");
+  await clickText('[data-credit-create-opener]','Προσθήκη πιστωτικής');
+  await waitFor("function(){return !!document.querySelector('.card-create-modal')}",'new credit profile editor');
+  await setInput('Όνομα κάρτας','QA Inline Credit');
+  await c.call("function(){document.querySelector('.card-create-modal .design-option').click();return true}");
+  await clickText('.card-create-modal button','Προσθήκη κάρτας');
+  await waitFor("function(){const e=document.querySelector('[data-credit-new-draft] .app-card-details-inline');return !!e&&e.textContent.includes('QA Inline Credit')&&!document.querySelector('[data-credit-new-draft] .credit-card-stage-stats')}",'new credit uses own physical draft, not another card balance');
+  await setInput('Αριθμός κάρτας','4242 4242 4242 4242');await setInput('Λήξη κάρτας','12/31');
+  await clickAria('Αποθήκευση στοιχείων κάρτας');
+  await waitFor("function(){return document.querySelector('.app-card-details-inline [role=alert]')?.textContent?.includes('CVV 3 ψηφίων')}",'new credit requires CVV before any write');
+  assert(await c.call("function(){return globalThis.__myfinhubQaCardVault.calls.filter(x=>x.method==='PUT').length===0}"),'invalid new credit does not write vault');
+  await setInput('CVV κάρτας','123');await clickAria('Αποθήκευση στοιχείων κάρτας');
+  await waitFor("function(count){const top=document.querySelector('.stack-card.top');return !document.querySelector('.app-card-details-inline')&&top?.textContent?.includes('QA Inline Credit')&&document.querySelectorAll('.stack-card').length===count+1}",'new credit confirmed vault and profile receipts select the newly created card',[originalCount]);
+  assert(await c.call("function(){const q=globalThis.__myfinhubQaCardVault,top=document.querySelector('.stack-card.top');return q.calls.filter(x=>x.method==='PUT').length===1&&q.calls.find(x=>x.method==='PUT').cardId===top.dataset.cardId}"),'new credit vault receipt belongs to newly selected card ID');
+  await screenshot('credit-inline-created-masked');
+
+  // Retire a genuinely pending deck read by opening the React-owned face.
+  await creditReady();
+  await c.call("function(){const q=globalThis.__myfinhubQaCardVault;q.holdNextRead=true;document.querySelector('.stack-card.top .reveal-btn').click();return true}");
+  await waitFor("function(){return typeof globalThis.__myfinhubQaCardVault.releaseRead==='function'}",'credit deck read pending before edit');
+  await openCredit();
+  await pressEscape();
+  await waitFor("function(){return !!document.querySelector('.stack-card.top .edit-details-btn')&&!document.querySelector('.app-card-details-inline')}",'credit editor cancelled before old deck read resolves');
+  await c.call("function(){const q=globalThis.__myfinhubQaCardVault;q.releaseRead();return true}");
+  await waitFor("function(){return globalThis.__myfinhubQaCardVault.readReleased}",'obsolete deck read delivered');
+  await sleep(100);
+  assert(await c.call("function(){return document.querySelector('.stack-card.top .payment-card')?.dataset.revealed==='false'&&document.querySelectorAll('.stack-card [data-secret=number]').length>0&&[...document.querySelectorAll('.stack-card [data-secret=number]')].every(n=>n.textContent.includes('••••'))}"),'retired deck read never paints secrets after edit cancellation');
+  await screenshot('credit-inline-stale-deck-read');
+
+  // Full legacy read stays intact; strict new-write policy still rejects it.
+  for(const [width,height,mobile] of [[1440,1000,false],[320,812,true]]){
+    await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+    await creditReady();
+    await c.call("function(){globalThis.__myfinhubQaCardVault.secret={pan:'42424242424242424242424242424242',expiry:'12/31',cvv:'123'};return true}");
+    await openCredit();
+    const legacy=await c.call("function(){const field=document.querySelector('.card-inline-pan'),face=field.closest('.payment-card'),pan=field.getBoundingClientRect();return {digits:field.value.replace(/[^0-9]/g,'').length,rows:field.rows,fit:field.scrollHeight<=field.clientHeight+2&&field.scrollWidth<=field.clientWidth+2,headerClear:[...face.querySelectorAll('.card-toolbar button')].every(b=>{const r=b.getBoundingClientRect();return r.bottom<=pan.top+1||r.top>=pan.bottom-1||r.right<=pan.left+1||r.left>=pan.right-1}),clones:document.querySelectorAll('.stack-card,.ghost-back').length}}");
+    assert(legacy.digits===32&&legacy.rows===2&&legacy.fit&&legacy.headerClear&&legacy.clones===0,'full legacy PAN readable in isolated editor at '+width);
+    await clickAria('Αποθήκευση στοιχείων κάρτας');
+    await waitFor("function(){return document.querySelector('.app-card-details-inline [role=alert]')?.textContent?.includes('16 ψηφία')}",'legacy PAN requires explicit valid replacement');
+    assert(await c.call("function(){return globalThis.__myfinhubQaCardVault.calls.every(x=>x.method!=='PUT')&&globalThis.__myfinhubQaCardVault.secret.pan.length===32}"),'legacy read and rejected write do not truncate stored value');
+    await screenshot('credit-inline-legacy-'+width);
+    if(mobile){
+      const point=await c.call("function(){const b=document.querySelector('.credit-inline-mode button[aria-label^=\\\"Ακύρωση επεξεργασίας\\\"]');b.scrollIntoView({block:'center',behavior:'instant'});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}}");
+      await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+      await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }else await pressEscape();
+    await waitFor("function(){return !document.querySelector('.app-card-details-inline')&&document.querySelector('.stack-card.top .payment-card')?.dataset.revealed==='false'}",'legacy cancel returns masked card via keyboard/touch');
+  }
+
+  // First-card creation exercises the empty state, cancel, then durable creation.
+  const firstUrl=new URL(creditUrl);firstUrl.searchParams.set('state','credit-first-card');
+  await c.send('Page.navigate',{url:firstUrl.href});
+  await waitFor("function(){return !!document.querySelector('.credit-card-empty')&&!document.querySelector('.stack-card')&&globalThis.__myfinhubQaCardVault?.calls.length===0}",'first credit empty state');
+  const draftFirst=async()=>{
+    await clickText('[data-credit-create-opener]','Προσθήκη πιστωτικής');
+    await waitFor("function(){return !!document.querySelector('.card-create-modal')}",'first card profile');
+    await setInput('Όνομα κάρτας','QA First Credit');
+    await c.call("function(){document.querySelector('.card-create-modal .design-option').click();return true}");
+    await clickText('.card-create-modal button','Προσθήκη κάρτας');
+    await waitFor("function(){return !!document.querySelector('[data-credit-new-draft] .card-inline-pan')&&!document.querySelector('.stack-card')}",'first card face draft');
+  };
+  await draftFirst();await clickAria('Ακύρωση επεξεργασίας στοιχείων κάρτας');
+  await waitFor("function(){return !!document.querySelector('.credit-card-empty')&&!document.querySelector('.app-card-details-inline')&&document.activeElement?.matches('[data-credit-create-opener]')}",'first card cancel restores empty state and opener');
+  assert(await c.call("function(){return globalThis.__myfinhubQaCardVault.calls.length===0}"),'first card cancel writes nothing');
+  await draftFirst();await setInput('Αριθμός κάρτας','4242 4242 4242 4242');await setInput('Λήξη κάρτας','12/31');await setInput('CVV κάρτας','123');
+  await clickAria('Αποθήκευση στοιχείων κάρτας');
+  await waitFor("function(){return document.querySelectorAll('.stack-card').length===1&&document.querySelector('.stack-card.top')?.textContent.includes('QA First Credit')&&!document.querySelector('.app-card-details-inline')}",'first credit appears only after save');
+  assert(await c.call("function(){const q=globalThis.__myfinhubQaCardVault,top=document.querySelector('.stack-card.top');return q.calls.filter(x=>x.method==='PUT').length===1&&q.calls.find(x=>x.method==='PUT').cardId===top.dataset.cardId&&top.querySelector('.payment-card').dataset.revealed==='false'}"),'first credit receipt targets new identity and returns masked');
+  await screenshot('credit-inline-first-card-mobile');
+
+  // Shared debit owner must discard cached reveal on edit exit and auth retirement.
+  await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  await c.send('Page.navigate',{url:url.href});
+  await waitFor("function(){return !!document.querySelector('[data-command-card-id=qa-debit-card]')&&!!globalThis.__myfinhubQaCardVault}",'fresh debit reveal fixture');
+  await c.call("function(){document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal').click();return true}");
+  await waitFor("function(){return document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal')?.getAttribute('aria-pressed')==='true'}",'debit reveal before edit');
+  await clickAria('Επεξεργασία κάρτας QA Debit');
+  await waitFor("function(){return !!document.querySelector('.app-card-details-inline textarea:not(:disabled)')}",'debit edit loaded');
+  await pressEscape();
+  await waitFor("function(){return document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal')?.getAttribute('aria-pressed')==='false'}",'debit cancel does not restore stale revealed PAN');
+  await c.call("function(){document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal').click();return true}");
+  await waitFor("function(){return document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal')?.getAttribute('aria-pressed')==='true'}",'debit fresh reveal');
+  await c.call("function(){window.dispatchEvent(new Event('myfinhub:auth-scope-reset'));return true}");
+  await waitFor("function(){return document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal')?.getAttribute('aria-pressed')==='false'}",'debit revealed face masks on auth retirement');
+  await screenshot('debit-inline-retired-scope-masked');
+
   console.log('Card Vault runtime QA passed: receipt provenance, no replay, old-auth secret isolation, and desktop/mobile warning.');
 }finally{
   try{c?.close()}catch{}

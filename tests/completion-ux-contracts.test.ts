@@ -154,7 +154,8 @@ describe('completion UX contracts',()=>{
     const planningCss=read('src/pages/PlanningCompletion.css');
     expect(recurring).toContain('const [mobileActiveLimit,setMobileActiveLimit]=useState(12)');
     expect(recurring).toContain('const mobileUpcoming=upcoming.slice(0,mobileActiveLimit)');
-    expect(recurring).toContain('mobileUpcoming.map');
+    expect(recurring).toContain('recurringPaymentGroups(mobileUpcoming).map');
+    expect(recurring).toContain('group.rows.map');
     expect(recurring).toContain('setMobileActiveLimit(limit=>limit+12)');
     expect(recurringCss).toContain('.mobile-recurring-more');
     expect(planning).toContain('const [scheduledListLimit,setScheduledListLimit]=useState(12)');
@@ -460,11 +461,20 @@ describe('completion UX contracts',()=>{
   });
 
 
-  it('keeps the secure card-details editor on an opaque elevated surface',()=>{
+  it('keeps the secure editor on its isolated physical card face, not a second modal',()=>{
+    const editor=read('src/components/CardDetailsDialog.tsx');
+    const card=read('src/styles/cards-v15-presentation.css');
+    const credit=read('src/styles/canonical-credit-card-stack-1.css');
     const css=read('src/styles/card-details-dialog.css');
-    expect(css).toContain('background:var(--surface-elevated-gradient,var(--surface,#fff))!important');
-    expect(css).toContain('isolation:isolate');
-    expect(css).toContain('box-shadow:0 24px 64px');
+    expect(editor).toContain("className={'payment-card '+");
+    expect(editor).toContain('is-inplace-editing');
+    expect(editor).not.toContain('DialogShell');
+    for(const face of [card,credit]){
+      expect(face).toContain('overflow:hidden');
+      expect(face).toContain('isolation:isolate');
+      expect(face).toContain('box-shadow:0 17px 34px');
+    }
+    expect(css).toContain('transform-style:preserve-3d');
   });
 
 

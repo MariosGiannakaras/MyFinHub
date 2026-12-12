@@ -39,11 +39,32 @@ describe('canonical credit-card stack adoption',()=>{
     expect(credit).toContain('openCardDetails');
     expect(credit).toContain('saveCreditCardProfile');
     expect(credit).toContain('initialCard={profileCard} kindLock="credit"');
-    expect(credit).toContain('<CardDetailsDialog open={Boolean(detailsCard)}');
+    expect(credit).toContain('inline open card={detailsCard} bank={detailsBank} creditFace={face}');
+    expect(credit).not.toContain('<CardDetailsDialog open={Boolean(detailsCard)}');
     expect(credit).toContain('onEditCard={openCardProfile}');
     expect(credit).toContain('onEditDetails={openCardDetails}');
     expect(stack).toContain('Επεξεργασία κάρτας');
     expect(stack).toContain('Ασφαλή στοιχεία');
+  });
+
+  it('isolates the shared credit editor from imperative stack animation and stale reads',()=>{
+    const editor=readFileSync(new URL('../src/components/CardDetailsDialog.tsx',import.meta.url),'utf8');
+    expect(stack).toContain('if(editing){wasEditing.current=true;secretsRef.current.clear();revealedRef.current.clear();return}');
+    expect(stack).toContain('if(!effectActive||!stage.isConnected||epoch!==authScopeEpoch())return null;');
+    expect(stack).toContain('const unsubscribeScope=subscribeAuthScopeReset(');
+    expect(stack).toContain('key="credit-editor"');
+    expect(stack).toContain('key="credit-deck"');
+    expect(stack).toContain('{detailsEditor.render(face)}');
+    expect(credit).toContain('detailsIsNew&&detailsEditor?');
+    expect(credit).toContain('if(detailsCard||!commandCardId');
+    expect(editor).toContain('if(busy||vaultReviewRef.current)return;');
+    expect(editor).toContain('if(savingRef.current||scopeInvalidRef.current)return;');
+    expect(editor).toContain('const unsubscribe=subscribeAuthScopeReset(');
+    expect(editor).toContain('setPan(\'\');setExpiry(\'\');setCvv(\'\');setNotice(\'\');setLoading(false);');
+    expect(editor).toContain('await onBeforeSave?.(card)');
+    expect(editor).toContain('await onSaved(updated)');
+    const qa=readFileSync(new URL('../scripts/card-vault-runtime-qa.mjs',import.meta.url),'utf8');
+    for(const assertion of ['auth retirement masks previously revealed credit cache','auth retirement clears loaded credit fields and forbids stale write','credit unknown receipt cannot produce a duplicate PUT','new credit vault receipt belongs to newly selected card ID'])expect(qa).toContain(assertion);
   });
 
   it('bounds growing credit ledgers while preserving explicit progressive access',()=>{
@@ -114,6 +135,42 @@ describe('canonical credit-card stack adoption',()=>{
     expect(stack).not.toContain('Σύρε για οριστική διαγραφή');
   });
 
+  it('keeps normal PAN typography independent of reveal and compresses only long legacy PAN',()=>{
+    const css=readFileSync(new URL('../src/styles/canonical-credit-card-stack-1.css',import.meta.url),'utf8');
+    const mobile=readFileSync(new URL('../src/styles/canonical-credit-card-stack-4.css',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../scripts/credit-stack-remediation-qa.mjs',import.meta.url),'utf8');
+    expect(css).toContain('.card-number.card-number-long{');
+    expect(css).not.toContain('.payment-card[data-revealed="true"] .card-number');
+    expect(css).not.toContain('.masked{');
+    expect(stack).toContain("numberEl.classList.toggle('card-number-long',Boolean(revealed&&secret?.pan");
+    expect(stack).toContain("field.classList.remove('card-number-long')");
+    expect(mobile).toContain('.card-number{font-size:clamp(.86rem,4vw,1.12rem)');
+    expect(qa).toContain('normal PAN font, spacing and line height do not shrink on reveal');
+  });
+
+  it('serializes only boolean readiness from CDP and resets independent vault cases',()=>{
+    const qa=readFileSync(new URL('../scripts/card-vault-runtime-qa.mjs',import.meta.url),'utf8');
+    const fixture=readFileSync(new URL('../src/qa.tsx',import.meta.url),'utf8');
+    expect(qa).toContain('return Boolean(await (${fn})(...args))');
+    expect(qa).toContain("fresh.searchParams.set('vault-case',String(++creditCase))");
+    expect(qa).toContain('location.href===href&&!!document.querySelector');
+    expect(qa).toContain('globalThis.__myfinhubQaCardVault?.calls.length===0');
+    expect(fixture.indexOf("params.get('card-vault')==='credit-ready'")).toBeGreaterThan(fixture.indexOf('next.state.cards=[...cards.filter(card=>card.kind'));
+  });
+  it('guards centered face geometry and actual brand/toolbar separation',()=>{
+    const css=readFileSync(new URL('../src/styles/canonical-credit-card-stack-1.css',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../scripts/credit-stack-remediation-qa.mjs',import.meta.url),'utf8');
+    expect(hostCss).toContain('grid-template-columns:minmax(0,1fr)');
+    expect(css).toContain('grid-template-columns:minmax(0,1fr)');
+    expect(css).toContain('flex-wrap:wrap');
+    expect(qa).toContain('range.getClientRects()');
+    expect(qa).toContain('before.brandClear&&before.bodyClear');
+    expect(qa).toContain('after.contained&&after.brandClear&&after.bodyClear');
+  });
+  it('covers legacy, first-card, actual touch cancel and pending deck-read retirement',()=>{
+    const qa=readFileSync(new URL('../scripts/card-vault-runtime-qa.mjs',import.meta.url),'utf8');
+    for(const marker of ['retired deck read never paints secrets','full legacy PAN readable','legacy read and rejected write do not truncate','Input.dispatchTouchEvent','first credit receipt targets new identity','debit cancel does not restore stale revealed PAN','debit revealed face masks on auth retirement'])expect(qa).toContain(marker);
+  });
   it('preserves the owner-approved flexible PAN policy when card secrets are revealed',()=>{
     expect(stack).toContain("function formatPan(value:string){return value.replace(/\\D/g,'').replace(/(.{4})/g,'$1 ').trim();}");
     expect(stack).not.toContain('.slice(0,16)');
