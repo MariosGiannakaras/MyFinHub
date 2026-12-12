@@ -1,5 +1,9 @@
 # MyFinHub status
 
+## Active workstream — owner app-wide UI/UX and logic review (PR #723)
+
+[Current plan and checkpoints](docs/audits/OWNER_APPWIDE_UX_LOGIC_REVIEW_20261212.md) · [live PR #723](https://github.com/MariosGiannakaras/MyFinHub/pull/723). Source 6/6 implementations · 13/13 sub-implementations; final runtime/visual acceptance 0/6. K passed full automated gates; L contains directly evidenced credit and Recurring visual corrections and stronger QA. Review exact live head CI and artifacts before protected integration into develop. Main remains the verified v1.7.7 release below; Windows publication and #616/#655 remain independent.
+
 ## Checkpoint 55 — verified Web/API v1.7.7 production and release metadata synchronization (2026-12-11)
 
 Original Antigravity audit 5/5 · 14/14 complete, independent acceptance 64/64; follow-up P1–P5 5/5 · 10/10 implemented, accepted and integrated, exact develop CI 48866679645 PASS. [Release acceptance checkpoint 54](https://github.com/MariosGiannakaras/MyFinHub/pull/721#issuecomment-7635131353): exact release head d69bca08ec39af3de88d463046730b22e0cbe0b1, release CI 48870210991 and CodeQL 48870210906 SUCCESS; 2932 tests, all rendered QA, direct 11 targeted v1.7.7 screenshots, mobile Dashboard 72/65, extreme 70/60. Real Stack path filter not applicable to 17-path main diff; prior #717 exact Real Stack accepted. #721 protected squash to main `cbc91146235b2a5f7485fdf6efb0a210909ec04e` with identical tree c0009cb789753734834fdd6c0748486639378dc9. [Promotion handoff](https://github.com/MariosGiannakaras/MyFinHub/pull/721#issuecomment-7635150502).
