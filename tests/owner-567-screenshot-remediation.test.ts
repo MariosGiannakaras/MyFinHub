@@ -75,8 +75,8 @@ describe('owner #567 screenshot-driven corrections',()=>{
     expect(editor).toContain('<CardNetworkMark network={card.network} detail={kind}/>');
     expect(editor).toContain('await onBeforeSave?.(card)');
     expect(editor).toContain('await onSaved(updated)');
-    expect(editor).toContain("placeholder={requireCvv?'CVV':'Προαιρετικό'}");
-    expect(editor).toContain('{!requireCvv?<small className="card-cvv-preserve-hint">');
+    expect(editor).toContain('aria-describedby={cvvHintId}');
+    expect(editor).toContain("requireCvv?'Απαιτείται CVV 3 ψηφίων.':'Κενό = διατήρηση υπάρχοντος CVV'");
     expect(editor).toContain('Κενό = διατήρηση υπάρχοντος CVV');
     expect(inlineCss).not.toContain('font-size:.84rem;letter-spacing:.02em');
     // Owner requested the original card/button visual language, not a new boxed editor.
@@ -102,7 +102,7 @@ describe('owner #567 screenshot-driven corrections',()=>{
     expect(file('../scripts/frontend-qa.mjs')).toContain('cardFaceAfterEdit.editValue');
     expect(file('../scripts/frontend-qa.mjs')).toContain('cardFaceBeforeEdit.field');
     expect(file('../scripts/frontend-qa.mjs')).toContain('cardFaceAfterEdit.labelY');
-    const inlineFace=editor.split('if(inline){')[1]?.split('const content=<>')[0]??'';
+    const inlineFace=editor.slice(editor.indexOf('return <section ref={inlineRef}'));
     expect(inlineFace).toContain('className="card-icon-btn card-icon-management card-inline-save"');
     expect(inlineFace).toContain('aria-label="Αποθήκευση στοιχείων κάρτας"');
     expect(inlineFace).toContain('onClick={()=>void submit()}');
@@ -170,7 +170,8 @@ describe('owner #567 screenshot-driven corrections',()=>{
     // getBoundingClientRect uses fractional CSS px; DOM clientHeight is integer-rounded.
     // Normalize measurement units while retaining strict no-clipping and in-card action assertions.
     expect(frontendQa).toContain('Math.abs(inlineContainment.physicalCardHeight-inlineContainment.expectedCardHeight)<=2');
-    expect(editor).toContain('aria-label="Κλείσιμο στοιχείων κάρτας"');
+    expect(editor).toContain('aria-label="Ακύρωση επεξεργασίας στοιχείων κάρτας"');
+    expect(editor).not.toContain('DialogShell');
     const geomQa=file('../scripts/completion-dialog-geometry-qa.mjs');
     expect(geomQa).toContain('editable values and save icon in original card; no new panels');
   });

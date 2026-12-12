@@ -216,5 +216,4 @@
 #myfinhub-card-stack .credit-editor-stage{aspect-ratio:auto;touch-action:pan-y;user-select:auto;cursor:default}
 #myfinhub-card-stack .credit-editor-stage .card-slot{position:relative}
 #myfinhub-card-stack.credit-inline-mode .card-demo{gap:0}
-#myfinhub-card-stack .credit-editor-stage .card-inline-edit-host>.card-inline-pan{max-width:100%;width:100%}
 .credit-card-redesign-page>.credit-card-stage[data-credit-new-draft]{grid-template-columns:minmax(0,1fr)}

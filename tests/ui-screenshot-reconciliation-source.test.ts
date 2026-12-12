@@ -66,7 +66,7 @@ describe('owner screenshot reconciliation #630 shared UX source locks',()=>{
     const details=read('src/lib/cardDetails.ts');
     const editor=read('src/styles/card-details-dialog.css');
     expect(details).toContain(".replace(/\\D/g,'').slice(0,16)");
-    expect(editor).toContain('.app-card-details-dialog-body .app-control{min-width:0;width:100%;max-width:100%');
+    expect(editor).toContain('.app-card-details-inline .card-inline-value{');
   });
   it('runs real WebKit from the version-matched immutable Playwright image without apt mirror stalls',()=>{
     const workflow=read('.github/workflows/cross-engine-smoke.yml');
@@ -77,14 +77,17 @@ describe('owner screenshot reconciliation #630 shared UX source locks',()=>{
     expect(workflow).not.toContain('install --with-deps');
     expect(workflow).not.toContain('if-no-files-found: ignore');
   });
-  it('shares CVV preservation semantics across inline and dialog editors',()=>{
+  it('shares CVV preservation semantics across debit and credit inline editors',()=>{
     const details=read('src/components/CardDetailsDialog.tsx');
     const style=read('src/styles/card-details-dialog.css');
-    expect(details).toContain("{!requireCvv?<small className=\"card-cvv-preserve-hint\">Κενό = διατήρηση υπάρχοντος CVV</small>:null}");
-    expect(details).not.toContain('inline&&!requireCvv?');
-    expect(details).toContain("placeholder={requireCvv?'CVV':'Προαιρετικό'}");
-    expect(style).toContain('.app-card-details-dialog-body .card-cvv-preserve-hint');
-    expect(details).toContain('const content=<>');
+    expect(details).toContain('aria-describedby={cvvHintId}');
+    expect(details).toContain("requireCvv?'Απαιτείται CVV 3 ψηφίων.':'Κενό = διατήρηση υπάρχοντος CVV'");
+    expect(details).toContain('normalizeCardDetailsInput({pan,expiry,cvv},{requireCvv})');
+    expect(read('src/pages/CardsPage.tsx')).toContain('<CardDetailsDialog inline open');
+    expect(read('src/pages/CreditCardPage.tsx')).toContain('<CardDetailsDialog inline open');
+    expect(style).toContain('display:block;width:100%;min-width:0;max-width:100%');
+    expect(style).not.toContain('.app-card-details-dialog-body');
+    expect(details).not.toContain('DialogShell');
   });
   it('compacts taxonomy row composition without removing actions or reducing hit targets',()=>{
     const css=read('src/styles/category-taxonomy-editor.css');

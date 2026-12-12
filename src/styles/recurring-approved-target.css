@@ -116,9 +116,9 @@
 /* Payment grouping is independent from definition lifecycle. Keep state text,
    canonical dates and actual history; color is only a secondary cue. */
 .recurring-approved-page [data-payment-state=overdue]{--payment-state:var(--error)}
-.recurring-approved-page [data-payment-state=upcoming],.recurring-approved-page [data-payment-state=partial]{--payment-state:var(--warning)}
+.recurring-approved-page :is([data-payment-state=upcoming],[data-payment-state=partial]){--payment-state:var(--warning)}
 .recurring-approved-page [data-payment-state=paid]{--payment-state:var(--success)}
-.recurring-approved-page [data-payment-state=undated],.recurring-approved-page [data-payment-state=unverified],.recurring-active-workspace[data-payment-unverified] [data-payment-state]{--payment-state:var(--border-strong)}
+.recurring-approved-page :is([data-payment-state=undated],[data-payment-state=unverified]),.recurring-active-workspace[data-payment-unverified] [data-payment-state]{--payment-state:var(--border-strong)}
 .recurring-workspace-table tr[data-payment-state]>td:first-child,.mobile-recurring-row[data-payment-state],.recurring-paid-history>article[data-payment-state]{border-inline-start:3px solid var(--payment-state)}
 .recurring-workspace-table tr.recurring-payment-group-heading>th,.mobile-recurring-list .recurring-payment-group-heading{padding:10px 8px 6px;background:transparent;color:var(--ink);font-size:var(--ux-dense-data-size);font-weight:780;text-align:start;white-space:normal}
 .mobile-recurring-list>[data-payment-group]{display:grid;gap:8px;min-width:0}

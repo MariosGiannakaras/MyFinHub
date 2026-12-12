@@ -5,10 +5,7 @@ import { cardBrandSurfaceTone, cardThemeClass } from '../lib/cardDesigns';
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AppTextInput } from './AppTextInput';
 import { AppTextarea } from './AppTextarea';
-import { Button } from './Button';
-import { DialogShell } from './DialogShell';
 import { FormError } from './FormError';
-import { IconButton } from './IconButton';
 import { authScopeEpoch, subscribeAuthScopeReset } from '../lib/authScopedCache';
 import { CardVaultClientError, UnverifiedCardVaultWrite, cardVaultErrorMessage, revealCardSecret } from '../lib/cardVaultClient';
 import { CardDetailsInputError, formatCardExpiryInput, formatCardNumberInput, normalizeCardDetailsInput, saveCardDetails, formatStoredCardNumberInput } from '../lib/cardDetails';
@@ -18,14 +15,13 @@ import '../styles/card-details-dialog.css';
 export type CreditEditorFace={className:string;style?:CSSProperties;brand:ReactNode;kind:string};
 
 export function CardDetailsDialog({
-  open,card,bank,requireCvv=false,motionMode='system',inline=false,creditFace,onEditProfile,onBeforeSave,onSaved,onCancel,
+  open,card,bank,requireCvv=false,inline,creditFace,onEditProfile,onBeforeSave,onSaved,onCancel,
 }:{
   open:boolean;
   card:PaymentCard|null;
   bank?:CardBank;
   requireCvv?:boolean;
-  motionMode?:'system'|'reduced'|'full';
-  inline?:boolean;
+  inline:true;
   creditFace?:CreditEditorFace;
   onEditProfile?:()=>void;
   onBeforeSave?:(card:PaymentCard)=>Promise<void>;
@@ -33,8 +29,7 @@ export function CardDetailsDialog({
   onCancel:()=>void;
 }){
   const inlineRef=useRef<HTMLElement|null>(null);
-  const titleId=useId();
-  const descriptionId=useId();
+  const cvvHintId=useId();
   const errorId=useId();
   const noticeId=useId();
   const [pan,setPan]=useState('');
@@ -111,7 +106,7 @@ export function CardDetailsDialog({
     return()=>cancelAnimationFrame(frame);
   },[inline,open,loading,saving,error]);
 
-  if(!card)return null;
+  if(!open||!card)return null;
   const busy=loading||saving;
   // Esc abandons only local drafts; an in-flight server write cannot be cancelled.
   const cancel=()=>{
@@ -185,33 +180,18 @@ export function CardDetailsDialog({
             </label>
             <div className="card-fields">
               <label className="card-field"><span className="card-field-label">VALID THRU</span><span className="card-field-line"><span className="card-field-value card-inline-edit-host"><span className="card-inline-metric-only" aria-hidden="true">••/••</span><AppTextInput className="card-inline-value card-inline-expiry" autoComplete="cc-exp" inputMode="numeric" maxLength={5} value={expiry} disabled={busy} invalid={Boolean(error)} aria-label="Λήξη κάρτας" placeholder="MM/YY" onChange={event=>{setExpiry(formatCardExpiryInput(event.target.value));clearError()}}/></span><button type="button" className="copy-mini card-inline-action-slot" disabled tabIndex={-1} aria-hidden="true"/></span></label>
-              <label className="card-field"><span className="card-field-label">CVV</span><span className="card-field-line"><span className="card-field-value card-inline-edit-host"><span className="card-inline-metric-only" aria-hidden="true">•••</span><AppTextInput className="card-inline-value card-inline-cvv" autoComplete="cc-csc" inputMode="numeric" maxLength={3} value={cvv} disabled={busy} invalid={Boolean(error)} aria-label="CVV κάρτας" placeholder="•••" onChange={event=>{setCvv(event.target.value.replace(/\D/g,'').slice(0,3));clearError()}}/></span><button type="button" className="copy-mini card-inline-action-slot" disabled tabIndex={-1} aria-hidden="true"/></span></label>
+              <label className="card-field"><span className="card-field-label">CVV</span><span className="card-field-line"><span className="card-field-value card-inline-edit-host"><span className="card-inline-metric-only" aria-hidden="true">•••</span><AppTextInput className="card-inline-value card-inline-cvv" autoComplete="cc-csc" inputMode="numeric" maxLength={3} value={cvv} disabled={busy} invalid={Boolean(error)} aria-label="CVV κάρτας" aria-describedby={cvvHintId} placeholder="•••" onChange={event=>{setCvv(event.target.value.replace(/\D/g,'').slice(0,3));clearError()}}/></span><button type="button" className="copy-mini card-inline-action-slot" disabled tabIndex={-1} aria-hidden="true"/></span></label>
               <CardNetworkMark network={card.network} detail={kind}/>
             </div>
           </div>
         </div>
       </article>
+      <span id={cvvHintId} className="sr-only">{requireCvv?'Απαιτείται CVV 3 ψηφίων.':'Κενό = διατήρηση υπάρχοντος CVV'}</span>
       {/* Errors and vault notices remain accessible without changing the card face. */}
       {notice?<span id={noticeId} className="sr-only" role="status">{notice}</span>:null}
       {error?(vaultReviewRequired?<FormError id={errorId}>{error}</FormError>:<span id={errorId} className="sr-only" role="alert">{error}</span>):null}
     </section>;
   }
 
-  const content=<>
-    <header><div><small>ΑΣΦΑΛΗ ΣΤΟΙΧΕΙΑ ΚΑΡΤΑΣ</small><h2 id={titleId}>Στοιχεία · {card.nickname}</h2><p id={descriptionId}>Ο αριθμός, η λήξη και το CVV αποθηκεύονται μαζί κρυπτογραφημένα στο card vault και συγχρονίζονται στις εγκεκριμένες εφαρμογές.</p></div><IconButton aria-label="Κλείσιμο στοιχείων κάρτας" disabled={busy} onClick={cancel}><X aria-hidden="true"/></IconButton></header>
-    <div className="settings-form app-card-details-dialog-body">
-      <label className="wide"><span>Αριθμός κάρτας</span><AppTextInput data-autofocus="true" autoComplete="cc-number" inputMode="numeric" maxLength={19} value={pan} disabled={loading} invalid={Boolean(error)} aria-label="Αριθμός κάρτας" placeholder="1234 5678 9012 3456" onChange={event=>{setPan(formatCardNumberInput(event.target.value));clearError()}}/></label>
-      <label><span>Λήξη</span><AppTextInput autoComplete="cc-exp" inputMode="numeric" maxLength={5} value={expiry} disabled={loading} invalid={Boolean(error)} aria-label="Λήξη κάρτας" placeholder="MM/YY" onChange={event=>{setExpiry(formatCardExpiryInput(event.target.value));clearError()}}/></label>
-      <label><span>CVV</span><AppTextInput autoComplete="cc-csc" inputMode="numeric" maxLength={3} value={cvv} disabled={loading} invalid={Boolean(error)} aria-label="CVV κάρτας" placeholder={requireCvv?'CVV':'Προαιρετικό'} onChange={event=>{setCvv(event.target.value.replace(/\D/g,'').slice(0,3));clearError()}}/>{!requireCvv?<small className="card-cvv-preserve-hint">Κενό = διατήρηση υπάρχοντος CVV</small>:null}</label>
-      {inline?<details className="app-card-details-security-note app-card-details-help"><summary>Ασφάλεια και όρια</summary><span>Αριθμός: 16 ψηφία σε 4 τετράδες. Λήξη: MM/YY με έγκυρο μήνα, μη ληγμένη. CVV: 3 ψηφία. Δεν εφαρμόζεται έλεγχος Luhn.</span></details>:<div className="app-card-details-security-note" role="note"><CreditCard aria-hidden="true"/><span>Αριθμός: 16 ψηφία σε 4 τετράδες. Λήξη: MM/YY με έγκυρο μήνα, μη ληγμένη. CVV: 3 ψηφία. Δεν εφαρμόζεται έλεγχος Luhn.</span></div>}
-      {notice?<div id={noticeId} className="app-card-details-notice" role="status">{notice}</div>:null}
-      {error?<FormError id={errorId}>{error}</FormError>:null}
-    </div>
-    <footer>
-      {inline&&onEditProfile?<Button variant="secondary" className="card-profile-action" disabled={busy} onClick={onEditProfile}>Όνομα / σχέδιο</Button>:null}
-      <Button variant="secondary" disabled={busy} onClick={cancel}>Ακύρωση</Button>
-      <Button variant="primary" disabled={busy||vaultReviewRequired||scopeInvalid} onClick={()=>void submit()}>{saving?'Αποθήκευση…':'Αποθήκευση στοιχείων'}</Button>
-    </footer>
-  </>;
-  return <DialogShell open={open} className="app-card-details-dialog" role="dialog" ariaLabelledBy={titleId} ariaDescribedBy={[descriptionId,notice?noticeId:'',error?errorId:''].filter(Boolean).join(' ')} busy={busy} motionMode={motionMode} preferredFocus='[data-autofocus="true"]' onRequestClose={cancel}>{content}</DialogShell>;
+  return null;
 }
