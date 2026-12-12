@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allAttentionItems } from '../src/lib/attention.js';
-import { nextRecurringDate, recurringPaymentOrder } from '../src/lib/recurring.js';
+import { nextRecurringDate, recurringPaymentOrder, recurringPaymentGroups } from '../src/lib/recurring.js';
 import { cashFlowForecast } from '../src/lib/forecast.js';
 import { createEvent } from '../src/lib/domain.js';
 import { qaFinanceData } from '../src/qaFixture.js';
@@ -33,7 +33,14 @@ describe('#649 I11.02 recognized overdue and upcoming cycles',()=>{
     const second={...item,id:'earlier-next',name:'Earlier upcoming',firstExpectedDate:'2026-05-01'};
     data.state.recurringCustom.push(second);
     expect(recurringPaymentOrder(data,'2026-04-11').map(row=>row.item.id)).toEqual([item.id,second.id]);
-    data.state.recurringCustom.pop();
+    const unknown={...item,id:'undated',name:'Unknown schedule',firstExpectedDate:null,day:null,recurrenceInterval:1};
+    data.state.recurringCustom.push(unknown);
+    const grouped=recurringPaymentGroups(recurringPaymentOrder(data,'2026-04-11'));
+    expect(grouped.map(group=>[group.state,group.rows.map(row=>row.item.id)])).toEqual([
+      ['overdue',[item.id]],['upcoming',[second.id]],['undated',[unknown.id]],
+    ]);
+    expect(grouped[0].rows[0]).toMatchObject({overdueDate:'2026-04-10',nextDate:'2026-07-10'});
+    data.state.recurringCustom.pop();data.state.recurringCustom.pop();
     expect(nextRecurringDate(data,item,'2026-04-11')).toBe('2026-07-10');
 
     const paidApril=createEvent({
@@ -44,5 +51,6 @@ describe('#649 I11.02 recognized overdue and upcoming cycles',()=>{
     expect(dueAt('2026-04-13')).toBeUndefined();
     expect(cashFlowForecast(data,'2026-04-13',90).movements.filter(row=>row.source==='recurring').map(row=>row.date)).toEqual(['2026-07-10']);
     expect(nextRecurringDate(data,item,'2026-04-13')).toBe('2026-07-10');
+    expect(recurringPaymentGroups(recurringPaymentOrder(data,'2026-04-13')).map(group=>[group.state,group.rows.map(row=>row.item.id)])).toEqual([['upcoming',[item.id]]]);
   });
 });

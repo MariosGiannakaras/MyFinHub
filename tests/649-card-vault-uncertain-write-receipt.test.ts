@@ -67,7 +67,8 @@ describe('#649 card vault independent write receipt provenance',()=>{
     const view=readFileSync('src/components/CardDetailsDialog.tsx','utf8');
     expect(view).toContain('vaultReviewRef.current=true;setVaultReviewRequired(true)');
     expect(view).toContain('if(busy||vaultReviewRef.current)return');
-    expect(view).toContain('disabled={busy||vaultReviewRequired}');
+    expect(view).toContain('disabled={busy||vaultReviewRequired||scopeInvalid}');
+    expect(view).toContain('if(savingRef.current||scopeInvalidRef.current)return;');
     expect(view).toContain('saveError instanceof UnverifiedCardVaultWrite');
     expect(view).toContain("if(vaultReviewRef.current)return;if(error)setError('')");
     expect(view).toContain('vaultReviewRequired?<FormError id={errorId}>{error}</FormError>');

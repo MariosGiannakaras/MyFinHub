@@ -29,10 +29,10 @@ describe('#649 sensitive clipboard copy and truthful feedback',()=>{
     const reveal=stack.slice(stack.indexOf('async function toggleReveal('),stack.indexOf('async function copyField('));
     const load=stack.slice(stack.indexOf('async function loadSecrets('),stack.indexOf('function renderCard('));
     const creditQa=readFileSync(new URL('../scripts/credit-stack-remediation-qa.mjs',import.meta.url),'utf8');
-    const guard='if(!effectActive||!currentCard(id)||orderRef.current[0]!==id||!cardEl.isConnected)return;';
+    const guard='if(!effectActive||epoch!==authScopeEpoch()||!currentCard(id)||orderRef.current[0]!==id||!cardEl.isConnected)return;';
     expect(reveal.indexOf(guard)).toBeGreaterThan(reveal.indexOf('await loadSecrets(card)'));
     expect(reveal.indexOf(guard)).toBeLessThan(reveal.indexOf('revealedRef.current.add(id)'));
-    expect(load).toContain('if(effectActive&&currentCard(card.id)&&orderRef.current[0]===card.id)announce(cardVaultErrorMessage(error)');
+    expect(load).toContain('if(effectActive&&stage.isConnected&&epoch===authScopeEpoch()&&currentCard(card.id)&&orderRef.current[0]===card.id)announce(cardVaultErrorMessage(error)');
     expect(creditQa).toContain('Sensitive credit-stack stale pending-vault reveal must remain masked after restack');
     expect(creditQa).toContain('credit-stack-stale-vault-reveal-cancelled-desktop');
     expect(creditQa).toContain('staleRevealMasked');
@@ -42,10 +42,10 @@ describe('#649 sensitive clipboard copy and truthful feedback',()=>{
     const credit=readFileSync(new URL('../scripts/credit-stack-remediation-qa.mjs',import.meta.url),'utf8');
     const code=stack.slice(stack.indexOf('async function copyField('),stack.indexOf('function bindTopCard()'));
     expect(stack).toContain('let effectActive=true;');
-    expect(code).toContain('if(!effectActive||!currentCard(id)||orderRef.current[0]!==id)return;');
-    expect(code.indexOf('if(!effectActive||!currentCard(id)||orderRef.current[0]!==id)return;')).toBeLessThan(code.indexOf('await copyTextWithFallback(value)'));
-    expect(stack).toContain('return()=>{effectActive=false;stage.removeEventListener');
-    expect(code).toContain("if(effectActive&&currentCard(id)&&orderRef.current[0]===id)announce('Αντιγράφηκε')");
+    expect(code).toContain('if(!effectActive||!stage.isConnected||epoch!==authScopeEpoch()||!currentCard(id)||orderRef.current[0]!==id)return;');
+    expect(code.indexOf('if(!effectActive||!stage.isConnected||epoch!==authScopeEpoch()||!currentCard(id)||orderRef.current[0]!==id)return;')).toBeLessThan(code.indexOf('await copyTextWithFallback(value)'));
+    expect(stack).toContain('return()=>{effectActive=false;unsubscribeScope();secretsRef.current.clear();revealedRef.current.clear();stage.removeEventListener');
+    expect(code).toContain("if(effectActive&&stage.isConnected&&epoch===authScopeEpoch()&&currentCard(id)&&orderRef.current[0]===id)announce('Αντιγράφηκε')");
     expect(credit).toContain('Sensitive credit-stack stale-card pending-vault copy is cancelled before clipboard after restack');
     expect(credit).toContain('staleCopyOutcome.writes===0');
     expect(credit).toContain('credit-stack-stale-card-copy-cancelled-desktop');
@@ -87,12 +87,12 @@ describe('#649 sensitive clipboard copy and truthful feedback',()=>{
     expect(canonical).toContain("copyInFlight=true;announce('')");
     // The pending vault result must be discarded before touching the clipboard
     // if the original card ceased to be top/current, or the stack unmounted.
-    const staleGuard=canonical.indexOf('if(!effectActive||!currentCard(id)||orderRef.current[0]!==id)return;');
+    const staleGuard=canonical.indexOf('if(!effectActive||!stage.isConnected||epoch!==authScopeEpoch()||!currentCard(id)||orderRef.current[0]!==id)return;');
     const clipboardCall=canonical.indexOf('await copyTextWithFallback(value)');
     expect(staleGuard).toBeGreaterThan(canonical.indexOf('await loadSecrets(card)'));
     expect(clipboardCall).toBeGreaterThan(staleGuard);
-    expect(canonical).toContain("if(effectActive&&currentCard(id)&&orderRef.current[0]===id)announce('Αντιγράφηκε')");
-    expect(canonical).toContain("if(effectActive&&currentCard(id)&&orderRef.current[0]===id)announce('Δεν ήταν δυνατή η αντιγραφή','error')");
+    expect(canonical).toContain("if(effectActive&&stage.isConnected&&epoch===authScopeEpoch()&&currentCard(id)&&orderRef.current[0]===id)announce('Αντιγράφηκε')");
+    expect(canonical).toContain("if(effectActive&&stage.isConnected&&epoch===authScopeEpoch()&&currentCard(id)&&orderRef.current[0]===id)announce('Δεν ήταν δυνατή η αντιγραφή','error')");
     expect(canonical).toContain('finally{copyInFlight=false}');
   });
 
@@ -103,14 +103,18 @@ describe('#649 sensitive clipboard copy and truthful feedback',()=>{
     const qa=readFileSync(new URL('../scripts/cards-remediation-qa.mjs',import.meta.url),'utf8');
     expect(paymentCard).toContain('const mountedRef=useRef(false)');
     expect(paymentCard).toContain('const activeCardIdRef=useRef(card.id)');
+    expect(paymentCard).toContain('request.epoch===authScopeEpoch()&&request.face===cardRef.current');
+    expect(paymentCard).toContain('Boolean(cardRef.current?.isConnected)');
+    expect(paymentCard).toContain('useLayoutEffect(()=>{setRevealed({});setBusy(false)},[editing,card.id])');
+    expect(paymentCard).toContain('subscribeAuthScopeReset(()=>{setRevealed({});setBusy(false);setMessage(\'\')})');
     expect(paymentCard).toContain('useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false}},[])');
-    expect(load.indexOf('if(!isActiveCard(requestedId))return null;')).toBeGreaterThan(load.indexOf('await revealCardSecret(requestedId)'));
-    expect(load.indexOf('if(!isActiveCard(requestedId))return null;')).toBeLessThan(load.indexOf('setRevealed(server)'));
-    const guard=direct.indexOf('if(!isActiveCard(requestedId))return;');
+    expect(load.indexOf('if(!currentSecretRequest(request))return null;')).toBeGreaterThan(load.indexOf('await revealCardSecret(requestedId)'));
+    expect(load.indexOf('if(!currentSecretRequest(request))return null;')).toBeLessThan(load.indexOf('setRevealed(server)'));
+    const guard=direct.indexOf('if(!currentSecretRequest(request))return;');
     expect(guard).toBeGreaterThan(direct.indexOf('await loadSecrets()'));
     expect(guard).toBeLessThan(direct.indexOf('await copyTextWithFallback(current)'));
-    expect(direct).toContain('if(isActiveCard(requestedId)){setMessageTone(\'success\')');
-    expect(direct).toContain('if(isActiveCard(requestedId)){setMessageTone(\'error\')');
+    expect(direct).toContain('if(currentSecretRequest(request)){setMessageTone(\'success\')');
+    expect(direct).toContain('if(currentSecretRequest(request)){setMessageTone(\'error\')');
     expect(qa).toContain('Sensitive debit/prepaid pending vault read canceled after route unmount');
     expect(qa).toContain('staleVault.writes===0');
     expect(qa).toContain('cards-sensitive-copy-unmounted-cancelled-desktop');

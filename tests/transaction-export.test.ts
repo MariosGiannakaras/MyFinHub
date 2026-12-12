@@ -75,7 +75,11 @@ describe('transaction exports',()=>{
     expect(page).toContain("await import('../lib/transactionExport')");
     expect(page).toContain('const exportRows=rows.map');
     expect(page).toContain('if(privacyRef.current)downloadTransactions(');
-    expect(page).toContain('disabled={!privacyVisible||deferred!==stripAccents(query)}');
+    expect(page).toContain('const exportAvailable=privacyVisible&&rows.length>0&&deferred===stripAccents(query)');
+    expect(page).toContain('disabled={!exportAvailable}');
+    expect(page).toContain('exportOpen&&exportAvailable?');
+    expect(page).toContain('void exportTransactions(format)');
+    expect(page).toContain('if(!exportAvailable)setExportOpen(false)');
     expect(page).toContain('aria-label="Μορφή εξαγωγής συναλλαγών"');
     expect(page).toContain('privacyRef.current=false');
   });
