@@ -29,7 +29,7 @@ export function PageHeader({
     if(!heading||!workspace)return;
     // Lending and Attention mount distinct responsive headings. Only the
     // currently visible one may name the shared workspace, including on resize.
-    const visible=()=>heading.isConnected&&!heading.closest('[inert]')&&heading.getClientRects().length>0&&getComputedStyle(heading).visibility!=='hidden';
+    const visible=()=>heading.isConnected&&heading.getClientRects().length>0&&getComputedStyle(heading).visibility!=='hidden';
     const syncHeading=()=>{
       if(visible())workspace.setAttribute('aria-labelledby',headingId);
       else if(workspace.getAttribute('aria-labelledby')===headingId)workspace.removeAttribute('aria-labelledby');
@@ -38,7 +38,7 @@ export function PageHeader({
     const observer=new ResizeObserver(syncHeading);
     observer.observe(heading);
     const frame=requestAnimationFrame(()=>{
-      if(!visible())return;
+      if(!visible()||heading.closest('[inert]'))return;
       syncHeading();
       const active=document.activeElement;
       if(active===document.body||active?.closest('.sidebar nav,.mobile-nav,.brand-home-button'))

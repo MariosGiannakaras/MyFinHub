@@ -4,6 +4,15 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
+### v1.7.7 — 2026-12-11 (Web/API production verified; Windows publication pending)
+
+- Transactions: private local downloads of the complete current filtered/sorted ledger as genuine Excel (.xlsx), UTF-8 TXT or CSV; all-history scope, typed numeric amounts, formula-safe text and money-reveal protection. Correct chronological balances, signed totals, reviewed legacy correction/restore, duplicate drafts and linked fees.
+- Quick Entry, Planning, recurring, loans and credit: corrected valid inputs, writeoff person/account semantics, scheduled subcategory provenance, durable reviewed actions, save-and-new receipt handling and guarded definition deletion.
+- Reversible category/subcategory retirement and restoration; archive/restore lending persons without deleting financial history or outstanding receivables. Atomic previous-month budget copying, reviewed counterparty merge/unused deletion and safe custom bank lifecycle.
+- Theme, contrast/focus, account/IBAN controls, authentic card/provider artwork, responsive ledger, Reports, Dashboard and navigation refinements; canonical forecast/attention projection reused without changing finance math.
+- All 64 original changed files independently reviewed, including reworked or rejected unsafe changes. Implementations 5/5 · sub-implementations 14/14 complete. Integrated #716 into develop `4db15117b278e8925ad6d5203e8f6da6d46b0545`; [integration CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/48804253499) passed. No new migration, API endpoint contract, dependency, Android or production data change. Initial Web/API v1.7.7 promotion (#717) passed production smoke, but its main push Lighthouse gate failed. The bounded follow-up (#718–#720) was accepted on develop and promoted through #721 to main cbc91146235b2a5f7485fdf6efb0a210909ec04e. [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/48876962100) and [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/48877106016) passed; Vercel production alias serves exact released SHA. Windows publication remains pending because tag creation is unavailable through the current connector. Existing v1.7.6 download remains the verified public installer.
+- Performance recovery: reduce repeated expense-allocation/budget matching and Dashboard date formatting, align shared QA dialog lazy lifecycle with production, and retain conditional mapped CPU evidence on a failed scored audit. [Develop integration CI 48866679645](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/48866679645) passed all required gates (2,932 tests, mobile Dashboard 66/65, budget mutation 676 ms). See STATUS.md for exact release gates and evidence; no new dependencies, migrations, production data actions or Android changes.
+
 ## [1.7.6] — 2026-12-09 (Web/API production and Windows desktop)
 
 ### Accepted finance, privacy and maintenance milestone (#649 / #701 / #704 / #713)
