@@ -284,14 +284,29 @@ try{
   await shot('credit-stack-restored-focus-mobile');
 
 
+  // Page scrollWidth and face size alone miss a displaced in-flow grid and
+  // projected brand glyphs crossing the toolbar. Measure the painted regions.
+  const faceGeometry=selector=>c.call(`function(selector){
+    const face=document.querySelector(selector),host=face?.closest('.credit-card-stage-card');
+    if(!face||!host)return null;
+    const r=face.getBoundingClientRect(),h=host.getBoundingClientRect(),brand=face.querySelector('.card-brand'),range=document.createRange();
+    range.selectNodeContents(brand);
+    const marks=[...range.getClientRects()].filter(b=>b.width>0&&b.height>0);
+    const buttons=[...face.querySelectorAll('.card-toolbar button')].filter(b=>b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden').map(b=>b.getBoundingClientRect());
+    const pan=face.querySelector('.card-number-wrap').getBoundingClientRect();
+    const overlaps=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+    return {id:face.closest('.stack-card')?.dataset.cardId,w:r.width,h:r.height,x:r.left,font:getComputedStyle(face.querySelector('.card-number')).fontSize,fields:face.querySelectorAll('textarea,input').length,overflow:document.documentElement.scrollWidth-innerWidth,contained:r.left>=Math.max(0,h.left)-1&&r.right<=Math.min(innerWidth,h.right)+1&&Math.abs((r.left+r.right)-(h.left+h.right))<=4,brandClear:marks.length>0&&buttons.every(b=>marks.every(m=>!overlaps(b,m))),bodyClear:buttons.every(b=>!overlaps(b,pan))};
+  }`,[selector]);
   console.log('Credit secure editing uses the shared physical face outside the cloned stage');
   for(const [width,height,mobile] of [[1440,1000,false],[375,812,true],[320,812,true]]){
     await viewport(width,height,mobile);await navigate('credit-stack','reduced');
-    const before=await c.call("function(){const top=document.querySelector('.stack-card.top'),face=top.querySelector('.payment-card'),r=face.getBoundingClientRect();return {id:top.dataset.cardId,w:r.width,h:r.height,font:getComputedStyle(face.querySelector('.card-number')).fontSize}}");
+    const before=await faceGeometry('.stack-card.top .payment-card');
+    assert(before?.contained&&before.brandClear&&before.bodyClear,'normal credit face centered and brand/toolbar disjoint at '+width+': '+JSON.stringify(before));
+    await shot('credit-face-before-edit-'+width);
     assert(await c.call("function(){const b=document.querySelector('.stack-card.top .edit-details-btn');b.focus();b.click();return true}"),'open secure credit face');
-    await waitFor("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline');return e&&!!e.querySelector('textarea:not(:disabled)')&&!document.querySelector('.stack-card,.ghost-back,.app-card-details-dialog')}",'credit editor ready and isolated from cloneable stage');
-    const after=await c.call("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline'),r=e.querySelector('.payment-card').getBoundingClientRect();return {w:r.width,h:r.height,font:getComputedStyle(e.querySelector('.card-number')).fontSize,fields:e.querySelectorAll('textarea,input').length,overflow:document.documentElement.scrollWidth-innerWidth}}");
-    assert(Math.abs(before.w-after.w)<=2&&Math.abs(before.h-after.h)<=2&&before.font===after.font&&after.fields===3&&after.overflow<=2,'credit inline face retains physical ratio and typography at '+width);
+    await waitFor("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline');return !!e&&!!e.querySelector('textarea:not(:disabled)')&&e.contains(document.activeElement)&&!document.querySelector('.stack-card,.ghost-back,.app-card-details-dialog')}",'credit editor ready and isolated from cloneable stage');
+    const after=await faceGeometry('.credit-inline-mode .payment-card');
+    assert(after&&Math.abs(before.w-after.w)<=2&&Math.abs(before.h-after.h)<=2&&Math.abs(before.x-after.x)<=2&&before.font===after.font&&after.fields===3&&after.overflow<=2&&after.contained&&after.brandClear&&after.bodyClear,'credit inline face retains physical ratio and typography, center and nonoverlapping header at '+width+': '+JSON.stringify(after));
     await shot('credit-inline-editor-'+width);
     if(mobile){await c.call("function(){document.querySelector('.credit-inline-mode button[aria-label^=\\\"Ακύρωση επεξεργασίας\\\"]').click();return true}")}else{
       await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});

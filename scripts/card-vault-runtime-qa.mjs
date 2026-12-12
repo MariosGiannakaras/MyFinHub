@@ -337,8 +337,8 @@ try{
     await creditReady();
     await c.call("function(){globalThis.__myfinhubQaCardVault.secret={pan:'42424242424242424242424242424242',expiry:'12/31',cvv:'123'};return true}");
     await openCredit();
-    const legacy=await c.call("function(){const field=document.querySelector('.card-inline-pan');return {digits:field.value.replace(/[^0-9]/g,'').length,rows:field.rows,fit:field.scrollHeight<=field.clientHeight+2&&field.scrollWidth<=field.clientWidth+2,clones:document.querySelectorAll('.stack-card,.ghost-back').length}}");
-    assert(legacy.digits===32&&legacy.rows===2&&legacy.fit&&legacy.clones===0,'full legacy PAN readable in isolated editor at '+width);
+    const legacy=await c.call("function(){const field=document.querySelector('.card-inline-pan'),face=field.closest('.payment-card'),pan=field.getBoundingClientRect();return {digits:field.value.replace(/[^0-9]/g,'').length,rows:field.rows,fit:field.scrollHeight<=field.clientHeight+2&&field.scrollWidth<=field.clientWidth+2,headerClear:[...face.querySelectorAll('.card-toolbar button')].every(b=>{const r=b.getBoundingClientRect();return r.bottom<=pan.top+1||r.top>=pan.bottom-1||r.right<=pan.left+1||r.left>=pan.right-1}),clones:document.querySelectorAll('.stack-card,.ghost-back').length}}");
+    assert(legacy.digits===32&&legacy.rows===2&&legacy.fit&&legacy.headerClear&&legacy.clones===0,'full legacy PAN readable in isolated editor at '+width);
     await clickAria('Αποθήκευση στοιχείων κάρτας');
     await waitFor("function(){return document.querySelector('.app-card-details-inline [role=alert]')?.textContent?.includes('16 ψηφία')}",'legacy PAN requires explicit valid replacement');
     assert(await c.call("function(){return globalThis.__myfinhubQaCardVault.calls.every(x=>x.method!=='PUT')&&globalThis.__myfinhubQaCardVault.secret.pan.length===32}"),'legacy read and rejected write do not truncate stored value');

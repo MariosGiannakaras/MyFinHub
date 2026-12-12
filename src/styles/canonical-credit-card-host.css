@@ -6,10 +6,8 @@
 .credit-card-stage-card:has(#myfinhub-card-stack){
   min-width:0;
   display:grid;
+  grid-template-columns:minmax(0,1fr);
   place-items:center;
-}
-.credit-card-stage-card #myfinhub-card-stack{
-  margin-inline:auto;
 }
 .card-archive-manager{
   width:min(720px,calc(100vw - 32px));

@@ -69,6 +69,14 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
     expect(page).toContain('γνωστό μέρος');
   });
 
+  it('prevents real amount text from overflowing into lifecycle controls',()=>{
+    const base=readFileSync(new URL('../src/styles/recurring-operations-workspace.css',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../scripts/recurring-remediation-qa.mjs',import.meta.url),'utf8');
+    expect(base).toContain('.recurring-workspace-table td.amount>b{white-space:normal;overflow-wrap:anywhere}');
+    expect(base).toContain('gap:5px;flex-wrap:wrap');
+    expect(qa).toContain('textRects.some(rect=>!fits(rect,a)||buttons.some(button=>overlaps(rect,button)))');
+    expect(qa).toContain('tablet scroll reaches full action cell');
+  });
   it('makes zero inactive history visually subordinate and improves secondary contrast',()=>{
     expect(page).toContain("inactive-recurring ${inactive.length?'':'is-empty'}");
     expect(css).toContain('.inactive-recurring.is-empty{min-height:50px');

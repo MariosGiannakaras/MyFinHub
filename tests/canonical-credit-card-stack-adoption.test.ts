@@ -157,6 +157,16 @@ describe('canonical credit-card stack adoption',()=>{
     expect(qa).toContain('globalThis.__myfinhubQaCardVault?.calls.length===0');
     expect(fixture.indexOf("params.get('card-vault')==='credit-ready'")).toBeGreaterThan(fixture.indexOf('next.state.cards=[...cards.filter(card=>card.kind'));
   });
+  it('guards centered face geometry and actual brand/toolbar separation',()=>{
+    const css=readFileSync(new URL('../src/styles/canonical-credit-card-stack-1.css',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../scripts/credit-stack-remediation-qa.mjs',import.meta.url),'utf8');
+    expect(hostCss).toContain('grid-template-columns:minmax(0,1fr)');
+    expect(css).toContain('grid-template-columns:minmax(0,1fr)');
+    expect(css).toContain('flex-wrap:wrap');
+    expect(qa).toContain('range.getClientRects()');
+    expect(qa).toContain('before.brandClear&&before.bodyClear');
+    expect(qa).toContain('after.contained&&after.brandClear&&after.bodyClear');
+  });
   it('covers legacy, first-card, actual touch cancel and pending deck-read retirement',()=>{
     const qa=readFileSync(new URL('../scripts/card-vault-runtime-qa.mjs',import.meta.url),'utf8');
     for(const marker of ['retired deck read never paints secrets','full legacy PAN readable','legacy read and rejected write do not truncate','Input.dispatchTouchEvent','first credit receipt targets new identity','debit cancel does not restore stale revealed PAN','debit revealed face masks on auth retirement'])expect(qa).toContain(marker);

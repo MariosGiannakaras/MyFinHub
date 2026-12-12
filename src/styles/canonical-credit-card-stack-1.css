@@ -1,6 +1,7 @@
 
 #myfinhub-card-stack{
   width:min(100%,620px);
+  min-width:0;
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --bg:#eef3fb;
   --bg2:#f8fbff;
@@ -49,6 +50,7 @@
 #myfinhub-card-stack .card-demo{
   position:relative;
   display:grid;
+  grid-template-columns:minmax(0,1fr);
   justify-items:center;
   gap:58px;
   padding:22px 0 0;
@@ -188,8 +190,8 @@
 #myfinhub-card-stack .card-header{
   display:flex;
   align-items:flex-start;
-  justify-content:space-between;
-  gap:12px;
+  flex-wrap:wrap;
+  gap:4px 12px;
   transform:translateZ(32px);
 }
 
@@ -232,6 +234,7 @@
   display:flex;
   align-items:center;
   gap:6px;
+  margin-inline-start:auto;
 }
 
 #myfinhub-card-stack .card-icon-btn{
@@ -301,8 +304,9 @@
   display:block;
   flex:1;
   font-variant-numeric:tabular-nums;
+  white-space:normal;
+  overflow-wrap:anywhere;
 }
-#myfinhub-card-stack .card-number{white-space:normal;overflow-wrap:anywhere}
 #myfinhub-card-stack .card-number.card-number-long{
   font-size:clamp(.9rem,1.14vw,1.08rem);
   letter-spacing:.035em;

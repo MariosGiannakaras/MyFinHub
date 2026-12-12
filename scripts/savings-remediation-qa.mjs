@@ -237,12 +237,18 @@ try{
     await waitFor("function(){return !!document.querySelector('.savings-goal-progress b')&&document.querySelector('.privacy-toggle')?.getAttribute('aria-pressed')==='false'}",'masked Savings percentage state');
     const masked=await visiblePercentState();
     assert(masked.labels.length>0&&masked.labels.every(text=>text==='•••%')&&masked.filled===0&&masked.aria===0&&masked.ring==='0%','masked Savings contains no numeric progress or geometry at '+width);
-    await screenshot('savings-progress-masked-'+width);
+    const captureProgress=async mode=>{
+      for(const [suffix,selector] of [['rate','.savings-rate,.gauge-ring'],['goal','.savings-goal-row.supported']]){
+        await waitFor(`function(selector){const node=[...document.querySelectorAll(selector)].find(n=>n.getClientRects().length);if(!node)return false;node.scrollIntoView({block:'center',behavior:'instant'});for(let n=node;n;n=n.parentElement)if(Number(getComputedStyle(n).opacity)<.995||n.getAnimations().some(a=>a.playState==='running'&&Number.isFinite(a.effect?.getComputedTiming().endTime)))return false;const r=node.getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight+1}`,'settled visible Savings '+suffix,[selector]);
+        await screenshot('savings-progress-'+mode+'-'+width+(suffix==='rate'?'':'-goal'));
+      }
+    };
+    await captureProgress('masked');
     await c.call("function(){const b=[...document.querySelectorAll('.privacy-toggle')].find(n=>n.getClientRects().length>0);b.click();return true}");
     await waitFor("function(){return [...document.querySelectorAll('.savings-goal-progress b')].some(n=>n.getClientRects().length>0&&/[0-9]+%/.test(n.textContent))}",'revealed Savings goal percentage');
     const revealed=await visiblePercentState();
     assert(revealed.labels.some(text=>/[0-9]+%/.test(text))&&revealed.filled>0&&revealed.aria>0,'explicit reveal restores actual progress at '+width);
-    await screenshot('savings-progress-revealed-'+width);
+    await captureProgress('revealed');
   }
   c.close();console.log('Savings remediation QA passed. Evidence: '+evidenceDir);
 }finally{await browserSession?.stop()}

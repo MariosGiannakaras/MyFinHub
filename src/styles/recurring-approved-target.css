@@ -55,7 +55,7 @@
   .recurring-workspace-table .semantic-list-title b{line-height:1.3}
   .recurring-workspace-table td>b,.recurring-workspace-table .recurring-account-name{display:block;color:var(--ink-2);font-weight:790}
   .recurring-workspace-table td small{display:block;margin-top:3px;color:var(--text-secondary);line-height:1.4}
-  .recurring-workspace-table td.amount b{font-size:12.5px;color:var(--ink);white-space:nowrap}
+  .recurring-workspace-table td.amount b{font-size:12.5px;color:var(--ink)}
   .recurring-workspace-table .recurring-actions{display:flex;justify-content:flex-end;gap:6px}
   .recurring-workspace-table .recurring-actions button:not(.save-button){--control-gradient:transparent;--control-border:transparent;--ink:var(--text-secondary);--shadow-soft:none;height:38px;min-width:38px;padding:0 9px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text-secondary);box-shadow:none}
   .recurring-workspace-table .recurring-actions button svg{width:15px;height:15px}
