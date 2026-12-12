@@ -78,7 +78,9 @@ try{
   const target=await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'}).then(response=>response.json());
   c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');await c.send('Runtime.enable');
   await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
-  const waitFor=async(fn,label,args=[])=>{for(let i=0;i<150;i+=1){if(await c.call(fn,args))return;await sleep(80)}throw new Error(`Timed out waiting for ${label}`)};
+  // Coerce inside Chromium, before CDP returnByValue serializes the result.
+  // A truthy DOM node is a valid readiness condition, not a serializable value.
+  const waitFor=async(fn,label,args=[])=>{const predicate=`async function(...args){return Boolean(await (${fn})(...args))}`;for(let i=0;i<150;i+=1){if(await c.call(predicate,args))return;await sleep(80)}throw new Error(`Timed out waiting for ${label}`)};
   const setInput=async(label,value)=>{const ok=await c.call("function(label,value){const input=[...document.querySelectorAll('input,textarea')].find(node=>node.getAttribute('aria-label')===label);if(!input)return false;const proto=input instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;const setter=Object.getOwnPropertyDescriptor(proto,'value')?.set;setter?.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return true}",[label,value]);assert(ok,`missing input ${label}`);await sleep(60)};
   const pressEscape=async()=>{await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27,nativeVirtualKeyCode:27});await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27,nativeVirtualKeyCode:27})};
   const clickAria=async label=>{const ok=await c.call("function(label){const button=[...document.querySelectorAll('button')].find(node=>node.getAttribute('aria-label')===label&&node.getClientRects().length>0);button?.click();return Boolean(button)}",[label]);assert(ok,`missing button ${label}`);await sleep(80)};
@@ -246,11 +248,15 @@ try{
   const creditUrl=new URL(baseUrl);creditUrl.searchParams.set('page','credit');creditUrl.searchParams.set('state','credit-stack');creditUrl.searchParams.set('card-vault','credit-ready');
   const openCredit=async()=>{
     assert(await c.call("function(){const button=document.querySelector('.stack-card.top .edit-details-btn');if(!button)return false;button.click();return true}"),'open selected credit secure face');
-    await waitFor("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline');return e&&!!e.querySelector('textarea:not(:disabled)')&&!e.hasAttribute('aria-busy')&&!document.querySelector('.stack-card,.ghost-back')}",'credit secure face ready without stack clones');
+    await waitFor("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline');return !!e&&!!e.querySelector('textarea:not(:disabled)')&&!e.hasAttribute('aria-busy')&&!document.querySelector('.stack-card,.ghost-back')&&e.contains(document.activeElement)}",'credit secure face ready without stack clones');
   };
+  // Every independent case gets a new document and an empty call ledger.
+  // Never reuse the previous case's already-mounted card or uncertain receipt.
+  let creditCase=0;
   const creditReady=async()=>{
-    await c.send('Page.navigate',{url:creditUrl.href});
-    await waitFor("function(){return !!document.querySelector('.stack-card.top .edit-details-btn')&&!!globalThis.__myfinhubQaCardVault}",'fresh credit synthetic fixture');
+    const fresh=new URL(creditUrl);fresh.searchParams.set('vault-case',String(++creditCase));
+    await c.send('Page.navigate',{url:fresh.href});
+    await waitFor("function(href){return location.href===href&&!!document.querySelector('.stack-card.top .edit-details-btn')&&globalThis.__myfinhubQaCardVault?.calls.length===0}",'fresh credit synthetic fixture',[fresh.href]);
   };
   await creditReady();
   const creditId=await c.call("function(){return document.querySelector('.stack-card.top').dataset.cardId}");
@@ -261,10 +267,10 @@ try{
   await setInput('CVV κάρτας','123');
   assert(await c.call("function(){globalThis.__myfinhubQaCardVault.nextPutReceipt='reject';return true}"),'credit rejected receipt setup');
   await clickAria('Αποθήκευση στοιχείων κάρτας');
-  await waitFor("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline');return e?.querySelector('[role=alert]')?.textContent?.includes('16 ψηφία')&&e.querySelector('button.card-inline-save:not(:disabled)')}",'definite credit rejection preserves retryable draft');
+  await waitFor("function(){const e=document.querySelector('.credit-inline-mode .app-card-details-inline');return Boolean(e?.querySelector('[role=alert]')?.textContent?.includes('16 ψηφία')&&e.querySelector('button.card-inline-save:not(:disabled)'))}",'definite credit rejection preserves retryable draft');
   assert(await c.call("function(id){const q=globalThis.__myfinhubQaCardVault;return q.calls.filter(x=>x.method==='PUT').length===1&&q.calls.every(x=>x.cardId===id)&&q.secret.pan==='4242424242424242'}",[creditId]),'rejected credit write leaves server secret unchanged and targets only selected identity');
-  await c.call("function(){globalThis.__myfinhubQaCardVault.nextPutReceipt='hold';const b=document.querySelector('.card-inline-save');b.click();b.click();return true}");
-  await waitFor("function(){return typeof globalThis.__myfinhubQaCardVault.releasePut==='function'&&document.querySelector('.card-inline-save')?.disabled}",'held credit receipt disables repeated save');
+  await c.call("function(){globalThis.__myfinhubQaCardVault.nextPutReceipt='hold';const b=document.querySelector('.card-inline-save');b.focus();b.click();b.click();return true}");
+  await waitFor("function(){return typeof globalThis.__myfinhubQaCardVault.releasePut==='function'&&document.querySelector('.card-inline-save')?.disabled&&document.querySelector('.credit-inline-mode button[aria-label^=\"Ακύρωση επεξεργασίας\"]')?.disabled}",'held credit receipt disables repeated save');
   await pressEscape();
   assert(await c.call("function(){return !!document.querySelector('.credit-inline-mode .app-card-details-inline')&&globalThis.__myfinhubQaCardVault.calls.filter(x=>x.method==='PUT').length===2}"),'Escape cannot cancel an in-flight credit write or replay it');
   await c.call("function(){globalThis.__myfinhubQaCardVault.releasePut();return true}");
@@ -348,7 +354,7 @@ try{
   // First-card creation exercises the empty state, cancel, then durable creation.
   const firstUrl=new URL(creditUrl);firstUrl.searchParams.set('state','credit-first-card');
   await c.send('Page.navigate',{url:firstUrl.href});
-  await waitFor("function(){return !!document.querySelector('.credit-card-empty')&&!document.querySelector('.stack-card')&&!!globalThis.__myfinhubQaCardVault}",'first credit empty state');
+  await waitFor("function(){return !!document.querySelector('.credit-card-empty')&&!document.querySelector('.stack-card')&&globalThis.__myfinhubQaCardVault?.calls.length===0}",'first credit empty state');
   const draftFirst=async()=>{
     await clickText('[data-credit-create-opener]','Προσθήκη πιστωτικής');
     await waitFor("function(){return !!document.querySelector('.card-create-modal')}",'first card profile');

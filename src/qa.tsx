@@ -302,7 +302,6 @@ function buildQaData(params:URLSearchParams){
     next.state.settings.categoryIconPackSelections={};next.state.settings.subcategoryIconPackSelections={};
   }
   if(params.get('card-vault')==='ready')next.state.cards=(next.state.cards??[]).map(card=>card.id==='qa-debit-card'?{...card,last4:'4242',vaultRef:'qa-debit-card'}:card);
-  if(params.get('card-vault')==='credit-ready')next.state.cards=(next.state.cards??[]).map(card=>card.kind==='credit'&&card.active!==false?{...card,last4:'4242',vaultRef:card.id}:card);
   if(params.get('motion')==='reduced')next.state.settings.motion='reduced';
   next.state.settings.textSize=initialTextSize(params.get('text'));
   next.state.budgets=next.state.budgets??[];next.state.transactionRules=next.state.transactionRules??[];next.state.deletedCards=next.state.deletedCards??[];
@@ -403,6 +402,7 @@ function buildQaData(params:URLSearchParams){
       next.state.cards=[...cards.filter(card=>card.kind!=='credit'||card.active===false),base,...generated];
     }
   }
+  if(params.get('card-vault')==='credit-ready')next.state.cards=(next.state.cards??[]).map(card=>card.kind==='credit'&&card.active!==false?{...card,last4:'4242',vaultRef:card.id}:card);
   if(params.get('state')==='loans-liability'){
     next.seed.loans=[];next.state.loanOverrides={};next.state.loanExtra={};
     next.state.customLoans=[{id:'qa-external-liability',name:'QA External Loan',total:120,installment:30,installments:4,kind:'loan',accountingMode:'liability-repayment',principalBaseline:{date:'2026-08-01',principal:100},firstExpectedDate:'2026-08-17',defaultAccountId:'piraeus-payroll'}];
