@@ -1,8 +1,8 @@
 # MyFinHub status
 
-## Active workstream — owner app-wide UI/UX and logic review (PR #723)
+## Checkpoint 56 — UI/UX accepted and integrated; Windows lifecycle CI follow-up (2026-12-12)
 
-[Current plan and checkpoints](docs/audits/OWNER_APPWIDE_UX_LOGIC_REVIEW_20261212.md) · [live PR #723](https://github.com/MariosGiannakaras/MyFinHub/pull/723). Source 6/6 implementations · 13/13 sub-implementations; final runtime/visual acceptance 0/6. K passed full automated gates; L contains visual corrections but failed one historical literal PAN CSS guard. M reconciles the guard, strengthens narrow-desktop Recurring containment and conserves CSS budget. Review exact live head CI and artifacts before protected integration into develop. Main remains the verified v1.7.7 release below; Windows publication and #616/#655 remain independent.
+[Audit plan](docs/audits/OWNER_APPWIDE_UX_LOGIC_REVIEW_20261212.md) · [#723 acceptance](https://github.com/MariosGiannakaras/MyFinHub/pull/723#issuecomment-7654206265). Implementations 6/6 · sub-implementations 13/13 · runtime/visual acceptance 6/6. M exact Ready CI 48983441046 and CodeQL 48983441050 PASS, 2941 tests and direct review of 78 captures. Protected squash to develop 03492a47f9c83b97f5b8462e027042aac66c6362 with identical tree; [develop push CI 48991088638](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/48991088638) failed one Windows lifecycle harness race; all sibling jobs PASS. [Incident](https://github.com/MariosGiannakaras/MyFinHub/pull/723#issuecomment-7655234839). Follow-up branch `fix/windows-close-probe-process-race`: bounded original-process wait, retained timeout/exit/backend assertions, focused source lock and FP-046. Review full exact-head CI before protected integration, then integrated push CI before release. Main v1.7.7 unchanged; CSS 559.9/560 KiB soft warning; Windows publication and #616/#655 remain independent.
 
 ## Checkpoint 55 — verified Web/API v1.7.7 production and release metadata synchronization (2026-12-11)
 

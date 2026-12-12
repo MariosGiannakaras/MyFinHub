@@ -938,6 +938,24 @@
       "guards": [
         "tests/finance-projection-chunk-source.test.ts"
       ]
+    },
+    {
+      "id": "FP-046",
+      "title": "Wait for the original packaged process instead of racing a PID lookup",
+      "category": "ci-tooling",
+      "severity": "medium",
+      "rootCause": "After the packaged Electron window-state probe wrote successful evidence, normal process exit occurred between HasExited and Wait-Process -Id in develop push CI 48991088638. PowerShell failed before exit-code and orphan-backend assertions.",
+      "prevention": "Keep the Process returned by Start-Process -PassThru and use its bounded WaitForExit(10000), which also handles already-exited processes. Retain the timeout failure and cleanup, require exit code zero, and assert that the hidden local backend has stopped; never suppress an actual lifecycle failure. Use the existing Windows packaged smoke and focused source guard.",
+      "paths": [
+        ".github/workflows/desktop-windows.yml",
+        "tests/desktop-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/723"
+      ],
+      "guards": [
+        "tests/desktop-source.test.ts"
+      ]
     }
   ]
 }
