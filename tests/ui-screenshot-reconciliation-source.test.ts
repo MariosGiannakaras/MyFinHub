@@ -84,7 +84,7 @@ describe('owner screenshot reconciliation #630 shared UX source locks',()=>{
     expect(details).toContain("requireCvv?'Απαιτείται CVV 3 ψηφίων.':'Κενό = διατήρηση υπάρχοντος CVV'");
     expect(details).toContain('normalizeCardDetailsInput({pan,expiry,cvv},{requireCvv})');
     expect(read('src/pages/CardsPage.tsx')).toContain('<CardDetailsDialog inline open');
-    expect(read('src/pages/CreditCardPage.tsx')).toContain('<CardDetailsDialog inline open');
+    expect(read('src/pages/CreditCardPage.tsx')).toContain('<CardDetailsDialog key={detailsCard.id} inline open');
     expect(style).toContain('display:block;width:100%;min-width:0;max-width:100%');
     expect(style).not.toContain('.app-card-details-dialog-body');
     expect(details).not.toContain('DialogShell');

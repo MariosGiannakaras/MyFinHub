@@ -1,10 +1,11 @@
 import { Archive, Copy, Eye, EyeOff, Pencil, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { BankBrandMark } from './BankBrandMark';
 import { CardNetworkMark } from './CardNetworkMark';
 import { cardBrandSurfaceTone, cardThemeClass } from '../lib/cardDesigns';
 import { cardLabel } from '../lib/cards';
 import { cardVaultErrorMessage, revealCardSecret } from '../lib/cardVaultClient';
+import { authScopeEpoch, subscribeAuthScopeReset } from '../lib/authScopedCache';
 import { copyTextWithFallback } from '../lib/copyTextWithFallback';
 import { OperationFeedback, type OperationFeedbackTone } from './OperationFeedback';
 import { CARD_TILT_REST, cardPointerTiltAllowed, cardPointerTiltTransform } from '../lib/cardPointerTilt';
@@ -85,7 +86,9 @@ export function InteractivePaymentCard({
   const mountedRef=useRef(false);
   const activeCardIdRef=useRef(card.id);
   activeCardIdRef.current=card.id;
-  const isActiveCard=(id:string)=>mountedRef.current&&activeCardIdRef.current===id&&!archivingRef.current;
+  const isActiveCard=(id:string)=>mountedRef.current&&activeCardIdRef.current===id&&!archivingRef.current&&Boolean(cardRef.current?.isConnected);
+  const secretRequest=()=>({id:card.id,epoch:authScopeEpoch(),face:cardRef.current});
+  const currentSecretRequest=(request:ReturnType<typeof secretRequest>)=>isActiveCard(request.id)&&request.epoch===authScopeEpoch()&&request.face===cardRef.current;
   const deleteProgressRef=useRef(0);
   const archivePointerIdRef=useRef<number|null>(null);
   const archiveDragCleanupRef=useRef<(()=>void)|null>(null);
@@ -96,13 +99,19 @@ export function InteractivePaymentCard({
   const tiltFrameRef=useRef<number|null>(null);
   useEffect(()=>{mountedRef.current=true;return()=>{mountedRef.current=false}},[]);
 
+  const editing=Boolean(detailsEditor);
+  // A replaced physical face or retired owner session must never reuse a
+  // previous reveal. Clear before paint, and reject pending results by face/epoch.
+  useLayoutEffect(()=>{setRevealed({});setBusy(false)},[editing,card.id]);
+  useEffect(()=>subscribeAuthScopeReset(()=>{setRevealed({});setBusy(false);setMessage('')}),[]);
+
   const loadSecrets=async()=>{
-    const requestedId=card.id;
+    const request=secretRequest(),requestedId=request.id;
     setBusy(true);setMessage('');
     try{
       // A missing server vault entry is not a successful reveal.
       const server=await revealCardSecret(requestedId);
-      if(!isActiveCard(requestedId))return null;
+      if(!currentSecretRequest(request))return null;
       if(!server.pan&&!server.expiry&&!server.cvv){
         setMessageTone('error');setMessage('Δεν υπάρχουν αποθηκευμένα πλήρη στοιχεία για αυτή την κάρτα.');
         setRevealed({});
@@ -110,14 +119,14 @@ export function InteractivePaymentCard({
       }
       setRevealed(server);return server;
     }catch(error){
-      if(!isActiveCard(requestedId))return null;
+      if(!currentSecretRequest(request))return null;
       setRevealed({});setMessageTone('error');setMessage(cardVaultErrorMessage(error));return null;
-    }finally{if(isActiveCard(requestedId))setBusy(false)}
+    }finally{if(currentSecretRequest(request))setBusy(false)}
   };
 
   const toggleReveal=async()=>{if(visible){setRevealed({});return}await loadSecrets()};
   const copy=async(field:keyof Secrets,label:string)=>{
-    const requestedId=card.id;
+    const request=secretRequest(),requestedId=request.id;
     if(busy||copyInFlight.current||!isActiveCard(requestedId))return;
     // The DOM can dispatch two clicks before React repaints disabled buttons.
     // Lock before either the vault read or the clipboard promise is awaited.
@@ -127,16 +136,16 @@ export function InteractivePaymentCard({
       if(!available)return; // Preserve an actual vault error from loadSecrets.
       // Route unmount, replacement or archive may happen during vault retrieval.
       // A stale sensitive value must never reach the system clipboard.
-      if(!isActiveCard(requestedId))return;
+      if(!currentSecretRequest(request))return;
       const current=available[field];
       if(!current){
         setMessageTone('error');setMessage('Δεν υπάρχει αποθηκευμένη τιμή για αντιγραφή.');
         return;
       }
       await copyTextWithFallback(current);
-      if(isActiveCard(requestedId)){setMessageTone('success');setMessage(`${label} αντιγράφηκε.`)}
+      if(currentSecretRequest(request)){setMessageTone('success');setMessage(`${label} αντιγράφηκε.`)}
     }catch{
-      if(isActiveCard(requestedId)){setMessageTone('error');setMessage('Δεν ήταν δυνατή η αντιγραφή.')}
+      if(currentSecretRequest(request)){setMessageTone('error');setMessage('Δεν ήταν δυνατή η αντιγραφή.')}
     }finally{
       copyInFlight.current=false;
       if(mountedRef.current&&activeCardIdRef.current===requestedId)setCopyBusy(false);
@@ -276,7 +285,7 @@ export function InteractivePaymentCard({
           <div className="card-brand-block"><div className="card-brand"><PrototypeBrand card={card} bank={bank}/></div><div className="card-nickname">{card.nickname}</div></div>
           <div className="card-toolbar">
             <button className="card-icon-btn card-icon-reveal" type="button" disabled={busy} aria-pressed={visible} aria-label={visible?'Απόκρυψη στοιχείων':'Εμφάνιση στοιχείων'} title={visible?'Απόκρυψη στοιχείων':'Εμφάνιση στοιχείων'} onClick={()=>void toggleReveal()}>{visible?<EyeOff/>:<Eye/>}</button>
-            {(onEditDetails||onEditCard)?<button className="card-icon-btn card-icon-management" type="button" disabled={busy} aria-label={`Επεξεργασία κάρτας ${card.nickname}`} title="Επεξεργασία στοιχείων" onClick={()=>{if(onEditDetails)onEditDetails(card);else onEditCard?.(card)}}><Pencil/></button>:null}
+            {(onEditDetails||onEditCard)?<button className="card-icon-btn card-icon-management" type="button" disabled={busy} aria-label={`Επεξεργασία κάρτας ${card.nickname}`} title="Επεξεργασία στοιχείων" onClick={()=>{if(onEditDetails){setRevealed({});onEditDetails(card)}else onEditCard?.(card)}}><Pencil/></button>:null}
             {onArchive?<button className="card-icon-btn card-icon-management" type="button" disabled={busy||archiveDisabled} aria-label="Αρχειοθέτηση κάρτας" title="Αρχειοθέτηση κάρτας" onClick={()=>{setArchiveProgress(0);setDeleteOffset(0);setDeleteOpen(true)}}><Archive/></button>:null}
           </div>
         </header>

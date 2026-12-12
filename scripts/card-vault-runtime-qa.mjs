@@ -35,7 +35,7 @@ class Cdp{
 const assert=(value,message)=>{if(!value)throw new Error(`Card-vault runtime QA assertion failed: ${message}`)};
 function vaultFixture(initialSecret){
   const original=globalThis.fetch.bind(globalThis);
-  const state={secret:initialSecret,calls:[],nextPutReceipt:null};
+  const state={secret:initialSecret,calls:[],nextPutReceipt:null,holdNextRead:false,releaseRead:null,readReleased:false};
   globalThis.__myfinhubQaCardVault=state;
   globalThis.fetch=async function(input,init){
     const raw=typeof input==='string'?input:input instanceof URL?input.href:input.url;
@@ -44,12 +44,13 @@ function vaultFixture(initialSecret){
     let body={};try{body=JSON.parse(typeof init?.body==='string'?init.body:'{}')}catch{}
     state.calls.push({method,cardId:body.cardId||null});
     if(method==='POST'){
+      if(state.holdNextRead){state.holdNextRead=false;const snapshot=state.secret;await new Promise(resolve=>{state.releaseRead=resolve});state.readReleased=true;return new Response(JSON.stringify(snapshot),{status:200,headers:{'content-type':'application/json'}})}
       if(!state.secret)return new Response(JSON.stringify({code:'CARD_SECRET_NOT_FOUND',error:'missing'}),{status:404,headers:{'content-type':'application/json'}});
       return new Response(JSON.stringify(state.secret),{status:200,headers:{'content-type':'application/json'}});
     }
     if(method==='PUT'){
       if(state.nextPutReceipt==='reject'){state.nextPutReceipt=null;return new Response(JSON.stringify({code:'INVALID_CARD_PAN'}),{status:400,headers:{'content-type':'application/json'}})}
-      state.secret={pan:body.pan||undefined,expiry:body.expiry||undefined,cvv:body.cvv||undefined};
+      state.secret={pan:body.pan||undefined,expiry:body.expiry||undefined,cvv:body.cvv||state.secret?.cvv||undefined};
       const digits=String(body.pan||'').replace(/\D/g,'');
       if(state.nextPutReceipt==='hold'){
         state.nextPutReceipt=null;
@@ -310,6 +311,76 @@ try{
   await waitFor("function(count){const top=document.querySelector('.stack-card.top');return !document.querySelector('.app-card-details-inline')&&top?.textContent?.includes('QA Inline Credit')&&document.querySelectorAll('.stack-card').length===count+1}",'new credit confirmed vault and profile receipts select the newly created card',[originalCount]);
   assert(await c.call("function(){const q=globalThis.__myfinhubQaCardVault,top=document.querySelector('.stack-card.top');return q.calls.filter(x=>x.method==='PUT').length===1&&q.calls.find(x=>x.method==='PUT').cardId===top.dataset.cardId}"),'new credit vault receipt belongs to newly selected card ID');
   await screenshot('credit-inline-created-masked');
+
+  // Retire a genuinely pending deck read by opening the React-owned face.
+  await creditReady();
+  await c.call("function(){const q=globalThis.__myfinhubQaCardVault;q.holdNextRead=true;document.querySelector('.stack-card.top .reveal-btn').click();return true}");
+  await waitFor("function(){return typeof globalThis.__myfinhubQaCardVault.releaseRead==='function'}",'credit deck read pending before edit');
+  await openCredit();
+  await pressEscape();
+  await waitFor("function(){return !!document.querySelector('.stack-card.top .edit-details-btn')&&!document.querySelector('.app-card-details-inline')}",'credit editor cancelled before old deck read resolves');
+  await c.call("function(){const q=globalThis.__myfinhubQaCardVault;q.releaseRead();return true}");
+  await waitFor("function(){return globalThis.__myfinhubQaCardVault.readReleased}",'obsolete deck read delivered');
+  await sleep(100);
+  assert(await c.call("function(){return document.querySelector('.stack-card.top .payment-card')?.dataset.revealed==='false'&&document.querySelectorAll('.stack-card [data-secret=number]').length>0&&[...document.querySelectorAll('.stack-card [data-secret=number]')].every(n=>n.textContent.includes('••••'))}"),'retired deck read never paints secrets after edit cancellation');
+  await screenshot('credit-inline-stale-deck-read');
+
+  // Full legacy read stays intact; strict new-write policy still rejects it.
+  for(const [width,height,mobile] of [[1440,1000,false],[320,812,true]]){
+    await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+    await creditReady();
+    await c.call("function(){globalThis.__myfinhubQaCardVault.secret={pan:'42424242424242424242424242424242',expiry:'12/31',cvv:'123'};return true}");
+    await openCredit();
+    const legacy=await c.call("function(){const field=document.querySelector('.card-inline-pan');return {digits:field.value.replace(/[^0-9]/g,'').length,rows:field.rows,fit:field.scrollHeight<=field.clientHeight+2&&field.scrollWidth<=field.clientWidth+2,clones:document.querySelectorAll('.stack-card,.ghost-back').length}}");
+    assert(legacy.digits===32&&legacy.rows===2&&legacy.fit&&legacy.clones===0,'full legacy PAN readable in isolated editor at '+width);
+    await clickAria('Αποθήκευση στοιχείων κάρτας');
+    await waitFor("function(){return document.querySelector('.app-card-details-inline [role=alert]')?.textContent?.includes('16 ψηφία')}",'legacy PAN requires explicit valid replacement');
+    assert(await c.call("function(){return globalThis.__myfinhubQaCardVault.calls.every(x=>x.method!=='PUT')&&globalThis.__myfinhubQaCardVault.secret.pan.length===32}"),'legacy read and rejected write do not truncate stored value');
+    await screenshot('credit-inline-legacy-'+width);
+    if(mobile){
+      const point=await c.call("function(){const b=document.querySelector('.credit-inline-mode button[aria-label^=\\\"Ακύρωση επεξεργασίας\\\"]');b.scrollIntoView({block:'center',behavior:'instant'});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}}");
+      await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+      await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }else await pressEscape();
+    await waitFor("function(){return !document.querySelector('.app-card-details-inline')&&document.querySelector('.stack-card.top .payment-card')?.dataset.revealed==='false'}",'legacy cancel returns masked card via keyboard/touch');
+  }
+
+  // First-card creation exercises the empty state, cancel, then durable creation.
+  const firstUrl=new URL(creditUrl);firstUrl.searchParams.set('state','credit-first-card');
+  await c.send('Page.navigate',{url:firstUrl.href});
+  await waitFor("function(){return !!document.querySelector('.credit-card-empty')&&!document.querySelector('.stack-card')&&!!globalThis.__myfinhubQaCardVault}",'first credit empty state');
+  const draftFirst=async()=>{
+    await clickText('[data-credit-create-opener]','Προσθήκη πιστωτικής');
+    await waitFor("function(){return !!document.querySelector('.card-create-modal')}",'first card profile');
+    await setInput('Όνομα κάρτας','QA First Credit');
+    await c.call("function(){document.querySelector('.card-create-modal .design-option').click();return true}");
+    await clickText('.card-create-modal button','Προσθήκη κάρτας');
+    await waitFor("function(){return !!document.querySelector('[data-credit-new-draft] .card-inline-pan')&&!document.querySelector('.stack-card')}",'first card face draft');
+  };
+  await draftFirst();await clickAria('Ακύρωση επεξεργασίας στοιχείων κάρτας');
+  await waitFor("function(){return !!document.querySelector('.credit-card-empty')&&!document.querySelector('.app-card-details-inline')&&document.activeElement?.matches('[data-credit-create-opener]')}",'first card cancel restores empty state and opener');
+  assert(await c.call("function(){return globalThis.__myfinhubQaCardVault.calls.length===0}"),'first card cancel writes nothing');
+  await draftFirst();await setInput('Αριθμός κάρτας','4242 4242 4242 4242');await setInput('Λήξη κάρτας','12/31');await setInput('CVV κάρτας','123');
+  await clickAria('Αποθήκευση στοιχείων κάρτας');
+  await waitFor("function(){return document.querySelectorAll('.stack-card').length===1&&document.querySelector('.stack-card.top')?.textContent.includes('QA First Credit')&&!document.querySelector('.app-card-details-inline')}",'first credit appears only after save');
+  assert(await c.call("function(){const q=globalThis.__myfinhubQaCardVault,top=document.querySelector('.stack-card.top');return q.calls.filter(x=>x.method==='PUT').length===1&&q.calls.find(x=>x.method==='PUT').cardId===top.dataset.cardId&&top.querySelector('.payment-card').dataset.revealed==='false'}"),'first credit receipt targets new identity and returns masked');
+  await screenshot('credit-inline-first-card-mobile');
+
+  // Shared debit owner must discard cached reveal on edit exit and auth retirement.
+  await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  await c.send('Page.navigate',{url:url.href});
+  await waitFor("function(){return !!document.querySelector('[data-command-card-id=qa-debit-card]')&&!!globalThis.__myfinhubQaCardVault}",'fresh debit reveal fixture');
+  await c.call("function(){document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal').click();return true}");
+  await waitFor("function(){return document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal')?.getAttribute('aria-pressed')==='true'}",'debit reveal before edit');
+  await clickAria('Επεξεργασία κάρτας QA Debit');
+  await waitFor("function(){return !!document.querySelector('.app-card-details-inline textarea:not(:disabled)')}",'debit edit loaded');
+  await pressEscape();
+  await waitFor("function(){return document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal')?.getAttribute('aria-pressed')==='false'}",'debit cancel does not restore stale revealed PAN');
+  await c.call("function(){document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal').click();return true}");
+  await waitFor("function(){return document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal')?.getAttribute('aria-pressed')==='true'}",'debit fresh reveal');
+  await c.call("function(){window.dispatchEvent(new Event('myfinhub:auth-scope-reset'));return true}");
+  await waitFor("function(){return document.querySelector('[data-command-card-id=qa-debit-card] .card-icon-reveal')?.getAttribute('aria-pressed')==='false'}",'debit revealed face masks on auth retirement');
+  await screenshot('debit-inline-retired-scope-masked');
 
   console.log('Card Vault runtime QA passed: receipt provenance, no replay, old-auth secret isolation, and desktop/mobile warning.');
 }finally{

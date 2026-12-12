@@ -148,6 +148,10 @@ describe('canonical credit-card stack adoption',()=>{
     expect(qa).toContain('normal PAN font, spacing and line height do not shrink on reveal');
   });
 
+  it('covers legacy, first-card, actual touch cancel and pending deck-read retirement',()=>{
+    const qa=readFileSync(new URL('../scripts/card-vault-runtime-qa.mjs',import.meta.url),'utf8');
+    for(const marker of ['retired deck read never paints secrets','full legacy PAN readable','legacy read and rejected write do not truncate','Input.dispatchTouchEvent','first credit receipt targets new identity','debit cancel does not restore stale revealed PAN','debit revealed face masks on auth retirement'])expect(qa).toContain(marker);
+  });
   it('preserves the owner-approved flexible PAN policy when card secrets are revealed',()=>{
     expect(stack).toContain("function formatPan(value:string){return value.replace(/\\D/g,'').replace(/(.{4})/g,'$1 ').trim();}");
     expect(stack).not.toContain('.slice(0,16)');

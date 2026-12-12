@@ -392,6 +392,7 @@ function buildQaData(params:URLSearchParams){
     const payzy=params.get('state')==='credit-greek-nickname-payzy';
     next.state.cards=(next.state.cards??[]).map(card=>card.kind==='credit'&&card.active!==false?{...card,nickname:'Ύψος ΐΰ',...(payzy?{bankId:'payzy',designId:'payzy-neo'}:{})}:card);
   }
+  if(params.get('state')==='credit-first-card')next.state.cards=(next.state.cards??[]).filter(card=>card.kind!=='credit');
   if(params.get('state')==='credit-stack'||params.get('state')==='credit-stack-long'){
     const cards=next.state.cards??[],base=cards.find(card=>card.kind==='credit'&&card.active!==false);
     if(base){
