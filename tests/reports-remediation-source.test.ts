@@ -80,7 +80,10 @@ describe('Reports post-v1.4 remediation contracts',()=>{
   });
 
   it('bounds wide desktop measure and removes duplicate period chrome',()=>{
-    expect(css).toContain('width:min(100%,1680px);margin-inline:auto');
+    const geometry=readFileSync(new URL('../src/styles/workspace-heading-metrics.css',import.meta.url),'utf8');
+    expect(geometry).toContain('width:min(100%,1680px);margin-inline:auto');
+    expect(geometry).toContain('width:min(100%,2240px)');
+    expect(css).toContain('.reports-dense>:is([data-financial-position],[data-expense-analysis]){grid-column:auto;min-width:0}');
     expect(page).toContain('className="report-selected-period"');
     expect(page).toContain('eyebrow="ΑΝΑΦΟΡΕΣ"');
     expect(page).not.toContain('report-period-chip');

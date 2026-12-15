@@ -137,3 +137,40 @@ Exact Ready head `ea03d1e216ed945baf83950079d24fff07f51939`: [CI 49616664398](ht
 ## Checkpoint Q — all implemented corrections accepted and integrated
 
 Implementations 4/4 · Sub-implementations 8/8 · focused visual acceptance 11/11. [Checkpoint Q acceptance](https://github.com/MariosGiannakaras/MyFinHub/pull/732#issuecomment-7749865244): exact Ready 7efdf204e75a9cb503be59e73c1cee84e3947d5e, required CI 49631648118 and direct CodeQL 49631647959 SUCCESS. 2946/2946 tests, 1207 primary Chromium captures, zero retries/fallback; all required Windows, WebKit, security, Lighthouse and loading-shift jobs passed, zero root/API vulnerabilities. JS 525.7/528 KiB and CSS 559.9/560 KiB raw (soft warning). Desktop Dashboard perf97/a11y100/CLS .003; Reports perf95/a11y100/CLS .000. Downloaded exact artifact 16924498613 and inspected all six V03 stress views and native monetary/date/action crops; large negative balances and long Greek names contained at 1440 regression and both owner-selected targets. Also inspected exact keyboard/tooltip/date focus evidence and 19 Windows host/titlebar views. Prior 242-image focused artifact 16911133951: further direct inspection of 24 dark/24 empty route compositions, 20 Settings tab/scroll views, 22 other scroll views, and 34 auth/lock/dialog/date/Quick Entry/404 crops. All captured routes and states reviewed across earlier checkpoints and these bounded passes; no new blocking defect identified. Independent tooltip capture at both exact targets and exhaustive every-control/state inspection are not claimed; A1 residual remains a coverage limitation, not a known source defect. The focused-to-Ready product delta only affects Recurring masked currency and intermediate Transactions intrinsic width, with actual rendered proof of both. Shared renderer and exact required Windows CI accepted; not a new installer publication. All V01–V11 accepted on exact final required CI with the documented direct evidence. Protected squash #732 into develop `36b3d9a1f82ec477c7d01500b0f818aff186d570`, identical accepted tree 29c843bf3f55b8d4b94b3aaa8309b63e59b40d3e. [Integration CI 49647749343](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/49647749343) in progress at observation. Do not promote until green. #727 publication closeout had a STATUS-only overlap; preserve both checkpoints using current develop ancestry and exact existing verified v1.7.8 metadata, no product change. Carry metadata to next coherent validated functional release, not a redundant documentation-only main deployment. No production, database or Android changes. Next verify exact integration CI, #727 required CI and protected metadata integration; reconcile release plan, preserve immutable v1.7.8 tag/assets, then validate coherent new Web/Windows release. No claim of exhaustive UI acceptance or current production release.
+
+## Strategic design follow-up — 2026-12-16
+
+Owner requested the design itself be challenged, not merely defect correction. Continue only on 2560×1080 and 3840×2160. #732 integrated and develop CI 49647749343 SUCCESS; #727 required CI 49648052319 and CodeQL 49648052199 SUCCESS, protected metadata-only squash to develop 7e3dae1c8d8dae852a806ca8a040d3f827aecb54. Production remains unchanged. Prior 4/4, 8/8, 11/11 correction acceptance is preserved, not re-audited.
+
+### New evidence and assessment
+
+Second-purpose direct comparison of all 24 normal route overviews from focused artifact 16911133951, at both exact targets; native Dashboard, Transactions and Planning crops inspected. These are previous accepted layout evidence, not new-candidate screenshots. Final #732 product delta only touched masked Recurring currency and intermediate Transactions width. Reviewed actual component and CSS owners, UX standards, system audit and concept provenance; original concept image bytes not re-inspected. The main design problem is discontinuity between centered narrow islands at 4K and very long scanning distances in full-width analytical workspaces. Use meaningful parallel analysis, not universal stretching or gratuitous visual churn.
+
+| Surface | Strategic assessment / remaining question |
+|---|---|
+| Dashboard | Account-first priority is right; assess information hierarchy and tall-card/above-fold analytics tradeoffs. |
+| Transactions | List/detail model is sound; examine ledger scan distance and detail allocation at 4K. |
+| Cards | Existing bounded gallery/activity composition is useful; assess information versus decoration without undoing accepted rich-gallery behavior. |
+| Credit | Assess alignment of bounded hero with full-width history and activity. |
+| Loans | Assess action hierarchy and comparative visibility, not arbitrary width. |
+| Lending | Assess person/balance/action grouping and contextual comparison. |
+| Recurring | Assess schedule hierarchy and task density. |
+| Savings | Assess goal hierarchy and progress/action composition. |
+| Planning | At 4K overly wide forecast and schedule, with separate centered account comparison; header actions waste available width at both targets. Adopt two-pane composition at 4K. |
+| Attention | Assess priority/action grouping; focused measure may be appropriate. |
+| Reports | Long vertical introduction delays chart analysis; pair existing complementary summaries and expand bounded analytical workspace. |
+| Settings | Assess discoverability and task-oriented grouping across tabs, not a gratuitous redesign. |
+| Shell / auth / forms | Compare navigation, typography, action hierarchy and task flows; preserve accepted security and accessibility. |
+
+References for evaluation: Carbon 2x Grid and Data Table guidelines, existing UX_STANDARDS and owner concept provenance. No external design copied.
+
+### Strategic batch 1 — adaptive analysis workspaces
+
+- [x] S1 Planning adaptive composition (source implemented)
+  - [x] S1.1 Align heading actions at wide viewports; 4K forecast/schedule alongside account comparisons, preserve order and full-width note; matching loading skeleton.
+  - [x] S1.2 Actual target geometry and loading-axis QA contracts retain 2560 composition and account-card bounds.
+- [x] S2 Reports analytical composition (source implemented)
+  - [x] S2.1 Pair existing complementary summaries at both targets, cap workspace at 2240px and preserve full-width other analysis; share loading axis.
+  - [x] S2.2 Target geometry and expanded masked/revealed Reports editor coverage at both owner targets; existing responsive guards retained.
+
+Implementations 2/2 · Sub-implementations 4/4 for this bounded first batch, source completion only. Strategic audit as a whole remains incomplete. Branch feat/desktop-strategic-ui-ux-20261216, base 7e3dae1c8d8dae852a806ca8a040d3f827aecb54. No local runnable checkout; build, required CI, CSS budget (previously 559.9/560 KiB), exact candidate render and direct inspection pending. No gate weakened. No finance/auth/API/database/Android or production changes. Do not release unvalidated redesigns. Next: verify Draft CI, fix actual failures without raising budgets, collect focused exact-target evidence and inspect it; continue remaining strategic review (Dashboard/shell, ledger/Credit, other domain layouts, forms/chart clarity and residual states). Promote only coherent accepted batches. Revisit only evidenced flaws; record rejected alternatives and reasons, not forced redesign of every page.

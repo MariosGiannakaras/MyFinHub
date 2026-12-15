@@ -1,5 +1,5 @@
 /* Dense owner-approved Reports composition. Canonical finance logic remains in existing selectors/components. */
-.reports-dense{gap:12px;width:min(100%,1680px);margin-inline:auto;padding-bottom:18px;font-size:var(--ux-dense-data-size)}
+.reports-dense{gap:12px;padding-bottom:18px;font-size:var(--ux-dense-data-size)}
 .reports-dense .report-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;scroll-margin-top:72px}
 .reports-dense .report-heading h1{margin-bottom:3px}
 .reports-dense .report-heading p{max-width:720px;margin:0}
@@ -86,3 +86,5 @@
 
 /* Keep credit utilisation, debt and available limit on separate readable lines. */
 .report-credit-portfolio-card>div{display:grid;gap:5px;min-width:0}
+
+@media(min-width:2400px){.reports-dense{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.reports-dense>*{grid-column:1/-1}.reports-dense>:is([data-financial-position],[data-expense-analysis]){grid-column:auto;min-width:0}}

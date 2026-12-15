@@ -20,7 +20,7 @@
   .planning-page>.page-heading>.save-button{grid-column:3;min-height:42px;align-self:start;padding:0 15px;border-radius:10px;white-space:normal;max-width:100%}
 
   .planning-approved-desktop{display:grid;gap:14px;min-width:0}
-  .planning-approved-desktop>.panel{border:1px solid var(--border-subtle);background:var(--surface);box-shadow:var(--shadow-soft)}
+  :is(.planning-approved-desktop,.planning-wide-main)>.panel{border:1px solid var(--border-subtle);background:var(--surface);box-shadow:var(--shadow-soft)}
 
   .planning-approved-forecast{min-height:292px;display:grid;grid-template-rows:auto minmax(0,1fr);padding:0;border-radius:16px!important;overflow:hidden}
   .planning-forecast-summary{display:grid;grid-template-columns:minmax(330px,1.45fr) repeat(3,minmax(max-content,.48fr)) minmax(148px,.56fr);align-items:center;padding:14px 14px 12px 16px}
@@ -160,3 +160,5 @@
   .planning-detail-toggle{grid-area:1/3;justify-self:end}
 }
 
+
+@media(min-width:2100px){.planning-page>.page-heading>.heading-actions{grid-area:1/3;justify-self:end}}

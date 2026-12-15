@@ -56,3 +56,7 @@ Primary references used during redesign:
 - W3C WCAG 2.2: contrast, non-text contrast, target size, focus visibility.
 - Material Design 3: consistent interaction states and state layers.
 - Apple Human Interface Guidelines: purposeful motion, feedback, reduced motion.
+
+### Wide analytical workspaces
+
+Use available desktop width for genuinely simultaneous, related analysis rather than stretching one table or chart indefinitely. Planning retains the stacked forecast/schedule and bounded account comparison at 2560×1080; at 3840×2160 use adjacent forecast/schedule and account-comparison panes with the disclosure note below both. Reports pairs financial position and expense analysis at both targets in a bounded 2240px workspace; budgets and other analysis retain the full workspace width. Loading uses the same horizontal composition. These are candidate contracts pending rendered acceptance; preserve finance semantics, DOM interaction order, existing smaller-viewport safety regressions and theme parity.

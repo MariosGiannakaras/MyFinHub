@@ -5,7 +5,7 @@ const css=readFileSync(new URL('../src/styles/planning-approved-target.css',impo
 
 describe('Planning desktop theme surfaces',()=>{
   it('uses semantic surfaces for scheduled and forecast content',()=>{
-    expect(css).toContain('.planning-approved-desktop>.panel{border:1px solid var(--border-subtle);background:var(--surface)');
+    expect(css).toContain(':is(.planning-approved-desktop,.planning-wide-main)>.panel{border:1px solid var(--border-subtle);background:var(--surface)');
     expect(css).toContain('background:var(--surface-inset)');
     expect(css).toContain('background:var(--surface-2)');
     expect(css).toContain('background:var(--control-bg)');
