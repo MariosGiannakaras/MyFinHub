@@ -1,0 +1,68 @@
+name: Desktop Design Focused QA
+
+on:
+  pull_request:
+    branches: [develop]
+    types: [synchronize, edited]
+
+concurrency:
+  group: desktop-design-focused-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  desktop-design-evidence:
+    name: owner-selected desktop evidence
+    # Diagnostic Draft opt-in only. Ready CI already executes the normal
+    # theme-system suite; this is not a substitute for any required gate.
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '<!-- run-desktop-design-focused-qa -->')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Capture synthetic desktop evidence on primary Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check scripts/theme-system-qa.mjs
+          PRIMARY_BROWSER="$(command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$PRIMARY_BROWSER" ]; then echo "Primary Chromium required"; exit 1; fi
+          export MYFINHUB_QA_PRIMARY_BROWSER="$PRIMARY_BROWSER"
+          export MYFINHUB_QA_REQUIRE_PRIMARY=1
+          mkdir -p "$RUNNER_TEMP/desktop-design/screenshots" "$RUNNER_TEMP/desktop-design/logs" "$RUNNER_TEMP/desktop-design/bin"
+          cat > "$RUNNER_TEMP/desktop-design/bin/google-chrome" <<'BROWSER_WRAPPER'
+          #!/usr/bin/env bash
+          exec "$MYFINHUB_QA_PRIMARY_BROWSER" --disable-dev-shm-usage "$@"
+          BROWSER_WRAPPER
+          chmod +x "$RUNNER_TEMP/desktop-design/bin/google-chrome"
+          export PATH="$RUNNER_TEMP/desktop-design/bin:$PATH"
+          export MYFINHUB_UX_EVIDENCE_DIR="$RUNNER_TEMP/desktop-design/screenshots"
+          export RHEOMIQ_QA_URL=http://127.0.0.1:5173/qa.html
+          npm run dev:web > "$RUNNER_TEMP/desktop-design/logs/vite.log" 2>&1 &
+          vite_pid=$!
+          trap 'kill "$vite_pid" || true' EXIT
+          ready=0
+          for attempt in {1..40}; do
+            if curl --fail --silent "$RHEOMIQ_QA_URL" >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then cat "$RUNNER_TEMP/desktop-design/logs/vite.log"; exit 1; fi
+          "$PRIMARY_BROWSER" --version
+          node scripts/qa-script-runner.mjs scripts/theme-system-qa.mjs --desktop-targets-only 2>&1 | tee "$RUNNER_TEMP/desktop-design/logs/target-audit.log"
+      - name: Upload desktop screenshots and logs even on failure
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: myfinhub-desktop-design-focused-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/desktop-design/screenshots/*.png
+            ${{ runner.temp }}/desktop-design/logs/*.log
+          if-no-files-found: warn
+          retention-days: 14

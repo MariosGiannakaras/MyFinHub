@@ -2,6 +2,7 @@ import { inspectAppearanceChoiceFit, inspectIconPresentation, inspectSettledPres
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
+const focusedDesktopOnly=process.argv.includes('--desktop-targets-only');
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const evidenceDir=process.env.MYFINHUB_UX_EVIDENCE_DIR||'/tmp/myfinhub-theme-system-qa';
 mkdirSync(evidenceDir,{recursive:true});
@@ -57,7 +58,7 @@ try{
   };
   // The target returned by /json/new is not proof that the application document
   // has loaded. Establish a real same-origin workspace before storage or import.
-  await viewport(1440,900,false);
+  await viewport(focusedDesktopOnly?2560:1440,focusedDesktopOnly?1080:900,false);
   await navigate('dashboard',pages.dashboard);
   // Reuse the settled route captures; theme selection must not fork shared geometry.
   const desktopGeometryByRoute=new Map();
@@ -76,16 +77,56 @@ try{
     const differences=current.flatMap((item,i)=>{const expected=light?.[i];return expected&&item.key===expected.key&&item.fontSize===expected.fontSize&&Math.abs(item.width-expected.width)<=1&&Math.abs(item.height-expected.height)<=1?[]:[{key:item.key,light:expected,dark:item}]});
     assert(light?.length===current.length&&differences.length===0,'Light/Dark shared desktop geometry '+page+': '+JSON.stringify(differences));
   };
-  console.log('Theme system QA: full Light/Dark desktop + mobile route matrix');
-  for(const theme of ['light','dark']){
-    for(const item of [{mode:'desktop',width:1440,height:900,mobile:false},{mode:'mobile',width:375,height:812,mobile:true}]){
-      await viewport(item.width,item.height,item.mobile);
-      for(const [page,heading] of Object.entries(pages)){
-        await applyTheme(theme);await navigate(page,heading);const applied=await applyTheme(theme);assert(applied.theme===theme&&applied.pref===theme&&applied.stored===theme,`${theme} preference is explicit and persisted`);await assertThemePage(theme,page);if(item.mode==='desktop'&&page==='transactions')await assertLedgerPresentation(theme);if(item.mode==='desktop'&&page==='attention')await assertAttentionPresentation(theme);await shot(`${theme}-${page}-${item.mode}`,theme,page);if(item.mode==='desktop')await assertSharedDesktopGeometry(theme,page);
+  // Focused Draft evidence only. Keep the existing final matrix mandatory.
+  const captureScrolled=async(prefix,page)=>{
+    const step=await c.call("function(){return Math.max(1,Math.floor(innerHeight*.72))}");
+    let previous=-1;
+    for(let index=1;;index++){
+      const position=await c.call("function(step){const root=document.scrollingElement;const before=root.scrollTop;window.scrollTo({top:before+step,behavior:'instant'});return {before,after:root.scrollTop,max:root.scrollHeight-root.clientHeight}}",[step]);
+      if(position.after<=position.before+1){
+        assert(position.after>=position.max-2,'scroll capture reaches document end '+prefix+': '+JSON.stringify(position));
+        break;
+      }
+      assert(position.after>previous,'scroll capture progresses '+prefix);
+      previous=position.after;
+      await shot(prefix+'-scroll-'+index,'light',page);
+    }
+    await c.call("function(){window.scrollTo({top:0,behavior:'instant'})}");
+  };
+  const captureTargetDetails=async(width,height,page)=>{
+    const prefix='desktop-target-'+width+'x'+height+'-'+page;
+    const key=width+'x'+height+':'+page;
+    await assertSharedDesktopGeometry('light',key);
+    await captureScrolled(prefix,page);
+    await applyTheme('dark');
+    await assertThemePage('dark',page);
+    await shot(prefix+'-dark','dark',page);
+    await assertSharedDesktopGeometry('dark',key);
+    if(page==='transactions')await assertLedgerPresentation('dark');
+    if(page==='attention')await assertAttentionPresentation('dark');
+    await applyTheme('light');
+    if(page==='settings'){
+      const tabs=await c.call("function(){return [...document.querySelectorAll('.settings-tablist [role=tab]')].map(node=>({id:node.id,panel:node.getAttribute('aria-controls')}))}");
+      assert(tabs.length===7,'all seven Settings tabs available for target audit');
+      for(const tab of tabs){
+        await c.call("function(id){document.getElementById(id).click();window.scrollTo({top:0,behavior:'instant'})}",[tab.id]);
+        await waitFor("function(id,panel){return document.getElementById(id)?.getAttribute('aria-selected')==='true'&&!!document.getElementById(panel)?.getClientRects().length}",'selected Settings tab '+tab.id,[tab.id,tab.panel]);
+        await shot(prefix+'-'+tab.id,'light',page);
+        await captureScrolled(prefix+'-'+tab.id,page);
       }
     }
-  }
-
+    for(const state of ['empty','extreme']){
+      await navigate(page,pages[page],state);
+      await applyTheme('light');
+      await assertThemePage('light',page);
+      // Empty Planning may deliberately have no chart; retain theme/settling
+      // checks without requiring non-existent data-dependent chart artwork.
+      await shot(prefix+'-'+state,'light',state==='empty'?null:page);
+    }
+    await navigate(page,pages[page]);
+    await applyTheme('light');
+  };
+  const auditSelectedDesktop=async()=>{
   console.log('Theme system QA: owner-selected desktop composition');
   // Audit exactly the owner-selected ultrawide and 4K CSS viewports,
   // covering every route once without duplicating the full theme matrix.
@@ -106,8 +147,26 @@ try{
         }`);
         assert(stage&&stage.pageWidth>=1900&&stage.width<=1501&&stage.width>=1499&&stage.centerError<=2&&stage.sideBySide&&stage.contained,'wide desktop Credit keeps card and finance summary in one bounded composition '+width+': '+JSON.stringify(stage));
       }
+      if(focusedDesktopOnly)await captureTargetDetails(width,height,page);
     }
   }
+  };
+
+  if(focusedDesktopOnly){
+    await auditSelectedDesktop();
+    c.close();console.log('Owner-selected desktop focused rendered QA passed.');
+  }else{
+  console.log('Theme system QA: full Light/Dark desktop + mobile route matrix');
+  for(const theme of ['light','dark']){
+    for(const item of [{mode:'desktop',width:1440,height:900,mobile:false},{mode:'mobile',width:375,height:812,mobile:true}]){
+      await viewport(item.width,item.height,item.mobile);
+      for(const [page,heading] of Object.entries(pages)){
+        await applyTheme(theme);await navigate(page,heading);const applied=await applyTheme(theme);assert(applied.theme===theme&&applied.pref===theme&&applied.stored===theme,`${theme} preference is explicit and persisted`);await assertThemePage(theme,page);if(item.mode==='desktop'&&page==='transactions')await assertLedgerPresentation(theme);if(item.mode==='desktop'&&page==='attention')await assertAttentionPresentation(theme);await shot(`${theme}-${page}-${item.mode}`,theme,page);if(item.mode==='desktop')await assertSharedDesktopGeometry(theme,page);
+      }
+    }
+  }
+
+  await auditSelectedDesktop();
 
   console.log('Theme system QA: representative tablet parity');
   await viewport(820,900,false);
@@ -282,4 +341,5 @@ try{
   }finally{for(const {nodeId} of fields)await c.send('CSS.forcePseudoState',{nodeId,forcedPseudoClasses:[]})}
   await c.send('Emulation.setEmulatedMedia',{features:[]});
   c.close();console.log('Theme system rendered QA passed.');
+  }
 }finally{child.kill('SIGTERM')}

@@ -120,11 +120,22 @@ describe('theme architecture source contract',()=>{
   });
 
   it('covers exactly both owner-selected desktop viewports and all routes without multiplying the theme matrix',()=>{
-    const targetMatrix=rendered.split("console.log('Theme system QA: owner-selected desktop composition');")[1]?.split("console.log('Theme system QA: representative tablet parity');")[0]??'';
+    const targetMatrix=rendered.split("console.log('Theme system QA: owner-selected desktop composition');")[1]?.split('if(focusedDesktopOnly){')[0]??'';
     expect(targetMatrix).toContain('for(const [width,height] of [[2560,1080],[3840,2160]])');
     expect(targetMatrix).toContain('for(const page of Object.keys(pages))');
     expect(targetMatrix).toContain("await shot(`desktop-target-${width}x${height}-${page}`,'light',page)");
     expect(targetMatrix).not.toMatch(/3440|5120/);
+    expect(rendered).toContain("process.argv.includes('--desktop-targets-only')");
+    expect(rendered).toContain('if(focusedDesktopOnly)await captureTargetDetails(width,height,page)');
+    expect(rendered).toContain("for(const state of ['empty','extreme'])");
+    expect(rendered).toContain('await captureScrolled(prefix,page)');
+    expect(rendered).toContain('all seven Settings tabs available for target audit');
+    const workflow=readFileSync('.github/workflows/desktop-design-focused-qa.yml','utf8');
+    expect(workflow).toContain('github.event.pull_request.draft == true');
+    expect(workflow).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+    expect(workflow).toContain('<!-- run-desktop-design-focused-qa -->');
+    expect(workflow).toContain('node scripts/qa-script-runner.mjs scripts/theme-system-qa.mjs --desktop-targets-only');
+    expect(runner).not.toContain('--desktop-targets-only');
   });
 
   it('keeps solid destructive confirmation contrast distinct from status foreground colors',()=>{

@@ -17,19 +17,23 @@ Evidence: [main run 49004207364](https://github.com/MariosGiannakaras/MyFinHub/a
   - [x] I2.1 Give actions sufficient column width and keep lifecycle controls grouped, retaining payment primary, existing linked-loan alignment, tooltips and handlers.
   - [x] I2.2 Extend existing rendered recurring geometry QA to reject fragmented management controls at desktop widths.
 - [ ] I3 Complete element/state audit and remaining corrections.
-  - [ ] I3.1 Inspect every remaining element/state at both owner-selected desktop targets (2560×1080 and 3840×2160) and reproduce findings in exact-head running application: shell/navigation, every route and scrolled section, settings tabs, charts, lists, forms, dialogs, popovers, tooltips, controls, keyboard focus, loading/empty/error, large data and text. Record per-surface acceptance and evidence; distinguish intentional privacy/focus behavior.
   - [ ] I3.2 Correct verified remaining issues with relevant regression assertions; login service-error, transaction column allocation/history scope and bounded theme-token convergence source corrections written; further state review remains pending. Do not truncate finance text or alter auth security.
-- [ ] I4 Windows parity, validation and integration.
-  - [x] I4.1 Verify shared renderer ownership: Windows packages the shared dist build, not a second frontend.
-  - [ ] I4.2 Run focused rendered checks and inspect corrected screenshots; confirm raw CSS/JS caps and relevant existing regression gates, Windows packaging/renderer/lifecycle evidence on exact coherent Ready head.
-  - [ ] I4.3 Integrate via protected develop PR when all required gates pass; retain release boundaries and verify eventual matching Web/Windows release.
-
 - [ ] I5 Holistic modern desktop design at owner-selected ultrawide and 4K targets (owner scope expansion).
   - [x] I5.1 Establish common shell/theme/density/layout direction and review available wide route evidence; update existing UX standards, not a separate design system.
   - [ ] I5.2 Evaluate every route at both exact target viewports and implement justified shared or substantial route composition improvements; first Credit grouping correction written, remaining routes and shared style review pending.
-  - [x] I5.3 Extend existing settled theme QA with all 12 routes at both exact owner-selected viewports, 2560×1080 and 3840×2160; retain prior regression gates. Code written, execution pending.
+  - [x] I5.3 Extend existing settled theme QA with all 12 routes at both exact owner-selected viewports, 2560×1080 and 3840×2160; optional Draft-only target capture mode and evidence workflow for direct inspection, including scroll coverage, all Settings tabs, Light/Dark parity and empty/extreme fixtures. Retain prior regression gates. Code written, execution pending.
 
-Implementations 2/5 completed (source) · Sub-implementations 7/12 completed. Accepted/validated fixes 0/6. Baseline CI success is not candidate validation.
+Implementations 2/4 completed (source) · Sub-implementations 6/8 completed. Accepted/validated fixes 0/6. Validation-only items below are excluded from implementation counters per AGENTS.md; historical checkpoints keep original counters.
+
+## Independent validation, visual acceptance and integration checklist
+
+- [ ] A1 Inspect every remaining element/state at both owner-selected desktop targets (2560×1080 and 3840×2160) and reproduce findings in exact-head running application: shell/navigation, every route and scrolled section, settings tabs, charts, lists, forms, dialogs, popovers, tooltips, controls, keyboard focus, loading/empty/error, large data and text. Record per-surface acceptance and evidence; distinguish intentional privacy/focus behavior.
+- [ ] A2 Windows parity, validation and integration.
+  - [x] A2.1 Verify shared renderer ownership: Windows packages the shared dist build, not a second frontend.
+  - [ ] A2.2 Run focused rendered checks and inspect corrected screenshots; confirm raw CSS/JS caps and relevant existing regression gates, Windows packaging/renderer/lifecycle evidence on exact coherent Ready head.
+  - [ ] A2.3 Integrate via protected develop PR when all required gates pass; retain release boundaries and verify eventual matching Web/Windows release.
+
+
 
 ## Evidence and defect ledger
 
@@ -72,3 +76,7 @@ Owner clarified that larger design/style changes are acceptable where necessary 
 Owner supersedes the earlier extra-wide sampling proposal: new visual design review is exclusively 2560×1080 (approximately 21:9 ultrawide) and 3840×2160 (16:9 4K UHD). Replaced the newly added 20-capture sampling loop with 24 settled captures (all 12 routes at both targets), maintaining existing credit grouping assertions and one shared geometry capture per route/size. Existing responsive/theme/accessibility safety gates remain; they are not new design-audit targets. Scope reflected in UX_STANDARDS.md, source regression guards and STATUS.md. No new layout/style changes in this checkpoint.
 
 Prior exact draft head `42e05c6283cc06044a2f6db179dc95f7fa0b42ba`: [CI 49569782746](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/49569782746) SUCCESS, 2945/2945 tests, 374 files, hygiene/build/API/isolated PostgreSQL/privacy/security checks successful; direct CodeQL 49569782650 SUCCESS. Total CSS now 559.8/560 KiB raw (104.3/110 KiB gzip, soft warning retained), main JS 525.7/528 KiB. CSS hard cap fixed without changing budgets. Draft rendered frontend, screenshot upload, Windows, WebKit and Lighthouse were skipped by design; no candidate visual acceptance or release claim. Counters unchanged 2/5 implementations, 7/12 sub-implementations, 0/6 visual acceptance. Next: verify current draft CI, obtain actual target-resolution captures and complete the remaining element/state and holistic visual audit at the two selected sizes, then validate/integrate via protected workflow. Preserve independent #727.
+
+## Checkpoint F — focused evidence access and corrected counting
+
+Exact previous head `4b2ec0064435666d247b75764767f7de6a180431`: [CI 49572443386](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/49572443386) SUCCESS and CodeQL 49572443277 SUCCESS; draft full rendered/Windows gates still not executed. No exact-target screenshots exist in baseline artifact 16629608695 (2560px captures have other heights; no 3840px). Local git clone cannot resolve github.com in container; no runnable checkout or authenticated browser available. Existing normal CI intentionally defers full rendered/Windows/performance on Draft. Rather than trigger repeated full Ready matrices or make speculative styling changes, add one read-only/synthetic opt-in Draft diagnostic job using existing theme-system QA and qa-script-runner, with explicit PR-body marker and exact target-only flag. Normal Ready/production CI, full suite and budgets are unchanged. Extra focused captures include settled normal route, scroll coverage, same-body dark paint/geometry parity, seven Settings tabs, empty/extreme states at both requested sizes; no other design-audit viewport. Artifact upload also on failure. This does not yet cover all interaction/dialog/loading/error/large-text states; remaining acceptance tracked under A1. No source product changes in this checkpoint. Remove opt-in marker after evidence is inspected and before subsequent edit batches; no repeated polling. Counters corrected from 2/5 · 7/12 to 2/4 · 6/8 because audit/validation-only I3.1 and Windows validation/integration I4 (including the completed shared-renderer verification) are now independent acceptance items, not implementation work; no completed code removed or new work claimed. Candidate visual acceptance 0/6. Next: trigger focused job on current coherent Draft head and inspect its exact artifacts, fix verified failures and remaining design findings; only after scope is accepted run the required Ready matrix. Preserve #727.
