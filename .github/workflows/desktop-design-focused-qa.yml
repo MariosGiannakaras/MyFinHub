@@ -32,6 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check scripts/theme-system-qa.mjs
+          node --check scripts/ui-ux-hardening-qa.mjs
           PRIMARY_BROWSER="$(command -v chromium || command -v chromium-browser || true)"
           if [ -z "$PRIMARY_BROWSER" ]; then echo "Primary Chromium required"; exit 1; fi
           export MYFINHUB_QA_PRIMARY_BROWSER="$PRIMARY_BROWSER"
@@ -55,7 +56,10 @@ jobs:
           done
           if [ "$ready" != 1 ]; then cat "$RUNNER_TEMP/desktop-design/logs/vite.log"; exit 1; fi
           "$PRIMARY_BROWSER" --version
-          node scripts/qa-script-runner.mjs scripts/theme-system-qa.mjs --desktop-targets-only 2>&1 | tee "$RUNNER_TEMP/desktop-design/logs/target-audit.log"
+          result=0
+          node scripts/qa-script-runner.mjs scripts/theme-system-qa.mjs --desktop-targets-only 2>&1 | tee "$RUNNER_TEMP/desktop-design/logs/target-audit.log" || result=$?
+          node scripts/qa-script-runner.mjs scripts/ui-ux-hardening-qa.mjs --desktop-targets-only 2>&1 | tee "$RUNNER_TEMP/desktop-design/logs/target-interactions.log" || result=$?
+          exit "$result"
       - name: Upload desktop screenshots and logs even on failure
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

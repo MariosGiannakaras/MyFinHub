@@ -226,7 +226,7 @@ export function RecurringPage({data,asOf,privacyVisible,onPrivacyVisibleChange,c
   const nextPayment=recurringUpcoming(data,asOf)[0]??null;
   const editHasLogo=Boolean(edit&&(editLogoFile||(!editLogoRemoved&&(recoveredLogoKey||edit.logoAssetKey))));
 
-  return <div className="page-stack recurring-approved-page">
+  return <div className="page-stack recurring-approved-page page-stack--focused">
     <PageHeader className="recurring-approved-heading" eyebrow="ΠΑΓΙΑ & ΣΥΝΔΡΟΜΕΣ" title={<>Πάγια<span className="sr-only"> & Συνδρομές</span></>} description={<p>Διαχειριστείτε τις επαναλαμβανόμενες πληρωμές σας και παρακολουθήστε τις επόμενες υποχρεώσεις.</p>} actions={<><Button type="button" variant="secondary" className="privacy-toggle" aria-pressed={privacyVisible} onClick={()=>onPrivacyVisibleChange(!privacyVisible)}>{privacyVisible?<EyeOff size={16}/>:<Eye size={16}/>} {privacyVisible?'Απόκρυψη ποσών':'Εμφάνιση ποσών'}</Button><Button type="button" variant="primary" onClick={startNew}><Plus size={17}/> Νέο πάγιο</Button></>}/>
 
     <section className="recurring-summary-grid" data-content-entrance="grid" aria-label="Σύνοψη παγίων">

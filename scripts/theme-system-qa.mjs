@@ -77,6 +77,7 @@ try{
     const differences=current.flatMap((item,i)=>{const expected=light?.[i];return expected&&item.key===expected.key&&item.fontSize===expected.fontSize&&Math.abs(item.width-expected.width)<=1&&Math.abs(item.height-expected.height)<=1?[]:[{key:item.key,light:expected,dark:item}]});
     assert(light?.length===current.length&&differences.length===0,'Light/Dark shared desktop geometry '+page+': '+JSON.stringify(differences));
   };
+  const waitForTargetDashboardCharts=()=>waitFor("function(){const selectors=['.summary-donut .recharts-surface','.approved-bar-wrap .recharts-surface','.approved-category-donut .recharts-surface'];const visibleShape=selector=>[...document.querySelectorAll(selector)].some(node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}});return selectors.every(selector=>Boolean(document.querySelector(selector)))&&visibleShape('.approved-bar-wrap .recharts-rectangle')&&visibleShape('.summary-donut .recharts-sector')&&visibleShape('.approved-category-donut .recharts-sector')}",'painted Dashboard charts at exact target');
   // Focused Draft evidence only. Keep the existing final matrix mandatory.
   const captureScrolled=async(prefix,page)=>{
     const step=await c.call("function(){return Math.max(1,Math.floor(innerHeight*.72))}");
@@ -100,6 +101,7 @@ try{
     await captureScrolled(prefix,page);
     await applyTheme('dark');
     await assertThemePage('dark',page);
+    if(page==='dashboard')await waitForTargetDashboardCharts();
     await shot(prefix+'-dark','dark',page);
     await assertSharedDesktopGeometry('dark',key);
     if(page==='transactions')await assertLedgerPresentation('dark');
@@ -126,6 +128,21 @@ try{
     await navigate(page,pages[page]);
     await applyTheme('light');
   };
+  const focusedSelectors={recurring:['.recurring-approved-heading','.recurring-summary-grid','.recurring-active-workspace'],lending:['.lending-approved-heading','.lending-approved-layout'],loans:['.page-heading','.loan-toolbar'],attention:['.attention-approved-heading','.attention-approved-group']};
+  const assertFocusedDesktop=async(page,width)=>{
+    const selectors=focusedSelectors[page];
+    if(!selectors)return;
+    const geometry=await c.call(`function(selectors){
+      const root=document.querySelector('.page-stack--focused');
+      if(!root)return null;
+      const r=root.getBoundingClientRect(),p=root.parentElement.getBoundingClientRect();
+      return {width:r.width,parentWidth:p.width,centerError:Math.abs((p.left+p.right-r.left-r.right)/2),regions:selectors.map(selector=>{
+        const el=root.querySelector(selector);if(!el)return {selector,missing:true};
+        const box=el.getBoundingClientRect();return {selector,edgeError:Math.max(Math.abs(box.left-r.left),Math.abs(box.right-r.right)),width:box.width};
+      })};
+    }`,[selectors]);
+    assert(geometry&&geometry.parentWidth>=1900&&geometry.width>=1499&&geometry.width<=1501&&geometry.centerError<=3&&geometry.regions.every(region=>!region.missing&&region.edgeError<=3&&region.width>=1494),'focused desktop heading and content share one reading axis '+page+' '+width+': '+JSON.stringify(geometry));
+  };
   const auditSelectedDesktop=async()=>{
   console.log('Theme system QA: owner-selected desktop composition');
   // Audit exactly the owner-selected ultrawide and 4K CSS viewports,
@@ -136,7 +153,9 @@ try{
     for(const page of Object.keys(pages)){
       await applyTheme('light');await navigate(page,pages[page]);await applyTheme('light');
       await assertThemePage('light',page);
+      if(page==='dashboard')await waitForTargetDashboardCharts();
       await shot(`desktop-target-${width}x${height}-${page}`,'light',page);
+      await assertFocusedDesktop(page,width);
       if(page==='credit'){
         const stage=await c.call(`function(){
           const page=document.querySelector('.credit-card-redesign-page'),stage=page?.querySelector('.credit-card-stage:not([data-credit-new-draft])');

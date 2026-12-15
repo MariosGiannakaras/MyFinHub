@@ -135,6 +135,21 @@ describe('theme architecture source contract',()=>{
     expect(workflow).toContain('github.event.pull_request.head.repo.full_name == github.repository');
     expect(workflow).toContain('<!-- run-desktop-design-focused-qa -->');
     expect(workflow).toContain('node scripts/qa-script-runner.mjs scripts/theme-system-qa.mjs --desktop-targets-only');
+    expect(workflow).toContain('node scripts/qa-script-runner.mjs scripts/ui-ux-hardening-qa.mjs --desktop-targets-only');
+    expect(rendered).toContain('painted Dashboard charts at exact target');
+    expect(rendered).toContain('focused desktop heading and content share one reading axis');
+    const css=readFileSync('src/styles/workspace-heading-metrics.css','utf8');
+    expect(css).toContain('@media(min-width:2100px){.page-stack--focused{width:min(100%,1500px);margin-inline:auto}}');
+    for(const page of ['Recurring','Lending','Loans','Attention'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).toContain('page-stack--focused');
+    for(const page of ['Transactions','Cards','Planning','CreditCard'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).not.toContain('page-stack--focused');
+    const hardening=readFileSync('scripts/ui-ux-hardening-qa.mjs','utf8');
+    expect(hardening).toContain('for(const [width,height] of [[2560,1080],[3840,2160]])');
+    expect(hardening).toContain("[['minimal','compact'],['extreme','large']]");
+    expect(hardening).toContain('await auditPage({page,width,height,state,text})');
+    expect(hardening).toContain('await targetDialogBounds(selector,');
+    expect(hardening).toContain('target date popover');
+    expect(hardening).toContain("['loading','saving','error','conflict']");
+    expect(hardening).toContain("'login-error','auth-unavailable','mfa','mfa-error'");
     expect(runner).not.toContain('--desktop-targets-only');
   });
 
