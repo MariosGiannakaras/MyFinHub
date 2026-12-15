@@ -1,5 +1,9 @@
 # MyFinHub status
 
+## Active desktop-only visual audit (2026-12-15)
+
+[Current plan](docs/audits/DESKTOP_WEB_VISUAL_AUDIT_20261215.md) · branch `fix/desktop-web-visual-audit-20261215`. Implementations 2/4 completed (source) · Sub-implementations 5/9 completed · candidate visual acceptance 0/2. Initial desktop evidence inspected; shared heading and recurring row fixes written with focused regression assertions. Remaining element/state audit, candidate validation, Windows parity acceptance and integration pending. Keep existing #727 publication closeout independent; reconcile its newer status before integrating. No production or Android changes.
+
 ## Checkpoint 58 — verified Web/API v1.7.8 production and release metadata synchronization (2026-12-12)
 
 [Audit plan](docs/audits/OWNER_APPWIDE_UX_LOGIC_REVIEW_20261212.md) · [#725 release acceptance](https://github.com/MariosGiannakaras/MyFinHub/pull/725#issuecomment-7656537920) · [promotion](https://github.com/MariosGiannakaras/MyFinHub/pull/725#issuecomment-7656551221). Implementations 6/6 · sub-implementations 13/13 · runtime/visual acceptance 6/6. #723 UI/UX and #724 Windows harness accepted and integrated, exact develop CI 48997493389 SUCCESS. Release Ready 432690f1547d64652066f72dd290dba98f3bffee CI 49000199436, direct CodeQL 49000199384 and Real Stack E2E 49000199395 SUCCESS; 2941 tests, all required jobs, 48 directly inspected release images. Protected #725 squash to main 9fd3bbf833bcae8bf76d0ca64ee5f98aeaaa131a with identical tree bd2710e258cbcef9a120b307c5875cb77816a807.
