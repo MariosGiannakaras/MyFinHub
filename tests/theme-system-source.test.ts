@@ -119,11 +119,12 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain("if(item.mode==='desktop')await assertSharedDesktopGeometry(theme,page)");
   });
 
-  it('covers the desktop ultrawide window classes without multiplying the entire theme matrix',()=>{
-    expect(rendered).toContain("[2560,1080,['transactions','credit','recurring','reports']]");
-    expect(rendered).toContain('[3440,1440,Object.keys(pages)]');
-    expect(rendered).toContain("[5120,1440,['dashboard','transactions','credit','planning']]");
-    expect(rendered).toContain("await shot(`ultrawide-${width}x${height}-${page}`,'light',page)");
+  it('covers exactly both owner-selected desktop viewports and all routes without multiplying the theme matrix',()=>{
+    const targetMatrix=rendered.split("console.log('Theme system QA: owner-selected desktop composition');")[1]?.split("console.log('Theme system QA: representative tablet parity');")[0]??'';
+    expect(targetMatrix).toContain('for(const [width,height] of [[2560,1080],[3840,2160]])');
+    expect(targetMatrix).toContain('for(const page of Object.keys(pages))');
+    expect(targetMatrix).toContain("await shot(`desktop-target-${width}x${height}-${page}`,'light',page)");
+    expect(targetMatrix).not.toMatch(/3440|5120/);
   });
 
   it('keeps solid destructive confirmation contrast distinct from status foreground colors',()=>{

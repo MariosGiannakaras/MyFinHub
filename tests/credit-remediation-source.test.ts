@@ -148,11 +148,11 @@ describe('Credit post-v1.4 remediation contracts',()=>{
     expect(stackThree).toContain('max-height:24px');
   });
 
-  it('keeps the physical card and its finance summary together on ultrawide without capping activity tables',()=>{
+  it('keeps the physical card and its finance summary together on wide desktops without capping activity tables',()=>{
     const qa=readFileSync(new URL('../scripts/theme-system-qa.mjs',import.meta.url),'utf8');
     expect(host).toContain('@container(min-width:1900px)');
     expect(host).toContain('.credit-card-redesign-page>.credit-card-stage:not([data-credit-new-draft]){width:min(100%,1500px);justify-self:center}');
-    expect(qa).toContain('ultrawide Credit keeps card and finance summary in one bounded composition');
+    expect(qa).toContain('wide desktop Credit keeps card and finance summary in one bounded composition');
     expect(qa).toContain('stage.centerError<=2&&stage.sideBySide&&stage.contained');
   });
 
