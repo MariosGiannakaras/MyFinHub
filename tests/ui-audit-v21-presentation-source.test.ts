@@ -56,8 +56,8 @@ describe('v2.1 audit presentation regression contracts (#646)',()=>{
 
   it('uses explicit report-entry copy targets rather than brittle nested span indices',()=>{
     expect(reports.match(/className="report-entry-copy"/g)).toHaveLength(2);
-    expect(reportsCss).toContain('.report-counterparty-list .report-entry-copy');
-    expect(reportsCss).toContain('.report-income-list .report-entry-copy');
+    expect(reportsCss).toContain(':is(.report-counterparty-list,.report-income-list) .report-entry-copy{min-width:0;display:grid;gap:1px}');
+    expect(reportsCss).toContain(':is(.report-counterparty-list,.report-income-list) .report-entry-copy b{overflow-wrap:anywhere}');
     expect(reportsCss).not.toContain('.report-counterparty-list>div>span:nth-of-type(2)');
     expect(reportsCss).not.toContain('.report-income-list>div>span:nth-of-type(2)');
   });

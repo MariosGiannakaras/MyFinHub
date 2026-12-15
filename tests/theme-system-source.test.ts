@@ -156,6 +156,7 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('Planning bounds account comparisons while preserving wide forecast and schedule');
     expect(rendered).toContain('Planning 4K aligns forecast and schedule beside account comparison');
     expect(rendered).toContain('loading and settled 4K Planning split share one horizontal axis');
+    expect(readFileSync('src/styles/route-skeleton-system.css','utf8')).toContain('@media(min-width:2100px){.page-skeleton:is([data-skeleton-page=planning],[data-skeleton-page=reports]){padding-inline:0}}');
     expect(rendered).toContain('Reports pairs complementary summaries while preserving full-width analysis');
     expect(rendered).toContain('wide Planning expanded forecast and table stay in their reading lanes');
     expect(rendered).toContain('wide Reports expanded classification controls remain contained');

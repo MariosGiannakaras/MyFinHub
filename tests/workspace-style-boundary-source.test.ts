@@ -54,7 +54,11 @@ describe('lazy workspace CSS boundary',()=>{
     ] as const){
       const markup=read(page),style=read(css);
       expect(style).not.toContain('th:nth-child');
-      for(const column of columns){expect(markup).toContain('data-column="'+column+'"');expect(style).toContain('th[data-column='+column+']{width:')}
+      for(const column of columns){
+        expect(markup).toContain('data-column="'+column+'"');
+        if(page==='src/components/PlanningApprovedDesktop.tsx'&&(column==='kind'||column==='amount'))expect(style).toContain('th:is([data-column=kind],[data-column=amount]){width:12%}');
+        else expect(style).toContain('th[data-column='+column+']{width:');
+      }
     }
     expect(read('src/pages/LendingPage.tsx')).toContain('data-column="description"');
     expect(read('src/styles/lending-approved-target.css')).toContain('td[data-column=description]');
