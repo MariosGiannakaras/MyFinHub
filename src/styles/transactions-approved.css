@@ -40,10 +40,10 @@
 .transactions-approved-table-wrap{display:block;box-sizing:border-box;min-width:0;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;contain:inline-size}
 .transactions-approved-table{width:100%;min-width:900px;border-collapse:collapse;table-layout:auto;color:var(--text-secondary)}
 .transactions-approved-table th{height:38px;text-align:left;font-weight:760;color:var(--text-secondary);padding:0 8px;border-bottom:1px solid var(--chart-grid);background:var(--surface-inset);box-sizing:border-box}
-.transactions-approved-table th.amount,.transactions-approved-table th.balance{text-align:right}
-.transactions-approved-table th:first-child,.transactions-approved-table td:first-child{width:40px;text-align:center}
+.transactions-approved-table th:is(.amount,.balance){text-align:right}
+.transactions-approved-table :is(th,td):first-child{width:40px;text-align:center}
 /* Superseded 2–4 header widths removed: their later auto-width owner wins. */
-.transactions-approved-table th:nth-child(5){width:14%}.transactions-approved-table th:nth-child(6){width:12%}.transactions-approved-table th:nth-child(7){width:10%}.transactions-approved-table th:last-child,.transactions-approved-table td:last-child{width:40px;text-align:center}
+.transactions-approved-table th:nth-child(5){width:14%}.transactions-approved-table th:nth-child(6){width:12%}.transactions-approved-table th:nth-child(7){width:10%}.transactions-approved-table :is(th,td):last-child{width:40px;text-align:center}
 .transactions-approved-table td{height:auto;min-height:48px;padding:10px 8px;border-bottom:1px solid var(--line);white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.45;vertical-align:middle;background:var(--surface);box-sizing:border-box}
 .transactions-approved-table tbody tr{cursor:pointer;transition:background .12s ease,box-shadow .12s ease}
 .transactions-approved-table tbody tr:hover td{background:var(--surface-hover)}
@@ -63,8 +63,8 @@
 .transactions-ledger-footer{min-height:58px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;color:var(--text-secondary);font-size:var(--ux-dense-label-size);background:var(--surface-inset);box-sizing:border-box}
 .transactions-load-more{min-height:40px;flex:0 0 auto}
 .transactions-approved-table td:nth-child(5){white-space:nowrap}
-.transactions-approved-table th:nth-child(2),.transactions-approved-table th:nth-child(3),.transactions-approved-table th:nth-child(4){width:auto}
-.transactions-approved-table td:nth-child(2),.transactions-approved-table td:nth-child(3),.transactions-approved-table td:nth-child(4){min-width:145px}
+.transactions-approved-table th:is(:nth-child(2),:nth-child(3),:nth-child(4)){width:auto}
+.transactions-approved-table td:is(:nth-child(2),:nth-child(3),:nth-child(4)){min-width:145px}
 .transactions-approved .mobile-account-path{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .transactions-approved .mobile-transaction-progress{display:none}
 .transactions-detail-panel{min-height:420px;display:flex;flex-direction:column}
@@ -90,7 +90,7 @@
 .transactions-approved .mobile-transaction-list,.transactions-approved .mobile-transaction-filters,.transactions-approved .mobile-transaction-progress,.transactions-approved .transaction-searchbar.mobile-only{display:none}
 @media(max-width:1180px){.transactions-approved-grid{grid-template-columns:minmax(0,1fr)}.transactions-approved-table{min-width:0;table-layout:fixed}.transactions-approved-table td:nth-child(2),.transactions-approved-table td:nth-child(3),.transactions-approved-table td:nth-child(4){min-width:0}.transactions-approved-filters{grid-template-columns:repeat(2,1fr);align-items:center}.transactions-approved-summary{gap:9px}.transactions-summary-card{padding:13px;grid-template-columns:42px minmax(0,1fr);gap:10px}.transactions-summary-icon{width:42px;height:42px}.transactions-summary-copy strong{font-size:19px}}
 @media(max-width:980px){.transactions-approved-table th{height:48px;white-space:normal;overflow-wrap:anywhere;line-height:1.2}}
-@media(max-width:680px){.transactions-approved{gap:14px}.transactions-approved .transactions-approved-heading h1{font-size:25px}.transactions-approved-summary,.transactions-approved-filters,.transactions-approved-grid{display:none}.transactions-approved .mobile-transaction-list{display:grid}.transactions-approved .mobile-transaction-filters{display:grid}.transactions-approved .transaction-searchbar.mobile-only{display:flex}.transactions-approved .mobile-transaction-progress{display:flex}.transactions-approved-shell{display:block}.transactions-approved .transactions-ledger-panel,.transactions-approved .transactions-detail-panel{display:none}.mobile-transaction-progress{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin:10px 0 2px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-soft)}.mobile-transaction-progress button{min-height:44px}.mobile-transaction-progress span{color:var(--muted);font-weight:750}}
+@media(max-width:680px){.transactions-approved{gap:14px}.transactions-approved .transactions-approved-heading h1{font-size:25px}.transactions-approved-summary,.transactions-approved-filters,.transactions-approved-grid{display:none}.transactions-approved .mobile-transaction-list{display:grid}.transactions-approved .mobile-transaction-filters{display:grid}.transactions-approved .transaction-searchbar.mobile-only{display:flex}.transactions-approved .mobile-transaction-progress{display:flex}.transactions-approved-shell{display:block}.transactions-approved :is(.transactions-ledger-panel,.transactions-detail-panel){display:none}.mobile-transaction-progress{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin:10px 0 2px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-soft)}.mobile-transaction-progress button{min-height:44px}.mobile-transaction-progress span{color:var(--muted);font-weight:750}}
 
 .transactions-approved .mobile-row-actions .transaction-mobile-action{min-height:44px}
 
@@ -107,9 +107,7 @@
 @media(min-width:1181px) and (max-width:1599px){
   html[data-text-size=large] .transactions-approved-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
   .transactions-approved-table{min-width:0;table-layout:fixed}
-  .transactions-approved-table td:nth-child(2),
-  .transactions-approved-table td:nth-child(3),
-  .transactions-approved-table td:nth-child(4){min-width:0}
+  .transactions-approved-table td:is(:nth-child(2),:nth-child(3),:nth-child(4)){min-width:0}
   .transactions-approved-table th:last-child,
   .transactions-approved-table td:last-child{width:48px}
 }

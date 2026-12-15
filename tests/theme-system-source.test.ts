@@ -146,6 +146,8 @@ describe('theme architecture source contract',()=>{
     expect(readFileSync('src/styles/cards-approved-surrounding.css','utf8')).toContain('.cards-prototype-page:has(>[data-single-bank]){grid-template-columns:400px minmax(0,1fr);align-items:start}');
     expect(rendered).toContain('single-bank Cards and account activity share a bounded two-column composition');
     expect(rendered).toContain('Planning bounds account comparisons while preserving wide forecast and schedule');
+    expect(rendered).toContain('multi-bank Cards retains the full-width bounded-column gallery');
+    expect(rendered).toContain("await navigate(page,pages[page],'cards-rich')");
     const hardening=readFileSync('scripts/ui-ux-hardening-qa.mjs','utf8');
     expect(hardening).toContain('for(const [width,height] of [[2560,1080],[3840,2160]])');
     expect(hardening).toContain("[['minimal','compact'],['extreme','large']]");

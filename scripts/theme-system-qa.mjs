@@ -188,6 +188,19 @@ try{
         assert(stage&&stage.pageWidth>=1900&&stage.width<=1501&&stage.width>=1499&&stage.centerError<=2&&stage.sideBySide&&stage.contained,'wide desktop Credit keeps card and finance summary in one bounded composition '+width+': '+JSON.stringify(stage));
       }
       if(focusedDesktopOnly)await captureTargetDetails(width,height,page);
+      // The sparse composition must not narrow a real multi-bank gallery.
+      if(page==='cards'){
+        await navigate(page,pages[page],'cards-rich');await applyTheme('light');
+        await assertThemePage('light',page);
+        await shot(`desktop-target-${width}x${height}-cards-rich`,'light',page);
+        const rich=await c.call(`function(){
+          const root=document.querySelector('.cards-prototype-page'),gallery=root?.querySelector('.cards-workspace'),recent=root?.querySelector('.cards-surrounding-recent'),cols=[...document.querySelectorAll('.cards-bank-column')];
+          if(!root||!gallery||!recent)return null;
+          const p=root.getBoundingClientRect(),g=gallery.getBoundingClientRect(),r=recent.getBoundingClientRect();
+          return {focused:root.classList.contains('page-stack--focused'),single:gallery.dataset.singleBank==='true',width:p.width,gallery:g.width,recentTop:r.top,galleryBottom:g.bottom,columns:cols.map(node=>node.getBoundingClientRect().width)};
+        }`);
+        assert(rich&&!rich.focused&&!rich.single&&rich.width>=1900&&rich.gallery>=rich.width-2&&rich.recentTop>=rich.galleryBottom-1&&rich.columns.length===5&&rich.columns.every(w=>w>0&&w<=391),'multi-bank Cards retains the full-width bounded-column gallery '+width+': '+JSON.stringify(rich));
+      }
     }
   }
   };
