@@ -157,6 +157,10 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('Planning 4K aligns forecast and schedule beside account comparison');
     expect(rendered).toContain('loading and settled 4K Planning split share one horizontal axis');
     expect(rendered).toContain('Reports pairs complementary summaries while preserving full-width analysis');
+    expect(rendered).toContain('wide Planning expanded forecast and table stay in their reading lanes');
+    expect(rendered).toContain('wide Reports expanded classification controls remain contained');
+    expect(rendered).toContain("prefix+'-analysis-masked'");
+    expect(rendered).toContain("prefix+'-expanded-table'");
     expect(readFileSync('src/styles/workspace-heading-metrics.css','utf8')).toContain('grid-template-columns:minmax(0,1fr) min(42%,1500px)');
     expect(readFileSync('src/components/AppSkeleton.tsx','utf8')).toContain('className="planning-wide-split"');
     expect(rendered).toContain('multi-bank Cards retains the full-width bounded-column gallery');

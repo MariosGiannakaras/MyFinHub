@@ -104,9 +104,40 @@ try{
     if(page==='dashboard')await waitForTargetDashboardCharts();
     await shot(prefix+'-dark','dark',page);
     await assertSharedDesktopGeometry('dark',key);
+    if(page==='planning'||page==='reports')await assertWideSpecializedComposition(page,width);
     if(page==='transactions')await assertLedgerPresentation('dark');
     if(page==='attention')await assertAttentionPresentation('dark');
     await applyTheme('light');
+    if(page==='planning'){
+      await c.call("function(){document.querySelector('.planning-detail-toggle').click();document.querySelector('.planning-account-view button:last-child').click()}");
+      await waitFor("function(){return !document.querySelector('#planning-approved-details').hidden&&!!document.querySelector('.planning-account-table-wrap')}",'Planning expanded assumptions and account table');
+      const expanded=await c.call(`function(){
+        const root=document.querySelector('.planning-approved-desktop'),forecast=root.querySelector('.planning-approved-forecast'),details=root.querySelector('#planning-approved-details'),schedule=root.querySelector('.planning-approved-scheduled'),panel=root.querySelector('.planning-approved-accounts'),table=panel.querySelector('.planning-account-table-wrap'),note=root.querySelector('.planning-approved-note'),button=root.querySelector('.planning-account-view button:last-child');
+        const f=forecast.getBoundingClientRect(),d=details.getBoundingClientRect(),s=schedule.getBoundingClientRect(),p=panel.getBoundingClientRect(),t=table.getBoundingClientRect(),n=note.getBoundingClientRect();
+        return {expanded:root.querySelector('.planning-detail-toggle').getAttribute('aria-expanded')==='true',selected:button.getAttribute('aria-pressed')==='true',detailsHeight:d.height,detailsBetween:d.top>=f.bottom-1&&s.top>=d.bottom-1,detailsAligned:Math.abs(d.left-f.left)<=2&&Math.abs(d.right-f.right)<=2,tableContained:t.left>=p.left-1&&t.right<=p.right+1&&table.scrollWidth<=table.clientWidth+1,noteBelow:n.top>=Math.max(s.bottom,p.bottom)-1,sideGap:p.left-f.right};
+      }`);
+      assert(expanded?.expanded&&expanded.selected&&expanded.detailsHeight>0&&expanded.detailsBetween&&expanded.detailsAligned&&expanded.tableContained&&expanded.noteBelow&&(width<3400||expanded.sideGap>=0),'wide Planning expanded forecast and table stay in their reading lanes '+key+': '+JSON.stringify(expanded));
+      await assertThemePage('light',page);
+      await shot(prefix+'-expanded-table','light',page);
+      await c.call("function(){document.querySelector('.planning-detail-toggle').click();document.querySelector('.planning-account-view button:first-child').click();window.scrollTo({top:0,behavior:'instant'})}");
+      await waitFor("function(){return document.querySelector('#planning-approved-details').hidden&&!!document.querySelector('.planning-account-cards')}",'Planning restored charts and collapsed assumptions');
+      await assertWideSpecializedComposition(page,width);
+    }
+    if(page==='reports'){
+      await c.call("function(){const details=document.querySelector('[data-expense-analysis] details');if(!details.open)details.querySelector('summary').click();details.scrollIntoView({block:'center',behavior:'instant'})}");
+      await waitFor("function(){const panel=document.querySelector('[data-expense-analysis]');return panel.querySelector('details').open&&!!panel.querySelector('input[role=combobox]')}",'Reports expanded allocation controls');
+      const contained=await c.call(`function(){const panel=document.querySelector('[data-expense-analysis]'),p=panel.getBoundingClientRect(),inputs=[...panel.querySelectorAll('input[role=combobox]')];return {count:inputs.length,contained:inputs.every(node=>{const r=node.getBoundingClientRect();return r.width>0&&r.left>=p.left-1&&r.right<=p.right+1}),overflow:panel.scrollWidth-panel.clientWidth}}`);
+      assert(contained.count>0&&contained.contained&&contained.overflow<=1,'wide Reports expanded classification controls remain contained '+key+': '+JSON.stringify(contained));
+      await assertWideSpecializedComposition(page,width);
+      await assertThemePage('light',page);
+      await shot(prefix+'-analysis-expanded','light',page);
+      await c.call("function(){document.querySelector('#main-workspace .privacy-toggle').click()}");
+      await waitFor("function(){const panel=document.querySelector('[data-expense-analysis]');return panel.querySelector('details').open&&!panel.querySelector('input[role=combobox]')&&[...panel.querySelectorAll('[data-expense-class]')].every(node=>node.textContent.replace(/\\s/g,'')==='••••••€')}",'Reports masked allocation controls');
+      await assertWideSpecializedComposition(page,width);
+      await shot(prefix+'-analysis-masked','light',page);
+      await navigate(page,pages[page]);
+      await applyTheme('light');
+    }
     if(page==='settings'){
       const tabs=await c.call("function(){return [...document.querySelectorAll('.settings-tablist [role=tab]')].map(node=>({id:node.id,panel:node.getAttribute('aria-controls')}))}");
       assert(tabs.length===7,'all seven Settings tabs available for target audit');
@@ -124,6 +155,7 @@ try{
       // Empty Planning may deliberately have no chart; retain theme/settling
       // checks without requiring non-existent data-dependent chart artwork.
       await shot(prefix+'-'+state,'light',state==='empty'?null:page);
+      if(state==='extreme'&&(page==='planning'||page==='reports'))await assertWideSpecializedComposition(page,width);
     }
     await navigate(page,pages[page]);
     await applyTheme('light');
