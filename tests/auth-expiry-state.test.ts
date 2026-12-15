@@ -62,7 +62,8 @@ describe('client auth-state expiry signals',()=>{
     const hook=readFileSync('src/hooks/useSession.ts','utf8');
     const login=readFileSync('src/components/LoginScreen.tsx','utf8');
     expect(hook).toContain("setError(AUTH_RELOGIN_MESSAGE); setState('anonymous')");
-    expect(login).toContain('Boolean(visibleError&&visibleError!==AUTH_RELOGIN_MESSAGE)');
+    expect(login).toContain('const invalid=visibleError===AUTH_INVALID_CREDENTIALS_MESSAGE');
+    expect(hook).toContain('? AUTH_INVALID_CREDENTIALS_MESSAGE');
     expect(hook).not.toContain('Η τρέχουσα συνεδρία παραμένει ενεργή');
   });
 

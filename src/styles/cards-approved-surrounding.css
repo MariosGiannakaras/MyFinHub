@@ -40,3 +40,6 @@
   .cards-surrounding-recent-row>strong.negative{color:var(--ink)}
   .cards-surrounding-recent-empty{min-height:116px;display:grid;place-items:center;text-align:center;font-size:10px;color:var(--muted)}
 }
+
+/* Keep the one-bank gallery compact; use nearby width for account activity, not card-specific history. */
+@media(min-width:2100px){.cards-prototype-page:has(>[data-single-bank]){grid-template-columns:400px minmax(0,1fr);align-items:start}.cards-prototype-page:has(>[data-single-bank])>:is(.page-heading,.cards-surrounding-summary){grid-column:1/-1}}

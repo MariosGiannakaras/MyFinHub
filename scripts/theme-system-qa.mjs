@@ -2,6 +2,7 @@ import { inspectAppearanceChoiceFit, inspectIconPresentation, inspectSettledPres
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
+const focusedDesktopOnly=process.argv.includes('--desktop-targets-only');
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const evidenceDir=process.env.MYFINHUB_UX_EVIDENCE_DIR||'/tmp/myfinhub-theme-system-qa';
 mkdirSync(evidenceDir,{recursive:true});
@@ -57,17 +58,198 @@ try{
   };
   // The target returned by /json/new is not proof that the application document
   // has loaded. Establish a real same-origin workspace before storage or import.
-  await viewport(1440,900,false);
+  await viewport(focusedDesktopOnly?2560:1440,focusedDesktopOnly?1080:900,false);
   await navigate('dashboard',pages.dashboard);
+  // Reuse the settled route captures; theme selection must not fork shared geometry.
+  const desktopGeometryByRoute=new Map();
+  const desktopGeometry=()=>c.call(`function(){
+    const selector='#main-workspace h1,.page-heading .heading-actions button,.top-actions button,.sidebar nav button';
+    return [...document.querySelectorAll(selector)].filter(node=>node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden').map(node=>{
+      const r=node.getBoundingClientRect(),s=getComputedStyle(node);
+      return {key:node.tagName+':'+(node.getAttribute('aria-label')||node.textContent.trim()),width:r.width,height:r.height,fontSize:s.fontSize};
+    });
+  }`);
+  const assertSharedDesktopGeometry=async(theme,page)=>{
+    const current=await desktopGeometry();
+    assert(current.length>0,'visible shared desktop geometry '+page);
+    if(theme==='light'){desktopGeometryByRoute.set(page,current);return}
+    const light=desktopGeometryByRoute.get(page);
+    const differences=current.flatMap((item,i)=>{const expected=light?.[i];return expected&&item.key===expected.key&&item.fontSize===expected.fontSize&&Math.abs(item.width-expected.width)<=1&&Math.abs(item.height-expected.height)<=1?[]:[{key:item.key,light:expected,dark:item}]});
+    assert(light?.length===current.length&&differences.length===0,'Light/Dark shared desktop geometry '+page+': '+JSON.stringify(differences));
+  };
+  const waitForTargetDashboardCharts=()=>waitFor("function(){const selectors=['.summary-donut .recharts-surface','.approved-bar-wrap .recharts-surface','.approved-category-donut .recharts-surface'];const visibleShape=selector=>[...document.querySelectorAll(selector)].some(node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}});return selectors.every(selector=>Boolean(document.querySelector(selector)))&&visibleShape('.approved-bar-wrap .recharts-rectangle')&&visibleShape('.summary-donut .recharts-sector')&&visibleShape('.approved-category-donut .recharts-sector')}",'painted Dashboard charts at exact target');
+  // Focused Draft evidence only. Keep the existing final matrix mandatory.
+  const captureScrolled=async(prefix,page)=>{
+    const step=await c.call("function(){return Math.max(1,Math.floor(innerHeight*.72))}");
+    let previous=-1;
+    for(let index=1;;index++){
+      const position=await c.call("function(step){const root=document.scrollingElement;const before=root.scrollTop;window.scrollTo({top:before+step,behavior:'instant'});return {before,after:root.scrollTop,max:root.scrollHeight-root.clientHeight}}",[step]);
+      if(position.after<=position.before+1){
+        assert(position.after>=position.max-2,'scroll capture reaches document end '+prefix+': '+JSON.stringify(position));
+        break;
+      }
+      assert(position.after>previous,'scroll capture progresses '+prefix);
+      previous=position.after;
+      await shot(prefix+'-scroll-'+index,'light',page);
+    }
+    await c.call("function(){window.scrollTo({top:0,behavior:'instant'})}");
+  };
+  const captureTargetDetails=async(width,height,page)=>{
+    const prefix='desktop-target-'+width+'x'+height+'-'+page;
+    const key=width+'x'+height+':'+page;
+    await assertSharedDesktopGeometry('light',key);
+    await captureScrolled(prefix,page);
+    await applyTheme('dark');
+    await assertThemePage('dark',page);
+    if(page==='dashboard')await waitForTargetDashboardCharts();
+    await shot(prefix+'-dark','dark',page);
+    await assertSharedDesktopGeometry('dark',key);
+    if(page==='transactions')await assertLedgerPresentation('dark');
+    if(page==='attention')await assertAttentionPresentation('dark');
+    await applyTheme('light');
+    if(page==='settings'){
+      const tabs=await c.call("function(){return [...document.querySelectorAll('.settings-tablist [role=tab]')].map(node=>({id:node.id,panel:node.getAttribute('aria-controls')}))}");
+      assert(tabs.length===7,'all seven Settings tabs available for target audit');
+      for(const tab of tabs){
+        await c.call("function(id){document.getElementById(id).click();window.scrollTo({top:0,behavior:'instant'})}",[tab.id]);
+        await waitFor("function(id,panel){return document.getElementById(id)?.getAttribute('aria-selected')==='true'&&!!document.getElementById(panel)?.getClientRects().length}",'selected Settings tab '+tab.id,[tab.id,tab.panel]);
+        await shot(prefix+'-'+tab.id,'light',page);
+        await captureScrolled(prefix+'-'+tab.id,page);
+      }
+    }
+    for(const state of ['empty','extreme']){
+      await navigate(page,pages[page],state);
+      await applyTheme('light');
+      await assertThemePage('light',page);
+      // Empty Planning may deliberately have no chart; retain theme/settling
+      // checks without requiring non-existent data-dependent chart artwork.
+      await shot(prefix+'-'+state,'light',state==='empty'?null:page);
+    }
+    await navigate(page,pages[page]);
+    await applyTheme('light');
+  };
+  const focusedSelectors={recurring:['.recurring-approved-heading','.recurring-summary-grid','.recurring-active-workspace'],lending:['.lending-approved-heading','.lending-approved-layout'],loans:['.page-heading','.loan-toolbar'],attention:['.attention-approved-heading','.attention-approved-group']};
+  const assertFocusedDesktop=async(page,width)=>{
+    const selectors=focusedSelectors[page];
+    if(!selectors)return;
+    const geometry=await c.call(`function(selectors){
+      const root=document.querySelector('.page-stack--focused');
+      if(!root)return null;
+      const r=root.getBoundingClientRect(),p=root.parentElement.getBoundingClientRect();
+      return {width:r.width,parentWidth:p.width,centerError:Math.abs((p.left+p.right-r.left-r.right)/2),regions:selectors.map(selector=>{
+        const el=root.querySelector(selector);if(!el)return {selector,missing:true};
+        const box=el.getBoundingClientRect();return {selector,edgeError:Math.max(Math.abs(box.left-r.left),Math.abs(box.right-r.right)),width:box.width};
+      })};
+    }`,[selectors]);
+    assert(geometry&&geometry.parentWidth>=1900&&geometry.width>=1499&&geometry.width<=1501&&geometry.centerError<=3&&geometry.regions.every(region=>!region.missing&&region.edgeError<=3&&region.width>=1494),'focused desktop heading and content share one reading axis '+page+' '+width+': '+JSON.stringify(geometry));
+  };
+  const assertWideSpecializedComposition=async(page,width)=>{
+    if(page==='cards'){
+      const g=await c.call(`function(){
+        const root=document.querySelector('.cards-prototype-page'),gallery=root?.querySelector('.cards-workspace'),recent=root?.querySelector('.cards-surrounding-recent'),heading=root?.querySelector('.page-heading'),summary=root?.querySelector('.cards-surrounding-summary');
+        if(!root||!gallery||!recent||!heading||!summary)return null;
+        const p=root.getBoundingClientRect(),a=gallery.getBoundingClientRect(),b=recent.getBoundingClientRect(),h=heading.getBoundingClientRect(),s=summary.getBoundingClientRect();
+        return {single:gallery.dataset.singleBank==='true',width:p.width,gallery:a.width,recent:b.width,topError:Math.abs(a.top-b.top),gap:b.left-a.right,edgeError:Math.max(Math.abs(h.left-p.left),Math.abs(h.right-p.right),Math.abs(s.left-p.left),Math.abs(s.right-p.right),Math.abs(a.left-p.left),Math.abs(b.right-p.right)),scroll:gallery.scrollWidth-gallery.clientWidth};
+      }`);
+      assert(g&&g.single&&g.width>=1499&&g.width<=1501&&g.gallery<=401&&g.recent>=1000&&g.topError<=2&&g.gap>=0&&g.gap<=24&&g.edgeError<=2&&g.scroll<=1,'single-bank Cards and account activity share a bounded two-column composition '+width+': '+JSON.stringify(g));
+    }
+    if(page==='planning'){
+      const g=await c.call(`function(){
+        const root=document.querySelector('.planning-approved-desktop'),forecast=root?.querySelector('.planning-approved-forecast'),scheduled=root?.querySelector('.planning-approved-scheduled'),panel=root?.querySelector('.planning-approved-accounts'),grid=panel?.querySelector('.planning-account-cards');
+        if(!root||!forecast||!scheduled||!panel||!grid)return null;
+        const r=root.getBoundingClientRect(),f=forecast.getBoundingClientRect(),s=scheduled.getBoundingClientRect(),p=panel.getBoundingClientRect(),g=grid.getBoundingClientRect();
+        return {root:r.width,forecast:f.width,scheduled:s.width,panel:p.width,grid:g.width,centerError:Math.abs(r.left+r.right-p.left-p.right)/2,gridCenterError:Math.abs(p.left+p.right-g.left-g.right)/2,columns:getComputedStyle(grid).gridTemplateColumns.trim().split(/\\s+/).length};
+      }`);
+      assert(g&&g.root>=1900&&g.forecast>=g.root-2&&g.scheduled>=g.root-2&&g.panel>=1499&&g.panel<=1501&&g.grid<=1321&&g.columns===4&&g.centerError<=2&&g.gridCenterError<=2,'Planning bounds account comparisons while preserving wide forecast and schedule '+width+': '+JSON.stringify(g));
+    }
+  };
+  // Width is known before any finance data is loaded for these routes.
+  // Check the real shared route skeleton, not a manufactured placeholder.
+  const assertTargetLoadingAxis=async(page,width,height)=>{
+    const selector=page==='dashboard'?'.dashboard-approved':['recurring','lending','loans','attention'].includes(page)?'.page-stack--focused':null;
+    if(!selector)return;
+    const geometry=async(root,grid)=>c.call(`function(root,grid){
+      const node=document.querySelector(root),inner=grid?node?.querySelector(grid):null,workspace=document.querySelector('#main-workspace');
+      if(!node||!workspace||grid&&!inner)return null;
+      const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width}};
+      return {root:rect(node),grid:inner?rect(inner):null,workspace:rect(workspace),documentWidth:document.documentElement.clientWidth,scrollbarGutter:getComputedStyle(document.documentElement).scrollbarGutter};
+    }`,[root,grid]);
+    const settled=await geometry(selector,page==='dashboard'?'.approved-primary-grid':null);
+    const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');url.searchParams.set('save','loading');
+    await c.send('Page.navigate',{url:url.href});
+    await waitFor("function(href,page){return location.href===href&&document.readyState==='complete'&&!!document.querySelector('[data-skeleton-page='+page+']>.skeleton-page-stack')}",'target route skeleton '+page,[url.href,page]);
+    const loading=await geometry('[data-skeleton-page='+page+']>.skeleton-page-stack',page==='dashboard'?'.skeleton-primary-accounts':null);
+    await assertThemePage('light',page);
+    const same=(a,b)=>a&&b&&Math.abs(a.left-b.left)<=2&&Math.abs(a.right-b.right)<=2&&Math.abs(a.width-b.width)<=2;
+    // CSSOM viewport clientWidth excludes an actual classic scrollbar, not
+    // necessarily the reserved gutter. Compare rendered boxes instead; keep
+    // clientWidth as diagnostics and the original two-pixel tolerance.
+    await shot(`desktop-target-${width}x${height}-${page}-loading-axis`,'light',null);
+    assert(settled?.scrollbarGutter==='stable'&&loading?.scrollbarGutter==='stable'&&same(settled.workspace,loading.workspace),'stable document scrollbar gutter preserves rendered workspace axis '+page+' '+width+': '+JSON.stringify({settled,loading}));
+    assert(same(settled?.root,loading?.root),'loading and settled workspaces share one horizontal axis '+page+' '+width+': '+JSON.stringify({settled,loading}));
+    if(page==='dashboard')assert(same(settled.grid,loading.grid),'loading and settled Dashboard account grids share one horizontal axis '+width+': '+JSON.stringify({settled,loading}));
+    console.log('Loading axis passed '+page+' '+width+'x'+height+': '+JSON.stringify({settled,loading}));
+  };
+  const auditSelectedDesktop=async()=>{
+  console.log('Theme system QA: owner-selected desktop composition');
+  // Audit exactly the owner-selected ultrawide and 4K CSS viewports,
+  // covering every route once without duplicating the full theme matrix.
+  // Existing responsive regressions below remain independent safety gates.
+  const loadingAxisFailures=[];
+  for(const [width,height] of [[2560,1080],[3840,2160]]){
+    await viewport(width,height,false);
+    for(const page of Object.keys(pages)){
+      await applyTheme('light');await navigate(page,pages[page]);await applyTheme('light');
+      await assertThemePage('light',page);
+      if(page==='dashboard')await waitForTargetDashboardCharts();
+      await shot(`desktop-target-${width}x${height}-${page}`,'light',page);
+      await assertFocusedDesktop(page,width);
+      await assertWideSpecializedComposition(page,width);
+      if(page==='credit'){
+        const stage=await c.call(`function(){
+          const page=document.querySelector('.credit-card-redesign-page'),stage=page?.querySelector('.credit-card-stage:not([data-credit-new-draft])');
+          const card=stage?.querySelector('.credit-card-stage-card'),stats=stage?.querySelector('.credit-card-stage-stats');
+          if(!page||!stage||!card||!stats)return null;
+          const p=page.getBoundingClientRect(),s=stage.getBoundingClientRect(),c=card.getBoundingClientRect(),t=stats.getBoundingClientRect();
+          return {pageWidth:p.width,width:s.width,centerError:Math.abs((p.left+p.right-s.left-s.right)/2),sideBySide:c.right<=t.left+1,contained:c.left>=s.left-1&&t.right<=s.right+1};
+        }`);
+        assert(stage&&stage.pageWidth>=1900&&stage.width<=1501&&stage.width>=1499&&stage.centerError<=2&&stage.sideBySide&&stage.contained,'wide desktop Credit keeps card and finance summary in one bounded composition '+width+': '+JSON.stringify(stage));
+      }
+      if(focusedDesktopOnly)await captureTargetDetails(width,height,page);
+      try{await assertTargetLoadingAxis(page,width,height)}catch(error){loadingAxisFailures.push(error instanceof Error?error.message:String(error));console.error('Loading axis failure:',loadingAxisFailures.at(-1))}
+      // The sparse composition must not narrow a real multi-bank gallery.
+      if(page==='cards'){
+        await navigate(page,pages[page],'cards-rich');await applyTheme('light');
+        await assertThemePage('light',page);
+        await shot(`desktop-target-${width}x${height}-cards-rich`,'light',page);
+        const rich=await c.call(`function(){
+          const root=document.querySelector('.cards-prototype-page'),gallery=root?.querySelector('.cards-workspace'),recent=root?.querySelector('.cards-surrounding-recent'),cols=[...document.querySelectorAll('.cards-bank-column')];
+          if(!root||!gallery||!recent)return null;
+          const p=root.getBoundingClientRect(),g=gallery.getBoundingClientRect(),r=recent.getBoundingClientRect();
+          return {focused:root.classList.contains('page-stack--focused'),single:gallery.dataset.singleBank==='true',width:p.width,gallery:g.width,recentTop:r.top,galleryBottom:g.bottom,columns:cols.map(node=>node.getBoundingClientRect().width)};
+        }`);
+        assert(rich&&!rich.focused&&!rich.single&&rich.width>=1900&&rich.gallery>=rich.width-2&&rich.recentTop>=rich.galleryBottom-1&&rich.columns.length===5&&rich.columns.every(w=>w>0&&w<=391),'multi-bank Cards retains the full-width bounded-column gallery '+width+': '+JSON.stringify(rich));
+      }
+    }
+  }
+  assert(loadingAxisFailures.length===0,'owner-selected loading axis failures:\n'+loadingAxisFailures.join('\n'));
+  };
+
+  if(focusedDesktopOnly){
+    await auditSelectedDesktop();
+    c.close();console.log('Owner-selected desktop focused rendered QA passed.');
+  }else{
   console.log('Theme system QA: full Light/Dark desktop + mobile route matrix');
   for(const theme of ['light','dark']){
     for(const item of [{mode:'desktop',width:1440,height:900,mobile:false},{mode:'mobile',width:375,height:812,mobile:true}]){
       await viewport(item.width,item.height,item.mobile);
       for(const [page,heading] of Object.entries(pages)){
-        await applyTheme(theme);await navigate(page,heading);const applied=await applyTheme(theme);assert(applied.theme===theme&&applied.pref===theme&&applied.stored===theme,`${theme} preference is explicit and persisted`);await assertThemePage(theme,page);if(item.mode==='desktop'&&page==='transactions')await assertLedgerPresentation(theme);if(item.mode==='desktop'&&page==='attention')await assertAttentionPresentation(theme);await shot(`${theme}-${page}-${item.mode}`,theme,page);
+        await applyTheme(theme);await navigate(page,heading);const applied=await applyTheme(theme);assert(applied.theme===theme&&applied.pref===theme&&applied.stored===theme,`${theme} preference is explicit and persisted`);await assertThemePage(theme,page);if(item.mode==='desktop'&&page==='transactions')await assertLedgerPresentation(theme);if(item.mode==='desktop'&&page==='attention')await assertAttentionPresentation(theme);await shot(`${theme}-${page}-${item.mode}`,theme,page);if(item.mode==='desktop')await assertSharedDesktopGeometry(theme,page);
       }
     }
   }
+
+  await auditSelectedDesktop();
 
   console.log('Theme system QA: representative tablet parity');
   await viewport(820,900,false);
@@ -242,4 +424,5 @@ try{
   }finally{for(const {nodeId} of fields)await c.send('CSS.forcePseudoState',{nodeId,forcedPseudoClasses:[]})}
   await c.send('Emulation.setEmulatedMedia',{features:[]});
   c.close();console.log('Theme system rendered QA passed.');
+  }
 }finally{child.kill('SIGTERM')}

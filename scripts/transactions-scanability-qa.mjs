@@ -150,6 +150,42 @@ try{
     assert(visibleActions.tableWidth>0&&visibleActions.scrollWidth<=visibleActions.wrapWidth+2&&visibleActions.buttonRight<=visibleActions.wrapRight+1&&visibleActions.buttonLeft>=visibleActions.wrapLeft-1,
       `${label}px Transactions displays the real detail action without internal horizontal scrolling: ${JSON.stringify(visibleActions)}`);
     await shot(`transactions-wide-${label}`)}
+  // Preserve the intermediate-width regression and exercise both owner-selected
+  // extra-wide viewports with real revealed extreme values at large text size.
+  const stressGeometry=()=>c.call(`function(){
+    const table=document.querySelector('.transactions-approved-table'),wrap=document.querySelector('.transactions-approved-table-wrap'),label=document.querySelector('.transaction-desktop-scope>span');
+    const headers=[...table.querySelectorAll('thead th')].map(node=>node.getBoundingClientRect().width);
+    const longAccounts=[...table.querySelectorAll('.transactions-account-name')].filter(node=>node.textContent.trim().length>40);
+    const balances=[...table.querySelectorAll('tbody td.balance')];
+    const largeBalances=balances.filter(node=>[...node.textContent].filter(ch=>ch>='0'&&ch<='9').length>=7).length;
+    const range=document.createRange(),failures=[];
+    for(const node of [...longAccounts,...table.querySelectorAll('tbody td:nth-child(5),tbody td.amount,tbody td.balance')]){
+      const cell=node.closest('td').getBoundingClientRect();
+      range.selectNodeContents(node);
+      for(const rect of range.getClientRects())if(rect.left<cell.left-1||rect.right>cell.right+1||rect.top<cell.top-1||rect.bottom>cell.bottom+1)failures.push({column:node.closest('td').cellIndex,text:node.textContent.trim().slice(0,100),textWidth:rect.width,cellWidth:cell.width});
+    }
+    const wrapper=wrap.getBoundingClientRect(),actions=[...table.querySelectorAll('tbody .row-context-button')];
+    const actionsContained=actions.length>0&&actions.every(node=>{const r=node.getBoundingClientRect(),cell=node.closest('td').getBoundingClientRect();return r.left>=Math.max(cell.left,wrapper.left)-1&&r.right<=Math.min(cell.right,wrapper.right)+1});
+    range.selectNodeContents(label);const labelLines=[...range.getClientRects()].filter(rect=>rect.width>0);
+    return {accountWidth:headers[3],dateWidth:headers[4],categoryWidth:headers[1],longAccounts:longAccounts.length,largeBalances,labelLines:labelLines.length,failures,actionsContained,scroll:wrap.scrollWidth-wrap.clientWidth,detail:!!document.querySelector('.transactions-detail-panel')};
+  }`);
+  const stressFailures=[];
+  const validateStress=(value,message)=>{if(!value){stressFailures.push(message);console.error('Transactions stress geometry failure: '+message)}};
+  for(const [width,height,text,label] of [[1440,1000,'normal','desktop'],[2560,1080,'large','2560x1080'],[3840,2160,'large','3840x2160']]){
+    try{
+      await navigate(`${baseUrl}?page=transactions&state=extreme&text=${text}`,width,height);
+      await waitFor("function(){return !!document.querySelector('.transactions-detail-panel')&&[...document.querySelectorAll('.transactions-approved-table .transactions-account-name')].some(node=>node.textContent.trim().length>40)}",'long account stress fixture with visible details');
+      await c.call("async function(){await document.fonts.ready;return true}");
+      const stressOpen=await stressGeometry();
+      await shot(`transactions-long-account-detail-open-${label}`);
+      validateStress(stressOpen.detail&&stressOpen.longAccounts>0&&stressOpen.largeBalances>0&&(width!==1440||stressOpen.accountWidth>stressOpen.categoryWidth&&stressOpen.accountWidth>stressOpen.dateWidth)&&stressOpen.labelLines===1&&stressOpen.failures.length===0&&stressOpen.actionsContained&&stressOpen.scroll<=2,'long account ledger allocates readable space without clipping dates, amounts or balance '+label+': '+JSON.stringify(stressOpen));
+      assert(await c.call("function(){const button=document.querySelector('.transactions-approved-table tbody tr.is-selected .row-context-button');button?.click();return Boolean(button)}"),'selected stress detail close');
+      await waitFor("function(){return document.querySelector('.transactions-approved-grid')?.classList.contains('detail-closed')}",'stress ledger detail closed');
+      const stressClosed=await stressGeometry();
+      await shot(`transactions-long-account-detail-closed-${label}`);
+      validateStress(!stressClosed.detail&&stressClosed.longAccounts>0&&stressClosed.largeBalances>0&&(width!==1440||stressClosed.accountWidth>=stressOpen.accountWidth)&&stressClosed.labelLines===1&&stressClosed.failures.length===0&&stressClosed.actionsContained&&stressClosed.scroll<=2,'full-width long account ledger remains contained '+label+': '+JSON.stringify(stressClosed));
+    }catch(error){stressFailures.push(label+': '+(error instanceof Error?error.message:String(error)));console.error('Transactions stress case failed: '+stressFailures.at(-1))}
+  }
   await navigate(`${baseUrl}?page=transactions&state=split-review`,1280,900);const commentTarget=await c.call("function(){const row=[...document.querySelectorAll('.transactions-approved-table tbody .transaction-row')].find(node=>(node.textContent||'').includes('Επιστροφή: 5€'));row?.click();return Boolean(row)}");assert(commentTarget,'multiline transaction fixture is selectable in desktop ledger');await waitFor("function(){const row=document.querySelector('.transactions-detail-comment-row');return Boolean(row&&row.getClientRects().length&&(row.textContent||'').includes('Αγορά: 15€'))}",'visible desktop transaction comment');await shot('transactions-visible-comment-desktop');
   await navigate(`${baseUrl}?page=transactions`,1280,900);
 
@@ -615,5 +651,6 @@ try{
   assert(await c.call("function(){const button=document.querySelector('#main-workspace .privacy-toggle');button?.click();return Boolean(button)}"),'mask running balances on mobile');
   await waitFor(`function(){const cells=[...document.querySelectorAll('.mobile-transaction-list [data-running-balance]')];return cells.length===2&&cells.every(cell=>cell.textContent.includes('••••••'))}`,'masked mobile running balances');
   await captureRunningBalance('transactions-running-balance-masked','[data-mobile-transaction-kind=transfer][data-transaction-id="qa-balance-a"]');
+  assert(stressFailures.length===0,'long-account geometry failures:\n'+stressFailures.join('\n'));
   console.log('Transactions scanability rendered QA passed.');
 }finally{c?.close();child.kill('SIGTERM')}

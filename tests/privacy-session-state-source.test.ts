@@ -53,7 +53,7 @@ describe('shared session privacy contract',()=>{
   });
 
   it('masks actual and estimated recurring payments in the shared session',()=>{
-    expect(recurring).toContain("privacyVisible?money.format(amount):'•••••• €'");
+    expect(recurring).toContain("privacyVisible?money.format(amount):'••••••\\u00a0€'");
     expect(recurring).toContain('privacyMoney(payment.amount)');
     expect(recurring).toContain('privacyMoney(lastPayment.amount)');
     expect(recurring).toContain('privacyMoney(item.amount)');

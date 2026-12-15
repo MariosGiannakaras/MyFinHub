@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { inspectSettledPresentation } from './icon-presentation-check.mjs';
 
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const evidenceDir=process.env.MYFINHUB_UX_EVIDENCE_DIR||'visual-qa/runtime-evidence';
@@ -40,9 +41,110 @@ try{
   const noUndisclosedIconActions=async label=>{const offenders=await c.eval(`(()=>[...document.querySelectorAll('.workspace button')].filter(el=>{const r=el.getBoundingClientRect();if(r.width===0||r.height===0||getComputedStyle(el).visibility==='hidden'||el.disabled||!el.querySelector('svg'))return false;const clone=el.cloneNode(true);clone.querySelectorAll('svg,.sr-only').forEach(node=>node.remove());const visibleText=(clone.textContent||'').trim();if(visibleText)return false;const name=(el.getAttribute('aria-label')||'').trim();if(name.toLowerCase().startsWith('κλείσιμο'))return false;return !(el.getAttribute('title')||el.closest('.app-tooltip'))}).map(el=>({name:el.getAttribute('aria-label')||'',html:el.outerHTML.slice(0,180)})))()`);assert(offenders.length===0,`${label} icon-only actions without tooltip/hint: ${JSON.stringify(offenders.slice(0,8))}`)};
   const touchTargets=async label=>{const offenders=await c.eval(`(()=>[...document.querySelectorAll('.workspace button,.workspace summary,.mobile-nav button,.topbar button')].filter(el=>{const r=el.getBoundingClientRect();if(r.width===0||r.height===0||getComputedStyle(el).visibility==='hidden'||el.disabled)return false;return r.width<40||r.height<40}).map(el=>({name:el.getAttribute('aria-label')||(el.innerText||'').trim().slice(0,50),w:Math.round(el.getBoundingClientRect().width),h:Math.round(el.getBoundingClientRect().height)})))()`);assert(offenders.length===0,`${label} touch targets below 40px: ${JSON.stringify(offenders.slice(0,8))}`)};
   const noHeaderCollision=async label=>{const metrics=await c.eval(`(()=>{const brand=document.querySelector('.mobile-brand .brand-mark');const actions=document.querySelector('.top-actions');if(!brand||!actions)return null;const b=brand.getBoundingClientRect(),a=actions.getBoundingClientRect();return {brandRight:Math.round(b.right),actionsLeft:Math.round(a.left),gap:Math.round(a.left-b.right)}})()`);assert(metrics&&metrics.gap>=2,`${label} mobile header brand/action collision: ${JSON.stringify(metrics)}`)};
+  const desktopHeadingActions=async label=>{const problems=await c.eval(`(()=>{const failures=[];for(const group of document.querySelectorAll('.page-heading>.heading-actions')){if(!group.getClientRects().length)continue;const buttons=[...group.querySelectorAll(':scope>button')].filter(b=>b.getClientRects().length),g=group.getBoundingClientRect();for(const button of buttons){const r=button.getBoundingClientRect();if(r.left<g.left-1||r.right>g.right+1||r.top<g.top-1||r.bottom>g.bottom+1||button.scrollWidth>button.clientWidth+1||getComputedStyle(button).whiteSpace!=='nowrap')failures.push(button.textContent.trim()||button.getAttribute('aria-label'));for(const svg of button.querySelectorAll(':scope>svg'))if(getComputedStyle(svg).flexShrink!=='0')failures.push('shrinking icon: '+button.textContent.trim());}}return failures})()`);assert(problems.length===0,`${label} desktop heading action geometry: ${JSON.stringify(problems)}`)};
   const noRuntimeErrors=async label=>{const errors=await c.eval('globalThis.__MYFINHUB_QA_ERRORS||[]');assert(errors.length===0,`${label} runtime errors: ${errors.join(' | ')}`)};
-  const auditPage=async({page,width,height,state,text='normal',shot=false})=>{await viewport(width,height);await navigate({page,state,text},PAGE_HEADINGS[page]);const label=`${page} ${state||'normal'} ${text} ${width}`;await noOverflow(label);await noUnnamedControls(label);if(width>680)await noUndisclosedIconActions(label);if(width<=680){await touchTargets(label);await noHeaderCollision(label)}await noRuntimeErrors(label);if(shot)await screenshot(`${width<=680?'mobile':'desktop'}-${page}-${state||'normal'}-${text}-${width}`)};
+  const auditPage=async({page,width,height,state,text='normal',shot=false})=>{await viewport(width,height);await navigate({page,state,text},PAGE_HEADINGS[page]);const label=`${page} ${state||'normal'} ${text} ${width}`;await noOverflow(label);await noUnnamedControls(label);if(width>680)await noUndisclosedIconActions(label);if(width>=1100)await desktopHeadingActions(label);if(width<=680){await touchTargets(label);await noHeaderCollision(label)}await noRuntimeErrors(label);if(shot)await screenshot(`${width<=680?'mobile':'desktop'}-${page}-${state||'normal'}-${text}-${width}`)};
 
+  const assertRecurringMaskedCurrency=async label=>{
+    await waitFor("function(){return document.querySelector('.recurring-approved-page .privacy-toggle')?.getAttribute('aria-pressed')==='false'&&[...document.querySelectorAll('.recurring-workspace-table .recurring-pending')].some(node=>node.getClientRects().length&&node.textContent.includes('••••••'))}",'masked recurring cycle rows');
+    const proof=await c.call(function(){
+      const nodes=[...document.querySelectorAll('.recurring-workspace-table td small')].filter(node=>node.getClientRects().length);
+      let count=0,pending=0;const failures=[];
+      for(const node of nodes){
+        const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+        while(walker.nextNode()){
+          const text=walker.currentNode,textValue=text.data;
+          for(let offset=textValue.indexOf('••••••');offset!==-1;offset=textValue.indexOf('••••••',offset+6)){
+            const token=textValue.slice(offset,offset+8);
+            if(!token.endsWith('€'))continue;
+            count++;if(node.classList.contains('recurring-pending'))pending++;
+            const range=document.createRange();range.setStart(text,offset);range.setEnd(text,offset+8);
+            const rects=[...range.getClientRects()],cell=node.closest('td').getBoundingClientRect();
+            const oneLine=rects.length>0&&rects.every(r=>Math.abs(r.top-rects[0].top)<=1);
+            const contained=rects.every(r=>r.left>=cell.left-1&&r.right<=cell.right+1);
+            if(token!=='••••••\u00a0€'||!oneLine||!contained)failures.push({token,oneLine,contained,text:textValue});
+          }
+        }
+      }
+      return {count,pending,failures};
+    }.toString());
+    assert(proof.count>0&&proof.pending>0&&proof.failures.length===0,'masked recurring currency stays together within the cell '+label+': '+JSON.stringify(proof));
+  };
+
+  if(process.argv.includes('--desktop-targets-only')){
+  // Owner-selected design evidence: reuse the existing route/interaction
+  // assertions, combining density and data stress instead of a Cartesian matrix.
+  console.log('UI/UX QA: owner-selected desktop data and interaction states');
+  const targetSettledShot=async name=>{
+    let settled;
+    for(let attempt=0;attempt<120;attempt++){
+      settled=await c.call(inspectSettledPresentation.toString(),[null,false]);
+      if(settled.ready)break;
+      await sleep(50);
+    }
+    assert(settled?.ready,'settled target evidence '+name+': '+JSON.stringify(settled));
+    await screenshot(name);
+  };
+  const targetDialogBounds=async(selector,label)=>{
+    const bounds=await c.call("function(selector){const node=document.querySelector(selector);if(!node)return null;const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,viewportWidth:innerWidth,viewportHeight:innerHeight}}",[selector]);
+    assert(bounds&&bounds.width>0&&bounds.height>0&&bounds.left>=-1&&bounds.right<=bounds.viewportWidth+1&&bounds.top>=-1&&bounds.bottom<=bounds.viewportHeight+1,'desktop target dialog stays inside viewport '+label+': '+JSON.stringify(bounds));
+    await noUnnamedControls(label);
+  };
+  for(const [width,height] of [[2560,1080],[3840,2160]]){
+    const target=`desktop-target-${width}x${height}`;
+    for(const [state,text] of [['minimal','compact'],['extreme','large']]){
+      for(const page of PAGE_IDS){
+        await auditPage({page,width,height,state,text});
+        await targetSettledShot(`${target}-${page}-${state}-${text}`);
+        if(page==='recurring'&&state==='extreme'&&text==='large')await assertRecurringMaskedCurrency(target);
+      }
+    }
+    await viewport(width,height);
+    for(const save of ['loading','saving','error','conflict']){
+      await navigate({page:'dashboard',save},PAGE_HEADINGS.dashboard);
+      await noOverflow(`${target} ${save}`);await noRuntimeErrors(`${target} ${save}`);
+      await targetSettledShot(`${target}-save-${save}`);
+    }
+    for(const screen of ['login','login-error','auth-unavailable','mfa','mfa-error','mfa-enroll','mfa-enroll-error','desktop-lock','404']){
+      await navigate({screen},null);
+      if(screen==='desktop-lock')await waitFor("function(){return Boolean(document.querySelector('.desktop-app-lock-screen[data-phase=locked] input'))}",'target PIN lock ready');
+      await noOverflow(`${target} ${screen}`);await noUnnamedControls(`${target} ${screen}`);await noRuntimeErrors(`${target} ${screen}`);
+      await targetSettledShot(`${target}-${screen}`);
+    }
+    await navigate({page:'dashboard'},PAGE_HEADINGS.dashboard);
+    await clickAria('Γρήγορη κίνηση');
+    await waitFor("function(){return Boolean(document.querySelector('.quick-modal'))}",'target Quick Entry dialog');
+    await targetSettledShot(`${target}-quick-entry`);await targetDialogBounds('.quick-modal',`${target} Quick Entry`);
+    assert(await c.call("function(){const input=document.querySelector('.quick-modal .owned-date-shell .owned-input');if(!input)return false;input.click();return true}"),'target date input opens');
+    await waitFor("function(){return Boolean(document.querySelector('.owned-date-popover'))}",'target date popover');
+    await targetSettledShot(`${target}-date-popover`);await targetDialogBounds('.owned-date-popover',`${target} date popover`);
+    for(const [page,label,selector] of [
+      ['savings','Μεταφορά στην άκρη','.contextual-quick-modal'],
+      ['cards','Προσθήκη τράπεζας','.picker[role=dialog]'],
+      ['credit','Νέα αγορά','.credit-dialog'],
+      ['loans','Νέο','.loan-editor-dialog'],
+      ['lending','Νέο άτομο','.lending-dialog'],
+      ['recurring','Νέο πάγιο','.editor-dialog'],
+      ['planning','Νέα προγραμματισμένη','.planning-editor'],
+    ]){
+      await navigate({page},PAGE_HEADINGS[page]);await clickText('button',label);
+      await waitFor("function(selector){return Boolean(document.querySelector(selector))}",`target ${page} dialog`,[selector]);
+      await targetSettledShot(`${target}-dialog-${page}`);
+      await targetDialogBounds(selector,`${target} ${page}`);
+      await pressEscape();
+      await waitFor("function(selector){return !document.querySelector(selector)}",`target ${page} dialog Escape close`,[selector]);
+    }
+  }
+
+    c.close();console.log('Owner-selected desktop interaction QA passed.');
+  }else{
+  console.log('UI/UX QA: masked recurring currency at owner-selected targets');
+  for(const [width,height] of [[2560,1080],[3840,2160]]){
+    await auditPage({page:'recurring',width,height,state:'extreme',text:'large'});
+    await c.call("async function(){await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return true}");
+    await screenshot(`desktop-target-${width}x${height}-recurring-extreme-large-masked-currency`);
+    await assertRecurringMaskedCurrency(width+'x'+height);
+  }
   console.log('UI/UX QA: full desktop route matrix');
   for(const page of PAGE_IDS)await auditPage({page,width:1440,height:1000,text:'normal',shot:true});
   console.log('UI/UX QA: full mobile route matrix');
@@ -55,6 +157,7 @@ try{
   for(const page of PAGE_IDS){await auditPage({page,width:1440,height:1000,state:'extreme',shot:true});await auditPage({page,width:320,height:700,state:'extreme',shot:true})}
   console.log('UI/UX QA: Compact and Large typography across desktop + mobile');
   for(const text of ['compact','large'])for(const page of PAGE_IDS){await auditPage({page,width:1440,height:1000,text});await auditPage({page,width:375,height:812,text})}
+
   console.log('UI/UX QA: authentication screens');
   await viewport(375,812);for(const screen of ['login','mfa','mfa-enroll']){await navigate({screen},null);await noOverflow(`${screen} 375`);await noUnnamedControls(`${screen} 375`);await touchTargets(`${screen} 375`);await noRuntimeErrors(`${screen} 375`);await screenshot(`mobile-${screen}`)}
   await navigate({screen:'login',error:'1'},null);assert(await c.eval("Boolean(document.querySelector('[role=alert]'))"),'login error is announced');await screenshot('mobile-login-invalid');
@@ -221,4 +324,5 @@ try{
   await navigate({page:'reports'},PAGE_HEADINGS.reports);await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');assert(await c.eval("document.querySelectorAll('.report-insight').length>=3"),'reports show deterministic insight callouts');assert(await c.eval("Boolean(document.querySelector('.credit-report-drilldown'))"),'reports expose credit drill-down');assert(await c.eval("Boolean(document.querySelector('.category-momentum-list'))"),'reports expose category momentum');await navigate({page:'reports',state:'empty'},PAGE_HEADINGS.reports);await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');assert(await c.eval("document.body.textContent.includes('Δεν υπάρχει ακόμη αρκετό ιστορικό εξόδων')"),'reports show insufficient-history state');
 
   c.close();console.log(`UI/UX browser QA passed. Evidence: ${evidenceDir}`);
+  }
 }finally{child.kill('SIGTERM')}

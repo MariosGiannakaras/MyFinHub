@@ -210,7 +210,7 @@ export function LoansPage({data,asOf,privacyVisible,onPrivacyVisibleChange,comma
     </article>;
   };
 
-  return <div className="page-stack">
+  return <div className="page-stack page-stack--focused">
     <PageHeader eyebrow="ΔΟΣΕΙΣ & ΔΑΝΕΙΑ" title="Δόσεις & Δάνεια" description={<p>Οι πληρωμές γίνονται μόνο όταν τις καταχωρίζεις εσύ. Το προκαθορισμένο ποσό είναι αφετηρία και μπορεί να αλλάξει σε κάθε πληρωμή.</p>} actions={<><MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/><Button type="button" variant="secondary" title="Δάνειο από τον εαυτό σου (από Αποταμίευση)" onClick={()=>startNew('self-loan')}><HandCoins size={16}/> ΒΟΗΘΕΙΑ</Button><Button type="button" variant="primary" onClick={()=>startNew('installment')}><Plus size={17}/> Νέο</Button></>}/>
     <section className="loan-toolbar surface-flat"><div className="loan-sort-controls"><label>Ταξινόμηση <AppSelectInput aria-label="Κριτήριο ταξινόμησης δόσεων και δανείων" value={sort} onChange={e=>setSort(e.target.value as SortKey)}><option value="remaining">Δόσεις που απομένουν</option><option value="amount">Υπόλοιπο</option><option value="next">Συνήθης ημέρα</option><option value="name">Όνομα</option></AppSelectInput></label><SortDirectionControl value={sortDirection} onChange={setSortDirection} label="Κατεύθυνση ταξινόμησης δόσεων και δανείων"/></div><span>{activeLoans.length} ενεργές · {completedLoans.length} ολοκληρωμένες · Υπολειπόμενες προγραμματισμένες πληρωμές: <b>{privacyMoney(totalLiabilityOutstanding)}</b></span></section>
     {actionStatus?<div className="action-status" role="status" aria-live="polite">{actionStatus}</div>:null}

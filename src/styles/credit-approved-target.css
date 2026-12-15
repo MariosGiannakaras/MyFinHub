@@ -77,6 +77,11 @@
   .credit-card-redesign-page>[data-credit-rates]{order:6}
   .credit-card-redesign-page>.deleted-credit-history{order:7}
 }
+/* Keep a focused card and its related finance summary together on extra-wide workspaces.
+ * The activity tables can still use the full available width. */
+@container(min-width:1900px){
+  .credit-card-redesign-page>.credit-card-stage:not([data-credit-new-draft]){width:min(100%,1500px);justify-self:center}
+}
 @container(max-width:900px){
   .credit-card-redesign-page>.page-heading{flex-wrap:wrap}
   .credit-card-redesign-page>.page-heading>div{min-width:0}
