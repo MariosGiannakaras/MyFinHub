@@ -162,6 +162,9 @@ describe('theme architecture source contract',()=>{
     expect(hardening).toContain('await auditPage({page,width,height,state,text})');
     expect(hardening).toContain('await targetDialogBounds(selector,');
     expect(hardening).toContain('target date popover');
+    expect(hardening).toContain('masked recurring currency stays together within the cell');
+    expect(hardening).toContain('UI/UX QA: masked recurring currency at owner-selected targets');
+    expect(hardening).toContain('await assertRecurringMaskedCurrency');
     expect(hardening).toContain("['loading','saving','error','conflict']");
     expect(hardening).toContain("'login-error','auth-unavailable','mfa','mfa-error'");
     expect(runner).not.toContain('--desktop-targets-only');

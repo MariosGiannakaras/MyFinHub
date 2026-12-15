@@ -69,7 +69,7 @@ export function RecurringPage({data,asOf,privacyVisible,onPrivacyVisibleChange,c
   const pendingCents=sumKnown(pendingAmounts),overdueCents=sumKnown(overdueAmounts);
   const pendingUnknown=pendingAmounts.filter(value=>value===null).length,overdueUnknown=overdueAmounts.filter(value=>value===null).length;
   const paymentConfirmed=!financeState||(financeState.saveState==='saved'&&!financeState.savePending);
-  const privacyMoney=(amount:number|null)=>amount===null?'Άγνωστο ποσό':privacyVisible?money.format(amount):'•••••• €';
+  const privacyMoney=(amount:number|null)=>amount===null?'Άγνωστο ποσό':privacyVisible?money.format(amount):'••••••\u00a0€';
   const accounts=allAccounts(data).filter(account=>account.kind!=='credit');
   const accountIds=accounts.map(account=>account.id);
   const defaultAccount=recurringAccountChoice(accountIds,data.state.settings.defaultExpenseAccount);
@@ -230,7 +230,7 @@ export function RecurringPage({data,asOf,privacyVisible,onPrivacyVisibleChange,c
     <PageHeader className="recurring-approved-heading" eyebrow="ΠΑΓΙΑ & ΣΥΝΔΡΟΜΕΣ" title={<>Πάγια<span className="sr-only"> & Συνδρομές</span></>} description={<p>Διαχειριστείτε τις επαναλαμβανόμενες πληρωμές σας και παρακολουθήστε τις επόμενες υποχρεώσεις.</p>} actions={<><Button type="button" variant="secondary" className="privacy-toggle" aria-pressed={privacyVisible} onClick={()=>onPrivacyVisibleChange(!privacyVisible)}>{privacyVisible?<EyeOff size={16}/>:<Eye size={16}/>} {privacyVisible?'Απόκρυψη ποσών':'Εμφάνιση ποσών'}</Button><Button type="button" variant="primary" onClick={startNew}><Plus size={17}/> Νέο πάγιο</Button></>}/>
 
     <section className="recurring-summary-grid" data-content-entrance="grid" aria-label="Σύνοψη παγίων">
-      <Surface as="article" variant="flat" className="recurring-summary-card"><span className="recurring-summary-icon"><ReceiptText size={24}/></span><div><span>Μηνιαίο ισοδύναμο ενεργών{monthlyPriceUnknown?' · γνωστό μέρος':''}</span><b>{privacyVisible?<AnimatedAmount value={monthlyTotal}/>:'•••••• €'}</b><small>{active.length} ενεργά πάγια / συνδρομές με την πραγματική περιοδικότητά τους{active.some(item=>recurringPriceAt(item,asOf)?.amountMode==='variable')?' · περιλαμβάνει ρητές εκτιμήσεις':''}</small></div></Surface>
+      <Surface as="article" variant="flat" className="recurring-summary-card"><span className="recurring-summary-icon"><ReceiptText size={24}/></span><div><span>Μηνιαίο ισοδύναμο ενεργών{monthlyPriceUnknown?' · γνωστό μέρος':''}</span><b>{privacyVisible?<AnimatedAmount value={monthlyTotal}/>:'••••••\u00a0€'}</b><small>{active.length} ενεργά πάγια / συνδρομές με την πραγματική περιοδικότητά τους{active.some(item=>recurringPriceAt(item,asOf)?.amountMode==='variable')?' · περιλαμβάνει ρητές εκτιμήσεις':''}</small></div></Surface>
       <Surface as="article" variant="flat" className="recurring-summary-card"><span className="recurring-summary-icon recurring-summary-icon-next"><CalendarClock size={24}/></span><div><span>Επόμενη εκτιμώμενη πληρωμή</span><b>{nextPayment?.nextDate?shortDate(nextPayment.nextDate):'—'}</b><small>{nextPayment?`${nextPayment.item.name} · ${privacyMoney(nextPayment.nextDate?recurringCycleRemaining(data,nextPayment.item,nextPayment.nextDate,asOf):recurringPriceAt(nextPayment.item,asOf)?.amount??null)}${recurringPriceAt(nextPayment.item,nextPayment.nextDate??asOf)?.amountMode==='variable'?' (εκτίμηση)':''}`:'Δεν υπάρχει προγραμματισμένη ημερομηνία'}</small></div></Surface>
     </section>
 

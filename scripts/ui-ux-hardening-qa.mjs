@@ -45,6 +45,32 @@ try{
   const noRuntimeErrors=async label=>{const errors=await c.eval('globalThis.__MYFINHUB_QA_ERRORS||[]');assert(errors.length===0,`${label} runtime errors: ${errors.join(' | ')}`)};
   const auditPage=async({page,width,height,state,text='normal',shot=false})=>{await viewport(width,height);await navigate({page,state,text},PAGE_HEADINGS[page]);const label=`${page} ${state||'normal'} ${text} ${width}`;await noOverflow(label);await noUnnamedControls(label);if(width>680)await noUndisclosedIconActions(label);if(width>=1100)await desktopHeadingActions(label);if(width<=680){await touchTargets(label);await noHeaderCollision(label)}await noRuntimeErrors(label);if(shot)await screenshot(`${width<=680?'mobile':'desktop'}-${page}-${state||'normal'}-${text}-${width}`)};
 
+  const assertRecurringMaskedCurrency=async label=>{
+    await waitFor("function(){return document.querySelector('.recurring-approved-page .privacy-toggle')?.getAttribute('aria-pressed')==='false'&&[...document.querySelectorAll('.recurring-workspace-table .recurring-pending')].some(node=>node.getClientRects().length&&node.textContent.includes('••••••'))}",'masked recurring cycle rows');
+    const proof=await c.call(function(){
+      const nodes=[...document.querySelectorAll('.recurring-workspace-table td small')].filter(node=>node.getClientRects().length);
+      let count=0,pending=0;const failures=[];
+      for(const node of nodes){
+        const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+        while(walker.nextNode()){
+          const text=walker.currentNode,textValue=text.data;
+          for(let offset=textValue.indexOf('••••••');offset!==-1;offset=textValue.indexOf('••••••',offset+6)){
+            const token=textValue.slice(offset,offset+8);
+            if(!token.endsWith('€'))continue;
+            count++;if(node.classList.contains('recurring-pending'))pending++;
+            const range=document.createRange();range.setStart(text,offset);range.setEnd(text,offset+8);
+            const rects=[...range.getClientRects()],cell=node.closest('td').getBoundingClientRect();
+            const oneLine=rects.length>0&&rects.every(r=>Math.abs(r.top-rects[0].top)<=1);
+            const contained=rects.every(r=>r.left>=cell.left-1&&r.right<=cell.right+1);
+            if(token!=='••••••\u00a0€'||!oneLine||!contained)failures.push({token,oneLine,contained,text:textValue});
+          }
+        }
+      }
+      return {count,pending,failures};
+    }.toString());
+    assert(proof.count>0&&proof.pending>0&&proof.failures.length===0,'masked recurring currency stays together within the cell '+label+': '+JSON.stringify(proof));
+  };
+
   if(process.argv.includes('--desktop-targets-only')){
   // Owner-selected design evidence: reuse the existing route/interaction
   // assertions, combining density and data stress instead of a Cartesian matrix.
@@ -70,6 +96,7 @@ try{
       for(const page of PAGE_IDS){
         await auditPage({page,width,height,state,text});
         await targetSettledShot(`${target}-${page}-${state}-${text}`);
+        if(page==='recurring'&&state==='extreme'&&text==='large')await assertRecurringMaskedCurrency(target);
       }
     }
     await viewport(width,height);
@@ -111,6 +138,13 @@ try{
 
     c.close();console.log('Owner-selected desktop interaction QA passed.');
   }else{
+  console.log('UI/UX QA: masked recurring currency at owner-selected targets');
+  for(const [width,height] of [[2560,1080],[3840,2160]]){
+    await auditPage({page:'recurring',width,height,state:'extreme',text:'large'});
+    await c.call("async function(){await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return true}");
+    await screenshot(`desktop-target-${width}x${height}-recurring-extreme-large-masked-currency`);
+    await assertRecurringMaskedCurrency(width+'x'+height);
+  }
   console.log('UI/UX QA: full desktop route matrix');
   for(const page of PAGE_IDS)await auditPage({page,width:1440,height:1000,text:'normal',shot:true});
   console.log('UI/UX QA: full mobile route matrix');
