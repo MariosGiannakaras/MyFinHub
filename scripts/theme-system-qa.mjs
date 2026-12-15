@@ -199,6 +199,7 @@ try{
     assert(settled?.scrollbarGutter==='stable'&&loading?.scrollbarGutter==='stable'&&same(settled.workspace,loading.workspace),'stable document scrollbar gutter preserves rendered workspace axis '+page+' '+width+': '+JSON.stringify({settled,loading}));
     assert(same(settled?.root,loading?.root),'loading and settled workspaces share one horizontal axis '+page+' '+width+': '+JSON.stringify({settled,loading}));
     if(page==='dashboard')assert(same(settled.grid,loading.grid),'loading and settled Dashboard account grids share one horizontal axis '+width+': '+JSON.stringify({settled,loading}));
+    if(page==='planning'&&width>=3400)assert(same(settled.grid,loading.grid),'loading and settled 4K Planning split share one horizontal axis '+width+': '+JSON.stringify({settled,loading}));
     console.log('Loading axis passed '+page+' '+width+'x'+height+': '+JSON.stringify({settled,loading}));
   };
   const auditSelectedDesktop=async()=>{

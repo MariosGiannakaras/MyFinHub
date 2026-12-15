@@ -27,9 +27,9 @@
 @media(min-width:981px){.dashboard-approved,[data-skeleton-page=dashboard]>.skeleton-page-stack{width:min(100%,1880px);margin-inline:auto;padding-inline:clamp(6px,.65vw,14px)}}
 @media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts),:is([data-skeleton-page=recurring],[data-skeleton-page=lending],[data-skeleton-page=loans],[data-skeleton-page=attention])>.skeleton-page-stack{width:min(100%,1500px);margin-inline:auto}html{scrollbar-gutter:stable}}
 .reports-dense,[data-skeleton-page=reports]>.skeleton-page-stack{width:min(100%,1680px);margin-inline:auto}
-.planning-wide-main,.skeleton-page-stack>.planning-wide-split{display:contents}
+.planning-wide-main,.skeleton-page-stack .planning-wide-split{display:contents}
 @media(min-width:2400px){.reports-dense,[data-skeleton-page=reports]>.skeleton-page-stack{width:min(100%,2240px)}}
-@media(min-width:3400px){.planning-wide-split,.skeleton-page-stack>.planning-wide-split{display:grid;grid-template-columns:minmax(0,1fr) min(42%,1500px);gap:14px;align-items:start;min-width:0}.planning-wide-main{display:grid;gap:inherit;min-width:0}.planning-wide-full{grid-column:1/-1}}
+@media(min-width:3400px){.planning-wide-split,.skeleton-page-stack .planning-wide-split{display:grid;grid-template-columns:minmax(0,1fr) min(42%,1500px);gap:14px;align-items:start;min-width:0}.planning-wide-main{display:grid;gap:inherit;min-width:0}.planning-wide-full{grid-column:1/-1}}
 @media(max-width:980px){
   .page-heading{flex-wrap:wrap;align-items:flex-start}
   .page-heading>div{min-width:0}

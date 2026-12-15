@@ -23,7 +23,7 @@ describe('Reports post-v1.4 remediation contracts',()=>{
   it('protects 320px long Greek labels across category, counterparty, income and account lists (#649 I14.04)',()=>{
     const visual=readFileSync(new URL('../scripts/reports-visual-qa.mjs',import.meta.url),'utf8');
     expect(css).toContain('.report-category-list .semantic-list-title{overflow-wrap:anywhere}');
-    for(const selector of ['.report-counterparty-list .report-entry-copy b','.report-income-list .report-entry-copy b','.report-account-distribution-list b']){
+    for(const selector of [':is(.report-counterparty-list,.report-income-list) .report-entry-copy b','.report-account-distribution-list b']){
       expect(css).toContain(selector+'{overflow-wrap:anywhere}');
     }
     expect(visual).toContain('reports-long-greek-labels-mobile-320.png');
@@ -68,7 +68,7 @@ describe('Reports post-v1.4 remediation contracts',()=>{
       'report-category-panel','report-comparison-panel','report-insights-rail','report-savings-sources',
       'report-counterparties','report-upcoming-card','report-account-distribution'
     ])expect(page).toContain(marker);
-    expect(css).toContain('.report-support-grid>.panel,.report-support-grid>aside{');
+    expect(css).toContain(':is(.report-support-grid,.report-lower-grid)>:is(.panel,aside){');
     expect(css).toContain('background:var(--surface-2);border-color:var(--border-subtle);box-shadow:none');
   });
 

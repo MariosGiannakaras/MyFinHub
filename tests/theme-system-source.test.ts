@@ -155,6 +155,7 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('single-bank Cards and account activity share a bounded two-column composition');
     expect(rendered).toContain('Planning bounds account comparisons while preserving wide forecast and schedule');
     expect(rendered).toContain('Planning 4K aligns forecast and schedule beside account comparison');
+    expect(rendered).toContain('loading and settled 4K Planning split share one horizontal axis');
     expect(rendered).toContain('Reports pairs complementary summaries while preserving full-width analysis');
     expect(readFileSync('src/styles/workspace-heading-metrics.css','utf8')).toContain('grid-template-columns:minmax(0,1fr) min(42%,1500px)');
     expect(readFileSync('src/components/AppSkeleton.tsx','utf8')).toContain('className="planning-wide-split"');

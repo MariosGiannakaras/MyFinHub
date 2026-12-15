@@ -3,32 +3,31 @@
  */
 @media (min-width:1100px){
   .planning-forecast-summary{padding-inline:15px 14px}
-  .planning-forecast-intro b{font-size:13.8px}
-  .planning-forecast-intro small{font-size:var(--ux-dense-label-size);color:var(--text-secondary)}
+  .planning-forecast-intro b,
+  .planning-forecast-intro small,
   .planning-forecast-kpi>span{font-size:var(--ux-dense-label-size);color:var(--text-secondary)}
   .planning-forecast-kpi>b{font-size:21px}
-  .planning-forecast-kpi>small{font-size:var(--ux-dense-label-size)}
-  .planning-detail-toggle{font-size:var(--ux-dense-data-size)}
+  .planning-forecast-kpi>small,.planning-approved-title>div>small,.planning-approved-title>em,.planning-approved-table thead th,.planning-approved-table td>small,.planning-approved-table td b+small,.planning-kind-chip,.planning-status-pill,.planning-row-menu>summary,
+  .planning-detail-toggle,.planning-approved-table td>b,.planning-approved-table td.amount b,.planning-account-route>span>b,.planning-account-card>header b,
 
   .planning-approved-title>div>span{font-size:13.8px}
-  .planning-approved-title>div>small{font-size:var(--ux-dense-label-size)}
-  .planning-approved-title>em{font-size:var(--ux-dense-label-size)}
+  
+  
   .planning-lifecycle-tabs button{font-size:var(--ux-dense-label-size);padding-inline:10px}
 
   .planning-approved-table{font-size:var(--ux-dense-data-size)}
-  .planning-approved-table thead th{font-size:var(--ux-dense-label-size)}
+  
   .planning-approved-table tbody td{height:61px}
-  .planning-approved-table td>b{font-size:var(--ux-dense-data-size)}
-  .planning-approved-table td>small,.planning-approved-table td b+small{font-size:var(--ux-dense-label-size)}
-  .planning-approved-table td.amount b{font-size:var(--ux-dense-data-size)}
-  .planning-kind-chip{font-size:var(--ux-dense-label-size)}
-  .planning-account-route>span>b{font-size:var(--ux-dense-data-size)}
-  .planning-status-pill{font-size:var(--ux-dense-label-size)}
-  .planning-row-menu>summary{font-size:var(--ux-dense-label-size)}
+  
+  
+  
+  
+  
+  
+  
 
-  .planning-account-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .planning-account-card{min-height:151px;padding:11px}
-  .planning-account-card>header b{font-size:var(--ux-dense-data-size)}
+  
   .planning-account-today span{font-size:var(--ux-dense-label-size)}
   .planning-account-today strong{font-size:var(--ux-dense-data-size)}
   .planning-account-horizons small{font-size:var(--ux-dense-label-size)}
