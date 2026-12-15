@@ -172,7 +172,7 @@ try{
       const node=document.querySelector(root),inner=grid?node?.querySelector(grid):null;
       if(!node||grid&&!inner)return null;
       const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width}};
-      return {root:rect(node),grid:inner?rect(inner):null};
+      return {root:rect(node),grid:inner?rect(inner):null,documentWidth:document.documentElement.clientWidth,scrollbarGutter:getComputedStyle(document.documentElement).scrollbarGutter};
     }`,[root,grid]);
     const settled=await geometry(selector,page==='dashboard'?'.approved-primary-grid':null);
     const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');url.searchParams.set('save','loading');
@@ -181,6 +181,7 @@ try{
     const loading=await geometry('[data-skeleton-page='+page+']>.skeleton-page-stack',page==='dashboard'?'.skeleton-primary-accounts':null);
     await assertThemePage('light',page);
     const same=(a,b)=>a&&b&&Math.abs(a.left-b.left)<=2&&Math.abs(a.right-b.right)<=2&&Math.abs(a.width-b.width)<=2;
+    assert(settled?.scrollbarGutter==='stable'&&loading?.scrollbarGutter==='stable'&&settled.documentWidth===loading.documentWidth,'stable document scrollbar gutter preserves loading width '+page+' '+width+': '+JSON.stringify({settled,loading}));
     assert(same(settled?.root,loading?.root),'loading and settled workspaces share one horizontal axis '+page+' '+width+': '+JSON.stringify({settled,loading}));
     if(page==='dashboard')assert(same(settled.grid,loading.grid),'loading and settled Dashboard account grids share one horizontal axis '+width+': '+JSON.stringify({settled,loading}));
     await shot(`desktop-target-${width}x${height}-${page}-loading-axis`,'light',null);
