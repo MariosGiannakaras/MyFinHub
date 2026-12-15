@@ -163,6 +163,28 @@ try{
       assert(g&&g.root>=1900&&g.forecast>=g.root-2&&g.scheduled>=g.root-2&&g.panel>=1499&&g.panel<=1501&&g.grid<=1321&&g.columns===4&&g.centerError<=2&&g.gridCenterError<=2,'Planning bounds account comparisons while preserving wide forecast and schedule '+width+': '+JSON.stringify(g));
     }
   };
+  // Width is known before any finance data is loaded for these routes.
+  // Check the real shared route skeleton, not a manufactured placeholder.
+  const assertTargetLoadingAxis=async(page,width,height)=>{
+    const selector=page==='dashboard'?'.dashboard-approved':['recurring','lending','loans','attention'].includes(page)?'.page-stack--focused':null;
+    if(!selector)return;
+    const geometry=async(root,grid)=>c.call(`function(root,grid){
+      const node=document.querySelector(root),inner=grid?node?.querySelector(grid):null;
+      if(!node||grid&&!inner)return null;
+      const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width}};
+      return {root:rect(node),grid:inner?rect(inner):null};
+    }`,[root,grid]);
+    const settled=await geometry(selector,page==='dashboard'?'.approved-primary-grid':null);
+    const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');url.searchParams.set('save','loading');
+    await c.send('Page.navigate',{url:url.href});
+    await waitFor("function(href,page){return location.href===href&&document.readyState==='complete'&&!!document.querySelector('[data-skeleton-page='+page+']>.skeleton-page-stack')}",'target route skeleton '+page,[url.href,page]);
+    const loading=await geometry('[data-skeleton-page='+page+']>.skeleton-page-stack',page==='dashboard'?'.skeleton-primary-accounts':null);
+    await assertThemePage('light',page);
+    const same=(a,b)=>a&&b&&Math.abs(a.left-b.left)<=2&&Math.abs(a.right-b.right)<=2&&Math.abs(a.width-b.width)<=2;
+    assert(same(settled?.root,loading?.root),'loading and settled workspaces share one horizontal axis '+page+' '+width+': '+JSON.stringify({settled,loading}));
+    if(page==='dashboard')assert(same(settled.grid,loading.grid),'loading and settled Dashboard account grids share one horizontal axis '+width+': '+JSON.stringify({settled,loading}));
+    await shot(`desktop-target-${width}x${height}-${page}-loading-axis`,'light',null);
+  };
   const auditSelectedDesktop=async()=>{
   console.log('Theme system QA: owner-selected desktop composition');
   // Audit exactly the owner-selected ultrawide and 4K CSS viewports,
@@ -188,6 +210,7 @@ try{
         assert(stage&&stage.pageWidth>=1900&&stage.width<=1501&&stage.width>=1499&&stage.centerError<=2&&stage.sideBySide&&stage.contained,'wide desktop Credit keeps card and finance summary in one bounded composition '+width+': '+JSON.stringify(stage));
       }
       if(focusedDesktopOnly)await captureTargetDetails(width,height,page);
+      await assertTargetLoadingAxis(page,width,height);
       // The sparse composition must not narrow a real multi-bank gallery.
       if(page==='cards'){
         await navigate(page,pages[page],'cards-rich');await applyTheme('light');

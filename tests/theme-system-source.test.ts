@@ -139,7 +139,9 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('painted Dashboard charts at exact target');
     expect(rendered).toContain('focused desktop heading and content share one reading axis');
     const css=readFileSync('src/styles/workspace-heading-metrics.css','utf8');
-    expect(css).toContain('@media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts){width:min(100%,1500px);margin-inline:auto}}');
+    expect(css).toContain('@media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts),:is([data-skeleton-page=recurring],[data-skeleton-page=lending],[data-skeleton-page=loans],[data-skeleton-page=attention])>.skeleton-page-stack{width:min(100%,1500px);margin-inline:auto}}');
+    expect(rendered).toContain('loading and settled workspaces share one horizontal axis');
+    expect(rendered).toContain('loading and settled Dashboard account grids share one horizontal axis');
     for(const page of ['Recurring','Lending','Loans','Attention'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).toContain('page-stack--focused');
     for(const page of ['Transactions','Planning','CreditCard'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).not.toContain('page-stack--focused');
     expect(readFileSync('src/pages/CardsPage.tsx','utf8')).toContain("visibleWorkspaceBanks.length<=1?' page-stack--focused':''");
