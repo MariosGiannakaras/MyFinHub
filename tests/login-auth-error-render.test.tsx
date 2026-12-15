@@ -2,17 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { LoginScreen } from '../src/components/LoginScreen';
+import { AUTH_INVALID_CREDENTIALS_MESSAGE, AUTH_RELOGIN_MESSAGE } from '../src/lib/authExpiry';
 
 const onLogin = async () => false;
 
 describe('login auth alert regression (#641)', () => {
   it('renders the actual human-readable login error, not a boolean, inside the alert', () => {
-    const message = 'Τα στοιχεία σύνδεσης δεν είναι σωστά.';
+    const message = AUTH_INVALID_CREDENTIALS_MESSAGE;
     const html = renderToStaticMarkup(<LoginScreen onLogin={onLogin} error={message} />);
     expect(html).toContain('id="login-error"');
     expect(html).toContain('role="alert"');
     expect(html).toContain(`<span>${message}</span>`);
     expect(html).toContain('aria-describedby="login-error"');
+    expect(html.match(/aria-invalid="true"/g)).toHaveLength(2);
+    expect(html.match(/data-invalid="true"/g)).toHaveLength(2);
   });
 
   it('uses scoped unavailable/network copy without claiming an anonymous session survived',()=>{
@@ -23,10 +26,12 @@ describe('login auth alert regression (#641)', () => {
     expect(source).toContain(network);
     expect(source).not.toContain('Η συνεδρία σου δεν διαγράφηκε');
     expect(source).toContain("error.status === 0 && error.code?.startsWith('NETWORK_')");
-    for(const message of [unavailable,network]){
+    for(const message of [unavailable,network,AUTH_RELOGIN_MESSAGE,'Έγιναν πολλές προσπάθειες. Περίμενε λίγο και δοκίμασε ξανά.','Δεν ήταν δυνατή η ασφαλής σύνδεση. Δοκίμασε ξανά.']){
       const html=renderToStaticMarkup(<LoginScreen onLogin={onLogin} error={message}/>);
       expect(html).toContain('role="alert"');
       expect(html).toContain(`<span>${message}</span>`);
+      expect(html).not.toContain('aria-invalid="true"');
+      expect(html).not.toContain('data-invalid="true"');
     }
   });
 

@@ -1,3 +1,4 @@
+export const AUTH_INVALID_CREDENTIALS_MESSAGE='Λάθος στοιχεία σύνδεσης.';
 export const AUTH_RELOGIN_MESSAGE='Η πρόσβαση έληξε ή ανακλήθηκε. Συνδέσου ξανά.';
 
 export function notifyAuthExpired(status:number,code?:string){

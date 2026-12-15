@@ -18,13 +18,13 @@ Evidence: [main run 49004207364](https://github.com/MariosGiannakaras/MyFinHub/a
   - [x] I2.2 Extend existing rendered recurring geometry QA to reject fragmented management controls at desktop widths.
 - [ ] I3 Complete element/state audit and remaining corrections.
   - [ ] I3.1 Inspect all remaining desktop screenshots and reproduce findings in exact-head running application: shell/navigation, every route and scrolled section, settings tabs, charts, lists, forms, dialogs, popovers, tooltips, controls, keyboard focus, loading/empty/error, large data and text. Record per-surface acceptance and evidence; distinguish intentional privacy/focus behavior.
-  - [ ] I3.2 Correct verified remaining issues with relevant regression assertions; include transaction column allocation and login service-error appearance below. Do not truncate finance text or alter auth security.
+  - [ ] I3.2 Correct verified remaining issues with relevant regression assertions; login service-error correction written, transaction column allocation investigation pending. Do not truncate finance text or alter auth security.
 - [ ] I4 Windows parity, validation and integration.
   - [x] I4.1 Verify shared renderer ownership: Windows packages the shared dist build, not a second frontend.
   - [ ] I4.2 Run focused rendered checks and inspect corrected screenshots; confirm raw CSS/JS caps and relevant existing regression gates, Windows packaging/renderer/lifecycle evidence on exact coherent Ready head.
   - [ ] I4.3 Integrate via protected develop PR when all required gates pass; retain release boundaries and verify eventual matching Web/Windows release.
 
-Implementations 2/4 completed (source) · Sub-implementations 5/9 completed. Accepted/validated fixes 0/2. Baseline CI success is not candidate validation.
+Implementations 2/4 completed (source) · Sub-implementations 5/9 completed. Accepted/validated fixes 0/3. Baseline CI success is not candidate validation.
 
 ## Evidence and defect ledger
 
@@ -33,7 +33,7 @@ Implementations 2/4 completed (source) · Sub-implementations 5/9 completed. Acc
 | V01 | desktop-credit-normal-normal-1440.png; recurring-remediation-1100.png | Header actions squeeze icons and wrap short Greek button labels inside individual controls. Shared workspace heading sizing and wrap rules, no change to action behavior. | Source + QA written; candidate screenshots pending |
 | V02 | desktop-recurring-normal-normal-1440.png; recurring-remediation-1100.png | Active recurring row management controls split irregularly (isolated delete, or edit detached from management peers). Keep management controls together and align linked-loan columns. | Source + QA written; candidate screenshots pending |
 | V03 | desktop-transactions-extreme-normal-1440.png | Dense account/category columns wrap long names excessively with detail pane present; history filter label wraps. Reproduce ordinary and long Greek data with detail open/closed and preserve complete information before choosing correction. | Open; investigate |
-| V04 | Login retry screenshots, light/dark; LoginScreen.tsx invalid expression | Service/network failure paints both credential fields invalid even though the credentials were not rejected. Distinguish invalid-credential errors from operational failures without changing auth behavior or alert accessibility; add specific tests. | Open; investigate |
+| V04 | Login retry screenshots, light/dark; LoginScreen.tsx invalid expression | Service/network failure paints both credential fields invalid even though the credentials were not rejected. Distinguish invalid-credential errors from operational failures without changing auth behavior or alert accessibility; add specific tests. | Source + SSR/rendered regression assertions written; candidate screenshots pending |
 
 Overview captures did not establish additional gross clipping/overlap; this is not a pass for all controls. Do not remove intentional keyboard focus indicators or masked data placeholders. Check contrast and interactive states with actual browser geometry and inspection rather than aesthetic inference.
 
@@ -41,4 +41,8 @@ Overview captures did not establish additional gross clipping/overlap; this is n
 
 Branch `fix/desktop-web-visual-audit-20261215`; draft PR against develop. Current checkpoint commit contains V01/V02 source and regression assertions; no candidate checks run locally. No production deploy, Windows installer publication or merge. Existing CSS baseline 559.9/560 KiB raw and JS 525.8/528 KiB raw: especially tight budget, check actual production build, optimize only redundant equivalent CSS if needed; never relax caps. Existing CI mobile/tablet regression guards remain intact, but no mobile/tablet audit or feature work.
 
-Next exact action: inspect draft CI on current head, obtain a runnable checkout/desktop browser or current CI artifacts, inspect remaining desktop states and correct V03/V04 plus any new verified defects. Reconcile #727/develop before Ready. Run focused existing QA first; one coherent final full gate including Windows. Inspect generated evidence directly. Do not mark audit or release complete while coverage, build, CI or visual acceptance is pending.
+Next exact action: inspect draft CI on current head, obtain a runnable checkout/desktop browser or current CI artifacts, inspect remaining desktop states and correct V03 plus any new verified defects; verify V04. Reconcile #727/develop before Ready. Run focused existing QA first; one coherent final full gate including Windows. Inspect generated evidence directly. Do not mark audit or release complete while coverage, build, CI or visual acceptance is pending.
+
+## Checkpoint B — login error presentation
+
+V04 source correction: share canonical invalid-credential message between session hook, login form and synthetic QA fixtures. Only actual rejected credentials mark the two fields invalid; service, network, rate limit, expired/revoked session and other operational alerts remain readable form-level alerts with retry available. No status classification, auth flow, credential validation, MFA or API changes. SSR tests distinguish field invalid markers and existing keyboard/browser retry QA asserts both field and shell state. Existing synthetic login invalid copy normalized to the actual production copy; production wording unchanged. Candidate execution pending. I3.2 remains partial until the remaining audit findings are resolved. Counters unchanged: implementations 2/4 · sub-implementations 5/9; source fixes V01, V02, V04, validated 0/3.

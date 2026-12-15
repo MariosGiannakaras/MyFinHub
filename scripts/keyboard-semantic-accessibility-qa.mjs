@@ -216,7 +216,7 @@ try{
      const audit=await semanticAudit();assertAudit(audit,`${mode}/auth/${screen}${error?'/error':''}`);
      if(error){
        assert(audit.statuses.some(item=>item.role==='alert'),`${mode}/auth/${screen}: error state must expose an alert`);
-       const expectedMessage=screen==='login'?'Τα στοιχεία σύνδεσης δεν είναι σωστά.':'Ο κωδικός επαλήθευσης δεν είναι σωστός.';
+       const expectedMessage=screen==='login'?'Λάθος στοιχεία σύνδεσης.':'Ο κωδικός επαλήθευσης δεν είναι σωστός.';
        const alertText=await c.call("function(){const alert=document.querySelector('.login-error[role=alert]'),span=alert?.querySelector('span');if(!span)return null;const rect=span.getBoundingClientRect(),style=getComputedStyle(span);return {text:span.textContent?.trim(),width:rect.width,height:rect.height,visibility:style.visibility,display:style.display,opacity:style.opacity}}");
        assert(alertText?.text===expectedMessage&&alertText.width>=30&&alertText.height>=10&&alertText.visibility==='visible'&&alertText.display!=='none'&&Number(alertText.opacity)>0,`${mode}/auth/${screen}: error message must be rendered and readable: ${JSON.stringify(alertText)}`);
      }
@@ -279,6 +279,7 @@ try{
      await waitFor("function(n,message){const alert=document.querySelector('#login-error');return Number(document.documentElement.dataset.qaLoginAttempts)===n&&document.querySelector('.login-submit')?.disabled===false&&alert?.textContent?.trim()===message}",mode+' retry shows the correct alert and re-enables form',[index+1,message]);
      const visible=await c.call("function(){const alert=document.querySelector('#login-error'),rect=alert?.getBoundingClientRect();return Boolean(alert?.getAttribute('role')==='alert'&&rect?.width>0&&rect?.height>0&&rect.top>=0&&rect.bottom<=innerHeight)}");
      assert(visible,mode+' login retry alert is visible');
+     assert(await c.call("function(invalid){const fields=[document.querySelector('#login-email'),document.querySelector('#login-password')];return fields.every(input=>input&&(input.getAttribute('aria-invalid')==='true')===invalid&&(input.closest('.app-input-shell')?.getAttribute('data-invalid')==='true')===invalid)}",[index<2]),mode+' only rejected credentials mark inputs invalid');
    }
    await waitForAuthMotion(mode+' login retry settled');
    const capture=await c.send('Page.captureScreenshot',{format:'png',fromSurface:true});writeFileSync(`${evidenceDir}/login-retry-${mode}-${theme}.png`,Buffer.from(capture.data,'base64'));
