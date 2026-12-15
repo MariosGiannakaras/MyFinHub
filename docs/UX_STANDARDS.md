@@ -26,6 +26,17 @@ MyFinHub uses a **shared-first design system**. The default visual language is n
 - **Shared-owner acceptance:** when a shared primitive/token changes, validate representative consumers rather than only the originating screen. At minimum cover the materially affected Light/Dark, desktop/mobile, focus/error/disabled and relevant density/variant states.
 
 
+## Desktop and ultrawide design direction
+
+Owner clarification (2026-12-15): review the complete application against current design standards, not only isolated visual errors. Substantial layout/style changes are allowed where evidence shows they improve hierarchy, consistency or usability. Preserve accepted finance/interaction semantics, brand, card artwork, privacy and security. Do not equate modernization with a new theme, extra decoration, arbitrary enlargement or a framework migration.
+
+- Use one coherent desktop shell, shared design tokens/primitives, consistent typography, spacing, density, action hierarchy and semantic states. Both color themes retain identical structure and behavior.
+- Adapt layout to available **CSS viewport width and height**, not monitor identity or physical resolution. Test 1920×1080, 2560×1080, 3440×1440 (21:9), 5120×1440 (32:9 stress) alongside existing ordinary desktop/windowed breakpoints and large-text settings. These are representative test sizes, not a claim about the owner's actual resolution.
+- Use extra width for useful content: ledger and comparison tables, appropriate chart grids, list-detail or supporting panes. Keep detail rails, card art, controls and focused forms bounded and proximate; avoid full-width text, overlong scanning paths, disconnected actions and unused gaps between related regions. A focused workspace may deliberately be centered; do not impose one arbitrary maximum width or full-bleed policy on every page.
+- Review route-level heading alignment, content axis, information density, task grouping, keyboard/interaction states, charts and dialogs before deciding which accepted compositions need substantial change. Prefer shared changes where possible; preserve layout exceptions justified by domain usage. Measure geometry once and check theme contrast/parity, then inspect actual settled renders. No mobile/tablet redesign in this desktop audit; retain existing regression gates.
+
+Design references: [WCAG 2.2](https://www.w3.org/TR/WCAG22/), [Fluent 2 layout](https://fluent2.microsoft.design/layout), [Windows responsive design techniques](https://learn.microsoft.com/en-us/windows/apps/design/layout/responsive-design), [Material adaptive canonical layouts](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) (layout principles only, no Android implementation).
+
 ## Preventive UI acceptance contract
 
 For every user-visible change, implementation begins from the credible failure modes of the affected surface rather than from the happy-path screenshot alone.

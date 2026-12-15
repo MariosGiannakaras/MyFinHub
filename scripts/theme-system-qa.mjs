@@ -86,6 +86,32 @@ try{
     }
   }
 
+  console.log('Theme system QA: ultrawide desktop composition');
+  // One geometric capture per route at 21:9; sample short and super-wide
+  // viewports without repeating the full Light/Dark permutation matrix.
+  for(const [width,height,selectedPages] of [
+    [2560,1080,['transactions','credit','recurring','reports']],
+    [3440,1440,Object.keys(pages)],
+    [5120,1440,['dashboard','transactions','credit','planning']],
+  ]){
+    await viewport(width,height,false);
+    for(const page of selectedPages){
+      await applyTheme('light');await navigate(page,pages[page]);await applyTheme('light');
+      await assertThemePage('light',page);
+      await shot(`ultrawide-${width}x${height}-${page}`,'light',page);
+      if(page==='credit'){
+        const stage=await c.call(`function(){
+          const page=document.querySelector('.credit-card-redesign-page'),stage=page?.querySelector('.credit-card-stage:not([data-credit-new-draft])');
+          const card=stage?.querySelector('.credit-card-stage-card'),stats=stage?.querySelector('.credit-card-stage-stats');
+          if(!page||!stage||!card||!stats)return null;
+          const p=page.getBoundingClientRect(),s=stage.getBoundingClientRect(),c=card.getBoundingClientRect(),t=stats.getBoundingClientRect();
+          return {pageWidth:p.width,width:s.width,centerError:Math.abs((p.left+p.right-s.left-s.right)/2),sideBySide:c.right<=t.left+1,contained:c.left>=s.left-1&&t.right<=s.right+1};
+        }`);
+        assert(stage&&stage.pageWidth>=1900&&stage.width<=1501&&stage.width>=1499&&stage.centerError<=2&&stage.sideBySide&&stage.contained,'ultrawide Credit keeps card and finance summary in one bounded composition '+width+': '+JSON.stringify(stage));
+      }
+    }
+  }
+
   console.log('Theme system QA: representative tablet parity');
   await viewport(820,900,false);
   for(const theme of ['light','dark'])for(const [page,heading] of Object.entries(pages)){if(!tabletPages.has(page))continue;await applyTheme(theme);await navigate(page,heading);await applyTheme(theme);await assertThemePage(theme,page);await shot(`${theme}-${page}-tablet`,theme,page)}

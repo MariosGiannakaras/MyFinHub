@@ -119,6 +119,13 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain("if(item.mode==='desktop')await assertSharedDesktopGeometry(theme,page)");
   });
 
+  it('covers the desktop ultrawide window classes without multiplying the entire theme matrix',()=>{
+    expect(rendered).toContain("[2560,1080,['transactions','credit','recurring','reports']]");
+    expect(rendered).toContain('[3440,1440,Object.keys(pages)]');
+    expect(rendered).toContain("[5120,1440,['dashboard','transactions','credit','planning']]");
+    expect(rendered).toContain("await shot(`ultrawide-${width}x${height}-${page}`,'light',page)");
+  });
+
   it('keeps solid destructive confirmation contrast distinct from status foreground colors',()=>{
     const primitives=readFileSync('scripts/primitives-adoption-qa.mjs','utf8');
     expect(theme).toContain("'--danger-solid':'#b32942'");

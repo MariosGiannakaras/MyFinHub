@@ -1,29 +1,18 @@
 /* Dark-theme remediation for high-fidelity surfaces that still carry approved light literals.
    Keep this layer narrow: semantic tokens remain authoritative, while these selectors bridge
-   older route-specific compositions until their light-only literals are fully retired. */
+   older route-specific compositions until their light-only literals are fully retired.
+   Factor common theme selectors only within equal-specificity groups to preserve cascade. */
 
 html[data-theme="dark"] .dashboard-approved{color:var(--ink)!important}
-html[data-theme="dark"] .dashboard-approved-heading h1,
-html[data-theme="dark"] .approved-account-identity strong,
+html[data-theme="dark"] :is(.dashboard-approved-heading h1,.approved-account-identity strong,.approved-section-title strong,.approved-panel-head strong,.approved-kpi-strip b),
 html[data-theme="dark"] .approved-balance,
-html[data-theme="dark"] .approved-section-title strong,
-html[data-theme="dark"] .approved-panel-head strong,
-html[data-theme="dark"] .approved-category-donut>div:last-child b,
-html[data-theme="dark"] .approved-kpi-strip b{color:var(--ink)!important}
-html[data-theme="dark"] .dashboard-approved-heading p,
-html[data-theme="dark"] .approved-secondary-account small,
-html[data-theme="dark"] .movement-row small,
-html[data-theme="dark"] .upcoming-row small,
+html[data-theme="dark"] .approved-category-donut>div:last-child b{color:var(--ink)!important}
+html[data-theme="dark"] :is(.dashboard-approved-heading p,.approved-secondary-account small,.movement-row small,.upcoming-row small,.category-table-row>span,.category-table-row b,.approved-kpi-strip small),
 html[data-theme="dark"] .upcoming-row>span:nth-last-child(2),
 html[data-theme="dark"] .summary-line span:not(.positive,.negative),
 html[data-theme="dark"] .summary-net span:not(.positive,.negative),
-html[data-theme="dark"] .flow-legend,
-html[data-theme="dark"] .category-table-head,
-html[data-theme="dark"] .category-table-row>span,
-html[data-theme="dark"] .category-table-row b,
-html[data-theme="dark"] .approved-kpi-strip small,
-html[data-theme="dark"] .approved-kpi-strip article>div>span:not(.positive,.negative),
-html[data-theme="dark"] .approved-data-footer{color:var(--text-secondary)!important}
+html[data-theme="dark"] :is(.flow-legend,.category-table-head,.approved-data-footer),
+html[data-theme="dark"] .approved-kpi-strip article>div>span:not(.positive,.negative){color:var(--text-secondary)!important}
 
 html[data-theme="dark"] .approved-account-actions button{
   background:transparent!important;
@@ -40,27 +29,16 @@ html[data-theme="dark"] .approved-secondary-account button{
 html[data-theme="dark"] .savings-target{background:var(--accent-soft)!important;border-color:var(--focus-outline)!important;color:var(--accent)!important}
 html[data-theme="dark"] .savings-legend{background:var(--surface-translucent)!important;color:var(--text-secondary)!important}
 html[data-theme="dark"] .dashboard-account-history .account-history-end{fill:var(--surface-elevated)!important}
-html[data-theme="dark"] .approved-panel-head,
-html[data-theme="dark"] .movement-head,
-html[data-theme="dark"] .movement-row,
-html[data-theme="dark"] .upcoming-row,
-html[data-theme="dark"] .summary-line,
-html[data-theme="dark"] .category-table-head,
-html[data-theme="dark"] .category-table-row{border-color:var(--chart-grid)!important}
-html[data-theme="dark"] .movement-title b,
-html[data-theme="dark"] .upcoming-row b{color:var(--ink-2)!important}
+html[data-theme="dark"] :is(.approved-panel-head,.movement-head,.movement-row,.upcoming-row,.summary-line,.category-table-head,.category-table-row){border-color:var(--chart-grid)!important}
+html[data-theme="dark"] :is(.movement-title b,.upcoming-row b){color:var(--ink-2)!important}
 
 html[data-theme="dark"] .transactions-approved .transactions-approved-heading p,
 html[data-theme="dark"] .transactions-summary-copy small,
 html[data-theme="dark"] .transactions-summary-copy span:not(.positive,.negative){color:var(--text-secondary)!important}
 html[data-theme="dark"] .transactions-summary-copy strong:not(.positive,.negative){color:var(--ink)!important}
-html[data-theme="dark"] .transactions-approved-filters .searchbox,
-html[data-theme="dark"] .transactions-approved-filters .owned-select-shell,
-html[data-theme="dark"] .transactions-approved-date,
-html[data-theme="dark"] .transactions-approved-filter-button,
-
-html[data-theme="dark"] .transactions-approved-filters .searchbox input,
-html[data-theme="dark"] .transactions-approved-date .owned-input{color:var(--ink)!important}
+html[data-theme="dark"] :is(.transactions-approved-filters .searchbox,.transactions-approved-filters .owned-select-shell,.transactions-approved-date .owned-input),
+html[data-theme="dark"] :is(.transactions-approved-date,.transactions-approved-filter-button),
+html[data-theme="dark"] .transactions-approved-filters .searchbox input{color:var(--ink)!important}
 html[data-theme="dark"] .transactions-approved-date>span{color:var(--muted)!important}
 html[data-theme="dark"] .transactions-approved-table{color:var(--text-secondary)!important}
 html[data-theme="dark"] .transactions-approved-table th{
@@ -77,8 +55,7 @@ html[data-theme="dark"] .transactions-approved-table tbody tr:hover td{backgroun
 html[data-theme="dark"] .transactions-approved-table tbody tr.is-selected td{background:var(--surface-selected)!important}
 html[data-theme="dark"] .transactions-approved-check{background:var(--control-bg)!important;border-color:var(--control-border)!important}
 html[data-theme="dark"] .transactions-approved-check:checked{background:var(--accent)!important;border-color:var(--accent)!important;box-shadow:inset 0 0 0 5px var(--surface)!important}
-html[data-theme="dark"] .transactions-description-main,
-html[data-theme="dark"] .transactions-account-name,
+html[data-theme="dark"] :is(.transactions-description-main,.transactions-account-name),
 html[data-theme="dark"] .transactions-approved-table td.balance{color:var(--ink-2)!important}
 html[data-theme="dark"] .transactions-approved-table .row-context-button{color:var(--accent)!important}
 html[data-theme="dark"] .transactions-approved-table .row-context-button:hover{background:var(--accent-soft)!important;color:var(--accent-hover)!important}
@@ -90,8 +67,7 @@ html[data-theme="dark"] .transactions-ledger-footer{
 
 
 html[data-theme="dark"] .transactions-detail-hero b{color:var(--ink)!important}
-html[data-theme="dark"] .transactions-detail-hero small,
-html[data-theme="dark"] .transactions-detail-row span{color:var(--text-secondary)!important}
+html[data-theme="dark"] :is(.transactions-detail-hero small,.transactions-detail-row span){color:var(--text-secondary)!important}
 html[data-theme="dark"] .transactions-detail-row{border-color:var(--chart-grid)!important}
 html[data-theme="dark"] .transactions-detail-row b,
 html[data-theme="dark"] .transactions-detail-row .detail-account{color:var(--ink-2)!important}
