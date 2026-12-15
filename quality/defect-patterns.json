@@ -971,7 +971,6 @@
         "tests/transactions-scanability-source.test.ts"
       ],
       "evidence": [
-        "https://github.com/MariosGiannakaras/MyFinHub/actions/runs/49608929547",
         "https://github.com/MariosGiannakaras/MyFinHub/pull/732"
       ],
       "guards": [
