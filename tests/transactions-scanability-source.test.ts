@@ -61,6 +61,21 @@ describe('Transactions scanability source contracts',()=>{
     /* At <=980px the stacking/width rules are inherited from <=1180px;
        requiring a duplicate rule adds needless CSS without behavior. */
     expect(approvedStyles).toContain('.transactions-approved-table{min-width:0;table-layout:fixed}');expect(approvedStyles).toContain('.transactions-approved-table td:is(:nth-child(2),:nth-child(3),:nth-child(4)){min-width:0}');expect(approvedStyles).toContain('.transactions-approved-table th{height:48px;white-space:normal;overflow-wrap:anywhere;line-height:1.2}');expect(focusedQa).toContain("find(node=>!node.classList.contains('owned-date-shell'))");expect(focusedQa).toContain('desktop date range keeps both full date controls separated and readable');expect(focusedQa).toContain('tablet-width desktop filters reflow without crowding the date range');expect(focusedQa).toContain('await viewport(834,1112)');expect(approvedStyles).toContain('overflow-x:auto;overscroll-behavior-inline:contain;contain:inline-size');expect(focusedQa).toContain('tablet transaction table stacks details, scrolls inside its own region when needed, and keeps headers readable')});
+  it('reserves intrinsic date and monetary widths instead of clipping unbroken finance values in intermediate desktop ledgers',()=>{
+    const intermediate=approvedStyles.split('@media(min-width:1400px) and (max-width:1599px){')[1]?.split('@media')[0]??'';
+    expect(intermediate).toContain('.transactions-approved-table{table-layout:auto}');
+    expect(intermediate).toContain('th:is(:nth-child(5),.amount,.balance){width:1%}');
+    expect(intermediate).toContain('th:nth-child(4){width:25%}');
+    expect(approvedStyles).toContain('td.amount{font-weight:800;text-align:right;white-space:nowrap}');
+    expect(approvedStyles).toContain('td.balance{font-weight:650;color:var(--text-secondary);text-align:right;white-space:nowrap}');
+    expect(focusedQa).toContain("[1440,1000,'normal','desktop'],[2560,1080,'large','2560x1080'],[3840,2160,'large','3840x2160']");
+    expect(focusedQa).toContain('tbody td:nth-child(5),tbody td.amount,tbody td.balance');
+    expect(focusedQa).toContain('stressOpen.largeBalances>0');
+    expect(focusedQa).toContain('stressClosed.largeBalances>0');
+    expect(focusedQa).toContain('stressOpen.actionsContained&&stressOpen.scroll<=2');
+    expect(focusedQa).toContain('stressClosed.actionsContained&&stressClosed.scroll<=2');
+    expect(focusedQa).toContain('stressFailures.length===0');
+  });
   it('uses canonical account balances and a truthful date-sort affordance',()=>{expect(page).toContain('accountRunningBalances(data,month)');expect(page).toContain('runningBalances.get(row.source+\':\'+row.id)');expect(page).not.toContain('legacyBalanceDeltas');expect(page).not.toContain('balanceDeltas');expect(page).toContain('<ArrowUpDown size={17}/>');expect(page).not.toContain('SlidersHorizontal');expect(page).toContain('Εναλλαγή ταξινόμησης κατά ημερομηνία')});
   it('keeps split details compact by default, resets disclosure after data changes and exposes accessible semantics',()=>{expect(split).toContain('useState(false)');expect(split).toContain('useEffect(()=>setOpen(false),[parts])');expect(split).toContain('aria-expanded={open}');expect(split).toContain('aria-controls={contentId}');expect(split).toContain('type="button"');expect(split).toContain('<span>{parts.length} μέρη</span>');expect(split).toContain("open?'Απόκρυψη':'Προβολή ανάλυσης'");expect(ledgerQa).toContain('split details are compact by default');expect(ledgerQa).toContain('saved split amount follows edited parts and returns compact');expect(ledgerQa).toContain('mobile transaction list preserves transfer and compact split disclosure')});
   it('keeps edit/delete parity, shared destructive confirmation and an actionable empty state',()=>{expect(page).toContain("compact?'mobile-row-actions':'row-actions'");expect(page).toContain('Επεξεργασία ${title}');expect(page).toContain('Διαγραφή ${title}');expect(page).toContain('<ConfirmDialog');expect(page).toContain('tone="destructive"');expect(page).toContain('transaction-empty-state');expect(page).toContain('Επαναφορά φίλτρων');expect(page).toContain('const resetFilters=()=>');expect(approvedStyles).toContain('.transaction-empty-state{min-height:330px')});

@@ -956,6 +956,27 @@
       "guards": [
         "tests/desktop-source.test.ts"
       ]
+    },
+    {
+      "id": "FP-047",
+      "title": "Fixed desktop ledger percentage tracks can overlap large unbroken monetary values",
+      "category": "ui-resilience",
+      "severity": "medium",
+      "rootCause": "In PR #732's first Ready validation, fixed-layout Transactions used a 10% balance track in the constrained open-detail ledger. The actual revealed extreme fixture had seven balance text rectangles outside their cells although the table itself reported zero horizontal overflow.",
+      "prevention": "At the affected intermediate desktop width reserve intrinsic nonwrapping date, amount and balance widths via content-aware table layout; distribute remaining space across wrapping text columns with account preference. Retain the details action, full values, font size, privacy state and no-scroll requirement. Check text Range containment, large revealed values, dates and real action bounds with detail open/closed; cover the exact failed viewport plus both owner-selected wide targets. Aggregate failures rather than masking other cases; never substitute document scroll checks for text containment.",
+      "paths": [
+        "src/styles/transactions-approved.css",
+        "scripts/transactions-scanability-qa.mjs",
+        "src/pages/TransactionsPage.tsx",
+        "tests/transactions-scanability-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/actions/runs/49608929547",
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/732"
+      ],
+      "guards": [
+        "tests/transactions-scanability-source.test.ts"
+      ]
     }
   ]
 }

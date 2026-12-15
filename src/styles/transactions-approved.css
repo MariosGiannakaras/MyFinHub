@@ -111,9 +111,13 @@
   .transactions-approved-table th:last-child,
   .transactions-approved-table td:last-child{width:48px}
 }
+/* Reserve intrinsic nonwrapping finance/date widths and distribute
+   the remaining space among wrapping text columns in both detail states. */
 @media(min-width:1400px) and (max-width:1599px){
-  .transactions-approved-grid:not(.detail-closed) .transactions-approved-table th:nth-child(4){width:20%}
-  .transactions-approved-grid:not(.detail-closed) .transactions-approved-table th:nth-child(5){width:max(96px,11%)}
+  .transactions-approved-table{table-layout:auto}
+  .transactions-approved-table th:is(:nth-child(2),:nth-child(3)){width:20%}
+  .transactions-approved-table th:nth-child(4){width:25%}
+  .transactions-approved-table th:is(:nth-child(5),.amount,.balance){width:1%}
 }
 @media(min-width:1400px){.transactions-approved-grid{grid-template-columns:minmax(0,1fr) minmax(320px,340px)}}
 
