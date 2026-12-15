@@ -68,7 +68,7 @@ describe('Reports post-v1.4 remediation contracts',()=>{
       'report-category-panel','report-comparison-panel','report-insights-rail','report-savings-sources',
       'report-counterparties','report-upcoming-card','report-account-distribution'
     ])expect(page).toContain(marker);
-    expect(css).toContain(':is(.report-support-grid,.report-lower-grid)>:is(.panel,aside){');
+    expect(css).toContain(':is(.report-support-grid,.report-lower-grid)>.panel,:is(.report-support-grid,.report-lower-grid)>aside{');
     expect(css).toContain('background:var(--surface-2);border-color:var(--border-subtle);box-shadow:none');
   });
 
