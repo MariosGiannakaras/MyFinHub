@@ -140,7 +140,12 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('focused desktop heading and content share one reading axis');
     const css=readFileSync('src/styles/workspace-heading-metrics.css','utf8');
     expect(css).toContain('@media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts),:is([data-skeleton-page=recurring],[data-skeleton-page=lending],[data-skeleton-page=loans],[data-skeleton-page=attention])>.skeleton-page-stack{width:min(100%,1500px);margin-inline:auto}html{scrollbar-gutter:stable}}');
-    expect(rendered).toContain('stable document scrollbar gutter preserves loading width');
+    expect(rendered).toContain('stable document scrollbar gutter preserves rendered workspace axis');
+    expect(rendered).toContain('workspace:rect(workspace)');
+    expect(rendered).toContain('same(settled.workspace,loading.workspace)');
+    expect(rendered).not.toContain('settled.documentWidth===loading.documentWidth');
+    expect(rendered).toContain('loadingAxisFailures.length===0');
+    expect(rendered).toContain('Math.abs(a.left-b.left)<=2&&Math.abs(a.right-b.right)<=2&&Math.abs(a.width-b.width)<=2');
     expect(rendered).toContain('loading and settled workspaces share one horizontal axis');
     expect(rendered).toContain('loading and settled Dashboard account grids share one horizontal axis');
     for(const page of ['Recurring','Lending','Loans','Attention'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).toContain('page-stack--focused');
