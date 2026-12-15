@@ -112,6 +112,13 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
     expect(qa).toContain('all-history TXT contains every filtered ledger row in date order');
     expect(qa).toContain('one visible ledger scope per responsive layout');
   });
+  it('keeps the desktop history scope label intact and prioritizes long account names without hiding numeric columns',()=>{
+    expect(css).toContain('.transaction-desktop-scope>span{white-space:nowrap;flex:none}');
+    expect(css).toContain('.transactions-approved-grid:not(.detail-closed) .transactions-approved-table th:nth-child(4){width:20%}');
+    expect(qa).toContain('long account ledger allocates readable space without clipping dates, amounts or balance');
+    expect(qa).toContain('transactions-long-account-detail-open-desktop');
+    expect(qa).toContain('transactions-long-account-detail-closed-desktop');
+  });
   it('locks actual browser end-date/category filters and aligned semantic/footer counts (#649 I05.05)',()=>{
     expect(qa).toContain('Transactions QA: dated and categorized ledger filters');
     expect(qa).toContain('end-date filter preserves exact filtered/semantic rows');

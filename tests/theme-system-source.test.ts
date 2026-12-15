@@ -107,6 +107,18 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('dark Reports executive picture is a dark semantic surface');
   });
 
+  it('keeps desktop structure shared and migrates legacy transaction chrome to semantic theme tokens',()=>{
+    const ledger=readFileSync('src/styles/transactions-approved.css','utf8');
+    expect(ledger).toContain('color:var(--ink);letter-spacing:-.045em');
+    expect(ledger).toContain('background:var(--surface-translucent);border:1px solid var(--border-strong);box-shadow:var(--shadow-flat)');
+    expect(ledger).toContain('.transactions-detail-head strong{font-size:14px;color:var(--ink)}');
+    expect(darkSurfaces).not.toContain('html[data-theme="dark"] .transactions-approved .transactions-approved-heading h1');
+    expect(darkSurfaces).not.toContain('html[data-theme="dark"] .transactions-approved-filters{');
+    expect(darkSurfaces).not.toContain('html[data-theme="dark"] .transactions-detail-head');
+    expect(rendered).toContain('Light/Dark shared desktop geometry');
+    expect(rendered).toContain("if(item.mode==='desktop')await assertSharedDesktopGeometry(theme,page)");
+  });
+
   it('keeps solid destructive confirmation contrast distinct from status foreground colors',()=>{
     const primitives=readFileSync('scripts/primitives-adoption-qa.mjs','utf8');
     expect(theme).toContain("'--danger-solid':'#b32942'");

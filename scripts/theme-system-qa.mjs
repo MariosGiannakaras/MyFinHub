@@ -59,12 +59,29 @@ try{
   // has loaded. Establish a real same-origin workspace before storage or import.
   await viewport(1440,900,false);
   await navigate('dashboard',pages.dashboard);
+  // Reuse the settled route captures; theme selection must not fork shared geometry.
+  const desktopGeometryByRoute=new Map();
+  const desktopGeometry=()=>c.call(`function(){
+    const selector='#main-workspace h1,.page-heading .heading-actions button,.top-actions button,.sidebar nav button';
+    return [...document.querySelectorAll(selector)].filter(node=>node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden').map(node=>{
+      const r=node.getBoundingClientRect(),s=getComputedStyle(node);
+      return {key:node.tagName+':'+(node.getAttribute('aria-label')||node.textContent.trim()),width:r.width,height:r.height,fontSize:s.fontSize};
+    });
+  }`);
+  const assertSharedDesktopGeometry=async(theme,page)=>{
+    const current=await desktopGeometry();
+    assert(current.length>0,'visible shared desktop geometry '+page);
+    if(theme==='light'){desktopGeometryByRoute.set(page,current);return}
+    const light=desktopGeometryByRoute.get(page);
+    const differences=current.flatMap((item,i)=>{const expected=light?.[i];return expected&&item.key===expected.key&&item.fontSize===expected.fontSize&&Math.abs(item.width-expected.width)<=1&&Math.abs(item.height-expected.height)<=1?[]:[{key:item.key,light:expected,dark:item}]});
+    assert(light?.length===current.length&&differences.length===0,'Light/Dark shared desktop geometry '+page+': '+JSON.stringify(differences));
+  };
   console.log('Theme system QA: full Light/Dark desktop + mobile route matrix');
   for(const theme of ['light','dark']){
     for(const item of [{mode:'desktop',width:1440,height:900,mobile:false},{mode:'mobile',width:375,height:812,mobile:true}]){
       await viewport(item.width,item.height,item.mobile);
       for(const [page,heading] of Object.entries(pages)){
-        await applyTheme(theme);await navigate(page,heading);const applied=await applyTheme(theme);assert(applied.theme===theme&&applied.pref===theme&&applied.stored===theme,`${theme} preference is explicit and persisted`);await assertThemePage(theme,page);if(item.mode==='desktop'&&page==='transactions')await assertLedgerPresentation(theme);if(item.mode==='desktop'&&page==='attention')await assertAttentionPresentation(theme);await shot(`${theme}-${page}-${item.mode}`,theme,page);
+        await applyTheme(theme);await navigate(page,heading);const applied=await applyTheme(theme);assert(applied.theme===theme&&applied.pref===theme&&applied.stored===theme,`${theme} preference is explicit and persisted`);await assertThemePage(theme,page);if(item.mode==='desktop'&&page==='transactions')await assertLedgerPresentation(theme);if(item.mode==='desktop'&&page==='attention')await assertAttentionPresentation(theme);await shot(`${theme}-${page}-${item.mode}`,theme,page);if(item.mode==='desktop')await assertSharedDesktopGeometry(theme,page);
       }
     }
   }

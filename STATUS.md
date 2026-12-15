@@ -2,7 +2,7 @@
 
 ## Active desktop-only visual audit (2026-12-15)
 
-[Current plan](docs/audits/DESKTOP_WEB_VISUAL_AUDIT_20261215.md) · branch `fix/desktop-web-visual-audit-20261215`. Implementations 2/4 completed (source) · Sub-implementations 5/9 completed · candidate visual acceptance 0/3. Initial desktop evidence inspected; shared heading, recurring row and login error presentation fixes written with focused regression assertions. Remaining element/state audit, candidate validation, Windows parity acceptance and integration pending. Keep existing #727 publication closeout independent; reconcile its newer status before integrating. No production or Android changes.
+[Current plan](docs/audits/DESKTOP_WEB_VISUAL_AUDIT_20261215.md) · branch `fix/desktop-web-visual-audit-20261215`. Implementations 2/4 completed (source) · Sub-implementations 5/9 completed · candidate visual acceptance 0/5. Initial desktop evidence inspected; shared heading, recurring row, login error, transaction scope/ledger and bounded shared theme paint fixes written with focused regression assertions; previous exact draft CI failed one obsolete login source guard (2940/2941), reconciled in new candidate. Remaining element/state audit, candidate validation, Windows parity acceptance and integration pending. Keep existing #727 publication closeout independent; reconcile its newer status before integrating. No production or Android changes.
 
 ## Checkpoint 58 — verified Web/API v1.7.8 production and release metadata synchronization (2026-12-12)
 

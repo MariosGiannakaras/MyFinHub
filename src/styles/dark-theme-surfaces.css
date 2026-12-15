@@ -50,16 +50,10 @@ html[data-theme="dark"] .category-table-row{border-color:var(--chart-grid)!impor
 html[data-theme="dark"] .movement-title b,
 html[data-theme="dark"] .upcoming-row b{color:var(--ink-2)!important}
 
-html[data-theme="dark"] .transactions-approved .transactions-approved-heading h1{color:var(--ink)!important}
 html[data-theme="dark"] .transactions-approved .transactions-approved-heading p,
 html[data-theme="dark"] .transactions-summary-copy small,
 html[data-theme="dark"] .transactions-summary-copy span:not(.positive,.negative){color:var(--text-secondary)!important}
 html[data-theme="dark"] .transactions-summary-copy strong:not(.positive,.negative){color:var(--ink)!important}
-html[data-theme="dark"] .transactions-approved-filters{
-  background:var(--surface-translucent)!important;
-  border-color:var(--border-strong)!important;
-  box-shadow:var(--shadow-flat)!important;
-}
 html[data-theme="dark"] .transactions-approved-filters .searchbox,
 html[data-theme="dark"] .transactions-approved-filters .owned-select-shell,
 html[data-theme="dark"] .transactions-approved-date,
@@ -95,14 +89,9 @@ html[data-theme="dark"] .transactions-ledger-footer{
 
 
 
-html[data-theme="dark"] .transactions-detail-head{border-color:var(--chart-grid)!important}
-html[data-theme="dark"] .transactions-detail-head strong,
 html[data-theme="dark"] .transactions-detail-hero b{color:var(--ink)!important}
-html[data-theme="dark"] .transactions-detail-head button{color:var(--text-secondary)!important}
-html[data-theme="dark"] .transactions-detail-empty,
 html[data-theme="dark"] .transactions-detail-hero small,
 html[data-theme="dark"] .transactions-detail-row span{color:var(--text-secondary)!important}
-html[data-theme="dark"] .transactions-detail-hero,
 html[data-theme="dark"] .transactions-detail-row{border-color:var(--chart-grid)!important}
 html[data-theme="dark"] .transactions-detail-row b,
 html[data-theme="dark"] .transactions-detail-row .detail-account{color:var(--ink-2)!important}
