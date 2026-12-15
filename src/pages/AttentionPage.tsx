@@ -142,7 +142,7 @@ export function AttentionPage({data,asOf,privacyVisible,onPrivacyVisibleChange,o
   const clearCopy=counts.danger?'Τα γνωστά επείγοντα θέματα εμφανίζονται παραπάνω με τις πραγματικές διαθέσιμες ενέργειες.':activeActionable?`Υπάρχουν ${activeActionable} ενεργά θέματα χαμηλότερης προτεραιότητας παραπάνω.`:'Δεν υπάρχει ενεργό θέμα που να χρειάζεται ενέργεια αυτή τη στιγμή.';
   const mobileItems=mobileExpanded?items:items.slice(0,6);
 
-  return <div className="page-stack attention-page attention-approved-page">
+  return <div className="page-stack attention-page attention-approved-page page-stack--focused">
     <div className="attention-approved-desktop">
       <PageHeader
         className="attention-approved-heading"

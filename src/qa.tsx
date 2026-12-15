@@ -1,3 +1,4 @@
+import { AUTH_INVALID_CREDENTIALS_MESSAGE } from './lib/authExpiry';
 import { MoneyVisibilityToggle } from './components/MoneyVisibilityToggle';
 import type { ExpenseAnalysisEdit } from './types';
 import { preserveLoanLegacyBaseline } from './lib/loanLegacyBaseline';
@@ -1043,7 +1044,7 @@ function QaLoginRetryProbe(){
     const attempt=Number(document.documentElement.dataset.qaLoginAttempts||'0')+1;
     document.documentElement.dataset.qaLoginAttempts=String(attempt);
     await new Promise(resolve=>setTimeout(resolve,180));
-    setError(attempt<=2?'Λάθος στοιχεία σύνδεσης.':attempt===3?'Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.':'Η υπηρεσία σύνδεσης δεν είναι προσωρινά διαθέσιμη. Δοκίμασε ξανά.');
+    setError(attempt<=2?AUTH_INVALID_CREDENTIALS_MESSAGE:attempt===3?'Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.':'Η υπηρεσία σύνδεσης δεν είναι προσωρινά διαθέσιμη. Δοκίμασε ξανά.');
     return false;
   }}/>;
 }
@@ -1051,12 +1052,12 @@ function QaLoginRetryProbe(){
 function QaAuthScreen({screen,legacyError}:{screen:string;legacyError:boolean}){
   if(screen==='login-retry')return <QaLoginRetryProbe/>;
   const loginErrors:Record<string,string>={
-    'login-error':'Τα στοιχεία σύνδεσης δεν είναι σωστά.',
+    'login-error':AUTH_INVALID_CREDENTIALS_MESSAGE,
     'auth-unavailable':'Η υπηρεσία σύνδεσης δεν είναι διαθέσιμη προσωρινά. Δοκίμασε ξανά σε λίγο.',
     'session-expired':'Η συνεδρία έληξε. Συνδέσου ξανά για να συνεχίσεις.',
     'session-revoked':'Η πρόσβαση αυτής της συσκευής έχει ανακληθεί. Συνδέσου ξανά.',
   };
-  if(screen==='login'||screen in loginErrors)return <LoginScreen error={screen==='login'&&legacyError?'Τα στοιχεία σύνδεσης δεν είναι σωστά.':loginErrors[screen]??''} onLogin={async()=>false}/>;
+  if(screen==='login'||screen in loginErrors)return <LoginScreen error={screen==='login'&&legacyError?AUTH_INVALID_CREDENTIALS_MESSAGE:loginErrors[screen]??''} onLogin={async()=>false}/>;
   if(screen==='mfa'||screen==='mfa-error'||screen==='mfa-enroll'||screen==='mfa-enroll-error'){
     const enroll=screen.startsWith('mfa-enroll');
     const error=screen==='mfa-error'||(screen==='mfa'&&legacyError)

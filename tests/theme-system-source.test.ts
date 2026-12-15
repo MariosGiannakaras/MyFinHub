@@ -107,6 +107,69 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('dark Reports executive picture is a dark semantic surface');
   });
 
+  it('keeps desktop structure shared and migrates legacy transaction chrome to semantic theme tokens',()=>{
+    const ledger=readFileSync('src/styles/transactions-approved.css','utf8');
+    expect(ledger).toContain('color:var(--ink);letter-spacing:-.045em');
+    expect(ledger).toContain('background:var(--surface-translucent);border:1px solid var(--border-strong);box-shadow:var(--shadow-flat)');
+    expect(ledger).toContain('.transactions-detail-head strong{font-size:14px;color:var(--ink)}');
+    expect(darkSurfaces).not.toContain('html[data-theme="dark"] .transactions-approved .transactions-approved-heading h1');
+    expect(darkSurfaces).not.toContain('html[data-theme="dark"] .transactions-approved-filters{');
+    expect(darkSurfaces).not.toContain('html[data-theme="dark"] .transactions-detail-head');
+    expect(rendered).toContain('Light/Dark shared desktop geometry');
+    expect(rendered).toContain("if(item.mode==='desktop')await assertSharedDesktopGeometry(theme,page)");
+  });
+
+  it('covers exactly both owner-selected desktop viewports and all routes without multiplying the theme matrix',()=>{
+    const targetMatrix=rendered.split("console.log('Theme system QA: owner-selected desktop composition');")[1]?.split('if(focusedDesktopOnly){')[0]??'';
+    expect(targetMatrix).toContain('for(const [width,height] of [[2560,1080],[3840,2160]])');
+    expect(targetMatrix).toContain('for(const page of Object.keys(pages))');
+    expect(targetMatrix).toContain("await shot(`desktop-target-${width}x${height}-${page}`,'light',page)");
+    expect(targetMatrix).not.toMatch(/3440|5120/);
+    expect(rendered).toContain("process.argv.includes('--desktop-targets-only')");
+    expect(rendered).toContain('if(focusedDesktopOnly)await captureTargetDetails(width,height,page)');
+    expect(rendered).toContain("for(const state of ['empty','extreme'])");
+    expect(rendered).toContain('await captureScrolled(prefix,page)');
+    expect(rendered).toContain('all seven Settings tabs available for target audit');
+    const workflow=readFileSync('.github/workflows/desktop-design-focused-qa.yml','utf8');
+    expect(workflow).toContain('github.event.pull_request.draft == true');
+    expect(workflow).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+    expect(workflow).toContain('<!-- run-desktop-design-focused-qa -->');
+    expect(workflow).toContain('node scripts/qa-script-runner.mjs scripts/theme-system-qa.mjs --desktop-targets-only');
+    expect(workflow).toContain('node scripts/qa-script-runner.mjs scripts/ui-ux-hardening-qa.mjs --desktop-targets-only');
+    expect(rendered).toContain('painted Dashboard charts at exact target');
+    expect(rendered).toContain('focused desktop heading and content share one reading axis');
+    const css=readFileSync('src/styles/workspace-heading-metrics.css','utf8');
+    expect(css).toContain('@media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts),:is([data-skeleton-page=recurring],[data-skeleton-page=lending],[data-skeleton-page=loans],[data-skeleton-page=attention])>.skeleton-page-stack{width:min(100%,1500px);margin-inline:auto}html{scrollbar-gutter:stable}}');
+    expect(rendered).toContain('stable document scrollbar gutter preserves rendered workspace axis');
+    expect(rendered).toContain('workspace:rect(workspace)');
+    expect(rendered).toContain('same(settled.workspace,loading.workspace)');
+    expect(rendered).not.toContain('settled.documentWidth===loading.documentWidth');
+    expect(rendered).toContain('loadingAxisFailures.length===0');
+    expect(rendered).toContain('Math.abs(a.left-b.left)<=2&&Math.abs(a.right-b.right)<=2&&Math.abs(a.width-b.width)<=2');
+    expect(rendered).toContain('loading and settled workspaces share one horizontal axis');
+    expect(rendered).toContain('loading and settled Dashboard account grids share one horizontal axis');
+    for(const page of ['Recurring','Lending','Loans','Attention'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).toContain('page-stack--focused');
+    for(const page of ['Transactions','Planning','CreditCard'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).not.toContain('page-stack--focused');
+    expect(readFileSync('src/pages/CardsPage.tsx','utf8')).toContain("visibleWorkspaceBanks.length<=1?' page-stack--focused':''");
+    expect(readFileSync('src/styles/cards-approved-surrounding.css','utf8')).toContain('.cards-prototype-page:has(>[data-single-bank]){grid-template-columns:400px minmax(0,1fr);align-items:start}');
+    expect(rendered).toContain('single-bank Cards and account activity share a bounded two-column composition');
+    expect(rendered).toContain('Planning bounds account comparisons while preserving wide forecast and schedule');
+    expect(rendered).toContain('multi-bank Cards retains the full-width bounded-column gallery');
+    expect(rendered).toContain("await navigate(page,pages[page],'cards-rich')");
+    const hardening=readFileSync('scripts/ui-ux-hardening-qa.mjs','utf8');
+    expect(hardening).toContain('for(const [width,height] of [[2560,1080],[3840,2160]])');
+    expect(hardening).toContain("[['minimal','compact'],['extreme','large']]");
+    expect(hardening).toContain('await auditPage({page,width,height,state,text})');
+    expect(hardening).toContain('await targetDialogBounds(selector,');
+    expect(hardening).toContain('target date popover');
+    expect(hardening).toContain('masked recurring currency stays together within the cell');
+    expect(hardening).toContain('UI/UX QA: masked recurring currency at owner-selected targets');
+    expect(hardening).toContain('await assertRecurringMaskedCurrency');
+    expect(hardening).toContain("['loading','saving','error','conflict']");
+    expect(hardening).toContain("'login-error','auth-unavailable','mfa','mfa-error'");
+    expect(runner).not.toContain('--desktop-targets-only');
+  });
+
   it('keeps solid destructive confirmation contrast distinct from status foreground colors',()=>{
     const primitives=readFileSync('scripts/primitives-adoption-qa.mjs','utf8');
     expect(theme).toContain("'--danger-solid':'#b32942'");

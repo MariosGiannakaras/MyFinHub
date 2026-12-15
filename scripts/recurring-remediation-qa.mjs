@@ -39,6 +39,8 @@ try{
       const range=document.createRange(),textRects=[];
       for(const node of amount.querySelectorAll('b,small')){range.selectNodeContents(node);textRects.push(...range.getClientRects())}
       const buttons=[...actions.querySelectorAll('button')].filter(node=>node.getClientRects().length).map(node=>node.getBoundingClientRect());
+      const management=buttons.slice(1);
+      if(desktop&&management.length>1&&management.some(rect=>Math.abs(rect.top-management[0].top)>1))failures.push(row.dataset.commandRecurringId+': fragmented management actions');
       const fits=(rect,cell)=>rect.left>=cell.left-1&&rect.right<=cell.right+1&&rect.top>=cell.top-1&&rect.bottom<=cell.bottom+1;
       const overlaps=(x,y)=>x.left<y.right-1&&x.right>y.left+1&&x.top<y.bottom-1&&x.bottom>y.top+1;
       if(!textRects.length||!buttons.length||textRects.some(rect=>!fits(rect,a)||buttons.some(button=>overlaps(rect,button)))||buttons.some(rect=>!fits(rect,b))||(desktop&&(!wrap||a.left<wrap.left-1||b.right>wrap.right+1)))failures.push(row.dataset.commandRecurringId);

@@ -38,11 +38,11 @@
   .recurring-approved-table-wrap{overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
   .recurring-workspace-table{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:var(--ux-dense-data-size)}
   .recurring-workspace-table thead th{height:37px;padding:7px 10px;border:0;background:transparent;color:var(--text-secondary);font-weight:780;text-align:left;white-space:nowrap}
-  .recurring-workspace-table thead th[data-column=item]{width:28%}
+  .recurring-workspace-table thead th[data-column=item]{width:24%}
   .recurring-workspace-table thead th[data-column=next]{width:18%;white-space:normal}
   .recurring-workspace-table thead th[data-column=account]{width:18%}
   .recurring-workspace-table thead th[data-column=amount]{width:12%}
-  .recurring-workspace-table thead th[data-column=actions]{width:24%}
+  .recurring-workspace-table thead th[data-column=actions]{width:28%}
   .recurring-workspace-table tbody>tr[data-recurring-status="active"]>td{height:66px;padding:9px 10px;border-top:1px solid var(--border-subtle);border-bottom:1px solid var(--border-subtle);background:var(--surface-2);vertical-align:middle}
   .recurring-workspace-table tbody>tr[data-recurring-status="active"]>td:first-child{border-left:1px solid var(--border-subtle)}
   .recurring-workspace-table tbody>tr[data-recurring-status="active"]>td:last-child{border-right:1px solid var(--border-subtle)}
@@ -56,7 +56,8 @@
   .recurring-workspace-table td>b,.recurring-workspace-table .recurring-account-name{display:block;color:var(--ink-2);font-weight:790}
   .recurring-workspace-table td small{display:block;margin-top:3px;color:var(--text-secondary);line-height:1.4}
   .recurring-workspace-table td.amount b{font-size:12.5px;color:var(--ink)}
-  .recurring-workspace-table .recurring-actions{display:flex;justify-content:flex-end;gap:6px}
+  .recurring-workspace-table .recurring-actions{gap:6px}
+  .recurring-actions>.row-actions{flex:none;max-width:100%;gap:inherit;flex-wrap:wrap}
   .recurring-workspace-table .recurring-actions button:not(.save-button){--control-gradient:transparent;--control-border:transparent;--ink:var(--text-secondary);--shadow-soft:none;height:38px;min-width:38px;padding:0 9px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text-secondary);box-shadow:none}
   .recurring-workspace-table .recurring-actions button svg{width:15px;height:15px}
   .recurring-workspace-table .recurring-actions .pay-action{min-width:84px;min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
@@ -68,7 +69,7 @@
   .recurring-group-heading span{display:block;color:var(--ink);font-weight:840}
   .recurring-group-heading small{display:block;margin-top:2px;color:var(--text-secondary);line-height:1.4}
   .long-term-recurring-list{display:grid;gap:0}
-  .long-term-loan-obligation{min-height:68px;display:grid;grid-template-columns:28% 18% 18% 12% 24%;align-items:center;padding:0;border:1px solid var(--border-subtle);border-top:0;border-radius:0;background:var(--surface-2)}
+  .long-term-loan-obligation{min-height:68px;display:grid;grid-template-columns:24% 18% 18% 12% 28%;align-items:center;padding:0;border:1px solid var(--border-subtle);border-top:0;border-radius:0;background:var(--surface-2)}
   .long-term-loan-obligation:last-child{border-radius:0 0 12px 12px}
   .long-term-loan-obligation>:is(div,strong){min-width:0;padding:9px 10px}
   .long-term-loan-copy{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:10px}
@@ -94,6 +95,7 @@
 
 /* Phase 1 redesign is desktop-only. Preserve established mobile cards, lifecycle controls and linked-loan flow. */
 @media (max-width:1099px){
+  .recurring-actions>.row-actions{display:contents}
   .recurring-approved-heading h1 .sr-only{position:static!important;width:auto!important;height:auto!important;padding:0!important;margin:0!important;overflow:visible!important;clip:auto!important;white-space:normal!important;border:0!important}
   .recurring-summary-icon{display:none}
   .recurring-summary-card>div{min-width:0}

@@ -16,6 +16,16 @@
 .metric-card strong{display:block;font-size:23px;letter-spacing:-.045em;margin-top:12px}
 
 
+@media(min-width:1100px){
+  .page-heading:has(>.heading-actions>button){flex-wrap:wrap}
+  .page-heading:has(>.heading-actions>button)>div:has(>h1){flex:1 1 240px;min-width:0}
+  .heading-actions{flex-wrap:wrap;max-width:100%}
+  .heading-actions>button{flex:none;white-space:nowrap}
+  .heading-actions>button>svg{flex:none}
+}
+/* Focused workspaces align their heading, actions and bounded reading regions. */
+@media(min-width:981px){.dashboard-approved,[data-skeleton-page=dashboard]>.skeleton-page-stack{width:min(100%,1880px);margin-inline:auto;padding-inline:clamp(6px,.65vw,14px)}}
+@media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts),:is([data-skeleton-page=recurring],[data-skeleton-page=lending],[data-skeleton-page=loans],[data-skeleton-page=attention])>.skeleton-page-stack{width:min(100%,1500px);margin-inline:auto}html{scrollbar-gutter:stable}}
 @media(max-width:980px){
   .page-heading{flex-wrap:wrap;align-items:flex-start}
   .page-heading>div{min-width:0}
