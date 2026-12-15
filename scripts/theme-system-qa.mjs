@@ -143,6 +143,26 @@ try{
     }`,[selectors]);
     assert(geometry&&geometry.parentWidth>=1900&&geometry.width>=1499&&geometry.width<=1501&&geometry.centerError<=3&&geometry.regions.every(region=>!region.missing&&region.edgeError<=3&&region.width>=1494),'focused desktop heading and content share one reading axis '+page+' '+width+': '+JSON.stringify(geometry));
   };
+  const assertWideSpecializedComposition=async(page,width)=>{
+    if(page==='cards'){
+      const g=await c.call(`function(){
+        const root=document.querySelector('.cards-prototype-page'),gallery=root?.querySelector('.cards-workspace'),recent=root?.querySelector('.cards-surrounding-recent'),heading=root?.querySelector('.page-heading'),summary=root?.querySelector('.cards-surrounding-summary');
+        if(!root||!gallery||!recent||!heading||!summary)return null;
+        const p=root.getBoundingClientRect(),a=gallery.getBoundingClientRect(),b=recent.getBoundingClientRect(),h=heading.getBoundingClientRect(),s=summary.getBoundingClientRect();
+        return {single:gallery.dataset.singleBank==='true',width:p.width,gallery:a.width,recent:b.width,topError:Math.abs(a.top-b.top),gap:b.left-a.right,edgeError:Math.max(Math.abs(h.left-p.left),Math.abs(h.right-p.right),Math.abs(s.left-p.left),Math.abs(s.right-p.right),Math.abs(a.left-p.left),Math.abs(b.right-p.right)),scroll:gallery.scrollWidth-gallery.clientWidth};
+      }`);
+      assert(g&&g.single&&g.width>=1499&&g.width<=1501&&g.gallery<=401&&g.recent>=1000&&g.topError<=2&&g.gap>=0&&g.gap<=24&&g.edgeError<=2&&g.scroll<=1,'single-bank Cards and account activity share a bounded two-column composition '+width+': '+JSON.stringify(g));
+    }
+    if(page==='planning'){
+      const g=await c.call(`function(){
+        const root=document.querySelector('.planning-approved-desktop'),forecast=root?.querySelector('.planning-approved-forecast'),scheduled=root?.querySelector('.planning-approved-scheduled'),panel=root?.querySelector('.planning-approved-accounts'),grid=panel?.querySelector('.planning-account-cards');
+        if(!root||!forecast||!scheduled||!panel||!grid)return null;
+        const r=root.getBoundingClientRect(),f=forecast.getBoundingClientRect(),s=scheduled.getBoundingClientRect(),p=panel.getBoundingClientRect(),g=grid.getBoundingClientRect();
+        return {root:r.width,forecast:f.width,scheduled:s.width,panel:p.width,grid:g.width,centerError:Math.abs(r.left+r.right-p.left-p.right)/2,gridCenterError:Math.abs(p.left+p.right-g.left-g.right)/2,columns:getComputedStyle(grid).gridTemplateColumns.trim().split(/\\s+/).length};
+      }`);
+      assert(g&&g.root>=1900&&g.forecast>=g.root-2&&g.scheduled>=g.root-2&&g.panel>=1499&&g.panel<=1501&&g.grid<=1321&&g.columns===4&&g.centerError<=2&&g.gridCenterError<=2,'Planning bounds account comparisons while preserving wide forecast and schedule '+width+': '+JSON.stringify(g));
+    }
+  };
   const auditSelectedDesktop=async()=>{
   console.log('Theme system QA: owner-selected desktop composition');
   // Audit exactly the owner-selected ultrawide and 4K CSS viewports,
@@ -156,6 +176,7 @@ try{
       if(page==='dashboard')await waitForTargetDashboardCharts();
       await shot(`desktop-target-${width}x${height}-${page}`,'light',page);
       await assertFocusedDesktop(page,width);
+      await assertWideSpecializedComposition(page,width);
       if(page==='credit'){
         const stage=await c.call(`function(){
           const page=document.querySelector('.credit-card-redesign-page'),stage=page?.querySelector('.credit-card-stage:not([data-credit-new-draft])');

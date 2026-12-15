@@ -139,9 +139,13 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('painted Dashboard charts at exact target');
     expect(rendered).toContain('focused desktop heading and content share one reading axis');
     const css=readFileSync('src/styles/workspace-heading-metrics.css','utf8');
-    expect(css).toContain('@media(min-width:2100px){.page-stack--focused{width:min(100%,1500px);margin-inline:auto}}');
+    expect(css).toContain('@media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts){width:min(100%,1500px);margin-inline:auto}}');
     for(const page of ['Recurring','Lending','Loans','Attention'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).toContain('page-stack--focused');
-    for(const page of ['Transactions','Cards','Planning','CreditCard'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).not.toContain('page-stack--focused');
+    for(const page of ['Transactions','Planning','CreditCard'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).not.toContain('page-stack--focused');
+    expect(readFileSync('src/pages/CardsPage.tsx','utf8')).toContain("visibleWorkspaceBanks.length<=1?' page-stack--focused':''");
+    expect(readFileSync('src/styles/cards-approved-surrounding.css','utf8')).toContain('.cards-prototype-page:has(>[data-single-bank]){grid-template-columns:400px minmax(0,1fr);align-items:start}');
+    expect(rendered).toContain('single-bank Cards and account activity share a bounded two-column composition');
+    expect(rendered).toContain('Planning bounds account comparisons while preserving wide forecast and schedule');
     const hardening=readFileSync('scripts/ui-ux-hardening-qa.mjs','utf8');
     expect(hardening).toContain('for(const [width,height] of [[2560,1080],[3840,2160]])');
     expect(hardening).toContain("[['minimal','compact'],['extreme','large']]");
