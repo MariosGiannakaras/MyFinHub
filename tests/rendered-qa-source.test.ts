@@ -195,8 +195,12 @@ describe('rendered browser QA reliability contract', () => {
     expect(settings).toContain('[[2560,1080],[3840,2160]]');
     const recurring=read('src/pages/RecurringCompletion.css');
     expect(read('src/styles/recurring-operations-workspace.css')).not.toContain('.inactive-recurring-list>article>div:first-child{display:grid');
-    expect(recurring).toContain('.recurring-paid-history>article>span:not(.row-actions){grid-row:2;grid-column:1}');
-    expect(recurring).toContain('.recurring-paid-history>article>.row-actions{grid-row:2;grid-column:2;justify-content:flex-end}');
+    expect(recurring).toContain('.recurring-paid-history>article>span{grid-area:2/1}');
+    expect(recurring).toContain('.recurring-paid-history>article>.row-actions{grid-area:2/2;justify-content:flex-end}');
+    expect(recurring).toContain('.recurring-cycle-overview .filter-label>span{color:var(--text-secondary)}');
+    expect(profile).toContain('gap:10px 12px;align-items:start');
+    expect(settings).toContain('layout.passwordAligned');
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain('history month label retains 4.5:1 text contrast');
     expect(read('scripts/recurring-remediation-qa.mjs')).toContain('paid history logo, amount, cycle status and actions have non-overlapping lanes');
     expect(read('src/components/FinancialProviderManagementSettings.tsx')).toContain('<BankBrandMark id={provider.id} name={provider.displayName} surfaceTone="light"/>');
     expect(read('scripts/provider-brand-management-qa.mjs')).toContain("mark.url.endsWith('/revolut-logo-light.svg')");

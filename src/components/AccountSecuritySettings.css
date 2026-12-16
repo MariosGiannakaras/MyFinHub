@@ -12,7 +12,7 @@
 .account-security-field{display:grid;gap:6px;min-width:0}
 .account-security-field>span{font-size:var(--ux-small-size);font-weight:680;color:var(--ink)}
 .account-security-field>.app-text-input{width:100%}
-.account-security-password-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.account-security-password-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:start}
 .account-security-password-confirm{grid-column:1/-1}
 .account-security-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:10px}
 .account-security-actions button{min-height:40px}

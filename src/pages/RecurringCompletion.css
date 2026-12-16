@@ -8,6 +8,7 @@
 .recurring-cycle-metrics b{font-variant-numeric:tabular-nums}
 .inactive-recurring-list .semantic-list-title{overflow-wrap:anywhere}
 .recurring-paid-history>article{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;overflow-wrap:anywhere}
-.recurring-paid-history>article>span:not(.row-actions){grid-row:2;grid-column:1}
-.recurring-paid-history>article>.row-actions{grid-row:2;grid-column:2;justify-content:flex-end}
-@media(max-width:680px){.recurring-paid-history>article>span:not(.row-actions){grid-column:1/-1}.recurring-paid-history>article>.row-actions{grid-row:3;grid-column:1/-1}}
+.recurring-cycle-overview .filter-label>span{color:var(--text-secondary)}
+.recurring-paid-history>article>span{grid-area:2/1}
+.recurring-paid-history>article>.row-actions{grid-area:2/2;justify-content:flex-end}
+@media(max-width:680px){.recurring-paid-history>article>span{grid-column:1/-1}.recurring-paid-history>article>.row-actions{grid-area:3/1/auto/-1}}
