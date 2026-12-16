@@ -68,7 +68,9 @@ describe('v2.1 audit presentation regression contracts (#646)',()=>{
     expect(provider).not.toContain('{kindLabel(provider.kind)} · {provider.id}');
     expect(provider).toContain('className="provider-id-field"');
     expect(providerCss).toContain('.provider-list-summary{display:inline-flex;align-items:center;gap:10px');
-    expect(providerCss).toContain('.provider-management-head{align-items:center}');
+    expect(providerCss).toContain('.provider-management-head{align-items:center;flex-wrap:wrap}');
+    expect(providerCss).toContain('.provider-list-identity b{display:block;overflow-wrap:anywhere}');
+    expect(providerCss).not.toContain('.provider-list-identity b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}');
   });
 
   it('uses a destructive theme token without changing the confirmed solid-red dialog action',()=>{
