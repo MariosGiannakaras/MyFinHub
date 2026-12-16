@@ -203,6 +203,8 @@ describe('rendered browser QA reliability contract', () => {
     expect(settings).toContain('layout.passwordAligned');
     expect(read('scripts/recurring-remediation-qa.mjs')).toContain('history month label retains 4.5:1 text contrast');
     expect(read('scripts/recurring-remediation-qa.mjs')).toContain('paid history logo, amount, cycle status and actions have non-overlapping lanes');
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain('function inspectRecurringHistoryLayout(){');
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain('c.call(inspectRecurringHistoryLayout.toString())');
     expect(read('src/components/FinancialProviderManagementSettings.tsx')).toContain('<BankBrandMark id={provider.id} name={provider.displayName} surfaceTone="light"/>');
     expect(read('scripts/recurring-remediation-qa.mjs')).toContain('.filter-label>span:first-child');
     expect(read('scripts/recurring-remediation-qa.mjs')).toContain("captionText==='Μήνας πληρωμής'");
