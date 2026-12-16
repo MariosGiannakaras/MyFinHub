@@ -104,7 +104,7 @@ try{
     if(page==='dashboard')await waitForTargetDashboardCharts();
     await shot(prefix+'-dark','dark',page);
     await assertSharedDesktopGeometry('dark',key);
-    if(['dashboard','planning','reports','transactions'].includes(page))await assertWideSpecializedComposition(page,width);
+    if(['dashboard','planning','reports','transactions','recurring','settings','savings'].includes(page))await assertWideSpecializedComposition(page,width);
     if(page==='transactions')await assertLedgerPresentation('dark');
     if(page==='attention')await assertAttentionPresentation('dark');
     await applyTheme('light');
@@ -144,10 +144,13 @@ try{
       for(const tab of tabs){
         await c.call("function(id){document.getElementById(id).click();window.scrollTo({top:0,behavior:'instant'})}",[tab.id]);
         await waitFor("function(id,panel){return document.getElementById(id)?.getAttribute('aria-selected')==='true'&&!!document.getElementById(panel)?.getClientRects().length}",'selected Settings tab '+tab.id,[tab.id,tab.panel]);
+        await assertWideSpecializedComposition(page,width);
         await shot(prefix+'-'+tab.id,'light',page);
         await captureScrolled(prefix+'-'+tab.id,page);
+        if(tab.id==='settings-tab-accounts'){await applyTheme('dark');await assertWideSpecializedComposition(page,width);await shot(prefix+'-'+tab.id+'-dark','dark',page);await applyTheme('light')}
       }
     }
+    if(page==='recurring'&&width>=3400){await navigate(page,pages[page],'recurring-cycles');await applyTheme('light');await assertWideSpecializedComposition(page,width);assert(await c.call("function(){return [...document.querySelectorAll('[data-recurring-payment-date]')].map(row=>row.dataset.recurringPaymentDate).join('|')==='2026-12-04|2026-12-06'}"),'wide Recurring preserves chronological actual payment dates');await shot(prefix+'-cycles','light',page);await applyTheme('dark');await assertWideSpecializedComposition(page,width);await shot(prefix+'-cycles-dark','dark',page);await navigate(page,pages[page]);await applyTheme('light')}
     for(const state of ['empty','extreme']){
       await navigate(page,pages[page],state);
       await applyTheme('light');
@@ -162,7 +165,8 @@ try{
   };
   const focusedSelectors={credit:['.page-heading','.credit-card-stage','[data-credit-purchases]','[data-credit-repayments]','[data-credit-statements]'],recurring:['.recurring-approved-heading','.recurring-summary-grid','.recurring-active-workspace'],lending:['.lending-approved-heading','.lending-approved-layout'],loans:['.page-heading','.loan-toolbar'],attention:['.attention-approved-heading','.attention-approved-group']};
   const assertFocusedDesktop=async(page,width)=>{
-    const selectors=focusedSelectors[page];
+    const selectors=page==='recurring'&&width>=3400?['.recurring-approved-heading','.recurring-summary-grid','.recurring-cycle-overview','.recurring-wide-split']:focusedSelectors[page];
+    const expected=page==='recurring'&&width>=3400?2240:1500;
     if(!selectors)return;
     const geometry=await c.call(`function(selectors){
       const root=document.querySelector('.page-stack--focused');
@@ -173,9 +177,37 @@ try{
         const box=el.getBoundingClientRect();return {selector,edgeError:Math.max(Math.abs(box.left-r.left),Math.abs(box.right-r.right)),width:box.width};
       })};
     }`,[selectors]);
-    assert(geometry&&geometry.parentWidth>=1900&&geometry.width>=1499&&geometry.width<=1501&&geometry.centerError<=3&&geometry.regions.every(region=>!region.missing&&region.edgeError<=3&&region.width>=1494),'focused desktop heading and content share one reading axis '+page+' '+width+': '+JSON.stringify(geometry));
+    assert(geometry&&geometry.parentWidth>=1900&&geometry.width>=expected-1&&geometry.width<=expected+1&&geometry.centerError<=3&&geometry.regions.every(region=>!region.missing&&region.edgeError<=3&&region.width>=expected-6),'focused desktop heading and content share one reading axis '+page+' '+width+': '+JSON.stringify(geometry));
   };
   const assertWideSpecializedComposition=async(page,width)=>{
+    if(page==='recurring'&&width>=3400){
+      const g=await c.call(`function(){
+        const split=document.querySelector('.recurring-wide-split'),active=split?.querySelector('.recurring-active-workspace'),history=split?.querySelector('[aria-label="Ιστορικό πληρωμών παγίων"]'),inactive=split?.querySelector('.inactive-recurring'),loans=split?.querySelector('.long-term-recurring');
+        if(!split||!active||!history||!inactive)return null;
+        const r=split.getBoundingClientRect(),a=active.getBoundingClientRect(),h=history.getBoundingClientRect(),i=inactive.getBoundingClientRect(),l=loans?.getBoundingClientRect();
+        const inside=el=>el.scrollWidth<=el.clientWidth+2;
+        return {width:r.width,primary:a.width,history:h.width,topError:Math.abs(a.top-h.top),edgeError:Math.max(Math.abs(a.left-r.left),Math.abs(h.right-r.right),Math.abs(i.left-h.left),Math.abs(i.right-h.right)),gap:h.left-a.right,loansAligned:!l||(Math.abs(l.left-a.left)<=2&&Math.abs(l.right-a.right)<=2),contained:[active,history,inactive,...history.querySelectorAll('.recurring-paid-history>article')].every(inside)};
+      }`);
+      assert(g&&g.width>=2239&&g.width<=2241&&g.primary>=1499&&g.primary<=1501&&g.history>=724&&g.topError<=2&&g.edgeError<=2&&g.gap>=12&&g.gap<=16&&g.loansAligned&&g.contained,'4K Recurring compares obligations with actual payment history in separate reading lanes '+JSON.stringify(g));
+    }
+    if(page==='settings'){
+      const g=await c.call(`function(){
+        const root=document.querySelector('.settings-tabs-page'),heading=root?.querySelector('.settings-page-heading'),tabs=root?.querySelector('.settings-tablist'),panel=root?.querySelector('.settings-tab-panel'),providers=panel?.querySelector('.provider-management'),accounts=panel?.querySelector('.account-management-settings');
+        if(!root||!heading||!tabs||!panel)return null;
+        const r=root.getBoundingClientRect(),p=panel.getBoundingClientRect(),edge=el=>{const b=el.getBoundingClientRect();return Math.max(Math.abs(b.left-r.left),Math.abs(b.right-r.right))},a=providers?.getBoundingClientRect(),b=accounts?.getBoundingClientRect();
+        return {width:r.width,axisError:Math.max(edge(heading),edge(tabs),edge(panel)),accounts:!!a&&!!b,paired:!!a&&!!b&&Math.abs(a.top-b.top)<=2&&a.right<=b.left+1&&Math.abs(a.left-p.left)<=2&&Math.abs(b.right-p.right)<=2,contained:!a||[providers,accounts,...providers.querySelectorAll('.provider-list-row'),...accounts.querySelectorAll('.account-management-row')].every(el=>el&&el.scrollWidth<=el.clientWidth+2)};
+      }`);
+      assert(g&&g.width>=1799&&g.width<=1801&&g.axisError<=2&&(!g.accounts||g.paired&&g.contained),'wide Settings uses a single header/tab axis and paired account management '+width+': '+JSON.stringify(g));
+    }
+    if(page==='savings'){
+      const g=await c.call(`function(){
+        const root=document.querySelector('.savings-page'),heading=root?.querySelector('.page-heading'),section=root?.querySelector('.savings-action-section'),body=root?.querySelector('.savings-desktop-target'),actions=[...root?.querySelectorAll('.savings-action')||[]];
+        if(!root||!heading||!section||!body)return null;
+        const r=root.getBoundingClientRect(),s=section.getBoundingClientRect(),b=body.getBoundingClientRect(),edge=el=>{const x=el.getBoundingClientRect();return Math.max(Math.abs(x.left-r.left),Math.abs(x.right-r.right))};
+        return {width:r.width,axisError:Math.max(edge(heading),edge(section),edge(body)),ordered:s.bottom<=b.top+1,actions:actions.length,contained:actions.every(el=>{const x=el.getBoundingClientRect(),cta=el.querySelector('strong')?.getBoundingClientRect();return x.height>=44&&el.scrollWidth<=el.clientWidth+2&&cta&&cta.right<=x.right+1&&cta.bottom<=x.bottom+1})};
+      }`);
+      assert(g&&g.width>=1499&&g.width<=1501&&g.axisError<=2&&g.ordered&&g.actions===3&&g.contained,'wide Savings retains three readable action choices before analysis '+width+': '+JSON.stringify(g));
+    }
     if(page==='dashboard'){
       const g=await c.call(`function(){
         const root=document.querySelector('.dashboard-approved'),pair=root?.querySelector('.dashboard-balance-overview'),secondary=pair?.querySelector('.approved-secondary-panel'),position=pair?.querySelector('[data-financial-position]'),charts=root?.querySelector('.approved-chart-grid');
@@ -229,7 +261,7 @@ try{
   // Width is known before any finance data is loaded for these routes.
   // Check the real shared route skeleton, not a manufactured placeholder.
   const assertTargetLoadingAxis=async(page,width,height)=>{
-    const selector=page==='dashboard'?'.dashboard-approved':page==='reports'?'.reports-dense':page==='planning'?'.planning-page':page==='transactions'&&width>=3400?'.transactions-approved':['recurring','lending','loans','attention','credit'].includes(page)?'.page-stack--focused':null;
+    const selector=page==='dashboard'?'.dashboard-approved':page==='reports'?'.reports-dense':page==='planning'?'.planning-page':page==='transactions'&&width>=3400?'.transactions-approved':page==='savings'?'.savings-page':page==='settings'?'.settings-tabs-page':['recurring','lending','loans','attention','credit'].includes(page)?'.page-stack--focused':null;
     if(!selector)return;
     const geometry=async(root,grid)=>c.call(`function(root,grid){
       const node=document.querySelector(root),inner=grid?node?.querySelector(grid):null,workspace=document.querySelector('#main-workspace');
@@ -237,11 +269,11 @@ try{
       const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width}};
       return {root:rect(node),grid:inner?rect(inner):null,workspace:rect(workspace),documentWidth:document.documentElement.clientWidth,scrollbarGutter:getComputedStyle(document.documentElement).scrollbarGutter};
     }`,[root,grid]);
-    const settled=await geometry(selector,page==='dashboard'?'.approved-primary-grid':page==='planning'&&width>=3400?'.planning-wide-split':null);
+    const settled=await geometry(selector,page==='dashboard'?'.approved-primary-grid':page==='planning'&&width>=3400?'.planning-wide-split':page==='recurring'&&width>=3400?'.recurring-wide-split':null);
     const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');url.searchParams.set('save','loading');
     await c.send('Page.navigate',{url:url.href});
     await waitFor("function(href,page){return location.href===href&&document.readyState==='complete'&&!!document.querySelector('[data-skeleton-page='+page+']>.skeleton-page-stack')}",'target route skeleton '+page,[url.href,page]);
-    const loading=await geometry('[data-skeleton-page='+page+']>.skeleton-page-stack',page==='dashboard'?'.skeleton-primary-accounts':page==='planning'&&width>=3400?'.planning-wide-split':null);
+    const loading=await geometry('[data-skeleton-page='+page+']>.skeleton-page-stack',page==='dashboard'?'.skeleton-primary-accounts':page==='planning'&&width>=3400?'.planning-wide-split':page==='recurring'&&width>=3400?'.recurring-wide-split':null);
     await assertThemePage('light',page);
     const same=(a,b)=>a&&b&&Math.abs(a.left-b.left)<=2&&Math.abs(a.right-b.right)<=2&&Math.abs(a.width-b.width)<=2;
     // CSSOM viewport clientWidth excludes an actual classic scrollbar, not
@@ -252,6 +284,7 @@ try{
     assert(same(settled?.root,loading?.root),'loading and settled workspaces share one horizontal axis '+page+' '+width+': '+JSON.stringify({settled,loading}));
     if(page==='dashboard')assert(same(settled.grid,loading.grid),'loading and settled Dashboard account grids share one horizontal axis '+width+': '+JSON.stringify({settled,loading}));
     if(page==='planning'&&width>=3400)assert(same(settled.grid,loading.grid),'loading and settled 4K Planning split share one horizontal axis '+width+': '+JSON.stringify({settled,loading}));
+    if(page==='recurring'&&width>=3400)assert(same(settled.grid,loading.grid),'loading and settled 4K Recurring split share one horizontal axis '+JSON.stringify({settled,loading}));
     console.log('Loading axis passed '+page+' '+width+'x'+height+': '+JSON.stringify({settled,loading}));
   };
   const auditSelectedDesktop=async()=>{

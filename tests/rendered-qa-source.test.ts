@@ -159,6 +159,32 @@ describe('rendered browser QA reliability contract', () => {
     expect(sessionRuntimeQa).toContain("rheomiq:mfa-required");
     expect(sessionRuntimeQa).toContain("rheomiq:auth-expired");
   });
+  it('keeps ledger and obligation probes atomic and limits context-loss handling to document readiness',()=>{
+    for(const path of ['scripts/ledger-foundations-qa.mjs','scripts/obligation-lifecycle-qa.mjs']){
+      const qa=readFileSync(path,'utf8');
+      expect(qa).toContain("const expression=`(${fn})(...${JSON.stringify(args)})`");
+      expect(qa).toContain("this.send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true})");
+      expect(qa).not.toContain('Runtime.callFunctionOn');
+      expect(qa).toContain('const waitForDocument=async');
+      expect(qa).toContain("if(!['Cannot find context with specified id','Execution context was destroyed.','Execution context was destroyed'].includes(error?.message))throw error");
+      expect(qa).toContain("document.readyState==='complete'");
+      expect(qa).toContain('const waitFor=async(fn,label,args=[])=>{for(let i=0;');
+    }
+  });
+  it('checks one confirmed split edit on the actual ledger after an independent render barrier',()=>{
+    const qa=readFileSync('scripts/ledger-foundations-qa.mjs','utf8');
+    const edit=qa.slice(qa.indexOf("const originalSplitId=split.id"),qa.indexOf("console.log('Ledger QA: delete and undo split atomically')"));
+    expect(edit).toContain('zero split part never attempts or commits a finance write');
+    expect(edit).toContain('await draftWrites()===splitAttemptsBefore+1&&await financeWrites()===splitWritesBefore+1');
+    expect(edit).toContain('requestAnimationFrame(()=>requestAnimationFrame(');
+    expect(edit).toContain("splitState('.transactions-approved-table tbody tr[data-transaction-kind=split]')");
+    expect(edit).toContain('split.id===originalSplitId&&split.idCount===1&&split.count===originalSplitCount');
+    expect(edit).toContain("split.amount.includes('90,00')&&split.amount.includes('−')&&!split.expanded&&split.parts===0");
+    expect(edit).toContain("assert(settledSplit,'saved split amount follows edited parts and returns compact')");
+    expect(edit).toContain('ledger-split-edit-failure.png');
+    expect(edit.indexOf('requestAnimationFrame')).toBeLessThan(edit.indexOf('const settledSplit='));
+    expect(edit).not.toContain('waitFor("function(){return document.querySelector');
+  });
   it('parallelizes independent rendered suites while serializing shared fixed CDP ports',()=>{
     expect(coordinator).toContain("MYFINHUB_QA_PARALLELISM||3");
     expect(coordinator).toContain('const activePorts=new Set()');

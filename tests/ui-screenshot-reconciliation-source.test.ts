@@ -115,7 +115,8 @@ describe('owner screenshot reconciliation #630 shared UX source locks',()=>{
   });
   it('keeps wider Settings tab-panel geometry and compact category rows',()=>{
     const settings=read('src/pages/SettingsPage.css');
-    expect(settings).toContain('.settings-tab-panel{min-width:0;width:min(100%,1800px)');
+    expect(settings).toContain('.settings-tab-panel{min-width:0;width:100%');
+    expect(readFileSync(new URL('../src/styles/workspace-heading-metrics.css',import.meta.url),'utf8')).toContain('.settings-tabs-page,[data-skeleton-page=settings]>.skeleton-page-stack{width:min(100%,1800px);margin-inline:auto}');
     expect(settings).toContain('.settings-categories-only .category-taxonomy-card{gap:7px;padding:9px;');
     expect(settings).toContain('@media(min-width:1850px)');
   });

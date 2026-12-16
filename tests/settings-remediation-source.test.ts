@@ -43,8 +43,10 @@ describe('Settings post-v1.4 remediation contracts',()=>{
   });
 
   it('uses a wider bounded Settings workspace without horizontal overflow',()=>{
-    expect(css).toContain('.settings-tabs-page{gap:14px;width:min(100%,1880px);margin-inline:auto}');
-    expect(css).toContain('.settings-tab-panel{min-width:0;width:min(100%,1800px);margin-inline:auto;box-sizing:border-box}');
+    expect(css).toContain('.settings-tabs-page{gap:14px}');
+    expect(readFileSync(new URL('../src/styles/workspace-heading-metrics.css',import.meta.url),'utf8')).toContain('.settings-tabs-page,[data-skeleton-page=settings]>.skeleton-page-stack{width:min(100%,1800px);margin-inline:auto}');
+    expect(css).toContain('.settings-accounts-stack{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start}');
+    expect(css).toContain('.settings-tab-panel{min-width:0;width:100%;box-sizing:border-box}');
     expect(css).toContain('.settings-general-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;width:100%;margin-inline:auto}');
     expect(css).toContain('.settings-tab-panel>div{min-width:0;width:100%;max-width:100%;box-sizing:border-box}');
     expect(rendered).toContain('tab frame and visible content keep identical width');
@@ -82,7 +84,7 @@ describe('Settings post-v1.4 remediation contracts',()=>{
     expect(rendered).toContain("assert((await applyTheme('dark'))==='dark'");
     expect(rendered).toContain("settings-${tab.id}-dark-desktop");
     expect(rendered).toContain("[1920,1080,'1920'],[2560,1440,'2560']");
-    expect(rendered).toContain('geometry.page<=1881&&geometry.panel<=1801');
+    expect(rendered).toContain('geometry.page<=1801&&geometry.panel<=1801&&Math.abs(geometry.page-geometry.panel)<=2');
     expect(rendered).toContain('settings-diagnostics-explicit-desktop');
   });
 });

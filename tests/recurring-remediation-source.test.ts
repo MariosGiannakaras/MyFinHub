@@ -6,9 +6,13 @@ const css=readFileSync(new URL('../src/styles/recurring-approved-target.css',imp
 
 describe('Recurring post-v1.4 remediation contracts',()=>{
   it('bounds the approved desktop summary and obligations workspace',()=>{
-    expect(css.match(/width:min\(100%,1500px\)/g)?.length).toBeGreaterThanOrEqual(4);
-    expect(css).toContain('margin:-3px auto 0');
-    expect(css).toContain('margin:0 auto -14px');
+    const geometry=readFileSync(new URL('../src/styles/workspace-heading-metrics.css',import.meta.url),'utf8');
+    expect(geometry).toContain('@media(min-width:1100px){.savings-page,.recurring-approved-page{width:min(100%,1500px);margin-inline:auto}}');
+    expect(geometry).toContain('.recurring-wide-split{grid-template-columns:minmax(0,1500px) minmax(0,1fr)}');
+    expect(page).toContain('className="recurring-primary"');
+    expect(page).toContain('className="recurring-history"');
+    expect(css).toContain('margin-top:-3px');
+    expect(css).toContain('.recurring-active-workspace:has(+.long-term-recurring){margin-bottom:-14px');
   });
 
   it('gives AnimatedAmount the same summary-value hierarchy as the date metric',()=>{
