@@ -19,6 +19,26 @@ class Cdp{
   async call(functionDeclaration,args=[]){const root=await this.send('Runtime.evaluate',{expression:'globalThis'});const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.text||'Runtime function call failed');return result.result.value}
   close(){this.ws?.close()}
 }
+function expandedSplitPainted(){
+  const row=document.querySelector('.transactions-approved-table [data-transaction-kind=split]');
+  const toggle=row?.querySelector('.transaction-split-toggle');
+  const details=document.getElementById(toggle?.getAttribute('aria-controls')||'');
+  if(!row||!details)return false;
+  const expansion=details.closest('tr'),parts=[...details.querySelectorAll('.transaction-split-part')];
+  if(!expansion||parts.length!==5)return false;
+  const nodes=[row,expansion,...parts];
+  return nodes.every(node=>{
+    const rect=node.getBoundingClientRect();
+    if(rect.width<=0||rect.height<=0||rect.left<0||rect.right>innerWidth+1||rect.top<0||rect.bottom>innerHeight+1)return false;
+    let opacity=1;
+    for(let n=node;n;n=n.parentElement){
+      const style=getComputedStyle(n);
+      if(style.visibility==='hidden'||style.display==='none')return false;
+      opacity*=Number(style.opacity);
+    }
+    return opacity>=.98&&!node.getAnimations({subtree:true}).some(anim=>anim.playState==='running'&&Number.isFinite(anim.effect?.getComputedTiming()?.endTime))&&node.contains(document.elementFromPoint((rect.left+rect.right)/2,(rect.top+rect.bottom)/2));
+  });
+}
 const assert=(value,message)=>{if(!value)throw new Error(`Transactions scanability QA assertion failed: ${message}`)};
 let c=null;
 try{
@@ -274,9 +294,44 @@ try{
   for(let i=0;i<3;i+=1)await clickText('.split-box .text-button','Προσθήκη μέρους');
   await setAriaInput('Περιγραφή μέρους 3','Φροντίδα');await setAriaInput('Ποσό μέρους 3','15');await setAriaInput('Περιγραφή μέρους 4','Μετακίνηση');await setAriaInput('Ποσό μέρους 4','10');await setAriaInput('Περιγραφή μέρους 5','Λοιπά');await setAriaInput('Ποσό μέρους 5','5');
   await clickText('.quick-modal footer button','Καταχώριση');await waitFor("function(){return !document.querySelector('.quick-modal')}",'large split save');await setInput('.transaction-searchbar input','Τρόφιμα εβδομάδας');await waitFor("function(){return Boolean(document.querySelector('[data-transaction-kind=split]'))}",'large split search result');
-  let split=await c.call("function(){const row=document.querySelector('[data-transaction-kind=split]');const toggle=row?.querySelector('.transaction-split-toggle');return {expanded:toggle?.getAttribute('aria-expanded'),label:(toggle?.textContent||'').trim(),parts:row?.querySelectorAll('.transaction-split-part').length||0,amount:row?.querySelector('td.amount')?.textContent||''}}");assert(split.expanded==='false'&&split.parts===0&&split.label.includes('5 μέρη'),'five-part split is compact by default');assert(split.amount.includes('95,00'),'split parent shows the derived total');
-  assert(await c.call("function(){const button=document.querySelector('[data-transaction-kind=split] .transaction-split-toggle');if(!button)return false;button.click();return true}"),'split toggle is actionable');await waitFor("function(){return document.querySelectorAll('[data-transaction-kind=split] .transaction-split-part').length===5}",'five split parts');split=await c.call("function(){const row=document.querySelector('[data-transaction-kind=split]');return {expanded:row?.querySelector('.transaction-split-toggle')?.getAttribute('aria-expanded'),parts:row?.querySelectorAll('.transaction-split-part').length||0,text:row?.textContent||''}}");assert(split.expanded==='true'&&split.parts===5&&split.text.includes('Τρόφιμα εβδομάδας')&&split.text.includes('Λοιπά'),'expanded split exposes all authoritative parts');
-  await shotElement('transactions-large-split-desktop','[data-transaction-kind=split]');
+  let split=await c.call("function(){const row=document.querySelector('.transactions-approved-table [data-transaction-kind=split]');const toggle=row?.querySelector('.transaction-split-toggle');const details=document.getElementById(toggle?.getAttribute('aria-controls')||'');return {expanded:toggle?.getAttribute('aria-expanded'),label:(toggle?.textContent||'').trim(),parts:details?.querySelectorAll('.transaction-split-part').length||0,amount:row?.querySelector('td.amount')?.textContent||''}}");assert(split.expanded==='false'&&split.parts===0&&split.label.includes('5 μέρη'),'five-part split is compact by default');assert(split.amount.includes('95,00'),'split parent shows the derived total');
+  assert(await c.call("function(){const button=document.querySelector('[data-transaction-kind=split] .transaction-split-toggle');if(!button)return false;button.click();return true}"),'split toggle is actionable');await waitFor("function(){const toggle=document.querySelector('.transactions-approved-table [data-transaction-kind=split] .transaction-split-toggle');return document.getElementById(toggle?.getAttribute('aria-controls')||'')?.querySelectorAll('.transaction-split-part').length===5}",'five split parts');split=await c.call("function(){const row=document.querySelector('.transactions-approved-table [data-transaction-kind=split]'),toggle=row?.querySelector('.transaction-split-toggle'),details=document.getElementById(toggle?.getAttribute('aria-controls')||'');return {expanded:toggle?.getAttribute('aria-expanded'),parts:details?.querySelectorAll('.transaction-split-part').length||0,text:details?.textContent||''}}");assert(split.expanded==='true'&&split.parts===5&&split.text.includes('Τρόφιμα εβδομάδας')&&split.text.includes('Λοιπά'),'expanded split exposes all authoritative parts');
+  const inspectExpandedSplit=()=>c.call(`function(){const row=document.querySelector('.transactions-approved-table [data-transaction-kind=split]'),toggle=row?.querySelector('.transaction-split-toggle'),details=document.getElementById(toggle?.getAttribute('aria-controls')||'');if(!row||!details)return {ok:false};const expansion=details.closest('tr'),cell=details.closest('td'),parts=[...details.querySelectorAll('.transaction-split-part')];return {ok:expansion===row.nextElementSibling&&cell?.colSpan===8&&!expansion.hasAttribute('data-transaction-id')&&parts.length===5&&parts.every(part=>{const r=part.getBoundingClientRect();return [...part.children].every(node=>{const b=node.getBoundingClientRect();return b.width>0&&b.left>=r.left-1&&b.right<=r.right+1&&node.scrollWidth<=node.clientWidth+1&&node.scrollHeight<=node.clientHeight+1&&getComputedStyle(node).textOverflow!=='ellipsis'})}),width:details.getBoundingClientRect().width,descriptionWidth:row.cells[2].getBoundingClientRect().width,amounts:parts.map(part=>part.querySelector('b')?.textContent)}}`);
+  let expanded=await inspectExpandedSplit();
+  assert(expanded.ok&&expanded.width>expanded.descriptionWidth&&expanded.amounts.join('|').includes('40,00'),'expanded desktop split uses the full ledger row with readable labels and amounts '+JSON.stringify(expanded));
+  // A geometry-complete row may still be in the shared finite entrance,
+  // and a full-page CDP clip may re-rasterize completed animation layers.
+  // First prove normal live viewport paint; use the existing capture-only
+  // settlement only for crops, never for the product assertion.
+  const captureLiveExpandedSplit=async label=>{
+    assert(await c.call("function(){const toggle=document.querySelector('.transactions-approved-table [data-transaction-kind=split] .transaction-split-toggle');const details=document.getElementById(toggle?.getAttribute('aria-controls')||'');if(!details)return false;details.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});return true}"),'expanded split screenshot target exists '+label);
+    await waitFor(expandedSplitPainted.toString(),'fully painted expanded split '+label);
+    const current=await inspectExpandedSplit();
+    assert(current.ok&&current.amounts.length===5&&current.amounts.every((amount,i)=>amount===expanded.amounts[i]),'painted split preserves all five readable authoritative amounts '+label+' '+JSON.stringify(current));
+    await shot('transactions-large-split-'+label+'-viewport');
+    return current;
+  };
+  const beforeCapture=await captureLiveExpandedSplit('desktop');
+  await c.call(settleTransactionCapture.toString());
+  try{
+    assert(JSON.stringify(await inspectExpandedSplit())===JSON.stringify(beforeCapture),'capture-only settlement preserves exact split geometry and values');
+    await shotElement('transactions-large-split-desktop','[data-transaction-kind=split]');
+    await shotElement('transactions-large-split-desktop-details','.transactions-approved-table .transaction-split-expanded-row');
+  }finally{await c.call(releaseTransactionCapture.toString())}
+  const splitTheme=async theme=>{
+    const actual=await c.call("async function(theme){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference(theme);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return document.documentElement.dataset.theme}",[theme]);
+    assert(actual===theme,'split target uses requested theme '+theme);
+  };
+  for(const [width,height] of [[2560,1080],[3840,2160]]){
+    await viewport(width,height);
+    for(const theme of ['light','dark']){
+      await splitTheme(theme);
+      assert(await c.call("function(){const toggle=document.querySelector('.transactions-approved-table [data-transaction-kind=split] .transaction-split-toggle');if(!toggle||!toggle.getClientRects().length)return false;if(toggle.getAttribute('aria-expanded')!=='true')toggle.click();return true}"),'split disclosure reachable at '+width+'x'+height+' '+theme);
+      await waitFor("function(){const toggle=document.querySelector('.transactions-approved-table [data-transaction-kind=split] .transaction-split-toggle');return document.getElementById(toggle?.getAttribute('aria-controls')||'')?.querySelectorAll('.transaction-split-part').length===5}",'expanded split at desktop target');
+      await captureLiveExpandedSplit(width+'x'+height+'-'+theme);
+    }
+  }
+  await splitTheme('light');
 
   console.log('Transactions QA: mobile hierarchy');
   await viewport(375,812);await sleep(180);

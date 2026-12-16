@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { inspectIconPresentation } from './icon-presentation-check.mjs';
 
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const evidenceDir=process.env.MYFINHUB_UX_EVIDENCE_DIR||'/tmp/myfinhub-ui-ux-qa';
@@ -14,9 +15,10 @@ class Cdp{
   constructor(url){this.url=url;this.id=0;this.pending=new Map()}
   async open(){await new Promise((resolve,reject)=>{this.ws=new WebSocket(this.url);this.ws.onopen=resolve;this.ws.onerror=reject;this.ws.onmessage=event=>{const message=JSON.parse(event.data);if(!message.id)return;const pending=this.pending.get(message.id);if(!pending)return;this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}})}
   send(method,params={}){const id=++this.id;return new Promise((resolve,reject)=>{this.pending.set(id,{resolve,reject});this.ws.send(JSON.stringify({id,method,params}))})}
-  async call(functionDeclaration,args=[]){const root=await this.send('Runtime.evaluate',{expression:'globalThis'});const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.text||'Runtime function call failed');return result.result.value}
+  async call(functionDeclaration,args=[]){const root=await this.send('Runtime.evaluate',{expression:'globalThis'});const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text||'Runtime function call failed');return result.result.value}
   close(){this.ws?.close()}
 }
+function inspectRecurringHistoryLayout(){return [...document.querySelectorAll('.recurring-paid-history>article')].map(row=>{const title=row.querySelector('.semantic-list-title'),mark=title?.firstElementChild,copy=title?.lastElementChild,amount=row.querySelector(':scope>strong'),status=row.querySelector(':scope>span:not(.row-actions)'),actions=row.querySelector(':scope>.row-actions');if(!title||!mark||!copy||!amount||!status)return {ok:false};const r=row.getBoundingClientRect(),t=title.getBoundingClientRect(),m=mark.getBoundingClientRect(),c=copy.getBoundingClientRect(),a=amount.getBoundingClientRect(),s=status.getBoundingClientRect(),x=actions?.getBoundingClientRect();return {ok:[t,m,c,a,s,...(x?[x]:[])].every(b=>b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1)&&m.right<=c.left+1&&t.right<=a.left+1&&s.top>=Math.max(t.bottom,a.bottom)-1&&(!x||s.right<=x.left+1||s.bottom<=x.top+1)&&[copy,amount,status].every(n=>n.scrollWidth<=n.clientWidth+1),state:row.dataset.paymentState}})}
 const assert=(value,message)=>{if(!value)throw new Error(`Recurring remediation QA assertion failed: ${message}`)};
 try{
   await waitHttp(`http://127.0.0.1:${port}/json/version`);
@@ -82,6 +84,13 @@ try{
       assert(detail.groups.join('|')==='overdue|upcoming|undated'&&detail.states['qa-cycle-missed']==='overdue'&&detail.states['qa-cycle-partial']==='overdue'&&detail.states['qa-cycle-paid']==='upcoming'&&detail.states['qa-cycle-undated']==='undated'&&!detail.undatedPending&&detail.unknownPrice,'canonical obligation groups separate overdue, next and unknown dates/prices');
       assert(detail.history.map(row=>row.state).join('|')==='partial|paid','partial actual payments are never styled as settled');
       assert(detail.history.map(row=>row.date).join('|')==='2026-12-04|2026-12-06'&&!detail.history[0].paid&&detail.history[1].paid&&!detail.overflow,'history uses actual chronological dates and distinct partial/paid text');
+      const historyCaption='[aria-label="Ιστορικό πληρωμών παγίων"] .filter-label>span:first-child';
+      const captionText=await c.call("function(selector){return document.querySelector(selector)?.textContent?.trim()}",[historyCaption]);
+      assert(captionText==='Μήνας πληρωμής','history contrast measures the actual month caption, not the owned select shell');
+      const historyLabel=await c.call(inspectIconPresentation.toString(),[historyCaption,'text']);
+      assert(historyLabel.count===1&&historyLabel.failures.length===0,'history month label retains 4.5:1 text contrast '+label+' '+theme+' '+JSON.stringify(historyLabel));
+      const historyLayout=await c.call(inspectRecurringHistoryLayout.toString());
+      assert(historyLayout.length===2&&historyLayout.every(row=>row.ok),'paid history logo, amount, cycle status and actions have non-overlapping lanes '+label+' '+theme+' '+JSON.stringify(historyLayout));
       if(width>680)await assertRowGeometry(label+' '+theme);
       await c.call(`function(){const row=[...document.querySelectorAll('[data-command-recurring-id="qa-cycle-missed"]')].find(node=>node.getClientRects().length);row?.scrollIntoView({block:'center',behavior:'instant'});return true}`);await sleep(150);
       await shot('recurring-cycle-'+theme+'-'+label);
