@@ -7,10 +7,17 @@ describe('Dashboard wide-desktop and provider-artwork contracts',()=>{
   it('bounds and centers the Dashboard while preserving deliberate account gutters',()=>{
     const target=read('src/styles/dashboard-approved-target.css');
     const geometry=read('src/styles/workspace-heading-metrics.css');
-    expect(geometry).toContain('.dashboard-approved,[data-skeleton-page=dashboard]>.skeleton-page-stack{width:min(100%,1880px);margin-inline:auto;padding-inline:clamp(6px,.65vw,14px)}');
+    expect(geometry).toContain('.dashboard-approved,[data-skeleton-page=dashboard]>.skeleton-page-stack{width:min(100%,clamp(1880px,88vw,2200px));margin-inline:auto;padding-inline:clamp(6px,.65vw,14px)}');
     expect(target).not.toContain('width:min(100%,1880px)');
     expect(read('src/styles/root-compat.css')).toContain("@import './workspace-heading-metrics.css';");
     expect(target).toContain('gap:clamp(12px,.85vw,20px)!important');
+    expect(target).not.toContain('left:38%;right:0;top:-4px;bottom:0;width:auto');
+    const completion=read('src/pages/DashboardCompletion.css');
+    expect(completion).toContain('grid-template-rows:auto minmax(83px,1fr) auto auto;gap:4px');
+    expect(completion).toContain('height:83px!important');
+    expect(completion).toContain('inset:auto!important');
+    expect(completion).toContain('padding:0!important');
+    expect(read('src/styles/dashboard-desktop-alignment.css')).not.toContain('right:-40px;top:3px');
   });
 
   it('uses canonical provider artwork instead of Dashboard-local fake marks or decorative halos',()=>{
