@@ -123,7 +123,7 @@ describe('Savings page action hierarchy',()=>{
   });
 
   it('shares desktop width and reserves the real axis label gutter',()=>{
-    expect(composition).toContain('width:min(100%,1500px);margin-inline:auto');
+    expect(readFileSync(new URL('../src/styles/workspace-heading-metrics.css',import.meta.url),'utf8')).toContain('@media(min-width:1100px){.savings-page,.recurring-approved-page{width:min(100%,1500px);margin-inline:auto}}');
     expect(composition).toContain('grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr)');
     expect(source).toContain('formatFinanceAxisEuro(tick).length');
     expect(source).toContain('x1={trendLabelGutter}');
@@ -219,7 +219,7 @@ describe('Savings page action hierarchy',()=>{
   });
 
   it('bounds wide desktop measure and removes internal savings-engine jargon',()=>{
-    expect(composition).toContain('width:min(100%,1500px);margin-inline:auto');
+    expect(readFileSync(new URL('../src/styles/workspace-heading-metrics.css',import.meta.url),'utf8')).toContain('@media(min-width:1100px){.savings-page,.recurring-approved-page{width:min(100%,1500px);margin-inline:auto}}');
     expect(source).toContain('η αποταμίευση μετρά μία φορά στα σύνολα');
     expect(source).not.toContain('canonical savings flow');
     expect(composition).toContain('color:var(--text-secondary)');

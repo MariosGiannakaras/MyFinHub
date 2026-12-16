@@ -139,7 +139,7 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('painted Dashboard charts at exact target');
     expect(rendered).toContain('focused desktop heading and content share one reading axis');
     const css=readFileSync('src/styles/workspace-heading-metrics.css','utf8');
-    expect(css).toContain('@media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts),:is([data-skeleton-page=recurring],[data-skeleton-page=lending],[data-skeleton-page=loans],[data-skeleton-page=attention],[data-skeleton-page=credit])>.skeleton-page-stack{width:min(100%,1500px);margin-inline:auto}html{scrollbar-gutter:stable}}');
+    expect(css).toContain('@media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts),:is([data-skeleton-page=recurring],[data-skeleton-page=savings],[data-skeleton-page=lending],[data-skeleton-page=loans],[data-skeleton-page=attention],[data-skeleton-page=credit])>.skeleton-page-stack{width:min(100%,1500px);margin-inline:auto}html{scrollbar-gutter:stable}}');
     expect(rendered).toContain('stable document scrollbar gutter preserves rendered workspace axis');
     expect(rendered).toContain('workspace:rect(workspace)');
     expect(rendered).toContain('same(settled.workspace,loading.workspace)');
@@ -157,6 +157,11 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('g.actionBottomSpread<=2');
     expect(rendered).toContain('ultrawide Dashboard exposes the start of chart analysis without scrolling');
     expect(rendered).toContain('4K ledger shortens scanning distance with a bounded detail rail');
+    expect(rendered).toContain('4K Recurring compares obligations with actual payment history in separate reading lanes');
+    expect(rendered).toContain('wide Recurring preserves chronological actual payment dates');
+    expect(rendered).toContain('loading and settled 4K Recurring split share one horizontal axis');
+    expect(rendered).toContain('wide Settings uses a single header/tab axis and paired account management');
+    expect(rendered).toContain('wide Savings retains three readable action choices before analysis');
     expect(css).toContain('.dashboard-balance-overview:has(>:nth-child(2)){grid-template-columns:minmax(0,1fr) minmax(0,2fr)}');
     expect(css).toContain('.transactions-approved,[data-skeleton-page=transactions]>.skeleton-page-stack{width:min(100%,2560px);margin-inline:auto}');
     expect(rendered).toContain('Planning bounds account comparisons while preserving wide forecast and schedule');
