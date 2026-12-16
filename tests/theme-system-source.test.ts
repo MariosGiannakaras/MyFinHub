@@ -154,6 +154,7 @@ describe('theme architecture source contract',()=>{
     expect(readFileSync('src/styles/cards-approved-surrounding.css','utf8')).toContain('.cards-prototype-page:has(>[data-single-bank]){grid-template-columns:400px minmax(0,1fr);align-items:start}');
     expect(rendered).toContain('single-bank Cards and account activity share a bounded two-column composition');
     expect(rendered).toContain('wide Dashboard pairs account and position summaries without losing actions');
+    expect(rendered).toContain('g.actionBottomSpread<=2');
     expect(rendered).toContain('ultrawide Dashboard exposes the start of chart analysis without scrolling');
     expect(rendered).toContain('4K ledger shortens scanning distance with a bounded detail rail');
     expect(css).toContain('.dashboard-balance-overview:has(>:nth-child(2)){grid-template-columns:minmax(0,1fr) minmax(0,2fr)}');

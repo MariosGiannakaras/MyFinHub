@@ -181,10 +181,10 @@ try{
         const root=document.querySelector('.dashboard-approved'),pair=root?.querySelector('.dashboard-balance-overview'),secondary=pair?.querySelector('.approved-secondary-panel'),position=pair?.querySelector('[data-financial-position]'),charts=root?.querySelector('.approved-chart-grid');
         if(!root||!pair||!secondary||!position||!charts)return null;
         const r=root.getBoundingClientRect(),p=pair.getBoundingClientRect(),s=secondary.getBoundingClientRect(),f=position.getBoundingClientRect(),ch=charts.getBoundingClientRect();
-        const actions=[...root.querySelectorAll('.approved-account-actions button')],movement=root.querySelector('.approved-movements');
-        return {width:r.width,paired:Math.abs(s.top-f.top)<=2&&s.right<=f.left+1&&Math.abs(s.left-p.left)<=2&&Math.abs(f.right-p.right)<=2,chartTop:ch.top,viewportHeight:innerHeight,targets:actions.length===6&&actions.every(b=>b.getBoundingClientRect().height>=44),movementNavigation:movement?.querySelectorAll('button:not(.movement-row)').length};
+        const actions=[...root.querySelectorAll('.approved-account-actions button')],movement=root.querySelector('.approved-movements'),bottoms=actions.map(b=>b.getBoundingClientRect().bottom);
+        return {width:r.width,paired:Math.abs(s.top-f.top)<=2&&s.right<=f.left+1&&Math.abs(s.left-p.left)<=2&&Math.abs(f.right-p.right)<=2,topError:Math.abs(s.top-f.top),leftError:Math.abs(s.left-p.left),rightError:Math.abs(f.right-p.right),actionBottomSpread:Math.max(...bottoms)-Math.min(...bottoms),chartTop:ch.top,viewportHeight:innerHeight,targets:actions.length===6&&actions.every(b=>b.getBoundingClientRect().height>=44),movementNavigation:movement?.querySelectorAll('button:not(.movement-row)').length};
       }`);
-      assert(g&&g.width>=2199&&g.width<=2201&&g.paired&&g.targets&&g.movementNavigation===1,'wide Dashboard pairs account and position summaries without losing actions '+width+': '+JSON.stringify(g));
+      assert(g&&g.width>=2199&&g.width<=2201&&g.paired&&g.targets&&g.actionBottomSpread<=2&&g.movementNavigation===1,'wide Dashboard pairs account and position summaries without losing actions '+width+': '+JSON.stringify(g));
       if(width===2560)assert(g.chartTop<g.viewportHeight,'ultrawide Dashboard exposes the start of chart analysis without scrolling '+JSON.stringify(g));
     }
     if(page==='transactions'&&width>=3400){

@@ -24,11 +24,10 @@
   .heading-actions>button>svg{flex:none}
 }
 /* Focused workspaces align their heading, actions and bounded reading regions. */
-@media(min-width:981px){.dashboard-approved,[data-skeleton-page=dashboard]>.skeleton-page-stack{width:min(100%,clamp(1880px,86vw,2200px));margin-inline:auto;padding-inline:clamp(6px,.65vw,14px)}}
+@media(min-width:981px){.dashboard-approved,[data-skeleton-page=dashboard]>.skeleton-page-stack{width:min(100%,clamp(1880px,88vw,2200px));margin-inline:auto;padding-inline:clamp(6px,.65vw,14px)}}
 @media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts),:is([data-skeleton-page=recurring],[data-skeleton-page=lending],[data-skeleton-page=loans],[data-skeleton-page=attention],[data-skeleton-page=credit])>.skeleton-page-stack{width:min(100%,1500px);margin-inline:auto}html{scrollbar-gutter:stable}}
 .reports-dense,[data-skeleton-page=reports]>.skeleton-page-stack{width:min(100%,1680px);margin-inline:auto}
-.planning-wide-main,:where(.skeleton-page-stack)>.planning-wide-split{display:contents}
-.dashboard-balance-overview{display:contents}
+.planning-wide-main,:where(.skeleton-page-stack)>.planning-wide-split,.dashboard-balance-overview{display:contents}
 @media(max-width:2399px){.dashboard-balance-overview>.skeleton-position-summary{display:none}}
 @media(min-width:2400px){.reports-dense,[data-skeleton-page=reports]>.skeleton-page-stack{width:min(100%,2240px)}.dashboard-balance-overview{display:grid;gap:12px;align-items:start;min-width:0}.dashboard-balance-overview:has(>:nth-child(2)){grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
 @media(min-width:3400px){.transactions-approved,[data-skeleton-page=transactions]>.skeleton-page-stack{width:min(100%,2560px);margin-inline:auto}.planning-wide-split{display:grid;grid-template-columns:minmax(0,1fr) min(42%,1500px);gap:14px;align-items:start;min-width:0}.planning-wide-main{display:grid;gap:inherit;min-width:0}.planning-wide-full{grid-column:1/-1}}

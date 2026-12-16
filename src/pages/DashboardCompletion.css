@@ -22,7 +22,7 @@
 @media(min-width:981px){
   .dashboard-approved .approved-account-card{
     display:grid;
-    grid-template-rows:auto minmax(83px,auto) auto auto;
+    grid-template-rows:minmax(61px,auto) minmax(83px,auto) minmax(28px,auto) minmax(46px,auto);
     align-content:start;
     gap:7px;
     height:auto;
@@ -186,7 +186,7 @@
   }
 }
 @media(min-width:2400px){
-  .dashboard-approved .approved-account-card{gap:4px;min-height:0}
+  .dashboard-approved .approved-account-card{grid-template-rows:auto minmax(83px,1fr) auto auto;gap:4px}
   .dashboard-approved .approved-account-card :is(.approved-account-head,.approved-account-context){min-height:0}
   .dashboard-approved .approved-secondary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
