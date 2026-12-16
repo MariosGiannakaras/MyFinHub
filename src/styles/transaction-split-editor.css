@@ -8,6 +8,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+  max-width: 100%;
   min-height: 44px;
   margin-top: 4px;
 }
@@ -33,9 +35,8 @@
 .transaction-split-part > span,
 .transaction-split-part > small {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .transaction-split-part > small {
@@ -46,6 +47,9 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+.transactions-approved-table .transaction-split-expanded-row>td{height:auto;white-space:normal;padding:4px 12px 12px}
+.transaction-split-expanded-row .transaction-split-details{margin:0 auto}
 
 .split-head [aria-live="polite"] {
   font-variant-numeric: tabular-nums;

@@ -185,6 +185,31 @@ describe('rendered browser QA reliability contract', () => {
     expect(edit.indexOf('requestAnimationFrame')).toBeLessThan(edit.indexOf('const settledSplit='));
     expect(edit).not.toContain('waitFor("function(){return document.querySelector');
   });
+  it('keeps final desktop detail refinements on their existing component owners with actual geometry guards',()=>{
+    const read=(path:string)=>readFileSync(path,'utf8');
+    const profile=read('src/components/AccountSecuritySettings.css');
+    expect(profile).toContain('repeat(auto-fit,minmax(min(100%,520px),1fr))');
+    expect(profile).toContain('repeat(auto-fit,minmax(min(100%,260px),1fr))');
+    const settings=read('scripts/settings-tabs-qa.mjs');
+    expect(settings).toContain('independent profile panels reflow with contained controls');
+    expect(settings).toContain('[[2560,1080],[3840,2160]]');
+    const recurring=read('src/pages/RecurringCompletion.css');
+    expect(read('src/styles/recurring-operations-workspace.css')).not.toContain('.inactive-recurring-list>article>div:first-child{display:grid');
+    expect(recurring).toContain('.recurring-paid-history>article>span:not(.row-actions){grid-row:2;grid-column:1}');
+    expect(recurring).toContain('.recurring-paid-history>article>.row-actions{grid-row:2;grid-column:2;justify-content:flex-end}');
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain('paid history logo, amount, cycle status and actions have non-overlapping lanes');
+    expect(read('src/components/FinancialProviderManagementSettings.tsx')).toContain('<BankBrandMark id={provider.id} name={provider.displayName} surfaceTone="light"/>');
+    expect(read('scripts/provider-brand-management-qa.mjs')).toContain("mark.url.endsWith('/revolut-logo-light.svg')");
+    const split=read('src/components/TransactionSplitDetails.tsx');
+    expect(split).toContain('renderRow(disclosure,details)');
+    expect(split).toContain('aria-controls={contentId}');
+    expect(read('src/pages/TransactionsPage.tsx')).toContain('<tr className="transaction-split-expanded-row"><td colSpan={8}>{details}</td></tr>');
+    const splitQa=read('scripts/transactions-scanability-qa.mjs');
+    expect(splitQa).toContain("!expansion.hasAttribute('data-transaction-id')");
+    expect(splitQa).toContain('expanded desktop split uses the full ledger row with readable labels and amounts');
+    expect(splitQa).toContain("shotElement('transactions-large-split-desktop-details'");
+    expect(read('scripts/ledger-foundations-qa.mjs')).toContain("document.getElementById(toggle?.getAttribute('aria-controls')||'')");
+  });
   it('parallelizes independent rendered suites while serializing shared fixed CDP ports',()=>{
     expect(coordinator).toContain("MYFINHUB_QA_PARALLELISM||3");
     expect(coordinator).toContain('const activePorts=new Set()');
