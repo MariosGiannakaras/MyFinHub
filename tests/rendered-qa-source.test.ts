@@ -204,7 +204,9 @@ describe('rendered browser QA reliability contract', () => {
     expect(read('scripts/recurring-remediation-qa.mjs')).toContain('history month label retains 4.5:1 text contrast');
     expect(read('scripts/recurring-remediation-qa.mjs')).toContain('paid history logo, amount, cycle status and actions have non-overlapping lanes');
     expect(read('src/components/FinancialProviderManagementSettings.tsx')).toContain('<BankBrandMark id={provider.id} name={provider.displayName} surfaceTone="light"/>');
-    expect(read('scripts/provider-brand-management-qa.mjs')).toContain("mark.url.endsWith('/revolut-logo-light.svg')");
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain('.filter-label>span:first-child');
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain("captionText==='Μήνας πληρωμής'");
+    expect(read('scripts/provider-brand-management-qa.mjs')).toContain("new URL(mark.url).pathname==='/storage/v1/object/public/financial-provider-assets/providers/revolut/revolut-logo-light.svg'");
     const split=read('src/components/TransactionSplitDetails.tsx');
     expect(split).toContain('renderRow(disclosure,details)');
     expect(split).toContain('aria-controls={contentId}');

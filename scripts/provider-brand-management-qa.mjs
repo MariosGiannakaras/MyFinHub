@@ -146,7 +146,7 @@ try{
   await noOverflow('provider list desktop');
   const assertProviderTileArtwork=async theme=>{
     const mark=await c.call(`function(){const node=document.querySelector('.provider-list-logo [data-bank-brand="revolut"]'),image=node?.querySelector('img');return {source:node?.dataset.bankLogoSource,url:image?.src||'',loaded:Boolean(image?.complete&&image.naturalWidth>0),filter:image?getComputedStyle(image).filter:'',background:node?getComputedStyle(node).backgroundImage:''}}`);
-    assert(mark.source==='provider-storage'&&mark.loaded&&mark.url.endsWith('/revolut-logo-light.svg')&&mark.filter==='none','fixed light provider tile uses the matching registered artwork in '+theme+' '+JSON.stringify(mark));
+    assert(mark.source==='provider-storage'&&mark.loaded&&new URL(mark.url).pathname==='/storage/v1/object/public/financial-provider-assets/providers/revolut/revolut-logo-light.svg'&&mark.filter==='none','fixed light provider tile uses the matching registered artwork in '+theme+' '+JSON.stringify(mark));
   };
   await assertProviderTileArtwork('light');
   await shot('provider-list-light-desktop');
