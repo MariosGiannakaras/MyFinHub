@@ -195,8 +195,9 @@ describe('rendered browser QA reliability contract', () => {
     expect(settings).toContain('[[2560,1080],[3840,2160]]');
     const recurring=read('src/pages/RecurringCompletion.css');
     expect(read('src/styles/recurring-operations-workspace.css')).not.toContain('.inactive-recurring-list>article>div:first-child{display:grid');
-    expect(recurring).toContain('.recurring-paid-history>article>span{grid-area:2/1}');
-    expect(recurring).toContain('.recurring-paid-history>article>.row-actions{grid-area:2/2;justify-content:flex-end}');
+    expect(recurring).toContain('.recurring-paid-history>article{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;overflow-wrap:anywhere}');
+    expect(recurring).toContain('.recurring-paid-history>article>span{grid-column:1/-1}');
+    expect(read('src/styles/row-action-controls.css')).toContain('.row-actions{display:flex;justify-content:flex-end;gap:5px}');
     expect(recurring).toContain('.recurring-cycle-overview .filter-label>span{color:var(--text-secondary)}');
     expect(profile).toContain('gap:10px 12px;align-items:start');
     expect(settings).toContain('layout.passwordAligned');

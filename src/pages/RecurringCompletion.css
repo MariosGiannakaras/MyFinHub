@@ -1,7 +1,3 @@
-@media(max-width:680px){
-  .mobile-recurring-more{width:100%;min-height:44px;margin-top:10px;justify-content:center}
-}
-
 .recurring-cycle-overview{min-width:0}
 .recurring-cycle-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
 .recurring-cycle-metrics>div{display:grid;gap:4px;padding:8px;min-width:0;overflow-wrap:anywhere}
@@ -9,6 +5,10 @@
 .inactive-recurring-list .semantic-list-title{overflow-wrap:anywhere}
 .recurring-paid-history>article{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;overflow-wrap:anywhere}
 .recurring-cycle-overview .filter-label>span{color:var(--text-secondary)}
-.recurring-paid-history>article>span{grid-area:2/1}
-.recurring-paid-history>article>.row-actions{grid-area:2/2;justify-content:flex-end}
-@media(max-width:680px){.recurring-paid-history>article>span{grid-column:1/-1}.recurring-paid-history>article>.row-actions{grid-area:3/1/auto/-1}}
+/* Source order: identity, amount, status, optional actions. Two tracks place
+   the latter two in row two; narrow screens give both their own full row.
+   The shared row-actions owner already aligns its buttons to the end. */
+@media(max-width:680px){
+  .mobile-recurring-more{width:100%;min-height:44px;margin-top:10px;justify-content:center}
+  .recurring-paid-history>article>span{grid-column:1/-1}
+}
