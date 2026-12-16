@@ -217,6 +217,11 @@ describe('rendered browser QA reliability contract', () => {
     expect(splitQa).toContain("!expansion.hasAttribute('data-transaction-id')");
     expect(splitQa).toContain('expanded desktop split uses the full ledger row with readable labels and amounts');
     expect(splitQa).toContain("shotElement('transactions-large-split-desktop-details'");
+    expect(splitQa).toContain("waitFor(expandedSplitPainted.toString(),'fully painted expanded split '");
+    expect(splitQa).toContain("await shot('transactions-large-split-'+label+'-viewport')");
+    expect(splitQa).toContain("capture-only settlement preserves exact split geometry and values");
+    expect(splitQa).toContain("await c.call(releaseTransactionCapture.toString())");
+    expect(splitQa).toContain("[[2560,1080],[3840,2160]]");
     expect(read('scripts/ledger-foundations-qa.mjs')).toContain("document.getElementById(toggle?.getAttribute('aria-controls')||'')");
   });
   it('parallelizes independent rendered suites while serializing shared fixed CDP ports',()=>{
