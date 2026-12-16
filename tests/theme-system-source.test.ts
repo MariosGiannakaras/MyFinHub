@@ -139,7 +139,7 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('painted Dashboard charts at exact target');
     expect(rendered).toContain('focused desktop heading and content share one reading axis');
     const css=readFileSync('src/styles/workspace-heading-metrics.css','utf8');
-    expect(css).toContain('@media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts),:is([data-skeleton-page=recurring],[data-skeleton-page=lending],[data-skeleton-page=loans],[data-skeleton-page=attention])>.skeleton-page-stack{width:min(100%,1500px);margin-inline:auto}html{scrollbar-gutter:stable}}');
+    expect(css).toContain('@media(min-width:2100px){:is(.page-stack--focused,.planning-approved-accounts),:is([data-skeleton-page=recurring],[data-skeleton-page=lending],[data-skeleton-page=loans],[data-skeleton-page=attention],[data-skeleton-page=credit])>.skeleton-page-stack{width:min(100%,1500px);margin-inline:auto}html{scrollbar-gutter:stable}}');
     expect(rendered).toContain('stable document scrollbar gutter preserves rendered workspace axis');
     expect(rendered).toContain('workspace:rect(workspace)');
     expect(rendered).toContain('same(settled.workspace,loading.workspace)');
@@ -148,11 +148,16 @@ describe('theme architecture source contract',()=>{
     expect(rendered).toContain('Math.abs(a.left-b.left)<=2&&Math.abs(a.right-b.right)<=2&&Math.abs(a.width-b.width)<=2');
     expect(rendered).toContain('loading and settled workspaces share one horizontal axis');
     expect(rendered).toContain('loading and settled Dashboard account grids share one horizontal axis');
-    for(const page of ['Recurring','Lending','Loans','Attention'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).toContain('page-stack--focused');
-    for(const page of ['Transactions','Planning','CreditCard'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).not.toContain('page-stack--focused');
+    for(const page of ['Recurring','Lending','Loans','Attention','CreditCard'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).toContain('page-stack--focused');
+    for(const page of ['Transactions','Planning'])expect(readFileSync('src/pages/'+page+'Page.tsx','utf8')).not.toContain('page-stack--focused');
     expect(readFileSync('src/pages/CardsPage.tsx','utf8')).toContain("visibleWorkspaceBanks.length<=1?' page-stack--focused':''");
     expect(readFileSync('src/styles/cards-approved-surrounding.css','utf8')).toContain('.cards-prototype-page:has(>[data-single-bank]){grid-template-columns:400px minmax(0,1fr);align-items:start}');
     expect(rendered).toContain('single-bank Cards and account activity share a bounded two-column composition');
+    expect(rendered).toContain('wide Dashboard pairs account and position summaries without losing actions');
+    expect(rendered).toContain('ultrawide Dashboard exposes the start of chart analysis without scrolling');
+    expect(rendered).toContain('4K ledger shortens scanning distance with a bounded detail rail');
+    expect(css).toContain('.dashboard-balance-overview:has(>:nth-child(2)){grid-template-columns:minmax(0,1fr) minmax(0,2fr)}');
+    expect(css).toContain('.transactions-approved,[data-skeleton-page=transactions]>.skeleton-page-stack{width:min(100%,2560px);margin-inline:auto}');
     expect(rendered).toContain('Planning bounds account comparisons while preserving wide forecast and schedule');
     expect(rendered).toContain('Planning 4K aligns forecast and schedule beside account comparison');
     expect(rendered).toContain('loading and settled 4K Planning split share one horizontal axis');

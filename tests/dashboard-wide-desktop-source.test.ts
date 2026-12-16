@@ -7,7 +7,7 @@ describe('Dashboard wide-desktop and provider-artwork contracts',()=>{
   it('bounds and centers the Dashboard while preserving deliberate account gutters',()=>{
     const target=read('src/styles/dashboard-approved-target.css');
     const geometry=read('src/styles/workspace-heading-metrics.css');
-    expect(geometry).toContain('.dashboard-approved,[data-skeleton-page=dashboard]>.skeleton-page-stack{width:min(100%,1880px);margin-inline:auto;padding-inline:clamp(6px,.65vw,14px)}');
+    expect(geometry).toContain('.dashboard-approved,[data-skeleton-page=dashboard]>.skeleton-page-stack{width:min(100%,clamp(1880px,86vw,2200px));margin-inline:auto;padding-inline:clamp(6px,.65vw,14px)}');
     expect(target).not.toContain('width:min(100%,1880px)');
     expect(read('src/styles/root-compat.css')).toContain("@import './workspace-heading-metrics.css';");
     expect(target).toContain('gap:clamp(12px,.85vw,20px)!important');

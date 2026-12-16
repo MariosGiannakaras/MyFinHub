@@ -30,7 +30,7 @@ function DashboardSkeletonContent(){
   return <div className="skeleton-page-stack">
     <Heading actions={2}/>
     <div className="skeleton-primary-accounts" data-skeleton-section="primary-accounts">{Array.from({length:3},(_,i)=><div className="skeleton-shape-card skeleton-primary-account" key={i}><div className="skeleton-account-head"><Icon/><div><Line width="110px"/><Line width="72px" size="eyebrow"/></div></div><Line width="135px" size="amount"/><Button/></div>)}</div>
-    <Panel className="skeleton-other-balances" section="other-balances"><Rows count={3}/></Panel>
+    <div className="dashboard-balance-overview"><Panel className="skeleton-other-balances" section="other-balances"><Rows count={3}/></Panel><Panel className="skeleton-position-summary"><MetricGrid count={4}/></Panel></div>
     <div className="skeleton-three-column" data-skeleton-section="pending">{Array.from({length:3},(_,i)=><Panel key={i} button><Rows count={3} action={false} icon={false}/></Panel>)}</div>
     <Panel className="skeleton-quick-entry" section="quick-entry" button><div className="skeleton-frequent-grid">{Array.from({length:4},(_,i)=><div className="skeleton-frequent-item" key={i}><Icon/><Line width="68%"/><Line width="42%" size="eyebrow"/><Line width="64px"/></div>)}</div></Panel>
     <div className="skeleton-two-column"><Panel><div className="skeleton-chart-with-side"><Chart height="220px"/><Rows count={4} action={false} icon={false}/></div></Panel><Panel><Chart height="245px"/></Panel></div>
