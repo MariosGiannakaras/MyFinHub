@@ -50,6 +50,10 @@ describe('obligation lifecycle hierarchy source contracts',()=>{
   it('runs dedicated rendered desktop/mobile completed, inactive and extreme lifecycle coverage',()=>{
     expect(coordinator).toContain("path:'scripts/obligation-lifecycle-qa.mjs'");
     expect(rendered).toContain('active loans dominate baseline');
+    expect(rendered).toContain('a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING');
+    expect(rendered).toContain('tops[0]<tops[1]&&tops[1]<tops[2]');
+    expect(rendered).toContain('recurringBaseline.ordered&&recurringBaseline.visualOrder');
+    expect(rendered).not.toContain("querySelectorAll('.page-stack>*')");
     expect(rendered).toContain('completing a loan moves it into history without payment CTA');
     expect(rendered).toContain('paused recurring items move into collapsed restorable history');
     expect(rendered).toContain('extreme recurring list remains usable');

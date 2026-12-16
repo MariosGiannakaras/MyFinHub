@@ -159,6 +159,18 @@ describe('rendered browser QA reliability contract', () => {
     expect(sessionRuntimeQa).toContain("rheomiq:mfa-required");
     expect(sessionRuntimeQa).toContain("rheomiq:auth-expired");
   });
+  it('keeps ledger and obligation probes atomic and limits context-loss handling to document readiness',()=>{
+    for(const path of ['scripts/ledger-foundations-qa.mjs','scripts/obligation-lifecycle-qa.mjs']){
+      const qa=readFileSync(path,'utf8');
+      expect(qa).toContain("const expression=`(${fn})(...${JSON.stringify(args)})`");
+      expect(qa).toContain("this.send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true})");
+      expect(qa).not.toContain('Runtime.callFunctionOn');
+      expect(qa).toContain('const waitForDocument=async');
+      expect(qa).toContain("if(!['Cannot find context with specified id','Execution context was destroyed.','Execution context was destroyed'].includes(error?.message))throw error");
+      expect(qa).toContain("document.readyState==='complete'");
+      expect(qa).toContain('const waitFor=async(fn,label,args=[])=>{for(let i=0;');
+    }
+  });
   it('parallelizes independent rendered suites while serializing shared fixed CDP ports',()=>{
     expect(coordinator).toContain("MYFINHUB_QA_PARALLELISM||3");
     expect(coordinator).toContain('const activePorts=new Set()');
