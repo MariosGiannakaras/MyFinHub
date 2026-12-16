@@ -104,9 +104,40 @@ try{
     if(page==='dashboard')await waitForTargetDashboardCharts();
     await shot(prefix+'-dark','dark',page);
     await assertSharedDesktopGeometry('dark',key);
+    if(page==='planning'||page==='reports')await assertWideSpecializedComposition(page,width);
     if(page==='transactions')await assertLedgerPresentation('dark');
     if(page==='attention')await assertAttentionPresentation('dark');
     await applyTheme('light');
+    if(page==='planning'){
+      await c.call("function(){document.querySelector('.planning-detail-toggle').click();document.querySelector('.planning-account-view button:last-child').click()}");
+      await waitFor("function(){return !document.querySelector('#planning-approved-details').hidden&&!!document.querySelector('.planning-account-table-wrap')}",'Planning expanded assumptions and account table');
+      const expanded=await c.call(`function(){
+        const root=document.querySelector('.planning-approved-desktop'),forecast=root.querySelector('.planning-approved-forecast'),details=root.querySelector('#planning-approved-details'),schedule=root.querySelector('.planning-approved-scheduled'),panel=root.querySelector('.planning-approved-accounts'),table=panel.querySelector('.planning-account-table-wrap'),note=root.querySelector('.planning-approved-note'),button=root.querySelector('.planning-account-view button:last-child');
+        const f=forecast.getBoundingClientRect(),d=details.getBoundingClientRect(),s=schedule.getBoundingClientRect(),p=panel.getBoundingClientRect(),t=table.getBoundingClientRect(),n=note.getBoundingClientRect();
+        return {expanded:root.querySelector('.planning-detail-toggle').getAttribute('aria-expanded')==='true',selected:button.getAttribute('aria-pressed')==='true',detailsHeight:d.height,detailsBetween:d.top>=f.bottom-1&&s.top>=d.bottom-1,detailsAligned:Math.abs(d.left-f.left)<=2&&Math.abs(d.right-f.right)<=2,tableContained:t.left>=p.left-1&&t.right<=p.right+1&&table.scrollWidth<=table.clientWidth+1,noteBelow:n.top>=Math.max(s.bottom,p.bottom)-1,sideGap:p.left-f.right};
+      }`);
+      assert(expanded?.expanded&&expanded.selected&&expanded.detailsHeight>0&&expanded.detailsBetween&&expanded.detailsAligned&&expanded.tableContained&&expanded.noteBelow&&(width<3400||expanded.sideGap>=0),'wide Planning expanded forecast and table stay in their reading lanes '+key+': '+JSON.stringify(expanded));
+      await assertThemePage('light',page);
+      await shot(prefix+'-expanded-table','light',page);
+      await c.call("function(){document.querySelector('.planning-detail-toggle').click();document.querySelector('.planning-account-view button:first-child').click();window.scrollTo({top:0,behavior:'instant'})}");
+      await waitFor("function(){return document.querySelector('#planning-approved-details').hidden&&!!document.querySelector('.planning-account-cards')}",'Planning restored charts and collapsed assumptions');
+      await assertWideSpecializedComposition(page,width);
+    }
+    if(page==='reports'){
+      await c.call("function(){const details=document.querySelector('[data-expense-analysis] details');if(!details.open)details.querySelector('summary').click();details.scrollIntoView({block:'center',behavior:'instant'})}");
+      await waitFor("function(){const panel=document.querySelector('[data-expense-analysis]');return panel.querySelector('details').open&&!!panel.querySelector('input[role=combobox]')}",'Reports expanded allocation controls');
+      const contained=await c.call(`function(){const panel=document.querySelector('[data-expense-analysis]'),p=panel.getBoundingClientRect(),inputs=[...panel.querySelectorAll('input[role=combobox]')];return {count:inputs.length,contained:inputs.every(node=>{const r=node.getBoundingClientRect();return r.width>0&&r.left>=p.left-1&&r.right<=p.right+1}),overflow:panel.scrollWidth-panel.clientWidth}}`);
+      assert(contained.count>0&&contained.contained&&contained.overflow<=1,'wide Reports expanded classification controls remain contained '+key+': '+JSON.stringify(contained));
+      await assertWideSpecializedComposition(page,width);
+      await assertThemePage('light',page);
+      await shot(prefix+'-analysis-expanded','light',page);
+      await c.call("function(){document.querySelector('#main-workspace .privacy-toggle').click()}");
+      await waitFor("function(){const panel=document.querySelector('[data-expense-analysis]');return panel.querySelector('details').open&&!panel.querySelector('input[role=combobox]')&&[...panel.querySelectorAll('[data-expense-class]')].every(node=>node.textContent.replace(/\\s/g,'')==='••••••€')}",'Reports masked allocation controls');
+      await assertWideSpecializedComposition(page,width);
+      await shot(prefix+'-analysis-masked','light',page);
+      await navigate(page,pages[page]);
+      await applyTheme('light');
+    }
     if(page==='settings'){
       const tabs=await c.call("function(){return [...document.querySelectorAll('.settings-tablist [role=tab]')].map(node=>({id:node.id,panel:node.getAttribute('aria-controls')}))}");
       assert(tabs.length===7,'all seven Settings tabs available for target audit');
@@ -124,6 +155,7 @@ try{
       // Empty Planning may deliberately have no chart; retain theme/settling
       // checks without requiring non-existent data-dependent chart artwork.
       await shot(prefix+'-'+state,'light',state==='empty'?null:page);
+      if(state==='extreme'&&(page==='planning'||page==='reports'))await assertWideSpecializedComposition(page,width);
     }
     await navigate(page,pages[page]);
     await applyTheme('light');
@@ -155,18 +187,29 @@ try{
     }
     if(page==='planning'){
       const g=await c.call(`function(){
-        const root=document.querySelector('.planning-approved-desktop'),forecast=root?.querySelector('.planning-approved-forecast'),scheduled=root?.querySelector('.planning-approved-scheduled'),panel=root?.querySelector('.planning-approved-accounts'),grid=panel?.querySelector('.planning-account-cards');
-        if(!root||!forecast||!scheduled||!panel||!grid)return null;
-        const r=root.getBoundingClientRect(),f=forecast.getBoundingClientRect(),s=scheduled.getBoundingClientRect(),p=panel.getBoundingClientRect(),g=grid.getBoundingClientRect();
-        return {root:r.width,forecast:f.width,scheduled:s.width,panel:p.width,grid:g.width,centerError:Math.abs(r.left+r.right-p.left-p.right)/2,gridCenterError:Math.abs(p.left+p.right-g.left-g.right)/2,columns:getComputedStyle(grid).gridTemplateColumns.trim().split(/\\s+/).length};
+        const root=document.querySelector('.planning-approved-desktop'),forecast=root?.querySelector('.planning-approved-forecast'),scheduled=root?.querySelector('.planning-approved-scheduled'),panel=root?.querySelector('.planning-approved-accounts'),grid=panel?.querySelector('.planning-account-cards'),note=root?.querySelector('.planning-approved-note'),heading=document.querySelector('.planning-page>.page-heading'),copy=heading?.querySelector('h1')?.parentElement,actions=heading?.querySelector('.heading-actions');
+        if(!root||!forecast||!scheduled||!panel||!grid||!note||!copy||!actions)return null;
+        const r=root.getBoundingClientRect(),f=forecast.getBoundingClientRect(),s=scheduled.getBoundingClientRect(),p=panel.getBoundingClientRect(),g=grid.getBoundingClientRect(),n=note.getBoundingClientRect(),h=copy.getBoundingClientRect(),a=actions.getBoundingClientRect();
+        return {root:r.width,forecast:f.width,scheduled:s.width,panel:p.width,grid:g.width,centerError:Math.abs(r.left+r.right-p.left-p.right)/2,gridCenterError:Math.abs(p.left+p.right-g.left-g.right)/2,columns:getComputedStyle(grid).gridTemplateColumns.trim().split(/\\s+/).length,sideGap:p.left-f.right,sideTop:Math.abs(p.top-f.top),leftError:Math.max(Math.abs(f.left-r.left),Math.abs(s.left-f.left)),rightError:Math.abs(p.right-r.right),noteWidth:n.width,noteBelow:n.top>=Math.max(s.bottom,p.bottom)-1,headingAligned:a.left>=h.right-1&&Math.abs(a.top-h.top)<=2};
       }`);
-      assert(g&&g.root>=1900&&g.forecast>=g.root-2&&g.scheduled>=g.root-2&&g.panel>=1499&&g.panel<=1501&&g.grid<=1321&&g.columns===4&&g.centerError<=2&&g.gridCenterError<=2,'Planning bounds account comparisons while preserving wide forecast and schedule '+width+': '+JSON.stringify(g));
+      assert(g&&g.root>=1900&&g.panel<=1501&&g.grid<=1321&&g.columns===4&&g.gridCenterError<=2&&g.headingAligned,'Planning account comparison and heading remain coherent '+width+': '+JSON.stringify(g));
+      if(width<3400)assert(g.forecast>=g.root-2&&g.scheduled>=g.root-2&&g.panel>=1499&&g.centerError<=2,'Planning bounds account comparisons while preserving wide forecast and schedule '+width+': '+JSON.stringify(g));
+      else assert(g.forecast>=1600&&Math.abs(g.forecast-g.scheduled)<=2&&g.panel>=1300&&g.sideGap>=0&&g.sideGap<=24&&g.sideTop<=2&&g.leftError<=2&&g.rightError<=2&&Math.abs(g.noteWidth-g.root)<=2&&g.noteBelow,'Planning 4K aligns forecast and schedule beside account comparison '+width+': '+JSON.stringify(g));
+    }
+    if(page==='reports'){
+      const g=await c.call(`function(){
+        const root=document.querySelector('.reports-dense'),position=root?.querySelector('[data-financial-position]'),analysis=root?.querySelector('[data-expense-analysis]'),charts=root?.querySelector('.report-analytics-grid'),budget=root?.querySelector('.report-budget-overview');
+        if(!root||!position||!analysis||!charts||!budget)return null;
+        const r=root.getBoundingClientRect(),p=position.getBoundingClientRect(),a=analysis.getBoundingClientRect(),c=charts.getBoundingClientRect(),b=budget.getBoundingClientRect();
+        return {root:r.width,topError:Math.abs(p.top-a.top),gap:a.left-p.right,edgeError:Math.max(Math.abs(p.left-r.left),Math.abs(a.right-r.right)),pairError:Math.abs(p.width-a.width),charts:c.width,budget:b.width,budgetBelow:b.top>=Math.max(p.bottom,a.bottom)-1};
+      }`);
+      assert(g&&g.root>=2100&&g.root<=2241&&g.topError<=2&&g.gap>=0&&g.gap<=24&&g.edgeError<=2&&g.pairError<=2&&Math.abs(g.charts-g.root)<=2&&Math.abs(g.budget-g.root)<=2&&g.budgetBelow,'Reports pairs complementary summaries while preserving full-width analysis '+width+': '+JSON.stringify(g));
     }
   };
   // Width is known before any finance data is loaded for these routes.
   // Check the real shared route skeleton, not a manufactured placeholder.
   const assertTargetLoadingAxis=async(page,width,height)=>{
-    const selector=page==='dashboard'?'.dashboard-approved':['recurring','lending','loans','attention'].includes(page)?'.page-stack--focused':null;
+    const selector=page==='dashboard'?'.dashboard-approved':page==='reports'?'.reports-dense':page==='planning'?'.planning-page':['recurring','lending','loans','attention'].includes(page)?'.page-stack--focused':null;
     if(!selector)return;
     const geometry=async(root,grid)=>c.call(`function(root,grid){
       const node=document.querySelector(root),inner=grid?node?.querySelector(grid):null,workspace=document.querySelector('#main-workspace');
@@ -174,11 +217,11 @@ try{
       const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width}};
       return {root:rect(node),grid:inner?rect(inner):null,workspace:rect(workspace),documentWidth:document.documentElement.clientWidth,scrollbarGutter:getComputedStyle(document.documentElement).scrollbarGutter};
     }`,[root,grid]);
-    const settled=await geometry(selector,page==='dashboard'?'.approved-primary-grid':null);
+    const settled=await geometry(selector,page==='dashboard'?'.approved-primary-grid':page==='planning'&&width>=3400?'.planning-wide-split':null);
     const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');url.searchParams.set('save','loading');
     await c.send('Page.navigate',{url:url.href});
     await waitFor("function(href,page){return location.href===href&&document.readyState==='complete'&&!!document.querySelector('[data-skeleton-page='+page+']>.skeleton-page-stack')}",'target route skeleton '+page,[url.href,page]);
-    const loading=await geometry('[data-skeleton-page='+page+']>.skeleton-page-stack',page==='dashboard'?'.skeleton-primary-accounts':null);
+    const loading=await geometry('[data-skeleton-page='+page+']>.skeleton-page-stack',page==='dashboard'?'.skeleton-primary-accounts':page==='planning'&&width>=3400?'.planning-wide-split':null);
     await assertThemePage('light',page);
     const same=(a,b)=>a&&b&&Math.abs(a.left-b.left)<=2&&Math.abs(a.right-b.right)<=2&&Math.abs(a.width-b.width)<=2;
     // CSSOM viewport clientWidth excludes an actual classic scrollbar, not
@@ -188,6 +231,7 @@ try{
     assert(settled?.scrollbarGutter==='stable'&&loading?.scrollbarGutter==='stable'&&same(settled.workspace,loading.workspace),'stable document scrollbar gutter preserves rendered workspace axis '+page+' '+width+': '+JSON.stringify({settled,loading}));
     assert(same(settled?.root,loading?.root),'loading and settled workspaces share one horizontal axis '+page+' '+width+': '+JSON.stringify({settled,loading}));
     if(page==='dashboard')assert(same(settled.grid,loading.grid),'loading and settled Dashboard account grids share one horizontal axis '+width+': '+JSON.stringify({settled,loading}));
+    if(page==='planning'&&width>=3400)assert(same(settled.grid,loading.grid),'loading and settled 4K Planning split share one horizontal axis '+width+': '+JSON.stringify({settled,loading}));
     console.log('Loading axis passed '+page+' '+width+'x'+height+': '+JSON.stringify({settled,loading}));
   };
   const auditSelectedDesktop=async()=>{

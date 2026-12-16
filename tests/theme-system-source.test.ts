@@ -154,6 +154,16 @@ describe('theme architecture source contract',()=>{
     expect(readFileSync('src/styles/cards-approved-surrounding.css','utf8')).toContain('.cards-prototype-page:has(>[data-single-bank]){grid-template-columns:400px minmax(0,1fr);align-items:start}');
     expect(rendered).toContain('single-bank Cards and account activity share a bounded two-column composition');
     expect(rendered).toContain('Planning bounds account comparisons while preserving wide forecast and schedule');
+    expect(rendered).toContain('Planning 4K aligns forecast and schedule beside account comparison');
+    expect(rendered).toContain('loading and settled 4K Planning split share one horizontal axis');
+    expect(readFileSync('src/styles/route-skeleton-system.css','utf8')).toContain('@media(min-width:2100px){.page-skeleton:is([data-skeleton-page=planning],[data-skeleton-page=reports]){padding-inline:0}}');
+    expect(rendered).toContain('Reports pairs complementary summaries while preserving full-width analysis');
+    expect(rendered).toContain('wide Planning expanded forecast and table stay in their reading lanes');
+    expect(rendered).toContain('wide Reports expanded classification controls remain contained');
+    expect(rendered).toContain("prefix+'-analysis-masked'");
+    expect(rendered).toContain("prefix+'-expanded-table'");
+    expect(readFileSync('src/styles/workspace-heading-metrics.css','utf8')).toContain('grid-template-columns:minmax(0,1fr) min(42%,1500px)');
+    expect(readFileSync('src/components/AppSkeleton.tsx','utf8')).toContain('className="planning-wide-split"');
     expect(rendered).toContain('multi-bank Cards retains the full-width bounded-column gallery');
     expect(rendered).toContain("await navigate(page,pages[page],'cards-rich')");
     const hardening=readFileSync('scripts/ui-ux-hardening-qa.mjs','utf8');
