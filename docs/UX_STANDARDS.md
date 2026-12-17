@@ -28,6 +28,8 @@ MyFinHub uses a **shared-first design system**. The default visual language is n
 
 ## Desktop and ultrawide design direction
 
+Desktop-first (#738, 2026-12-17): optimize the Windows/shared desktop Web workspace for task hierarchy, scanability, information grouping and useful density. Prefer compact content-sized sections, aligned numeric/label columns, grouped context and existing shared density variants; reserve separate surfaces for genuine functional distinctions. Do not equate higher density with smaller type, smaller interaction targets, indiscriminate full-width stretching or hidden financial context. Diagnose ordinary windowed desktop widths (including 1280/1440), rail states and zoom/available content width; the owner-selected full design audit targets remain 2560×1080 and 3840×2160. Tablet/mobile Web remains a compatibility and regression surface; native Android is excluded.
+
 Owner clarification (2026-12-15): review the complete application against current design standards, not only isolated visual errors. Substantial layout/style changes are allowed where evidence shows they improve hierarchy, consistency or usability. Preserve accepted finance/interaction semantics, brand, card artwork, privacy and security. Do not equate modernization with a new theme, extra decoration, arbitrary enlargement or a framework migration.
 
 - Use one coherent desktop shell, shared design tokens/primitives, consistent typography, spacing, density, action hierarchy and semantic states. Both color themes retain identical structure and behavior.
