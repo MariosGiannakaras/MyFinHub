@@ -94,6 +94,13 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
     expect(base).toContain('gap:5px;flex-wrap:wrap');
     expect(qa).toContain('textRects.some(rect=>!fits(rect,a)||buttons.some(button=>overlaps(rect,button)))');
     expect(qa).toContain('tablet scroll reaches full action cell');
+    expect(qa).toContain('const singleRow=contentWidth>=700');
+    expect(qa).toContain('lanes.slice(i+1).every(other=>!overlaps(lane,other))');
+    expect(qa).toContain('contained&&separated&&arrangement&&textFits&&controlsFit&&logoFits');
+    expect(qa).toContain("await shot('recurring-paid-history-'+theme+'-'+label)");
+    const focused=readFileSync(new URL('../.github/workflows/fb-focused-rendered-qa.yml',import.meta.url),'utf8');
+    expect(focused).toContain("<!-- run-recurring-history-layout-qa -->");
+    expect(focused).toContain("'recurring-remediation' ||");
   });
   it('makes zero inactive history visually subordinate and improves secondary contrast',()=>{
     expect(page).toContain("inactive-recurring ${inactive.length?'':'is-empty'}");

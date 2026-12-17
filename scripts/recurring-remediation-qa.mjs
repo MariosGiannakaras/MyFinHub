@@ -18,7 +18,33 @@ class Cdp{
   async call(functionDeclaration,args=[]){const root=await this.send('Runtime.evaluate',{expression:'globalThis'});const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text||'Runtime function call failed');return result.result.value}
   close(){this.ws?.close()}
 }
-function inspectRecurringHistoryLayout(){return [...document.querySelectorAll('.recurring-paid-history>article')].map(row=>{const title=row.querySelector('.semantic-list-title'),mark=title?.firstElementChild,copy=title?.lastElementChild,amount=row.querySelector(':scope>strong'),status=row.querySelector(':scope>span:not(.row-actions)'),actions=row.querySelector(':scope>.row-actions');if(!title||!mark||!copy||!amount||!status)return {ok:false};const r=row.getBoundingClientRect(),t=title.getBoundingClientRect(),m=mark.getBoundingClientRect(),c=copy.getBoundingClientRect(),a=amount.getBoundingClientRect(),s=status.getBoundingClientRect(),x=actions?.getBoundingClientRect();return {ok:[t,m,c,a,s,...(x?[x]:[])].every(b=>b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1)&&m.right<=c.left+1&&t.right<=a.left+1&&s.top>=Math.max(t.bottom,a.bottom)-1&&(!x||s.right<=x.left+1||s.bottom<=x.top+1)&&[copy,amount,status].every(n=>n.scrollWidth<=n.clientWidth+1),state:row.dataset.paymentState}})}
+function inspectRecurringHistoryLayout(){
+  const panel=document.querySelector('.recurring-cycle-overview:has(.recurring-paid-history)');
+  if(!panel)return [{ok:false,reason:'missing history container'}];
+  const style=getComputedStyle(panel);
+  const contentWidth=panel.getBoundingClientRect().width-['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((sum,key)=>sum+(parseFloat(style[key])||0),0);
+  const singleRow=contentWidth>=700;
+  const overlaps=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+  const sameBand=(a,b)=>Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+  const leftBefore=(a,b)=>a.right<=b.left+1;
+  const round=b=>Object.fromEntries(['left','right','top','bottom','width','height'].map(key=>[key,Math.round(b[key]*10)/10]));
+  return [...panel.querySelectorAll('.recurring-paid-history>article')].map(row=>{
+    const title=row.querySelector('.semantic-list-title'),mark=title?.firstElementChild,copy=title?.lastElementChild,amount=row.querySelector(':scope>strong'),status=row.querySelector(':scope>span:not(.row-actions)'),actions=row.querySelector(':scope>.row-actions');
+    if(!title||!mark||!copy||!amount||!status)return {ok:false,reason:'missing semantic lane',state:row.dataset.paymentState};
+    const r=row.getBoundingClientRect(),t=title.getBoundingClientRect(),m=mark.getBoundingClientRect(),c=copy.getBoundingClientRect(),a=amount.getBoundingClientRect(),s=status.getBoundingClientRect(),x=actions?.getBoundingClientRect();
+    const lanes=[t,a,s,...(x?[x]:[])];
+    const contained=[t,m,c,a,s,...(x?[x]:[])].every(b=>b.width>0&&b.height>0&&b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1);
+    const separated=lanes.every((lane,i)=>lanes.slice(i+1).every(other=>!overlaps(lane,other)));
+    // Match the explicit content-width grid contract, not an unconditional
+    // second row. The compact lane must remain genuinely side by side.
+    const arrangement=singleRow?lanes.every((lane,i)=>i===0||leftBefore(lanes[i-1],lane)&&sameBand(lanes[0],lane)):
+      leftBefore(t,a)&&sameBand(t,a)&&s.top>=Math.max(t.bottom,a.bottom)-1&&(!x||leftBefore(s,x)||s.bottom<=x.top+1);
+    const textFits=[copy,amount,status,...(actions?[actions]:[])].every(n=>n.scrollWidth<=n.clientWidth+1&&n.scrollHeight<=n.clientHeight+1);
+    const controlsFit=!actions||[...actions.querySelectorAll('button')].every(button=>{const b=button.getBoundingClientRect();return b.width>0&&b.height>0&&b.left>=x.left-1&&b.right<=x.right+1&&b.top>=x.top-1&&b.bottom<=x.bottom+1});
+    const logoFits=leftBefore(m,c)&&sameBand(m,c)&&!overlaps(m,c);
+    return {ok:contained&&separated&&arrangement&&textFits&&controlsFit&&logoFits,state:row.dataset.paymentState,singleRow,contentWidth:Math.round(contentWidth*10)/10,checks:{contained,separated,arrangement,textFits,controlsFit,logoFits},rects:{row:round(r),title:round(t),mark:round(m),copy:round(c),amount:round(a),status:round(s),actions:x?round(x):null}};
+  });
+}
 const assert=(value,message)=>{if(!value)throw new Error(`Recurring remediation QA assertion failed: ${message}`)};
 try{
   await waitHttp(`http://127.0.0.1:${port}/json/version`);
@@ -89,7 +115,10 @@ try{
       assert(captionText==='Μήνας πληρωμής','history contrast measures the actual month caption, not the owned select shell');
       const historyLabel=await c.call(inspectIconPresentation.toString(),[historyCaption,'text']);
       assert(historyLabel.count===1&&historyLabel.failures.length===0,'history month label retains 4.5:1 text contrast '+label+' '+theme+' '+JSON.stringify(historyLabel));
+      await c.call("function(){document.querySelector('.recurring-paid-history')?.scrollIntoView({block:'center',behavior:'instant'});return true}");await sleep(150);
       const historyLayout=await c.call(inspectRecurringHistoryLayout.toString());
+      await shot('recurring-paid-history-'+theme+'-'+label);
+      console.log('Recurring history lanes '+label+' '+theme+': '+JSON.stringify(historyLayout));
       assert(historyLayout.length===2&&historyLayout.every(row=>row.ok),'paid history logo, amount, cycle status and actions have non-overlapping lanes '+label+' '+theme+' '+JSON.stringify(historyLayout));
       if(label==='narrow-desktop'){
         const narrow=await c.call("function(){const list=document.querySelector('.mobile-recurring-list'),table=document.querySelector('.recurring-approved-table-wrap');const rows=[...list.querySelectorAll('[data-recurring-status=active]')];return {list:!!list.getClientRects().length,table:!!table.getClientRects().length,rows:rows.length,pay:rows.every(row=>row.querySelector('.mobile-pay-action')?.getClientRects().length),menu:rows.every(row=>row.querySelector('.mobile-action-menu summary')?.getClientRects().length),overflow:document.documentElement.scrollWidth>innerWidth+1}}");
