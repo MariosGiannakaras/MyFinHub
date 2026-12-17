@@ -1,8 +1,10 @@
-.app-shell{min-height:100vh;display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;padding:14px}
+/* The rail and gutters consume width progressively, never more than the added viewport width. */
+:is(.app-shell,.skeleton-shell){--shell-rail:clamp(88px,calc(80vw - 764px),260px);--shell-gap:clamp(10px,calc(2.667vw - 16.137px),18px);--shell-gutter:clamp(8px,calc(2vw - 11.6px),14px)}
+.app-shell{min-height:100vh;display:grid;grid-template-columns:var(--shell-rail) minmax(0,1fr);gap:var(--shell-gap);padding:var(--shell-gutter)}
 /* Shared desktop + responsive containment: wide workspaces may use all the
    available main-grid track; children never impose intrinsic page overflow. */
 .app-shell>main,.workspace,.page-stack{min-width:0;max-width:100%;box-sizing:border-box}
-.sidebar{height:calc(100vh - 28px);position:sticky;top:14px;border-radius:20px;padding:18px 14px;display:flex;flex-direction:column;overflow:auto}
+.sidebar{height:calc(100vh - 2*var(--shell-gutter));position:sticky;top:var(--shell-gutter);border-radius:20px;padding:18px 14px;display:flex;flex-direction:column;overflow:auto}
 .brand-block{display:flex;align-items:center;gap:10px;padding:0 7px 17px}
 .brand-word{font-size:25px;font-weight:850;letter-spacing:-.05em;color:#142a68}
 .brand-word span{color:var(--cyan)}
@@ -14,6 +16,7 @@
 .nav-group{display:grid;gap:4px}
 .nav-group-label{padding:2px 11px;color:var(--muted);font-size:8px;font-weight:800;letter-spacing:.06em}
 .sidebar nav button{border:0;background:transparent;border-radius:12px;padding:10px 11px;display:flex;align-items:center;gap:11px;color:#395077;font-size:12px;font-weight:620;cursor:pointer;transition:.15s ease;text-align:left}
+.sidebar nav button>svg{flex-shrink:0}
 .sidebar nav button:hover{background:rgba(255,255,255,.65);transform:translateX(2px)}
 .sidebar nav button.active{color:white;background:linear-gradient(105deg,#2f6fed,#5a8cff);box-shadow:0 5px 12px rgba(47,111,237,.18)}
 .count-badge{margin-left:auto;min-width:22px;height:22px;border-radius:10px;background:#fff;color:#2f6fed;display:grid;place-items:center;font-size:10px}
@@ -28,7 +31,7 @@
 .status-dot.error,.status-dot.conflict{background:#d64058}
 .file-panel small{display:block;color:var(--muted);margin-top:8px;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sidebar-foot{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:9px;padding:13px 7px 0}
-.topbar{height:62px;border-radius:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:0 15px;position:sticky;top:14px;z-index:25}.topbar::before{content:"";position:absolute;inset:-14px 0 auto;height:14px;background:var(--canvas);z-index:-1;pointer-events:none}
+.topbar{height:62px;border-radius:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:0 15px;position:sticky;top:var(--shell-gutter);z-index:25}.topbar::before{content:"";position:absolute;inset:calc(-1*var(--shell-gutter)) 0 auto;height:var(--shell-gutter);background:var(--canvas);z-index:-1;pointer-events:none}
 .topbar-primary{display:flex;align-items:center}
 .topbar-primary .save-button{height:38px;padding:0 14px;border-radius:10px;box-shadow:0 4px 10px rgba(47,111,237,.16);font-size:11px}
 .top-actions{grid-column:2;display:flex;align-items:center;gap:10px}

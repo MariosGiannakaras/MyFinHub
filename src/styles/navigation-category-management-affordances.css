@@ -29,7 +29,7 @@
 .category-save-feedback.error{color:#a72c40;background:#ffedf0;border:1px solid rgba(214,64,88,.18)}
 .category-save-feedback svg{flex:0 0 auto;margin-top:1px}
 
-@media(max-width:980px){
+@media(max-width:1279px){
   .brand-block .brand-home-button{justify-content:center}
   .brand-block .brand-home-button .brand-mark-copy{display:none}
 }

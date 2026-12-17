@@ -98,6 +98,28 @@ try{
   const noHeaderCollision=async label=>{const metrics=await c.eval(`(()=>{const brand=document.querySelector('.mobile-brand .brand-mark');const actions=document.querySelector('.top-actions');if(!brand||!actions)return null;const b=brand.getBoundingClientRect(),a=actions.getBoundingClientRect();return {brandRight:Math.round(b.right),actionsLeft:Math.round(a.left),gap:Math.round(a.left-b.right)}})()`);assert(metrics&&metrics.gap>=2,`${label} mobile header brand/action collision: ${JSON.stringify(metrics)}`)};
   const desktopHeadingActions=async label=>{const problems=await c.eval(`(()=>{const failures=[];for(const group of document.querySelectorAll('.page-heading>.heading-actions')){if(!group.getClientRects().length)continue;const buttons=[...group.querySelectorAll(':scope>button')].filter(b=>b.getClientRects().length),g=group.getBoundingClientRect();for(const button of buttons){const r=button.getBoundingClientRect();if(r.left<g.left-1||r.right>g.right+1||r.top<g.top-1||r.bottom>g.bottom+1||button.scrollWidth>button.clientWidth+1||getComputedStyle(button).whiteSpace!=='nowrap')failures.push(button.textContent.trim()||button.getAttribute('aria-label'));for(const svg of button.querySelectorAll(':scope>svg'))if(getComputedStyle(svg).flexShrink!=='0')failures.push('shrinking icon: '+button.textContent.trim());}}return failures})()`);assert(problems.length===0,`${label} desktop heading action geometry: ${JSON.stringify(problems)}`)};
   const noRuntimeErrors=async label=>{const errors=await c.eval('globalThis.__MYFINHUB_QA_ERRORS||[]');assert(errors.length===0,`${label} runtime errors: ${errors.join(' | ')}`)};
+  // A wider desktop viewport must not surrender usable workspace to shell chrome.
+  const assertAdaptiveShell=async()=>{
+    for(const page of ['recurring','savings','dashboard','transactions']){
+      let previous=null;
+      for(const width of [980,981,1024,1064,1065,1099,1100,1199,1200,1279,1280,1440]){
+        await viewport(width,1000);await navigate({page},PAGE_HEADINGS[page]);
+        const metrics=await c.call(function(){
+          const main=document.querySelector('#main-workspace'),rail=document.querySelector('.sidebar');
+          const links=[...rail.querySelectorAll('nav button')],rr=rail.getBoundingClientRect();
+          return {width:main.getBoundingClientRect().width+(innerWidth-document.documentElement.clientWidth),rail:rr.width,
+            unnamed:links.filter(b=>!b.getAttribute('aria-label')||b.title!==b.getAttribute('aria-label')).length,
+            clipped:links.filter(b=>b.scrollWidth>b.clientWidth+1).length,
+            overflow:Math.max(0,document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth};
+        }.toString());
+        assert(metrics.unnamed===0&&metrics.clipped===0&&metrics.overflow<=1,'adaptive shell named/contained '+page+' '+width+': '+JSON.stringify(metrics));
+        assert(!previous||metrics.width>=previous.width-2,'workspace width must not decrease as viewport grows '+page+' '+width+': '+JSON.stringify({previous,metrics}));
+        if(width===981)assert(metrics.width>=850,'981px desktop recovers the lost workspace');
+        if(width>=1280)assert(Math.abs(metrics.rail-260)<=1,'full-width desktop rail retained');
+        previous=metrics;
+      }
+    }
+  };
   const auditPage=async({page,width,height,state,text='normal',shot=false})=>{await viewport(width,height);await navigate({page,state,text},PAGE_HEADINGS[page]);const label=`${page} ${state||'normal'} ${text} ${width}`;await noOverflow(label);await noUnnamedControls(label);if(width>680)await noUndisclosedIconActions(label);if(width>=1100)await desktopHeadingActions(label);if(width<=680){await touchTargets(label);await noHeaderCollision(label)}await noRuntimeErrors(label);if(shot)await screenshot(`${width<=680?'mobile':'desktop'}-${page}-${state||'normal'}-${text}-${width}`)};
 
   const assertRecurringMaskedCurrency=async label=>{
@@ -139,6 +161,7 @@ try{
       scenarios.push({page,width:1440,height:1000,state:'extreme',text:'large'},{page,width:1440,height:1000,state:'minimal',text:'normal'});
     }
     const results=[],failures=[];
+    await assertAdaptiveShell();
     const save=()=>writeFileSync(evidenceDir+'/desktop-density-baseline.json',JSON.stringify({schemaVersion:1,scenarios:results,failures},null,2)+'\n');
     for(const scenario of scenarios){
       const {page,width,height,state,text}=scenario;
@@ -238,6 +261,7 @@ try{
     await screenshot(`desktop-target-${width}x${height}-recurring-extreme-large-masked-currency`);
     await assertRecurringMaskedCurrency(width+'x'+height);
   }
+  await assertAdaptiveShell();
   console.log('UI/UX QA: full desktop route matrix');
   for(const page of PAGE_IDS)await auditPage({page,width:1440,height:1000,text:'normal',shot:true});
   console.log('UI/UX QA: full mobile route matrix');
