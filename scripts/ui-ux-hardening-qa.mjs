@@ -22,6 +22,61 @@ class Cdp{
 const assert=(value,message)=>{if(!value)throw new Error(`UI/UX browser QA assertion failed: ${message}`)};
 const PAGE_HEADINGS={dashboard:'Οι λογαριασμοί μου',transactions:'Συναλλαγές',savings:'Αποταμίευση',cards:'Κάρτες',credit:'Πιστωτική Κάρτα',loans:'Δόσεις & Δάνεια',lending:'Δανεικά / Οφειλές',recurring:'Πάγια & Συνδρομές',planning:'Προγραμματισμός & πρόβλεψη ρευστότητας',attention:'Έλεγχος',reports:'Αναφορές',settings:'Ρυθμίσεις'};
 const PAGE_IDS=Object.keys(PAGE_HEADINGS);
+
+function inspectDensityGeometry(page){
+  const main=document.querySelector('#main-workspace');
+  if(!main)throw new Error('Missing main workspace');
+  const round=n=>Math.round(n*10)/10;
+  const visible=node=>{if(!node)return false;const r=node.getBoundingClientRect(),s=getComputedStyle(node);return r.width>0&&r.height>0&&s.visibility==='visible'};
+  const select=selector=>[...main.querySelectorAll(selector)].filter(visible);
+  const rect=node=>{
+    if(!visible(node))return null;
+    const r=node.getBoundingClientRect();
+    let left=0,top=0,right=innerWidth,bottom=innerHeight;
+    for(let ancestor=node.parentElement;ancestor&&ancestor!==document.body&&ancestor!==document.documentElement;ancestor=ancestor.parentElement){
+      const s=getComputedStyle(ancestor),a=ancestor.getBoundingClientRect();
+      if(/^(auto|scroll|hidden|clip)$/.test(s.overflowX)){left=Math.max(left,a.left+ancestor.clientLeft);right=Math.min(right,a.left+ancestor.clientLeft+ancestor.clientWidth)}
+      if(/^(auto|scroll|hidden|clip)$/.test(s.overflowY)){top=Math.max(top,a.top+ancestor.clientTop);bottom=Math.min(bottom,a.top+ancestor.clientTop+ancestor.clientHeight)}
+    }
+    return {x:round(r.x),y:round(r.y),width:round(r.width),height:round(r.height),bottom:round(r.bottom),fullyVisible:r.left>=left-1&&r.right<=right+1&&r.top>=top-1&&r.bottom<=bottom+1,visibleHeight:round(Math.max(0,Math.min(r.bottom,bottom)-Math.max(r.top,top))),viewportVerticalDistanceToFit:round(Math.max(0,r.bottom-innerHeight))};
+  };
+  const rectFirst=selector=>rect(select(selector)[0]);
+  const group=selector=>{
+    const boxes=select(selector).map(rect);
+    const heights=boxes.map(x=>x.height).sort((a,b)=>a-b);
+    const middle=Math.floor(heights.length/2);
+    return {selector,count:boxes.length,medianHeight:heights.length?round(heights.length%2?heights[middle]:(heights[middle-1]+heights[middle])/2):null,p90Height:heights.length?heights[Math.ceil(heights.length*.9)-1]:null,fullyVisible:boxes.filter(x=>x.fullyVisible).length,first:boxes[0]??null};
+  };
+  const panel=node=>{
+    const r=rect(node),outer=node.getBoundingClientRect();
+    const intervals=[...node.children].filter(visible).map(child=>{const b=child.getBoundingClientRect();return [Math.max(outer.top,b.top),Math.min(outer.bottom,b.bottom)]}).filter(([a,b])=>b>a).sort((a,b)=>a[0]-b[0]);
+    let covered=0,end=outer.top;
+    for(const [a,b] of intervals){if(b>end){covered+=b-Math.max(a,end);end=b}}
+    const s=getComputedStyle(node);
+    return {box:r,childCount:intervals.length,directChildUnoccupiedVerticalPx:round(Math.max(0,outer.height-covered)),padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],gap:s.gap};
+  };
+  const configs={
+    recurring:{rows:{active:'[data-recurring-status=active]',paid:'.recurring-paid-history > article',summary:'.recurring-summary-card'},panels:'.recurring-summary-grid,.recurring-cycle-overview,.recurring-active-workspace,.inactive-recurring',task:'.recurring-actions .pay-action,.mobile-recurring-list button.pay-action',activity:'.recurring-active-workspace'},
+    lending:{rows:{people:'.lending-person-row,.receivable-person-grid > article',history:'.lending-approved-table tbody tr,.mobile-lending-history > article',metrics:'.lending-metric-grid > article'},panels:'.lending-people-panel,.lending-selected-panel,.lending-quick-panel,.lending-selected-history,.receivable-hero,.receivable-person-grid',task:'.lending-quick-action.lending,.receivable-action.lent',activity:'.lending-selected-history,.mobile-lending-history'},
+    credit:{rows:{purchases:'.credit-purchases-table tbody tr',repayments:'.credit-payments-table tbody tr'},panels:'.credit-card-stage,.credit-card-stage-stats,[data-credit-purchases],[data-credit-repayments],[data-credit-statements],[data-credit-rates]',task:'.credit-card-next-payment button',activity:'[data-credit-purchases]'},
+    savings:{rows:{actions:'.savings-action',goals:'.savings-goal-row',sources:'.savings-source-list > div',recent:'.saving-history > div'},panels:'.savings-action-section,.savings-month-card,.savings-hero,.savings-sources-compact,.savings-recent-compact,.savings-goals',task:'.savings-action',activity:'.savings-action-section'},
+  };
+  const config=configs[page];
+  const sidebar=document.querySelector('.sidebar');
+  const labels=[...(sidebar?.querySelectorAll('nav button span')??[])].filter(visible);
+  const panels=config?select(config.panels):select('.page-stack > section,.page-stack > article,.page-stack > .panel');
+  const tableWrappers=select('.semantic-table-wrap,.desktop-finance-table');
+  const actions=select('button,a[href],summary').filter(node=>!node.disabled&&node.getAttribute('aria-disabled')!=='true');
+  return {
+    viewport:{width:innerWidth,height:innerHeight,devicePixelRatio:devicePixelRatio},theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize,
+    rail:{box:rect(sidebar),visibleLabelCount:labels.length},workspace:rect(main),documentOverflowX:Math.max(0,document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth,documentHeight:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight),workspaceScrollHeight:main.scrollHeight,
+    heading:rectFirst('h1'),firstTask:config?rectFirst(config.task):null,activity:config?rectFirst(config.activity):null,
+    visibleActionCount:actions.map(rect).filter(x=>x.fullyVisible).length,actionCount:actions.length,
+    groups:config?Object.fromEntries(Object.entries(config.rows).map(([name,selector])=>[name,group(selector)])):Object.fromEntries(select('table').map((table,index)=>['table'+index,{count:[...table.querySelectorAll('tbody tr')].filter(visible).length}])),
+    panels:panels.map(panel),scrollableTables:tableWrappers.map(node=>({box:rect(node),scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,horizontalOverflow:Math.max(0,node.scrollWidth-node.clientWidth)}))
+  };
+}
+
 try{
   await waitHttp(`http://127.0.0.1:${port}/json/version`);
   const target=await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(baseUrl)}`,{method:'PUT'}).then(response=>response.json());
@@ -71,7 +126,45 @@ try{
     assert(proof.count>0&&proof.pending>0&&proof.failures.length===0,'masked recurring currency stays together within the cell '+label+': '+JSON.stringify(proof));
   };
 
-  if(process.argv.includes('--desktop-targets-only')){
+
+  if(process.argv.includes('--desktop-density-baseline-only')){
+    // Diagnostic only: capture the pre-fix state, including existing overflow,
+    // without weakening or replacing any ordinary/Ready QA assertions.
+    const priorities=['recurring','lending','credit','savings'];
+    const scenarios=[];
+    for(const [width,height] of [[1440,1000],[2560,1080],[3840,2160]])for(const page of PAGE_IDS)scenarios.push({page,width,height,state:'normal',text:'normal'});
+    for(const width of [834,980,981,1024,1099,1100,1280])for(const page of priorities)scenarios.push({page,width,height:1000,state:'normal',text:'normal'});
+    for(const [page,state] of [['recurring','recurring-rich'],['lending','lending-rich'],['credit','credit-limit-long'],['savings','savings-goal-receipts']]){
+      for(const width of [1024,1440])scenarios.push({page,width,height:1000,state,text:'normal'});
+      scenarios.push({page,width:1440,height:1000,state:'extreme',text:'large'},{page,width:1440,height:1000,state:'minimal',text:'normal'});
+    }
+    const results=[],failures=[];
+    const save=()=>writeFileSync(evidenceDir+'/desktop-density-baseline.json',JSON.stringify({schemaVersion:1,scenarios:results,failures},null,2)+'\n');
+    for(const scenario of scenarios){
+      const {page,width,height,state,text}=scenario;
+      const name=['density',page,width+'x'+height,state,text].join('-');
+      try{
+        await viewport(width,height);
+        await navigate({page,state:state==='normal'?undefined:state,text},PAGE_HEADINGS[page]);
+        let settled;
+        for(let attempt=0;attempt<120;attempt++){
+          settled=await c.call(inspectSettledPresentation.toString(),[null,false]);
+          if(settled.ready)break;
+          await sleep(50);
+        }
+        assert(settled?.ready,'settled density evidence '+name);
+        await noRuntimeErrors(name);
+        const metrics=await c.call(inspectDensityGeometry.toString(),[page]);
+        assert(metrics.heading&&metrics.workspace,'visible density workspace '+name);
+        await screenshot(name);
+        results.push({scenario,metrics,screenshot:name+'.png'});
+      }catch(error){failures.push({scenario,error:String(error.message||error)});console.error(name,error.message||error)}
+      save();
+    }
+    c.close();
+    assert(failures.length===0,'density baseline capture failures: '+failures.length);
+    console.log('Desktop density diagnostic captured '+results.length+' ordinary viewport cases.');
+  }else if(process.argv.includes('--desktop-targets-only')){
   // Owner-selected design evidence: reuse the existing route/interaction
   // assertions, combining density and data stress instead of a Cartesian matrix.
   console.log('UI/UX QA: owner-selected desktop data and interaction states');
