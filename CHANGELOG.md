@@ -4,6 +4,13 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
+## [1.7.9] — 2026-12-17 (Web/API production and Windows desktop)
+
+- Desktop workspaces: consistent headings, loading axes, readable cards and charts, transaction table and detail layout, and aligned Settings, Credit, Recurring and Savings workspaces at 2560×1080 and 3840×2160.
+- Refine authentication expiry feedback, shared responsive presentation, Profile fields, provider artwork on light tiles, recurring actual payment history and ordinary split details without changing financial semantics, session authorization or data history.
+- Accepted #732 and #733–#736; strategic scope 12/12 implementations and 24/24 sub-implementations accepted and integrated. [Final integration CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/49897526415) SUCCESS at `8cc9443`; 2,949 tests, 1,234 Chromium captures, all required Windows/WebKit/CodeQL/performance gates. [Exact visual acceptance and closeout](https://github.com/MariosGiannakaras/MyFinHub/pull/736#issuecomment-7797553120). Compact 1280px category/selector wrapping with detail rail open remains a documented nonblocking limitation.
+- Version-only root/desktop manifest and lock root updates. No dependency, API endpoint, database migration, production data or Android change intended. Protected #737 squash to main `e10b6ed1890acf51279c7faa03f8062d5d9a3a1b` matched the accepted full unified diff. [Main CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/50037714379), [Production Smoke](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/50037848814) and [Windows Desktop Release](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/50041841099) SUCCESS; [immutable release](https://github.com/MariosGiannakaras/MyFinHub/releases/tag/myfinhub-v1.7.9) published with versioned x64 installer and SHA-256 asset, unsigned personal-use build. Independent download/hash recomputation not available through current connector; workflow integrity and publish steps verified.
+
 ## [1.7.8] — 2026-12-12 (Web/API production and Windows desktop)
 
 - Credit: stable normal PAN typography, readable legacy long PAN, centered physical faces and isolated inline card-details editor, with confirmed receipt, same-card identity and auth-scope protection; no vault/API contract change.
