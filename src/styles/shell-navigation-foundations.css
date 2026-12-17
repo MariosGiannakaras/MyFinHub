@@ -12,11 +12,14 @@
 .save-button{border:0;border-radius:10px;background:linear-gradient(135deg,#2f6fed,#245fcf);color:white;font-weight:750;padding:11px 13px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 14px rgba(47,111,237,.20);cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
 .save-button:enabled:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(47,111,237,.22)}
 .save-button:enabled:active{transform:translateY(1px) scale(.99)}
-.sidebar nav{display:grid;gap:10px;margin-top:13px}
-.nav-group{display:grid;gap:4px}
+.sidebar nav,.nav-group{display:grid;min-width:0}
+.sidebar nav{gap:10px;margin-top:13px}
+.nav-group{gap:4px}
 .nav-group-label{padding:2px 11px;color:var(--muted);font-size:8px;font-weight:800;letter-spacing:.06em}
 .sidebar nav button{border:0;background:transparent;border-radius:12px;padding:10px 11px;display:flex;align-items:center;gap:11px;color:#395077;font-size:12px;font-weight:620;cursor:pointer;transition:.15s ease;text-align:left}
+.sidebar nav button{min-width:0}
 .sidebar nav button>svg{flex-shrink:0}
+.sidebar nav button>span,.nav-group-label{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .sidebar nav button:hover{background:rgba(255,255,255,.65);transform:translateX(2px)}
 .sidebar nav button.active{color:white;background:linear-gradient(105deg,#2f6fed,#5a8cff);box-shadow:0 5px 12px rgba(47,111,237,.18)}
 .count-badge{margin-left:auto;min-width:22px;height:22px;border-radius:10px;background:#fff;color:#2f6fed;display:grid;place-items:center;font-size:10px}

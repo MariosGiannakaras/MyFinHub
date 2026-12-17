@@ -100,25 +100,47 @@ try{
   const noRuntimeErrors=async label=>{const errors=await c.eval('globalThis.__MYFINHUB_QA_ERRORS||[]');assert(errors.length===0,`${label} runtime errors: ${errors.join(' | ')}`)};
   // A wider desktop viewport must not surrender usable workspace to shell chrome.
   const assertAdaptiveShell=async()=>{
-    for(const page of ['recurring','savings','dashboard','transactions']){
+    const observations=[],failures=[];
+    const scenarios=[
+      ...['recurring','savings','dashboard','transactions'].map(page=>({page,text:'normal',widths:[681,834,980,981,1024,1064,1065,1099,1100,1199,1200,1279,1280,1440]})),
+      {page:'recurring',text:'large',widths:[1199,1200,1279,1280,1440]},
+    ];
+    for(const {page,text,widths} of scenarios){
       let previous=null;
-      for(const width of [980,981,1024,1064,1065,1099,1100,1199,1200,1279,1280,1440]){
-        await viewport(width,1000);await navigate({page},PAGE_HEADINGS[page]);
-        const metrics=await c.call(function(){
-          const main=document.querySelector('#main-workspace'),rail=document.querySelector('.sidebar');
-          const links=[...rail.querySelectorAll('nav button')],rr=rail.getBoundingClientRect();
-          return {width:main.getBoundingClientRect().width+(innerWidth-document.documentElement.clientWidth),rail:rr.width,
-            unnamed:links.filter(b=>!b.getAttribute('aria-label')||b.title!==b.getAttribute('aria-label')).length,
-            clipped:links.filter(b=>b.scrollWidth>b.clientWidth+1).length,
-            overflow:Math.max(0,document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth};
-        }.toString());
-        assert(metrics.unnamed===0&&metrics.clipped===0&&metrics.overflow<=1,'adaptive shell named/contained '+page+' '+width+': '+JSON.stringify(metrics));
-        assert(!previous||metrics.width>=previous.width-2,'workspace width must not decrease as viewport grows '+page+' '+width+': '+JSON.stringify({previous,metrics}));
-        if(width===981)assert(metrics.width>=850,'981px desktop recovers the lost workspace');
-        if(width>=1280)assert(Math.abs(metrics.rail-260)<=1,'full-width desktop rail retained');
-        previous=metrics;
+      for(const width of widths){
+        const label=page+' '+text+' '+width;
+        try{
+          await viewport(width,1000);await navigate({page,text},PAGE_HEADINGS[page]);
+          const metrics=await c.call(function(){
+            const main=document.querySelector('#main-workspace'),rail=document.querySelector('.sidebar'),bar=document.querySelector('.topbar');
+            const links=[...rail.querySelectorAll('nav button')],rr=rail.getBoundingClientRect();
+            const clipped=links.filter(b=>{
+              if(b.scrollWidth>b.clientWidth+1)return true;
+              const span=b.querySelector('span');if(!span?.getClientRects().length)return false;
+              const range=document.createRange();range.selectNodeContents(span);
+              const br=b.getBoundingClientRect();
+              return [...range.getClientRects()].some(x=>x.left<br.left-1||x.right>br.right+1||x.top<br.top-1||x.bottom>br.bottom+1);
+            }).map(b=>b.getAttribute('aria-label'));
+            const pseudo=getComputedStyle(bar,'::before');
+            return {width:main.getBoundingClientRect().width+(innerWidth-document.documentElement.clientWidth),rail:rr.width,
+              unnamed:links.filter(b=>!b.getAttribute('aria-label')||b.title!==b.getAttribute('aria-label')).length,
+              clipped,labels:links.filter(b=>b.querySelector('span')?.getClientRects().length).length,
+              barGap:parseFloat(getComputedStyle(bar).top),backing:parseFloat(pseudo.height),pointer:pseudo.pointerEvents,
+              overflow:Math.max(0,Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth)};
+          }.toString());
+          observations.push({page,text,width,metrics});
+          assert(metrics.unnamed===0&&metrics.clipped.length===0&&metrics.overflow<=1,'adaptive shell named/contained '+label+': '+JSON.stringify(metrics));
+          assert(metrics.labels===(width>=1200?12:0),'rail label visibility matches compact/full mode '+label);
+          assert(Math.abs(metrics.barGap-metrics.backing)<=1&&metrics.pointer==='none','sticky backdrop covers actual shell gap '+label);
+          assert(!previous||metrics.width>=previous.width-2,'workspace width must not decrease as viewport grows '+label+': '+JSON.stringify({previous,metrics}));
+          if(width===981)assert(metrics.width>=850,'981px desktop recovers the lost workspace');
+          if(width>=1280)assert(Math.abs(metrics.rail-260)<=1,'full-width desktop rail retained');
+          previous=metrics;
+        }catch(error){failures.push({page,text,width,error:String(error.message||error)});console.error(label,error.message||error);await screenshot('adaptive-shell-failure-'+page+'-'+text+'-'+width);}
       }
     }
+    writeFileSync(evidenceDir+'/adaptive-shell-regression.json',JSON.stringify({observations,failures},null,2)+'\n');
+    return failures;
   };
   const auditPage=async({page,width,height,state,text='normal',shot=false})=>{await viewport(width,height);await navigate({page,state,text},PAGE_HEADINGS[page]);const label=`${page} ${state||'normal'} ${text} ${width}`;await noOverflow(label);await noUnnamedControls(label);if(width>680)await noUndisclosedIconActions(label);if(width>=1100)await desktopHeadingActions(label);if(width<=680){await touchTargets(label);await noHeaderCollision(label)}await noRuntimeErrors(label);if(shot)await screenshot(`${width<=680?'mobile':'desktop'}-${page}-${state||'normal'}-${text}-${width}`)};
 
@@ -161,7 +183,6 @@ try{
       scenarios.push({page,width:1440,height:1000,state:'extreme',text:'large'},{page,width:1440,height:1000,state:'minimal',text:'normal'});
     }
     const results=[],failures=[];
-    await assertAdaptiveShell();
     const save=()=>writeFileSync(evidenceDir+'/desktop-density-baseline.json',JSON.stringify({schemaVersion:1,scenarios:results,failures},null,2)+'\n');
     for(const scenario of scenarios){
       const {page,width,height,state,text}=scenario;
@@ -184,8 +205,9 @@ try{
       }catch(error){failures.push({scenario,error:String(error.message||error)});console.error(name,error.message||error)}
       save();
     }
+    const shellFailures=await assertAdaptiveShell();
     c.close();
-    assert(failures.length===0,'density baseline capture failures: '+failures.length);
+    assert(failures.length===0&&shellFailures.length===0,'density baseline capture failures: '+failures.length+'; adaptive shell failures: '+shellFailures.length);
     console.log('Desktop density diagnostic captured '+results.length+' ordinary viewport cases.');
   }else if(process.argv.includes('--desktop-targets-only')){
   // Owner-selected design evidence: reuse the existing route/interaction
@@ -261,7 +283,8 @@ try{
     await screenshot(`desktop-target-${width}x${height}-recurring-extreme-large-masked-currency`);
     await assertRecurringMaskedCurrency(width+'x'+height);
   }
-  await assertAdaptiveShell();
+  const shellFailures=await assertAdaptiveShell();
+  assert(shellFailures.length===0,'adaptive shell regressions: '+JSON.stringify(shellFailures));
   console.log('UI/UX QA: full desktop route matrix');
   for(const page of PAGE_IDS)await auditPage({page,width:1440,height:1000,text:'normal',shot:true});
   console.log('UI/UX QA: full mobile route matrix');
