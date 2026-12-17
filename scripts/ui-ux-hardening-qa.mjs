@@ -56,7 +56,7 @@ function inspectDensityGeometry(page){
     return {box:r,childCount:intervals.length,directChildUnoccupiedVerticalPx:round(Math.max(0,outer.height-covered)),padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],gap:s.gap};
   };
   const configs={
-    recurring:{rows:{active:'[data-recurring-status=active]',paid:'.recurring-paid-history > article',summary:'.recurring-summary-card'},panels:'.recurring-summary-grid,.recurring-cycle-overview,.recurring-active-workspace,.inactive-recurring',task:'.recurring-actions .pay-action,.mobile-recurring-list button.pay-action',activity:'.recurring-active-workspace'},
+    recurring:{rows:{active:'[data-recurring-status=active]',paid:'.recurring-paid-history > article',summary:'.recurring-summary-card'},panels:'.recurring-summary-grid,.recurring-cycle-overview,.recurring-active-workspace,.inactive-recurring',task:'.recurring-actions .pay-action,.mobile-recurring-list .mobile-pay-action',activity:'.recurring-active-workspace'},
     lending:{rows:{people:'.lending-person-row,.receivable-person-grid > article',history:'.lending-approved-table tbody tr,.mobile-lending-history > article',metrics:'.lending-metric-grid > article'},panels:'.lending-people-panel,.lending-selected-panel,.lending-quick-panel,.lending-selected-history,.receivable-hero,.receivable-person-grid',task:'.lending-quick-action.lending,.receivable-action.lent',activity:'.lending-selected-history,.mobile-lending-history'},
     credit:{rows:{purchases:'.credit-purchases-table tbody tr',repayments:'.credit-payments-table tbody tr'},panels:'.credit-card-stage,.credit-card-stage-stats,[data-credit-purchases],[data-credit-repayments],[data-credit-statements],[data-credit-rates]',task:'.credit-card-next-payment button',activity:'[data-credit-purchases]'},
     savings:{rows:{actions:'.savings-action',goals:'.savings-goal-row',sources:'.savings-source-list > div',recent:'.saving-history > div'},panels:'.savings-action-section,.savings-month-card,.savings-hero,.savings-sources-compact,.savings-recent-compact,.savings-goals',task:'.savings-action',activity:'.savings-action-section'},
@@ -71,7 +71,7 @@ function inspectDensityGeometry(page){
     viewport:{width:innerWidth,height:innerHeight,devicePixelRatio:devicePixelRatio},theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize,
     rail:{box:rect(sidebar),visibleLabelCount:labels.length},workspace:rect(main),documentOverflowX:Math.max(0,document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth,documentHeight:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight),workspaceScrollHeight:main.scrollHeight,
     heading:rectFirst('h1'),firstTask:config?rectFirst(config.task):null,activity:config?rectFirst(config.activity):null,
-    layout:page==='savings'?{month:rectFirst('.savings-month-card'),goals:rectFirst('.savings-goals'),trend:rectFirst('.savings-trend-card')}:page==='lending'?{people:rectFirst('.lending-people-list,.receivable-person-grid')}:page==='credit'?{context:rectFirst('.credit-context'),statements:rectFirst('[data-credit-statements]'),rates:rectFirst('[data-credit-rates]'),payments:rectFirst('[data-credit-repayments]'),ordered:Boolean(main.querySelector('[data-credit-purchases]')?.compareDocumentPosition(main.querySelector('.credit-context'))&Node.DOCUMENT_POSITION_FOLLOWING)}:undefined,
+    layout:page==='recurring'?{table:rectFirst('.recurring-approved-table-wrap'),list:rectFirst('.mobile-recurring-list'),listPayments:select('.mobile-recurring-list .mobile-pay-action').length}:page==='savings'?{month:rectFirst('.savings-month-card'),goals:rectFirst('.savings-goals'),trend:rectFirst('.savings-trend-card')}:page==='lending'?{people:rectFirst('.lending-people-list,.receivable-person-grid')}:page==='credit'?{context:rectFirst('.credit-context'),statements:rectFirst('[data-credit-statements]'),rates:rectFirst('[data-credit-rates]'),payments:rectFirst('[data-credit-repayments]'),ordered:Boolean(main.querySelector('[data-credit-purchases]')?.compareDocumentPosition(main.querySelector('.credit-context'))&Node.DOCUMENT_POSITION_FOLLOWING)}:undefined,
     visibleActionCount:actions.map(rect).filter(x=>x.fullyVisible).length,actionCount:actions.length,
     groups:config?Object.fromEntries(Object.entries(config.rows).map(([name,selector])=>[name,group(selector)])):Object.fromEntries(select('table').map((table,index)=>['table'+index,{count:[...table.querySelectorAll('tbody tr')].filter(visible).length}])),
     panels:panels.map(panel),scrollableTables:tableWrappers.map(node=>({box:rect(node),scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,horizontalOverflow:Math.max(0,node.scrollWidth-node.clientWidth)}))
@@ -103,18 +103,18 @@ try{
   const assertAdaptiveShell=async()=>{
     const observations=[],failures=[];
     const scenarios=[
-      ...['recurring','savings','dashboard','transactions'].map(page=>({page,text:'normal',widths:[681,834,980,981,1024,1064,1065,1099,1100,1199,1200,1279,1280,1440]})),
-      {page:'recurring',text:'large',widths:[1199,1200,1279,1280,1440]},
+      ...['recurring','savings','dashboard','transactions'].map(page=>({page,text:'normal',widths:[680,681,768,834,980,981,1024,1064,1065,1099,1100,1199,1200,1279,1280,1440]})),
+      {page:'recurring',text:'large',widths:[680,681,768,1199,1200,1279,1280,1440]},
     ];
     for(const {page,text,widths} of scenarios){
       let previous=null;
       for(const width of widths){
         const label=page+' '+text+' '+width;
         try{
-          await viewport(width,1000);await navigate({page,text},PAGE_HEADINGS[page]);
+          await c.send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});await navigate({page,text},PAGE_HEADINGS[page]);
           const metrics=await c.call(function(){
             const main=document.querySelector('#main-workspace'),rail=document.querySelector('.sidebar'),bar=document.querySelector('.topbar');
-            const links=[...rail.querySelectorAll('nav button')],rr=rail.getBoundingClientRect();
+            const links=[...(rail?.querySelectorAll('nav button')??[])],rr=rail?.getBoundingClientRect();
             const clipped=links.filter(b=>{
               if(b.scrollWidth>b.clientWidth+1)return true;
               const span=b.querySelector('span');if(!span?.getClientRects().length)return false;
@@ -123,7 +123,7 @@ try{
               return [...range.getClientRects()].some(x=>x.left<br.left-1||x.right>br.right+1||x.top<br.top-1||x.bottom>br.bottom+1);
             }).map(b=>b.getAttribute('aria-label'));
             const pseudo=getComputedStyle(bar,'::before');
-            return {width:main.getBoundingClientRect().width+(innerWidth-document.documentElement.clientWidth),rail:rr.width,
+            return {width:main.getBoundingClientRect().width+(innerWidth-document.documentElement.clientWidth),rail:rr?.width??0,mobileNav:Boolean(document.querySelector('.mobile-nav')?.getClientRects().length),
               unnamed:links.filter(b=>!b.getAttribute('aria-label')||b.title!==b.getAttribute('aria-label')).length,
               clipped,labels:links.filter(b=>b.querySelector('span')?.getClientRects().length).length,
               barGap:parseFloat(getComputedStyle(bar).top),backing:parseFloat(pseudo.height),pointer:pseudo.pointerEvents,
@@ -133,7 +133,8 @@ try{
           assert(metrics.unnamed===0&&metrics.clipped.length===0&&metrics.overflow<=1,'adaptive shell named/contained '+label+': '+JSON.stringify(metrics));
           assert(metrics.labels===(width>=1200?12:0),'rail label visibility matches compact/full mode '+label);
           assert(Math.abs(metrics.barGap-metrics.backing)<=1&&metrics.pointer==='none','sticky backdrop covers actual shell gap '+label);
-          assert(!previous||metrics.width>=previous.width-2,'workspace width must not decrease as viewport grows '+label+': '+JSON.stringify({previous,metrics}));
+          assert(!previous||previous.rail===0||metrics.width>=previous.width-2,'workspace width must not decrease as viewport grows '+label+': '+JSON.stringify({previous,metrics}));
+          assert(width===680?metrics.rail===0&&metrics.mobileNav:metrics.rail>=88&&!metrics.mobileNav,'desktop-mode reflow navigation boundary '+label+': '+JSON.stringify(metrics));
           if(width===981)assert(metrics.width>=850,'981px desktop recovers the lost workspace');
           if(width>=1280)assert(Math.abs(metrics.rail-260)<=1,'full-width desktop rail retained');
           previous=metrics;
@@ -145,6 +146,11 @@ try{
   };
   const assertPriorityDensity=(scenario,metrics)=>{
     const {page,width,state,text}=scenario;
+    if(page==='recurring'&&width<=768&&width>=680&&['normal','recurring-cycles'].includes(state)){
+      const l=metrics.layout,active=metrics.groups.active;
+      assert(l.list&&!l.table&&l.listPayments===active.count&&active.count===(state==='recurring-cycles'?5:2)&&metrics.firstTask&&metrics.scrollableTables.every(t=>t.horizontalOverflow<=1),'recurring content-width list preserves payment access '+width+': '+JSON.stringify(l));
+      if(state==='recurring-cycles')assert(metrics.groups.paid.count===2,'narrow actual paid/partial history retained');
+    }
     if(page==='recurring'&&text==='normal'){
       const active=metrics.groups.active;
       if(state==='normal'&&[981,1024].includes(width)){
@@ -170,6 +176,7 @@ try{
       if([1440,2560,3840].includes(width))assert(metrics.firstTask?.fullyVisible&&metrics.activity?.y<=693&&metrics.groups.purchases.fullyVisible>=2,'credit desktop density non-regression '+width);
     }
     if(page==='lending'&&text==='normal'&&['normal','lending-rich'].includes(state)){
+      if(width===1099)assert(metrics.groups.metrics.count===3&&metrics.layout.people?.height<=233&&metrics.firstTask,'lending available-width master/detail retains three metrics and contextual actions');
       const history=metrics.groups.history;
       if(state==='normal'&&[834,981,1024].includes(width))assert(history.count===1&&history.medianHeight<=135&&history.fullyVisible===1,'lending intermediate history density '+width+': '+JSON.stringify(history));
       if(state==='lending-rich'&&width===1024)assert(history.count===8&&history.medianHeight<=170&&history.p90Height<=180&&metrics.activity?.y<=850&&metrics.layout.people?.height<=251&&metrics.groups.people.count===6,'lending rich history density and contained people list '+JSON.stringify({history,activity:metrics.activity,people:metrics.layout.people}));
@@ -218,14 +225,16 @@ try{
       for(const width of [1024,1440])scenarios.push({page,width,height:1000,state,text:'normal'});
       scenarios.push({page,width:1440,height:1000,state:'extreme',text:'large'},{page,width:1440,height:1000,state:'minimal',text:'normal'});
     }
-    for(const width of [981,1440])scenarios.push({page:'recurring',width,height:1000,state:'recurring-cycles',text:'normal'});
+    for(const width of [680,681,768])scenarios.push({page:'recurring',width,height:1000,state:'normal',text:'normal'});
+    for(const width of [720,981,1440])scenarios.push({page:'recurring',width,height:1000,state:'recurring-cycles',text:'normal'});
+    for(const page of priorities)scenarios.push({page,width:720,height:540,state:'normal',text:'large',dpr:2});
     const results=[],failures=[];
     const save=()=>writeFileSync(evidenceDir+'/desktop-density-baseline.json',JSON.stringify({schemaVersion:1,scenarios:results,failures},null,2)+'\n');
     for(const scenario of scenarios){
-      const {page,width,height,state,text}=scenario;
-      const name=['density',page,width+'x'+height,state,text].join('-');
+      const {page,width,height,state,text,dpr}=scenario;
+      const name=['density',page,width+'x'+height,state,text,...(dpr?['dpr'+dpr]:[])].join('-');
       try{
-        await viewport(width,height);
+        if(dpr)await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:false});else await viewport(width,height);
         await navigate({page,state:state==='normal'?undefined:state,text},PAGE_HEADINGS[page]);
         let settled;
         for(let attempt=0;attempt<120;attempt++){
@@ -237,6 +246,7 @@ try{
         await noRuntimeErrors(name);
         const metrics=await c.call(inspectDensityGeometry.toString(),[page]);
         assert(metrics.heading&&metrics.workspace,'visible density workspace '+name);
+        if(dpr)assert(metrics.viewport.width===width&&metrics.viewport.devicePixelRatio===dpr,'desktop-mode CSS-equivalent 200% reflow '+name);
         await screenshot(name);
         results.push({scenario,metrics,screenshot:name+'.png'});
         assertPriorityDensity(scenario,metrics);
@@ -324,7 +334,7 @@ try{
   const shellFailures=await assertAdaptiveShell();
   assert(shellFailures.length===0,'adaptive shell regressions: '+JSON.stringify(shellFailures));
   // Targeted geometry gates supplement the existing interaction/domain matrix.
-  for(const [page,width,state] of [['recurring',981,'normal'],['recurring',1024,'recurring-rich'],['recurring',1440,'normal'],['savings',981,'normal'],['savings',1024,'savings-goal-receipts'],['savings',1440,'normal'],['credit',981,'normal'],['credit',1024,'credit-limit-long'],['credit',1440,'normal'],['lending',981,'normal'],['lending',1024,'lending-rich'],['lending',1440,'normal'],['lending',1440,'lending-rich'],['recurring',981,'recurring-cycles']]){
+  for(const [page,width,state] of [['recurring',981,'normal'],['recurring',1024,'recurring-rich'],['recurring',1440,'normal'],['savings',981,'normal'],['savings',1024,'savings-goal-receipts'],['savings',1440,'normal'],['credit',981,'normal'],['credit',1024,'credit-limit-long'],['credit',1440,'normal'],['lending',981,'normal'],['lending',1024,'lending-rich'],['lending',1440,'normal'],['lending',1440,'lending-rich'],['lending',1099,'normal'],['recurring',720,'recurring-cycles'],['recurring',981,'recurring-cycles']]){
     await viewport(width,1000);await navigate({page,state:state==='normal'?undefined:state,text:'normal'},PAGE_HEADINGS[page]);
     let settled;
     for(let attempt=0;attempt<120;attempt++){settled=await c.call(inspectSettledPresentation.toString(),[null,false]);if(settled.ready)break;await sleep(50);}

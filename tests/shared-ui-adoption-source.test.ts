@@ -120,13 +120,13 @@ describe('shared finance UI adoption contracts',()=>{
   it('adopts shared action primitives for Lending generic actions while preserving domain and composite controls',()=>{
     expect(lending).toContain("from '../components/Button'");
     expect(lending).toContain("from '../components/IconButton'");
-    expect(lending.match(/<Button/g)).toHaveLength(18);
+    expect(lending.match(/<Button/g)).toHaveLength(19);
     expect(lending.match(/action:'writeoff'/g)).toHaveLength(2);
     expect(lending).toContain('onSaveLendingPlan?:(draft:LendingSettlementDraft)=>Promise<void>');
     expect(lending.match(/<IconButton/g)).toHaveLength(6);
     expect(lending.match(/<button/g)).toHaveLength(2);
     expect(lending.match(/<Button[^>]+variant="primary"/g)).toHaveLength(4);
-    expect(lending.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(10);
+    expect(lending.match(/<Button[^>]+variant="secondary"/g)).toHaveLength(11);
     expect(lending.match(/<Button[^>]+variant="ghost"/g)).toHaveLength(4);
     expect(lending).toContain('<IconButton type="button" aria-label="Κλείσιμο κίνησης δανεικών"');
     expect(lending).not.toContain('className="save-button"');
@@ -160,7 +160,7 @@ describe('shared finance UI adoption contracts',()=>{
     expect(recurring).toContain('<Button type="button" variant="primary" className="pay-action"');
     expect(recurring).toContain('className="mobile-recurring-more"');
     expect(recurring).toContain('<details className="mobile-action-menu">');
-    expect(recurring.match(/<button/g)).toHaveLength(3);
+    expect(recurring.match(/<button/g)).toHaveLength(4);
     expect(recurring).toContain('<IconButton type="button" aria-label={`Παύση ${item.name}`}');
     expect(recurring).toContain('<IconButton type="button" aria-label={`Ενεργοποίηση ${item.name}`}');
     expect(recurring).toContain('<IconButton type="button" aria-label={`Επεξεργασία ${item.name}`}');

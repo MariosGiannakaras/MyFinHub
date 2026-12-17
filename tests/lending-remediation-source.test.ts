@@ -24,6 +24,9 @@ describe('Lending post-v1.4 remediation contracts',()=>{
   it('bounds the approved desktop master/detail composition on wide screens',()=>{
     expect(css).toContain('width:min(100%,1500px);margin-inline:auto');
     expect(css).toContain('grid-template-columns:minmax(300px,380px) minmax(0,1fr)');
+    expect(css).toContain('@container lending-workspace (min-width:920px)');
+    expect(page).toContain('value="all-people"');
+    expect(page).toContain('historyFilter===\'all-people\'?history:');
     expect(css).toContain('width:min(100%,1120px);margin-inline:auto;min-width:760px');
   });
 

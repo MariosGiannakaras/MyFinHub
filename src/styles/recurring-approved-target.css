@@ -15,7 +15,7 @@
  * The target controls hierarchy and density; canonical recurring/loan semantics remain in page/domain code.
  */
 @media (min-width:1100px){
-  .recurring-approved-page{gap:14px;font-size:var(--ux-dense-data-size)}
+  .recurring-approved-page{font-size:var(--ux-dense-data-size)}
   .recurring-approved-page small,.recurring-workspace-table thead th{font-size:var(--ux-dense-label-size)}
 
   .recurring-approved-heading{min-height:91px;align-items:flex-start;padding:0 2px}
@@ -31,7 +31,7 @@
   .recurring-summary-card>div>small{display:block;color:var(--text-secondary);line-height:1.35}
 
   .recurring-active-workspace{margin:0;padding:0 12px 5px;border:1px solid var(--border-subtle);border-radius:17px;background:var(--surface);box-shadow:var(--shadow-soft);overflow:hidden}
-  .recurring-active-workspace:has(+.long-term-recurring){margin-bottom:-14px;border-bottom-color:transparent;border-radius:17px 17px 0 0}
+  .recurring-active-workspace:has(+.long-term-recurring){margin-bottom:-12px;border-bottom-color:transparent;border-radius:17px 17px 0 0}
   .recurring-active-heading{min-height:58px;margin:0 -12px 0;padding:12px 18px 10px;border-bottom:1px solid rgba(69,98,145,.10)}
   .recurring-active-heading span{font-size:15px;font-weight:850}
   .recurring-active-heading small{margin-top:3px;color:var(--text-secondary)}

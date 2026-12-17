@@ -1,8 +1,9 @@
 .lending-approved-desktop{display:none}
 
-@media (min-width:1100px){
+@media(min-width:681px){.lending-page{container:lending-workspace/inline-size}}
+@container lending-workspace (min-width:920px){
   .lending-mobile-only{display:none!important}
-  .lending-approved-desktop{display:grid;gap:10px;font-size:var(--ux-dense-data-size)}
+  .lending-approved-desktop{display:grid;font-size:var(--ux-dense-data-size)}
   .lending-approved-desktop small,.lending-approved-table th{font-size:var(--ux-dense-label-size)}
   .lending-approved-heading{margin:0;padding:0 2px;align-items:flex-start}
   .lending-approved-heading h1{margin-top:2px;font-size:29px;line-height:1.08;letter-spacing:-.025em}
@@ -38,9 +39,10 @@
   .lending-selected-toolbar .secondary,.lending-selected-toolbar .save-button{min-height:38px;padding:8px 12px;border-radius:11px;}
   .lending-selected-identity{display:flex;align-items:center;gap:12px;margin-top:2px;padding:4px 2px 12px}
   .lending-selected-avatar{width:54px;height:54px;flex:0 0 54px;font-size:16px}
-  .lending-selected-identity h2{margin:0;font-size:17px;line-height:1.15;color:var(--ink)}
+  .lending-selected-identity>div{min-width:0}
+  .lending-selected-identity h2{overflow-wrap:anywhere;margin:0;font-size:17px;line-height:1.15;color:var(--ink)}
   .lending-selected-identity p{margin:4px 0 0;color:var(--text-secondary)}
-  .lending-metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:2px}
+  .lending-metric-grid{margin-top:2px}
   .lending-metric-grid article{min-height:72px;display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid var(--border-subtle);border-radius:13px;background:var(--surface-2)}
   .lending-metric-icon{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:50%}
   .lending-metric-icon.receivable{background:#e2f7ec;color:#15905c}
@@ -51,7 +53,7 @@
   .lending-metric-grid b.positive{color:var(--green)}
   .lending-selected-note{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 10px;border-radius:11px;background:var(--info-bg);color:var(--info);line-height:1.35}
   .lending-selected-note svg{flex:0 0 auto}
-  
+
 
   .lending-quick-panel{padding:10px 12px 12px}
   .lending-quick-panel .panel-head{margin-bottom:4px}
@@ -80,5 +82,5 @@
   .lending-approved-table td.amount.positive{color:var(--green);font-weight:800}
   .lending-history-summary{padding:8px 13px;border-top:1px solid var(--border-subtle);color:var(--text-secondary)}
   .lending-history-summary b{color:var(--green)}
-  
+
 }

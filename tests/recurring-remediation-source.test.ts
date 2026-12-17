@@ -12,7 +12,7 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
     expect(page).toContain('className="recurring-primary"');
     expect(page).toContain('className="recurring-history"');
     expect(css).toContain('margin-top:-3px');
-    expect(css).toContain('.recurring-active-workspace:has(+.long-term-recurring){margin-bottom:-14px');
+    expect(css).toContain('.recurring-active-workspace:has(+.long-term-recurring){margin-bottom:-12px');
   });
 
   it('gives AnimatedAmount the same summary-value hierarchy as the date metric',()=>{
@@ -81,6 +81,12 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
     expect(base).toContain('.recurring-workspace-table td>small,.recurring-workspace-table td.amount>b{white-space:normal;overflow-wrap:anywhere}');
     expect(css).toContain('@media(min-width:681px)');
     expect(css).toContain('.recurring-approved-table-wrap{overflow:auto;');
+    const completion=readFileSync(new URL('../src/pages/RecurringCompletion.css',import.meta.url),'utf8');
+    expect(completion).toContain('@container(max-width:649px){.recurring-approved-table-wrap{display:none}.mobile-recurring-list{display:grid}');
+    expect(completion).toContain('.mobile-recurring-more{display:none!important}');
+    expect(page).toContain('role="region" aria-label="Πίνακας ενεργών παγίων"');
+    expect(page).toContain('data-compact-metrics');
+    expect(readFileSync(new URL('../src/styles/workspace-heading-metrics.css',import.meta.url),'utf8')).toContain('[data-compact-workspace]{gap:12px}');
     expect(base).not.toContain('min-width:1040px');
     expect(css).toContain('.recurring-workspace-table{width:100%;min-width:780px;table-layout:fixed;');
     expect(readFileSync(new URL('../scripts/ui-ux-hardening-qa.mjs',import.meta.url),'utf8')).toContain('recurring measured density');

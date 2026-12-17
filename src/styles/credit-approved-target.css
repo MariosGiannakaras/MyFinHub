@@ -4,7 +4,6 @@
 .credit-card-redesign-page{min-width:0;grid-template-columns:minmax(0,1fr);container-type:inline-size}
 .credit-context{display:grid;min-width:0;gap:12px}
 @media (min-width:681px){
-  .credit-card-redesign-page{gap:16px}
 
   .credit-card-redesign-page>.page-heading{min-height:88px;align-items:flex-start;padding-top:2px}
   .credit-card-redesign-page>.page-heading h1{margin-top:3px;font-size:34px;line-height:1.05;letter-spacing:-.035em}

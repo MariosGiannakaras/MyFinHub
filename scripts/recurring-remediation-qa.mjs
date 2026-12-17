@@ -72,7 +72,7 @@ try{
   };
   const cycles=()=>c.call(`function(){const visible=[...document.querySelectorAll('[data-payment-order]')].filter(row=>row.getClientRects().length);const get=id=>visible.find(row=>row.dataset.commandRecurringId===id);const read=(id,selector)=>[...(get(id)?.querySelectorAll(selector)||[])].map(node=>node.textContent||'').join(' | ');const history=[...document.querySelectorAll('[data-recurring-payment-date]')];return {order:visible.map(row=>row.dataset.paymentOrder),groups:[...document.querySelectorAll('[data-payment-group]')].filter(row=>row.getClientRects().length).map(row=>row.dataset.paymentGroup),states:Object.fromEntries(visible.map(row=>[row.dataset.commandRecurringId,row.dataset.paymentState])),unknownPrice:get('qa-cycle-unknown-price')?.textContent.includes('Άγνωστο ποσό'),undatedPending:!!get('qa-cycle-undated')?.querySelector('.recurring-pending'),paid:read('qa-cycle-paid','.recurring-paid'),next:read('qa-cycle-paid','.recurring-pending'),missed:read('qa-cycle-missed','.recurring-overdue'),partial:read('qa-cycle-partial','.recurring-overdue'),history:history.map(row=>({date:row.dataset.recurringPaymentDate,text:row.textContent||'',paid:!!row.querySelector('.recurring-paid'),state:row.dataset.paymentState})),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2,summary:document.querySelector('.recurring-cycle-metrics')?.textContent||'',unverified:!!document.querySelector('[aria-label="Πληρωμές και εκκρεμότητες μήνα"] [role=status]')}}`);
   const toggle=async()=>assert(await c.call("function(){const button=document.querySelector('.recurring-approved-page .privacy-toggle');button?.click();return Boolean(button)}"),'cycle privacy control');
-  for(const [width,height,label] of [[1440,1000,'desktop'],[834,1112,'tablet'],[375,812,'mobile'],[3840,2160,'4k']]){
+  for(const [width,height,label] of [[1440,1000,'desktop'],[834,1112,'tablet'],[720,1000,'narrow-desktop'],[375,812,'mobile'],[3840,2160,'4k']]){
     for(const theme of ['light','dark']){
       await loadCycles(width,height,theme);
       const masked=await cycles();
@@ -91,7 +91,10 @@ try{
       assert(historyLabel.count===1&&historyLabel.failures.length===0,'history month label retains 4.5:1 text contrast '+label+' '+theme+' '+JSON.stringify(historyLabel));
       const historyLayout=await c.call(inspectRecurringHistoryLayout.toString());
       assert(historyLayout.length===2&&historyLayout.every(row=>row.ok),'paid history logo, amount, cycle status and actions have non-overlapping lanes '+label+' '+theme+' '+JSON.stringify(historyLayout));
-      if(width>680)await assertRowGeometry(label+' '+theme);
+      if(label==='narrow-desktop'){
+        const narrow=await c.call("function(){const list=document.querySelector('.mobile-recurring-list'),table=document.querySelector('.recurring-approved-table-wrap');const rows=[...list.querySelectorAll('[data-recurring-status=active]')];return {list:!!list.getClientRects().length,table:!!table.getClientRects().length,rows:rows.length,pay:rows.every(row=>row.querySelector('.mobile-pay-action')?.getClientRects().length),menu:rows.every(row=>row.querySelector('.mobile-action-menu summary')?.getClientRects().length),overflow:document.documentElement.scrollWidth>innerWidth+1}}");
+        assert(narrow.list&&!narrow.table&&narrow.rows===5&&narrow.pay&&narrow.menu&&!narrow.overflow,'narrow desktop uses the complete accessible payment/lifecycle list '+theme);
+      }else if(width>680)await assertRowGeometry(label+' '+theme);
       await c.call(`function(){const row=[...document.querySelectorAll('[data-command-recurring-id="qa-cycle-missed"]')].find(node=>node.getClientRects().length);row?.scrollIntoView({block:'center',behavior:'instant'});return true}`);await sleep(150);
       await shot('recurring-cycle-'+theme+'-'+label);
       if(label==='tablet'){
