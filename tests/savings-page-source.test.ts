@@ -92,6 +92,8 @@ describe('Savings page action hierarchy',()=>{
     expect(source).toContain("goalField(surface,'balance',privacyMoney(savingsBalance))");
     expect(source).toContain("goalField(surface,'target',privacyMoney(goal.targetAmount))");
     expect(composition).not.toMatch(/nth-child|nth-of-type/);
+    expect(composition).toContain('.savings-action-section{container-type:inline-size}');
+    expect(composition).toContain('@container(min-width:780px)');
     expect(composition).toContain('[data-saving-source=manual_transfer]');
     expect(composition).toContain('[data-saving-source=cash_offset]');
     expect(composition).toContain('font-variant-numeric:tabular-nums');

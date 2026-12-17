@@ -142,6 +142,25 @@ try{
     writeFileSync(evidenceDir+'/adaptive-shell-regression.json',JSON.stringify({observations,failures},null,2)+'\n');
     return failures;
   };
+  const assertPriorityDensity=(scenario,metrics)=>{
+    const {page,width,state,text}=scenario;
+    if(page==='recurring'&&text==='normal'){
+      const active=metrics.groups.active;
+      if(state==='normal'&&[981,1024].includes(width)){
+        assert(active.count===2&&active.medianHeight<=150&&active.p90Height<=180&&active.fullyVisible>=1&&metrics.scrollableTables.every(t=>t.horizontalOverflow<=1),'recurring measured density '+width+': '+JSON.stringify(active));
+      }
+      if(state==='recurring-rich'&&width===1024)assert(active.count===9&&active.medianHeight<=170&&active.p90Height<=200&&active.fullyVisible>=1,'recurring rich measured density '+JSON.stringify(active));
+      if(state==='normal'&&width===834)assert(active.count===2&&active.medianHeight<=160&&metrics.scrollableTables.every(t=>t.horizontalOverflow<=373),'recurring tablet measured density '+JSON.stringify(active));
+      if(state==='normal'&&width===1440)assert(active.medianHeight<=102.3&&active.p90Height<=121.9&&active.fullyVisible===2,'recurring desktop density non-regression '+JSON.stringify(active));
+      if(state==='normal'&&[2560,3840].includes(width))assert(active.medianHeight<=76.8&&active.p90Height<=85.6&&active.fullyVisible===2,'recurring wide density non-regression '+JSON.stringify(active));
+    }
+    if(page==='savings'&&text==='normal'&&['normal','savings-goal-receipts'].includes(state)){
+      const actions=metrics.groups.actions;
+      const limit=width===981?140:width===1024?130:width===1440||width===2560||width===3840?110:null;
+      if(limit!==null)assert(actions.count===3&&actions.fullyVisible===3&&actions.medianHeight<=limit,'savings measured density '+width+': '+JSON.stringify(actions));
+    }
+    if(['recurring','savings'].includes(page))assert(metrics.documentOverflowX<=1,'priority density document overflow '+page+' '+width);
+  };
   const auditPage=async({page,width,height,state,text='normal',shot=false})=>{await viewport(width,height);await navigate({page,state,text},PAGE_HEADINGS[page]);const label=`${page} ${state||'normal'} ${text} ${width}`;await noOverflow(label);await noUnnamedControls(label);if(width>680)await noUndisclosedIconActions(label);if(width>=1100)await desktopHeadingActions(label);if(width<=680){await touchTargets(label);await noHeaderCollision(label)}await noRuntimeErrors(label);if(shot)await screenshot(`${width<=680?'mobile':'desktop'}-${page}-${state||'normal'}-${text}-${width}`)};
 
   const assertRecurringMaskedCurrency=async label=>{
@@ -202,6 +221,7 @@ try{
         assert(metrics.heading&&metrics.workspace,'visible density workspace '+name);
         await screenshot(name);
         results.push({scenario,metrics,screenshot:name+'.png'});
+        assertPriorityDensity(scenario,metrics);
       }catch(error){failures.push({scenario,error:String(error.message||error)});console.error(name,error.message||error)}
       save();
     }
@@ -285,6 +305,15 @@ try{
   }
   const shellFailures=await assertAdaptiveShell();
   assert(shellFailures.length===0,'adaptive shell regressions: '+JSON.stringify(shellFailures));
+  // Targeted geometry gates supplement the existing interaction/domain matrix.
+  for(const [page,width,state] of [['recurring',981,'normal'],['recurring',1024,'recurring-rich'],['recurring',1440,'normal'],['savings',981,'normal'],['savings',1024,'savings-goal-receipts'],['savings',1440,'normal']]){
+    await viewport(width,1000);await navigate({page,state:state==='normal'?undefined:state,text:'normal'},PAGE_HEADINGS[page]);
+    let settled;
+    for(let attempt=0;attempt<120;attempt++){settled=await c.call(inspectSettledPresentation.toString(),[null,false]);if(settled.ready)break;await sleep(50);}
+    assert(settled?.ready,'settled priority density '+page+' '+width);
+    await screenshot('priority-density-'+page+'-'+width+'-'+state);
+    assertPriorityDensity({page,width,state,text:'normal'},await c.call(inspectDensityGeometry.toString(),[page]));
+  }
   console.log('UI/UX QA: full desktop route matrix');
   for(const page of PAGE_IDS)await auditPage({page,width:1440,height:1000,text:'normal',shot:true});
   console.log('UI/UX QA: full mobile route matrix');
