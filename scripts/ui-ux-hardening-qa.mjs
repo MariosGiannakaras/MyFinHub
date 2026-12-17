@@ -159,7 +159,17 @@ try{
       const limit=width===981?140:width===1024?130:width===1440||width===2560||width===3840?110:null;
       if(limit!==null)assert(actions.count===3&&actions.fullyVisible===3&&actions.medianHeight<=limit,'savings measured density '+width+': '+JSON.stringify(actions));
     }
-    if(['recurring','savings'].includes(page))assert(metrics.documentOverflowX<=1,'priority density document overflow '+page+' '+width);
+    if(page==='credit'&&text==='normal'&&['normal','credit-limit-long'].includes(state)){
+      if([981,1024,1099].includes(width))assert(metrics.firstTask?.fullyVisible&&metrics.activity?.y<=950&&metrics.activity.y>metrics.firstTask.y,'credit measured activity-first density '+width+': '+JSON.stringify({task:metrics.firstTask,activity:metrics.activity}));
+      if([1440,2560,3840].includes(width))assert(metrics.firstTask?.fullyVisible&&metrics.activity?.y<=693&&metrics.groups.purchases.fullyVisible>=2,'credit desktop density non-regression '+width);
+    }
+    if(page==='lending'&&text==='normal'&&['normal','lending-rich'].includes(state)){
+      const history=metrics.groups.history;
+      if(state==='normal'&&[834,981,1024].includes(width))assert(history.count===1&&history.medianHeight<=135&&history.fullyVisible===1,'lending intermediate history density '+width+': '+JSON.stringify(history));
+      if(state==='lending-rich'&&width===1024)assert(history.count===8&&history.medianHeight<=170&&history.p90Height<=180,'lending rich history density '+JSON.stringify(history));
+      if(state==='normal'&&[1440,2560,3840].includes(width))assert(metrics.groups.metrics.medianHeight<=82&&metrics.activity?.y<=630&&history.fullyVisible===1&&metrics.firstTask?.fullyVisible,'lending desktop measured density '+width+': '+JSON.stringify({summary:metrics.groups.metrics,activity:metrics.activity}));
+    }
+    if(['recurring','savings','credit','lending'].includes(page))assert(metrics.documentOverflowX<=1,'priority density document overflow '+page+' '+width);
   };
   const auditPage=async({page,width,height,state,text='normal',shot=false})=>{await viewport(width,height);await navigate({page,state,text},PAGE_HEADINGS[page]);const label=`${page} ${state||'normal'} ${text} ${width}`;await noOverflow(label);await noUnnamedControls(label);if(width>680)await noUndisclosedIconActions(label);if(width>=1100)await desktopHeadingActions(label);if(width<=680){await touchTargets(label);await noHeaderCollision(label)}await noRuntimeErrors(label);if(shot)await screenshot(`${width<=680?'mobile':'desktop'}-${page}-${state||'normal'}-${text}-${width}`)};
 
@@ -306,7 +316,7 @@ try{
   const shellFailures=await assertAdaptiveShell();
   assert(shellFailures.length===0,'adaptive shell regressions: '+JSON.stringify(shellFailures));
   // Targeted geometry gates supplement the existing interaction/domain matrix.
-  for(const [page,width,state] of [['recurring',981,'normal'],['recurring',1024,'recurring-rich'],['recurring',1440,'normal'],['savings',981,'normal'],['savings',1024,'savings-goal-receipts'],['savings',1440,'normal']]){
+  for(const [page,width,state] of [['recurring',981,'normal'],['recurring',1024,'recurring-rich'],['recurring',1440,'normal'],['savings',981,'normal'],['savings',1024,'savings-goal-receipts'],['savings',1440,'normal'],['credit',981,'normal'],['credit',1024,'credit-limit-long'],['credit',1440,'normal'],['lending',981,'normal'],['lending',1024,'lending-rich'],['lending',1440,'normal']]){
     await viewport(width,1000);await navigate({page,state:state==='normal'?undefined:state,text:'normal'},PAGE_HEADINGS[page]);
     let settled;
     for(let attempt=0;attempt<120;attempt++){settled=await c.call(inspectSettledPresentation.toString(),[null,false]);if(settled.ready)break;await sleep(50);}

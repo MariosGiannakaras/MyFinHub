@@ -170,7 +170,7 @@ export function LendingPage({data,asOf,commandPerson=null,commandPersonKey=0,pri
 
       <section className="lending-approved-layout">
         <aside className={`panel surface-raised lending-people-panel ${filteredPeople.length<=2?'is-sparse':''}`} aria-label="Άτομα με δανεικά">
-          <div className="lending-people-head"><div><span>Τα άτομα μου</span><small>{rows.length} {rows.length===1?'πρόσωπο':'πρόσωπα'} με ιστορικό</small></div>{hideSettledControl}</div>
+          <div className="lending-people-head"><div><span>Τα άτομα μου</span><small>{rows.length} {rows.length===1?'πρόσωπο':'πρόσωπα'} με ιστορικό</small><small>Συνολικά προς είσπραξη: <b><AnimatedAmount value={total} hidden={!privacyVisible}/></b></small></div>{hideSettledControl}</div>
           {archiveViewControl}
           <AppInputShell className="lending-people-search" leading={<Search size={17}/>}><AppTextInput aria-label="Αναζήτηση ατόμου" value={peopleQuery} onChange={event=>setPeopleQuery(event.target.value)} placeholder="Αναζήτηση ατόμου…"/></AppInputShell>
           <div className="lending-people-list" data-content-entrance="list">
