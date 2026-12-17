@@ -32,6 +32,8 @@ describe('Lending post-v1.4 remediation contracts',()=>{
     expect(css).toContain('.lending-people-panel{padding:11px 10px 10px;overflow:hidden}');
     expect(css).toContain('gap:14px;align-items:start}');
     expect(css).not.toContain('min-height:390px');
+    expect(css).toContain('max-height:232px;overflow:auto;scrollbar-width:thin');
+    expect(page).toContain('tabIndex={0} role="region" aria-label="Λίστα προσώπων"');
     expect(page).toContain('Συνολικά προς είσπραξη: <b><AnimatedAmount value={total} hidden={!privacyVisible}/>');
     expect(css).toContain('.lending-people-panel.is-sparse{background:linear-gradient');
   });

@@ -1,13 +1,14 @@
-.recurring-cycle-overview{min-width:0}
+.recurring-cycle-overview{min-width:0;container-type:inline-size}
 .recurring-cycle-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
 .recurring-cycle-metrics>div{display:grid;gap:4px;padding:8px;min-width:0;overflow-wrap:anywhere}
 .recurring-cycle-metrics b{font-variant-numeric:tabular-nums}
 .inactive-recurring-list .semantic-list-title{overflow-wrap:anywhere}
 .recurring-paid-history>article{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;overflow-wrap:anywhere}
 .recurring-cycle-overview .filter-label>span{color:var(--text-secondary)}
-/* Source order: identity, amount, status, optional actions. Two tracks place
-   the latter two in row two; narrow screens give both their own full row.
-   The shared row-actions owner already aligns its buttons to the end. */
+/* Keep the existing source order and all actions. One row when the actual
+   history panel is wide enough; two tracks or mobile rows otherwise. */
+@container(min-width:700px){.recurring-paid-history>article{grid-template-columns:minmax(0,1.2fr) minmax(0,.55fr) minmax(0,1fr) auto}}
+@media(min-width:681px){.recurring-cycle-metrics{gap:8px}.recurring-cycle-metrics>div{padding-block:5px}.recurring-cycle-overview .empty-inline{min-height:0;padding:8px 0}}
 @media(max-width:680px){
   .mobile-recurring-more{width:100%;min-height:44px;margin-top:10px;justify-content:center}
   .recurring-paid-history>article>span{grid-column:1/-1}

@@ -71,6 +71,7 @@ function inspectDensityGeometry(page){
     viewport:{width:innerWidth,height:innerHeight,devicePixelRatio:devicePixelRatio},theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize,
     rail:{box:rect(sidebar),visibleLabelCount:labels.length},workspace:rect(main),documentOverflowX:Math.max(0,document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth,documentHeight:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight),workspaceScrollHeight:main.scrollHeight,
     heading:rectFirst('h1'),firstTask:config?rectFirst(config.task):null,activity:config?rectFirst(config.activity):null,
+    layout:page==='savings'?{month:rectFirst('.savings-month-card'),goals:rectFirst('.savings-goals')}:page==='lending'?{people:rectFirst('.lending-people-list,.receivable-person-grid')}:undefined,
     visibleActionCount:actions.map(rect).filter(x=>x.fullyVisible).length,actionCount:actions.length,
     groups:config?Object.fromEntries(Object.entries(config.rows).map(([name,selector])=>[name,group(selector)])):Object.fromEntries(select('table').map((table,index)=>['table'+index,{count:[...table.querySelectorAll('tbody tr')].filter(visible).length}])),
     panels:panels.map(panel),scrollableTables:tableWrappers.map(node=>({box:rect(node),scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,horizontalOverflow:Math.max(0,node.scrollWidth-node.clientWidth)}))
@@ -151,6 +152,8 @@ try{
       }
       if(state==='recurring-rich'&&width===1024)assert(active.count===9&&active.medianHeight<=170&&active.p90Height<=200&&active.fullyVisible>=1,'recurring rich measured density '+JSON.stringify(active));
       if(state==='normal'&&width===834)assert(active.count===2&&active.medianHeight<=160&&metrics.scrollableTables.every(t=>t.horizontalOverflow<=373),'recurring tablet measured density '+JSON.stringify(active));
+      if(state==='normal'&&width>=1440)assert(metrics.groups.summary.medianHeight<=100&&metrics.activity?.y<=465,'recurring compact summary and task reachability '+width);
+      if(state==='recurring-cycles'&&width>=981)assert(metrics.groups.paid.count===2,'actual paid and partial history retained '+width);
       if(state==='normal'&&width===1440)assert(active.medianHeight<=102.3&&active.p90Height<=121.9&&active.fullyVisible===2,'recurring desktop density non-regression '+JSON.stringify(active));
       if(state==='normal'&&[2560,3840].includes(width))assert(active.medianHeight<=76.8&&active.p90Height<=85.6&&active.fullyVisible===2,'recurring wide density non-regression '+JSON.stringify(active));
     }
@@ -158,6 +161,7 @@ try{
       const actions=metrics.groups.actions;
       const limit=width===981?140:width===1024?130:width===1440||width===2560||width===3840?110:null;
       if(limit!==null)assert(actions.count===3&&actions.fullyVisible===3&&actions.medianHeight<=limit,'savings measured density '+width+': '+JSON.stringify(actions));
+      if([981,1024,1440,2560,3840].includes(width))assert(metrics.layout.month&&metrics.layout.goals&&metrics.groups.goals.count===(state==='savings-goal-receipts'?2:1)&&metrics.groups.goals.medianHeight<=100&&metrics.groups.sources.count===3&&metrics.groups.recent.count===1,'savings compact workspace and retained goal/source/recent roles '+width+': '+JSON.stringify(metrics.layout));
     }
     if(page==='credit'&&text==='normal'&&['normal','credit-limit-long'].includes(state)){
       if([981,1024,1099].includes(width))assert(metrics.firstTask?.fullyVisible&&metrics.activity?.y<=950&&metrics.activity.y>metrics.firstTask.y,'credit measured activity-first density '+width+': '+JSON.stringify({task:metrics.firstTask,activity:metrics.activity}));
@@ -166,7 +170,8 @@ try{
     if(page==='lending'&&text==='normal'&&['normal','lending-rich'].includes(state)){
       const history=metrics.groups.history;
       if(state==='normal'&&[834,981,1024].includes(width))assert(history.count===1&&history.medianHeight<=135&&history.fullyVisible===1,'lending intermediate history density '+width+': '+JSON.stringify(history));
-      if(state==='lending-rich'&&width===1024)assert(history.count===8&&history.medianHeight<=170&&history.p90Height<=180,'lending rich history density '+JSON.stringify(history));
+      if(state==='lending-rich'&&width===1024)assert(history.count===8&&history.medianHeight<=170&&history.p90Height<=180&&metrics.activity?.y<=850&&metrics.layout.people?.height<=251&&metrics.groups.people.count===6,'lending rich history density and contained people list '+JSON.stringify({history,activity:metrics.activity,people:metrics.layout.people}));
+      if(state==='lending-rich'&&width===1440)assert(metrics.activity?.y<=660&&metrics.layout.people?.height<=233&&metrics.groups.people.count===6,'lending rich desktop task reachability '+JSON.stringify(metrics.layout));
       if(state==='normal'&&[1440,2560,3840].includes(width))assert(metrics.groups.metrics.medianHeight<=82&&metrics.activity?.y<=630&&history.fullyVisible===1&&metrics.firstTask?.fullyVisible,'lending desktop measured density '+width+': '+JSON.stringify({summary:metrics.groups.metrics,activity:metrics.activity}));
     }
     if(['recurring','savings','credit','lending'].includes(page))assert(metrics.documentOverflowX<=1,'priority density document overflow '+page+' '+width);
@@ -211,6 +216,7 @@ try{
       for(const width of [1024,1440])scenarios.push({page,width,height:1000,state,text:'normal'});
       scenarios.push({page,width:1440,height:1000,state:'extreme',text:'large'},{page,width:1440,height:1000,state:'minimal',text:'normal'});
     }
+    for(const width of [981,1440])scenarios.push({page:'recurring',width,height:1000,state:'recurring-cycles',text:'normal'});
     const results=[],failures=[];
     const save=()=>writeFileSync(evidenceDir+'/desktop-density-baseline.json',JSON.stringify({schemaVersion:1,scenarios:results,failures},null,2)+'\n');
     for(const scenario of scenarios){
@@ -316,7 +322,7 @@ try{
   const shellFailures=await assertAdaptiveShell();
   assert(shellFailures.length===0,'adaptive shell regressions: '+JSON.stringify(shellFailures));
   // Targeted geometry gates supplement the existing interaction/domain matrix.
-  for(const [page,width,state] of [['recurring',981,'normal'],['recurring',1024,'recurring-rich'],['recurring',1440,'normal'],['savings',981,'normal'],['savings',1024,'savings-goal-receipts'],['savings',1440,'normal'],['credit',981,'normal'],['credit',1024,'credit-limit-long'],['credit',1440,'normal'],['lending',981,'normal'],['lending',1024,'lending-rich'],['lending',1440,'normal']]){
+  for(const [page,width,state] of [['recurring',981,'normal'],['recurring',1024,'recurring-rich'],['recurring',1440,'normal'],['savings',981,'normal'],['savings',1024,'savings-goal-receipts'],['savings',1440,'normal'],['credit',981,'normal'],['credit',1024,'credit-limit-long'],['credit',1440,'normal'],['lending',981,'normal'],['lending',1024,'lending-rich'],['lending',1440,'normal'],['lending',1440,'lending-rich'],['recurring',981,'recurring-cycles']]){
     await viewport(width,1000);await navigate({page,state:state==='normal'?undefined:state,text:'normal'},PAGE_HEADINGS[page]);
     let settled;
     for(let attempt=0;attempt<120;attempt++){settled=await c.call(inspectSettledPresentation.toString(),[null,false]);if(settled.ready)break;await sleep(50);}

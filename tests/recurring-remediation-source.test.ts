@@ -18,6 +18,8 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
   it('gives AnimatedAmount the same summary-value hierarchy as the date metric',()=>{
     expect(css).toContain('.recurring-summary-card>div>b .animated-amount{font:inherit;letter-spacing:inherit}');
     expect(css).toContain('font-size:27px');
+    expect(css).toContain('.recurring-summary-card{min-height:94px');
+    expect(readFileSync(new URL('../src/pages/RecurringCompletion.css',import.meta.url),'utf8')).toContain('@container(min-width:700px){.recurring-paid-history>article');
   });
 
   it('keeps Payment primary while management/navigation controls stay secondary',()=>{
