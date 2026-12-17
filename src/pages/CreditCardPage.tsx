@@ -252,7 +252,7 @@ export function CreditCardPage({
   };
   const statementEventRows=(statementId:string)=>creditStatementEvents(data,statementId);
 
-  return <div className="page-stack credit-card-redesign-page">
+  return <div className="page-stack credit-card-redesign-page page-stack--focused">
     <PageHeader
       eyebrow="ΠΙΣΤΩΤΙΚΗ ΚΑΡΤΑ"
       title="Πιστωτική Κάρτα"

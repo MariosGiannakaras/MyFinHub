@@ -14,11 +14,6 @@
   .dashboard-approved .approved-category-donut>div:last-child b,.dashboard-approved .approved-kpi-strip b{font-size:14px}
 }
 
-@media(min-width:1410px){
-  /* The shared two-column account/chart grid is owned by DashboardCompletion.css. */
-  .dashboard-approved .approved-account-chart{padding-bottom:1px}
-}
-
 /* Tablet account cards must not inherit desktop two-column minimums inside a three-column outer grid. */
 @media(min-width:681px) and (max-width:980px){
   .dashboard-approved .approved-primary-grid{

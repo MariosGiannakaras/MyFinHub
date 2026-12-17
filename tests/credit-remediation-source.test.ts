@@ -148,6 +148,14 @@ describe('Credit post-v1.4 remediation contracts',()=>{
     expect(stackThree).toContain('max-height:24px');
   });
 
+  it('aligns the physical card, finance summary and activity tables in one wide-desktop reading axis',()=>{
+    const qa=readFileSync(new URL('../scripts/theme-system-qa.mjs',import.meta.url),'utf8');
+    expect(page).toContain('className="page-stack credit-card-redesign-page page-stack--focused"');
+    expect(readFileSync(new URL('../src/styles/workspace-heading-metrics.css',import.meta.url),'utf8')).toContain('[data-skeleton-page=credit])>.skeleton-page-stack{width:min(100%,1500px);margin-inline:auto}');
+    expect(qa).toContain('wide desktop Credit keeps card and finance summary in one bounded composition');
+    expect(qa).toContain('stage.centerError<=2&&stage.sideBySide&&stage.contained');
+  });
+
   it('flattens redundant desktop host surfaces and raises host-data readability',()=>{
     expect(host).toContain('background:transparent;box-shadow:none;display:grid;place-items:center');
     expect(host).toContain('border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none');

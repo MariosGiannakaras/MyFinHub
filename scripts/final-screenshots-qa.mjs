@@ -179,7 +179,7 @@ try{
     await waitFor("function(){const card=document.querySelector('.login-card');return !card||[...card.getAnimations({subtree:true})].filter(animation=>/^rh-login-(card|content)-in$/.test(animation.animationName||'')).every(animation=>animation.playState!=='running')}",[],'auth entrance motion settled before final capture');
     await c.call("function(){return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}");
     const errorMessages={
-      'login-error':'Τα στοιχεία σύνδεσης δεν είναι σωστά.',
+      'login-error':'Λάθος στοιχεία σύνδεσης.',
       'auth-unavailable':'Η υπηρεσία σύνδεσης δεν είναι διαθέσιμη προσωρινά. Δοκίμασε ξανά σε λίγο.',
       'session-expired':'Η συνεδρία έληξε. Συνδέσου ξανά για να συνεχίσεις.',
       'session-revoked':'Η πρόσβαση αυτής της συσκευής έχει ανακληθεί. Συνδέσου ξανά.',

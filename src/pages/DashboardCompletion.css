@@ -88,10 +88,6 @@
   .dashboard-approved .approved-account-card .approved-account-chart{
     position:relative!important;
     inset:auto!important;
-    right:auto!important;
-    top:auto!important;
-    bottom:auto!important;
-    left:auto!important;
     transform:none!important;
     display:block;
     width:100%!important;
@@ -188,6 +184,11 @@
   .dashboard-approved .approved-account-card .account-iban-dashboard:has(.account-iban-copy){
     padding-right:0;
   }
+}
+@media(min-width:2400px){
+  .dashboard-approved .approved-account-card{grid-template-rows:auto minmax(83px,1fr) auto auto;gap:4px}
+  .dashboard-approved .approved-account-card :is(.approved-account-head,.approved-account-context){min-height:0}
+  .dashboard-approved .approved-secondary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(min-width:981px) and (max-width:1409px){
   .dashboard-approved .approved-account-card .approved-balance{

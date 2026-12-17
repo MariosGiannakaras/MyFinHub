@@ -4,7 +4,7 @@
 .account-security-heading p{margin:0;color:var(--muted);font-size:var(--ux-small-size);line-height:1.4}
 .account-security-card{padding:16px;margin:0;min-width:0}
 .account-security-card .panel-head{margin-bottom:10px}
-.account-security-grid{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+.account-security-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:12px;align-items:start}
 .account-security-current-email{display:flex;align-items:baseline;gap:6px;margin-bottom:10px;color:var(--muted);font-size:var(--ux-small-size)}
 .account-security-current-email b{color:var(--blue);font-weight:760;overflow-wrap:anywhere}
 .account-security-pending{display:flex;gap:8px;align-items:flex-start;margin-top:9px;padding:9px 10px;border:1px solid rgba(47,111,237,.18);border-radius:11px;background:rgba(47,111,237,.06);color:var(--ink);font-size:var(--ux-small-size);line-height:1.4}
@@ -12,7 +12,7 @@
 .account-security-field{display:grid;gap:6px;min-width:0}
 .account-security-field>span{font-size:var(--ux-small-size);font-weight:680;color:var(--ink)}
 .account-security-field>.app-text-input{width:100%}
-.account-security-password-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.account-security-password-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:start}
 .account-security-password-confirm{grid-column:1/-1}
 .account-security-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:10px}
 .account-security-actions button{min-height:40px}
@@ -23,7 +23,7 @@
 .account-security-pin-status-compact>svg{color:#118e5b;flex:0 0 auto}
 .account-security-pin-status-compact b{font-weight:720}
 .account-security-pin-status-compact .account-security-pin-dots{margin-left:3px}
-.account-security-pin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.account-security-pin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
 .account-security-pin-input{position:relative;min-height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;background:var(--control-bg);overflow:hidden;transition:border-color .15s ease,box-shadow .15s ease}
 .account-security-pin-input:focus-within{border-color:rgba(47,111,237,.6);box-shadow:0 0 0 3px rgba(47,111,237,.1)}
 .account-security-pin-input>.app-text-input{position:absolute;inset:0;z-index:2;width:100%;height:100%;min-height:0;padding:0;border:0;opacity:.01;cursor:text}

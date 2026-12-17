@@ -180,7 +180,7 @@ export function CardsPage({
     }finally{archiveMutation.current=false;setDeleteBusy(false)}
   };
 
-  return <div className="page-stack cards-prototype-page">
+  return <div className={`page-stack cards-prototype-page${visibleWorkspaceBanks.length<=1?' page-stack--focused':''}`}>
     <PageHeader eyebrow="ΚΑΡΤΕΣ" title="Κάρτες" description={<><p className="cards-heading-desktop">Οι χρεωστικές και προπληρωμένες κάρτες σου, συγκεντρωμένες με ασφάλεια ανά τράπεζα.</p><p className="cards-heading-mobile">Χρεωστικές και προπληρωμένες κάρτες μόνο για ασφαλή αποθήκευση και προβολή των στοιχείων τους. Οι συναλλαγές καταχωρούνται στους αντίστοιχους λογαριασμούς, όχι στις κάρτες.</p></>} actions={<><MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}/><Button type="button" variant="secondary" disabled={bankBlocked} onClick={()=>{setEditingBankId(null);setEditingBankName(null);setBankName('');setError('');bankMutation.resetError();setBankOpen(true)}}><Landmark/> Προσθήκη τράπεζας</Button><Button type="button" variant="primary" onClick={()=>openCardCreate()}><Plus/> Προσθήκη κάρτας</Button></>}/>
 
     <section className="cards-surrounding-summary" aria-label="Σύνοψη αποθηκευμένων καρτών">

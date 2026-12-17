@@ -144,6 +144,11 @@ try{
   assert(listState.expanded===0,'Settings does not expand artwork slots outside edit');
   assert(listState.nativeVisible===0,'native file controls are never visible');
   await noOverflow('provider list desktop');
+  const assertProviderTileArtwork=async theme=>{
+    const mark=await c.call(`function(){const node=document.querySelector('.provider-list-logo [data-bank-brand="revolut"]'),image=node?.querySelector('img');return {source:node?.dataset.bankLogoSource,url:image?.src||'',loaded:Boolean(image?.complete&&image.naturalWidth>0),filter:image?getComputedStyle(image).filter:'',background:node?getComputedStyle(node).backgroundImage:''}}`);
+    assert(mark.source==='provider-storage'&&mark.loaded&&new URL(mark.url).pathname==='/storage/v1/object/public/financial-provider-assets/providers/revolut/revolut-logo-light.svg'&&mark.filter==='none','fixed light provider tile uses the matching registered artwork in '+theme+' '+JSON.stringify(mark));
+  };
+  await assertProviderTileArtwork('light');
   await shot('provider-list-light-desktop');
 
   const opened=await c.call("function(){const button=document.querySelector('.provider-edit-action');button?.click();return Boolean(button)}");assert(opened,'existing provider editor opens');
@@ -196,6 +201,7 @@ try{
   await waitFor("function(){const image=document.querySelector('[data-bank-brand=\\\"piraeus\\\"] img');return !!image&&image.complete&&image.naturalWidth>0}",'rebound provider-list artwork');
   const replacedSource=await c.call("function(){return document.querySelector('[data-bank-brand=\\\"piraeus\\\"] img')?.src||''}");
   assert(Boolean(replacedSource)&&replacedSource!==piraeusSource,'uploaded provider asset replaces the prior base-logo binding');
+  await assertProviderTileArtwork('dark');
   await shot('provider-list-dark-desktop');
   await clickText('.sidebar nav button','Dashboard');
   await waitFor("function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Οι λογαριασμοί μου')}",'Dashboard after provider artwork replacement');

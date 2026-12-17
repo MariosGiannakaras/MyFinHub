@@ -20,7 +20,7 @@
   .planning-page>.page-heading>.save-button{grid-column:3;min-height:42px;align-self:start;padding:0 15px;border-radius:10px;white-space:normal;max-width:100%}
 
   .planning-approved-desktop{display:grid;gap:14px;min-width:0}
-  .planning-approved-desktop>.panel{border:1px solid var(--border-subtle);background:var(--surface);box-shadow:var(--shadow-soft)}
+  :is(.planning-approved-desktop,.planning-wide-main)>.panel{border:1px solid var(--border-subtle);background:var(--surface);box-shadow:var(--shadow-soft)}
 
   .planning-approved-forecast{min-height:292px;display:grid;grid-template-rows:auto minmax(0,1fr);padding:0;border-radius:16px!important;overflow:hidden}
   .planning-forecast-summary{display:grid;grid-template-columns:minmax(330px,1.45fr) repeat(3,minmax(max-content,.48fr)) minmax(148px,.56fr);align-items:center;padding:14px 14px 12px 16px}
@@ -50,17 +50,17 @@
   .planning-approved-title>em{align-self:flex-start;margin-top:1px;padding:4px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-style:normal;font-weight:820;white-space:nowrap}
   .planning-lifecycle-tabs{display:flex;gap:2px;padding:3px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface-inset);flex:0 0 auto}
   .planning-lifecycle-tabs button{min-height:34px;padding:0 9px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-weight:760;white-space:nowrap;box-shadow:none}
-  .planning-lifecycle-tabs button.active{background:var(--accent-gradient);color:var(--on-accent);box-shadow:var(--shadow-soft)}
+  :is(.planning-lifecycle-tabs,.planning-account-view) button.active{background:var(--accent-gradient);color:var(--on-accent);box-shadow:var(--shadow-soft)}
 
   .planning-approved-table-wrap{max-height:330px;overflow:auto;border-radius:0 0 16px 16px}
   .planning-approved-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;}
   .planning-approved-table thead th{position:sticky;top:0;z-index:2;height:34px;padding:7px 10px;border-bottom:1px solid var(--border-subtle);background:var(--surface-inset);color:var(--muted);font-weight:780;text-align:left;overflow-wrap:anywhere}
-  .planning-approved-table thead th[data-column=date]{width:13%}.planning-approved-table thead th[data-column=kind]{width:12%}.planning-approved-table thead th[data-column=description]{width:19%}.planning-approved-table thead th[data-column=account]{width:18%}.planning-approved-table thead th[data-column=amount]{width:12%}.planning-approved-table thead th[data-column=status]{width:16%}.planning-approved-table thead th[data-column=actions]{width:10%}
+  .planning-approved-table thead th[data-column=date]{width:13%}.planning-approved-table thead th:is([data-column=kind],[data-column=amount]){width:12%}.planning-approved-table thead th[data-column=description]{width:19%}.planning-approved-table thead th[data-column=account]{width:18%}.planning-approved-table thead th[data-column=status]{width:16%}.planning-approved-table thead th[data-column=actions]{width:10%}
   .planning-approved-table tbody td{height:56px;padding:8px 10px;border-bottom:1px solid var(--border-subtle);background:var(--surface-2);vertical-align:middle;color:var(--ink-2)}
   .planning-approved-table tbody tr:last-child td{border-bottom:0}
   .planning-approved-table td>b{display:block;color:var(--ink);line-height:1.25;overflow-wrap:anywhere}
   .planning-approved-table td>small,.planning-approved-table td b+small{display:block;margin-top:3px;color:var(--muted);line-height:1.3}
-  .planning-approved-table th.amount,.planning-approved-table td.amount{text-align:left}
+  .planning-approved-table :is(th,td).amount{text-align:left}
   .planning-approved-table tbody td.amount{padding-inline:5px}
   .planning-approved-table td.amount b{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
   .planning-kind-chip{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:4px 7px;border-radius:999px;background:var(--info-bg);color:var(--info);font-weight:790;max-width:100%;overflow-wrap:anywhere}
@@ -74,17 +74,16 @@
   .planning-account-route .bank-brand-mark{width:26px;height:26px;flex:0 0 26px;border-radius:8px}
   .planning-account-route.single>span{max-width:100%}
   .planning-status-pill{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:4px 7px;border-radius:999px;background:var(--neutral-bg);color:var(--finance-neutral);font-weight:780;max-width:100%;overflow-wrap:anywhere}
-  .planning-status-pill.upcoming,.planning-status-pill.due{background:var(--warning-bg);color:var(--warning)}
-  .planning-status-pill.completed{background:var(--success-bg);color:var(--success)}.planning-status-pill.skipped{background:var(--warning-bg);color:var(--warning)}.planning-status-pill.cancelled{background:var(--neutral-bg);color:var(--finance-neutral)}
+  .planning-status-pill:is(.upcoming,.due,.skipped){background:var(--warning-bg);color:var(--warning)}
+  .planning-status-pill.completed{background:var(--success-bg);color:var(--success)}.planning-status-pill.cancelled{background:var(--neutral-bg);color:var(--finance-neutral)}
   .planning-approved-table td:has(>.planning-status-pill){padding-inline:6px}
   .planning-status-pill>span{overflow-wrap:normal}
   .planning-status-pill i{flex:none;width:6px;height:6px;border-radius:50%;background:#f2a11f;box-shadow:0 0 0 3px rgba(242,161,31,.08)}
   .planning-approved-table td.actions{overflow:visible}
-  .planning-row-menu{position:relative;display:inline-block}
+  .planning-row-menu{position:relative;display:inline-block;max-width:100%}
   .planning-row-menu>summary{max-width:100%;min-width:0;min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 8px;border:1px solid var(--control-border);border-radius:9px;background:var(--control-bg);color:var(--accent);font-weight:780;list-style:none;cursor:pointer}
   .planning-row-menu>summary::-webkit-details-marker{display:none}
   .planning-approved-table td:has(>.planning-kind-chip),.planning-approved-table td.actions{padding-inline:5px}
-  .planning-row-menu{max-width:100%}
   .planning-kind-chip,.planning-row-menu>summary{box-sizing:border-box;flex-wrap:wrap;justify-content:center;gap:3px;padding-inline:5px;white-space:nowrap}
   .planning-row-menu>div{position:absolute;right:0;top:calc(100% + 4px);z-index:20;width:142px;box-sizing:border-box;overflow-y:auto;overscroll-behavior-y:contain;padding:5px;border:1px solid var(--border-strong);border-radius:10px;background:var(--surface-elevated,var(--surface));box-shadow:var(--shadow-raised)}
   .planning-row-menu>div button{width:100%;min-height:34px;display:flex;align-items:center;gap:7px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:var(--ink-2);text-align:left;box-shadow:none}
@@ -95,11 +94,11 @@
   .planning-approved-accounts>.planning-approved-panel-head{margin:0 -11px;padding-inline:13px}
   .planning-account-view{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--surface-inset)}
   .planning-account-view button{min-height:32px;display:inline-flex;align-items:center;gap:5px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-weight:770;box-shadow:none}
-  .planning-account-view button.active{background:var(--accent-gradient);color:var(--on-accent);box-shadow:var(--shadow-soft)}
+
   .planning-account-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(100%,1320px);margin:10px auto 0}
   .planning-account-card{min-width:0;min-height:142px;display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,.65fr);grid-template-rows:auto 1fr auto;gap:4px 9px;padding:10px 10px 9px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface-2);box-shadow:var(--shadow-flat);color:var(--finance-neutral)}
   .planning-account-card[data-forecast-state="growing"]{color:var(--finance-positive);border-color:color-mix(in srgb,var(--finance-positive) 30%,var(--border-subtle))}
-  .planning-account-card[data-forecast-state="declining"],.planning-account-card[data-forecast-state="low"]{color:var(--warning);border-color:color-mix(in srgb,var(--warning) 32%,var(--border-subtle))}
+  .planning-account-card:is([data-forecast-state="declining"],[data-forecast-state="low"]){color:var(--warning);border-color:color-mix(in srgb,var(--warning) 32%,var(--border-subtle))}
   .planning-account-card[data-forecast-state="negative"]{color:var(--finance-negative);border-color:color-mix(in srgb,var(--finance-negative) 38%,var(--border-subtle))}
   .planning-account-card[data-forecast-priority="quiet"]{background:color-mix(in srgb,var(--surface-2) 74%,var(--surface));box-shadow:none}
   .planning-account-card>header{grid-column:1/-1;display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:3px 7px;min-width:0}
@@ -120,7 +119,7 @@
   .planning-account-horizons b.negative{color:var(--red)!important}
   .planning-account-table-wrap{margin-top:10px;border:1px solid var(--border-subtle);border-radius:11px;overflow:hidden}
   .planning-account-table{width:100%;border-collapse:collapse;}
-  .planning-account-table th,.planning-account-table td{height:38px;padding:6px 9px;border-bottom:1px solid var(--border-subtle);text-align:right}
+  .planning-account-table :is(th,td){height:38px;padding:6px 9px;border-bottom:1px solid var(--border-subtle);text-align:right}
   .planning-account-table thead th{background:var(--surface-inset);color:var(--muted);}
   .planning-account-table th:first-child{text-align:left}.planning-account-table tbody th{display:flex;align-items:center;gap:7px;color:var(--ink);font-weight:790}.planning-account-table tbody th .bank-brand-mark{width:25px;height:25px;border-radius:7px}
 
@@ -131,7 +130,7 @@
   .planning-approved-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;border:1px solid var(--border-subtle);border-radius:13px;background:var(--surface)}
   .planning-approved-details[hidden]{display:none!important}
   .planning-approved-details>div{min-width:0;padding:9px;border-radius:10px;background:var(--surface-2)}
-  .planning-approved-details h3{margin:0 0 5px;color:var(--ink);}.planning-approved-details p,.planning-approved-details li{margin:0;color:var(--muted);line-height:1.45}.planning-approved-details ul{margin:5px 0 0;padding-left:16px}
+  .planning-approved-details h3{margin:0 0 5px;color:var(--ink);}.planning-approved-details :is(p,li){margin:0;color:var(--muted);line-height:1.45}.planning-approved-details ul{margin:5px 0 0;padding-left:16px}
 }
 
 @media (max-width:1099px){
@@ -141,8 +140,8 @@
 @media (min-width:1100px) and (max-width:1199px){
   .planning-approved-scheduled>.planning-approved-panel-head{align-items:flex-start;flex-direction:column;gap:8px}
   .planning-approved-table thead th[data-column=date]{width:12%}
-  .planning-approved-table thead th[data-column=kind],.planning-approved-table thead th[data-column=actions]{width:14%}
-  .planning-approved-table thead th[data-column=description],.planning-approved-table thead th[data-column=account]{width:17%}
+  .planning-approved-table thead th:is([data-column=kind],[data-column=actions]){width:14%}
+  .planning-approved-table thead th:is([data-column=description],[data-column=account]){width:17%}
 }
 
 @media (min-width:1100px) and (max-width:1359px){
@@ -160,3 +159,5 @@
   .planning-detail-toggle{grid-area:1/3;justify-self:end}
 }
 
+
+@media(min-width:2100px){.planning-page>.page-heading>.heading-actions{grid-area:1/3;justify-self:end}}

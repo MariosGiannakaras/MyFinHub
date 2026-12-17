@@ -5,7 +5,7 @@ import { AppTextInput } from './AppTextInput';
 import { BrandMark } from './BrandMark';
 import { Button } from './Button';
 import { IconButton } from './IconButton';
-import { AUTH_RELOGIN_MESSAGE } from '../lib/authExpiry';
+import { AUTH_INVALID_CREDENTIALS_MESSAGE } from '../lib/authExpiry';
 
 export function LoginScreen({ onLogin, error }:{ onLogin:(email:string,password:string)=>Promise<boolean>; error:string }) {
   const [email,setEmail]=useState('');
@@ -17,7 +17,7 @@ export function LoginScreen({ onLogin, error }:{ onLogin:(email:string,password:
   const [errorDismissed,setErrorDismissed]=useState(false);
   useEffect(()=>setErrorDismissed(false),[error]);
   const visibleError=errorDismissed?'':error;
-  const invalid=Boolean(visibleError&&visibleError!==AUTH_RELOGIN_MESSAGE);
+  const invalid=visibleError===AUTH_INVALID_CREDENTIALS_MESSAGE;
   const ready=Boolean(email.trim())&&password.length>=8;
 
   const trackCaps=(event:KeyboardEvent<HTMLInputElement>)=>setCapsLock(event.getModifierState('CapsLock'));

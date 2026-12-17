@@ -44,7 +44,7 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
     expect(css).toContain('.transactions-approved-shell{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;width:100%;margin-inline:0}');
     expect(css).toContain('.transactions-approved-table td{height:auto;min-height:48px');
     expect(css).toContain('white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere');
-    expect(css).toContain('@media(min-width:1400px){.transactions-approved-grid{grid-template-columns:minmax(0,1fr) minmax(320px,340px)}}');
+    expect(css).toContain('@media(min-width:1400px){.transactions-approved-grid{grid-template-columns:minmax(0,1fr) minmax(320px,clamp(340px,11vw,420px))}}');
   });
 
   it('presents desktop row selection as a truthful single-select radio',()=>{
@@ -111,6 +111,20 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
     expect(page).toContain('},[boundsKey,activeBounds.start,activeBounds.end])');
     expect(qa).toContain('all-history TXT contains every filtered ledger row in date order');
     expect(qa).toContain('one visible ledger scope per responsive layout');
+  });
+  it('keeps the desktop history scope label intact and prioritizes long account names without hiding numeric columns',()=>{
+    expect(css).toContain('.transaction-desktop-scope>span{white-space:nowrap;flex:none}');
+    const intermediate=css.split('@media(min-width:1400px) and (max-width:1599px){')[1]?.split('@media')[0]??'';
+    expect(intermediate).toContain('.transactions-approved-table{table-layout:auto}');
+    expect(intermediate).toContain('.transactions-approved-table th:is(:nth-child(2),:nth-child(3)){width:20%}');
+    expect(intermediate).toContain('.transactions-approved-table th:nth-child(4){width:25%}');
+    expect(intermediate).toContain('.transactions-approved-table th:is(:nth-child(5),.amount,.balance){width:1%}');
+    expect(qa).toContain('stressOpen.accountWidth>stressOpen.categoryWidth&&stressOpen.accountWidth>stressOpen.dateWidth');
+    expect(qa).toContain('stressClosed.accountWidth>=stressOpen.accountWidth');
+    expect(qa).toContain('long account ledger allocates readable space without clipping dates, amounts or balance');
+    expect(qa).toContain('transactions-long-account-detail-open-${label}');
+    expect(qa).toContain('transactions-long-account-detail-closed-${label}');
+    expect(qa).toContain("[1440,1000,'normal','desktop']");
   });
   it('locks actual browser end-date/category filters and aligned semantic/footer counts (#649 I05.05)',()=>{
     expect(qa).toContain('Transactions QA: dated and categorized ledger filters');

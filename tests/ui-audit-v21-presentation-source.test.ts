@@ -56,8 +56,8 @@ describe('v2.1 audit presentation regression contracts (#646)',()=>{
 
   it('uses explicit report-entry copy targets rather than brittle nested span indices',()=>{
     expect(reports.match(/className="report-entry-copy"/g)).toHaveLength(2);
-    expect(reportsCss).toContain('.report-counterparty-list .report-entry-copy');
-    expect(reportsCss).toContain('.report-income-list .report-entry-copy');
+    expect(reportsCss).toContain(':is(.report-counterparty-list,.report-income-list) .report-entry-copy{min-width:0;display:grid;gap:1px}');
+    expect(reportsCss).toContain(':is(.report-counterparty-list,.report-income-list) .report-entry-copy b{overflow-wrap:anywhere}');
     expect(reportsCss).not.toContain('.report-counterparty-list>div>span:nth-of-type(2)');
     expect(reportsCss).not.toContain('.report-income-list>div>span:nth-of-type(2)');
   });
@@ -68,7 +68,9 @@ describe('v2.1 audit presentation regression contracts (#646)',()=>{
     expect(provider).not.toContain('{kindLabel(provider.kind)} · {provider.id}');
     expect(provider).toContain('className="provider-id-field"');
     expect(providerCss).toContain('.provider-list-summary{display:inline-flex;align-items:center;gap:10px');
-    expect(providerCss).toContain('.provider-management-head{align-items:center}');
+    expect(providerCss).toContain('.provider-management-head{align-items:center;flex-wrap:wrap}');
+    expect(providerCss).toContain('.provider-list-identity b{display:block;overflow-wrap:anywhere}');
+    expect(providerCss).not.toContain('.provider-list-identity b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}');
   });
 
   it('uses a destructive theme token without changing the confirmed solid-red dialog action',()=>{

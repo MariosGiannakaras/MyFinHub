@@ -10,7 +10,7 @@ describe('Greek timestamp and transaction entry contracts (#649)',()=>{
   });
   it('validates direct lending input before creating a finance event',()=>{
     const page=readFileSync('src/pages/LendingPage.tsx','utf8');
-    const submit=page.slice(page.indexOf('  const submit='),page.indexOf('  return <div className="page-stack lending-page"'));
+    const submit=page.slice(page.indexOf('  const submit='),page.indexOf('  return <div className="page-stack lending-page page-stack--focused"'));
     expect(submit).toContain('const numeric=parseMoneyInputAmount(amount)');
     expect(submit.indexOf('if(numeric===null||numeric<=0)')).toBeLessThan(submit.indexOf('createEvent('));
   });

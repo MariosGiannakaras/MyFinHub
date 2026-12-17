@@ -159,6 +159,71 @@ describe('rendered browser QA reliability contract', () => {
     expect(sessionRuntimeQa).toContain("rheomiq:mfa-required");
     expect(sessionRuntimeQa).toContain("rheomiq:auth-expired");
   });
+  it('keeps ledger and obligation probes atomic and limits context-loss handling to document readiness',()=>{
+    for(const path of ['scripts/ledger-foundations-qa.mjs','scripts/obligation-lifecycle-qa.mjs']){
+      const qa=readFileSync(path,'utf8');
+      expect(qa).toContain("const expression=`(${fn})(...${JSON.stringify(args)})`");
+      expect(qa).toContain("this.send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true})");
+      expect(qa).not.toContain('Runtime.callFunctionOn');
+      expect(qa).toContain('const waitForDocument=async');
+      expect(qa).toContain("if(!['Cannot find context with specified id','Execution context was destroyed.','Execution context was destroyed'].includes(error?.message))throw error");
+      expect(qa).toContain("document.readyState==='complete'");
+      expect(qa).toContain('const waitFor=async(fn,label,args=[])=>{for(let i=0;');
+    }
+  });
+  it('checks one confirmed split edit on the actual ledger after an independent render barrier',()=>{
+    const qa=readFileSync('scripts/ledger-foundations-qa.mjs','utf8');
+    const edit=qa.slice(qa.indexOf("const originalSplitId=split.id"),qa.indexOf("console.log('Ledger QA: delete and undo split atomically')"));
+    expect(edit).toContain('zero split part never attempts or commits a finance write');
+    expect(edit).toContain('await draftWrites()===splitAttemptsBefore+1&&await financeWrites()===splitWritesBefore+1');
+    expect(edit).toContain('requestAnimationFrame(()=>requestAnimationFrame(');
+    expect(edit).toContain("splitState('.transactions-approved-table tbody tr[data-transaction-kind=split]')");
+    expect(edit).toContain('split.id===originalSplitId&&split.idCount===1&&split.count===originalSplitCount');
+    expect(edit).toContain("split.amount.includes('90,00')&&split.amount.includes('−')&&!split.expanded&&split.parts===0");
+    expect(edit).toContain("assert(settledSplit,'saved split amount follows edited parts and returns compact')");
+    expect(edit).toContain('ledger-split-edit-failure.png');
+    expect(edit.indexOf('requestAnimationFrame')).toBeLessThan(edit.indexOf('const settledSplit='));
+    expect(edit).not.toContain('waitFor("function(){return document.querySelector');
+  });
+  it('keeps final desktop detail refinements on their existing component owners with actual geometry guards',()=>{
+    const read=(path:string)=>readFileSync(path,'utf8');
+    const profile=read('src/components/AccountSecuritySettings.css');
+    expect(profile).toContain('repeat(auto-fit,minmax(min(100%,520px),1fr))');
+    expect(profile).toContain('repeat(auto-fit,minmax(min(100%,260px),1fr))');
+    const settings=read('scripts/settings-tabs-qa.mjs');
+    expect(settings).toContain('independent profile panels reflow with contained controls');
+    expect(settings).toContain('[[2560,1080],[3840,2160]]');
+    const recurring=read('src/pages/RecurringCompletion.css');
+    expect(read('src/styles/recurring-operations-workspace.css')).not.toContain('.inactive-recurring-list>article>div:first-child{display:grid');
+    expect(recurring).toContain('.recurring-paid-history>article{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;overflow-wrap:anywhere}');
+    expect(recurring).toContain('.recurring-paid-history>article>span{grid-column:1/-1}');
+    expect(read('src/styles/row-action-controls.css')).toContain('.row-actions{display:flex;justify-content:flex-end;gap:5px}');
+    expect(recurring).toContain('.recurring-cycle-overview .filter-label>span{color:var(--text-secondary)}');
+    expect(profile).toContain('gap:10px 12px;align-items:start');
+    expect(settings).toContain('layout.passwordAligned');
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain('history month label retains 4.5:1 text contrast');
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain('paid history logo, amount, cycle status and actions have non-overlapping lanes');
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain('function inspectRecurringHistoryLayout(){');
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain('c.call(inspectRecurringHistoryLayout.toString())');
+    expect(read('src/components/FinancialProviderManagementSettings.tsx')).toContain('<BankBrandMark id={provider.id} name={provider.displayName} surfaceTone="light"/>');
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain('.filter-label>span:first-child');
+    expect(read('scripts/recurring-remediation-qa.mjs')).toContain("captionText==='Μήνας πληρωμής'");
+    expect(read('scripts/provider-brand-management-qa.mjs')).toContain("new URL(mark.url).pathname==='/storage/v1/object/public/financial-provider-assets/providers/revolut/revolut-logo-light.svg'");
+    const split=read('src/components/TransactionSplitDetails.tsx');
+    expect(split).toContain('renderRow(disclosure,details)');
+    expect(split).toContain('aria-controls={contentId}');
+    expect(read('src/pages/TransactionsPage.tsx')).toContain('<tr className="transaction-split-expanded-row"><td colSpan={8}>{details}</td></tr>');
+    const splitQa=read('scripts/transactions-scanability-qa.mjs');
+    expect(splitQa).toContain("!expansion.hasAttribute('data-transaction-id')");
+    expect(splitQa).toContain('expanded desktop split uses the full ledger row with readable labels and amounts');
+    expect(splitQa).toContain("shotElement('transactions-large-split-desktop-details'");
+    expect(splitQa).toContain("waitFor(expandedSplitPainted.toString(),'fully painted expanded split '");
+    expect(splitQa).toContain("await shot('transactions-large-split-'+label+'-viewport')");
+    expect(splitQa).toContain("capture-only settlement preserves exact split geometry and values");
+    expect(splitQa).toContain("await c.call(releaseTransactionCapture.toString())");
+    expect(splitQa).toContain("[[2560,1080],[3840,2160]]");
+    expect(read('scripts/ledger-foundations-qa.mjs')).toContain("document.getElementById(toggle?.getAttribute('aria-controls')||'')");
+  });
   it('parallelizes independent rendered suites while serializing shared fixed CDP ports',()=>{
     expect(coordinator).toContain("MYFINHUB_QA_PARALLELISM||3");
     expect(coordinator).toContain('const activePorts=new Set()');
