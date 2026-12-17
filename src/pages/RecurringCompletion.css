@@ -8,7 +8,7 @@
 /* Keep the existing source order and all actions. One row when the actual
    history panel is wide enough; two tracks or mobile rows otherwise. */
 @container(min-width:700px){.recurring-paid-history>article{grid-template-columns:minmax(0,1.2fr) minmax(0,.55fr) minmax(0,1fr) auto}}
-@media(min-width:681px){.recurring-cycle-metrics{gap:8px}.recurring-cycle-metrics>div{padding-block:5px}.recurring-cycle-overview .empty-inline{min-height:0;padding:8px 0}}
+@media(min-width:681px){.recurring-cycle-metrics{gap:8px}.recurring-cycle-metrics>div{padding-block:5px}}
 @media(max-width:680px){
   .mobile-recurring-more{width:100%;min-height:44px;margin-top:10px;justify-content:center}
   .recurring-paid-history>article>span{grid-column:1/-1}

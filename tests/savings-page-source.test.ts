@@ -95,6 +95,9 @@ describe('Savings page action hierarchy',()=>{
     expect(composition).toContain('.savings-action-section{container-type:inline-size}');
     expect(composition).toContain('@container(min-width:780px)');
     expect(composition).toContain('@container savings-workspace (min-width:780px)');
+    expect(composition).toContain('.savings-dashboard:not(:has(>.savings-trend-card))');
+    expect(source).toContain('empty-state--compact');
+    expect(source).toContain('{privacyVisible?<>\n        <article className="savings-trend-card">');
     expect(source).toContain('{breakdown.rows.length?<details data-savings-period-history');
     expect(composition).toContain('[data-saving-source=manual_transfer]');
     expect(composition).toContain('[data-saving-source=cash_offset]');

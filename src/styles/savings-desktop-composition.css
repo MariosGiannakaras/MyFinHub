@@ -55,8 +55,8 @@
   .savings-action-section{container-type:inline-size}
   @container(min-width:780px){
     .savings-page .savings-action-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-    .savings-page .savings-action{min-height:92px;padding:10px 12px;border-radius:17px;display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:start;gap:0 10px;text-align:left}
-    .savings-page .savings-action-icon{grid-row:1/3;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+    .savings-page .savings-action{min-height:92px;padding:10px 12px;border-radius:17px;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:start;gap:0 10px}
+    .savings-page .savings-action-icon{grid-row:1/3;background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
     .savings-page .savings-action[data-saving-source=manual_transfer] .savings-action-icon{background:color-mix(in srgb,#7650ce 12%,transparent);color:#7650ce}
     .savings-page .savings-action[data-saving-source=cash_offset] .savings-action-icon{background:color-mix(in srgb,#31b86a 12%,transparent);color:#249857}
     .savings-page .savings-action-icon svg{width:25px;height:25px}
@@ -79,6 +79,7 @@
   .savings-page>.savings-action-section{margin:0}
   .savings-page>.savings-action-section>.section-title{display:none}
   .savings-dashboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr);gap:0;align-items:stretch;padding:0;overflow:hidden;border-radius:18px}
+  .savings-dashboard:not(:has(>.savings-trend-card)){grid-template-columns:repeat(2,minmax(0,1fr))}
   .savings-dashboard h2{margin:0;font-size:12px;line-height:1.3;letter-spacing:0}
   .savings-month-card,.savings-trend-card,.savings-insight-column{min-width:0}
   .savings-month-card{padding:12px 14px;border-right:1px solid var(--line)}
@@ -100,7 +101,6 @@
   @container(max-width:900px){.savings-route-target{grid-template-columns:minmax(0,1fr)}.savings-route-target>svg{justify-self:center;transform:rotate(90deg)}}
 
   .savings-trend-card{padding:12px 14px 10px;border-right:1px solid var(--line)}
-  @container(max-width:1080px){.savings-dashboard{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.savings-trend-card{border-right:0}.savings-insight-column{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;border-top:1px solid var(--line)}.savings-insight-column>section+section{border-top:0;border-left:1px solid var(--line)}}
   .savings-chart-legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:13px;color:var(--text-secondary)}
   .savings-chart-legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
   .savings-chart-legend i{width:15px;height:2px;border-radius:999px;background:var(--blue)}
@@ -108,7 +108,6 @@
   .savings-trend-chart{display:block;width:100%;height:205px;margin-top:1px;overflow:visible}
   .savings-trend-chart .grid{stroke:var(--line);stroke-width:1;opacity:.75}
   .savings-trend-chart text{fill:var(--muted);font-size:var(--ux-dense-label-size)}
-  .savings-trend-chart .x-label{font-size:var(--ux-dense-label-size)}
   .savings-trend-chart .goal-line{fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:4 5;opacity:.75}
   .savings-trend-chart .actual-line{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
   .savings-trend-chart .actual-area{fill:color-mix(in srgb,var(--blue) 10%,transparent)}
@@ -117,6 +116,7 @@
   .savings-insight-column{display:grid;grid-template-rows:auto auto;align-content:start}
   .savings-insight-column>section{padding:12px 14px;min-height:0}
   .savings-insight-column>section+section{border-top:1px solid var(--line)}
+  @container(max-width:1080px){.savings-dashboard:has(>.savings-trend-card){grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.savings-trend-card{border-right:0}.savings-trend-card+.savings-insight-column{grid-column:1/-1;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}.savings-trend-card+.savings-insight-column>section+section{border-top:0;border-left:1px solid var(--line)}}
   .savings-insight-column h2{margin-bottom:7px}
   .savings-sources-compact .savings-source-list{gap:0}
   .savings-sources-compact .savings-source-list>div{min-height:28px;padding:4px 0;border-top:1px solid var(--line)}
@@ -125,7 +125,7 @@
   .savings-recent-compact .saving-history>div{grid-template-columns:62px minmax(0,1fr) auto;gap:9px;padding:4px 0;border:0}
   .savings-recent-compact .saving-history :is(span,small){font-size:var(--ux-dense-label-size)}
   .savings-recent-compact .saving-history :is(b,strong){font-size:var(--ux-dense-data-size)}
-  .savings-recent-compact .empty-state{min-height:0;padding:8px;font-size:var(--ux-dense-data-size)}
+  .savings-recent-compact .empty-state{font-size:var(--ux-dense-data-size)}
 
   .savings-goals{padding:15px 16px 13px;border-radius:18px}
   .savings-goals>.panel-head{padding:0 0 9px;border:0}
@@ -142,7 +142,7 @@
   .savings-goal-progress{display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center;gap:9px}
   .savings-goal-progress>span{height:7px}
   .savings-goal-progress b{text-align:right}
-  .savings-goals-empty{margin-top:6px;text-align:left;color:var(--text-secondary);min-height:0;padding:8px}
+  .savings-goals-empty{margin-top:6px;text-align:left;color:var(--text-secondary)}
   .savings-goals-empty b{display:block;color:var(--ink);font-size:var(--ux-dense-data-size)}
   .savings-goals-empty span{display:block;margin-top:4px;line-height:1.4}
   .savings-target-note{margin-top:0;border-radius:14px}

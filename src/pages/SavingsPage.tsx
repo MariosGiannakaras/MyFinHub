@@ -205,7 +205,7 @@ export function SavingsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
     {goalRows.length?visibleGoalRows.map(({goal,progress:personalProgress})=><div className="savings-goal-row personal" key={goal.id}><div className="savings-goal-identity"><span className="savings-goal-icon"><PiggyBank/></span><span><b>{goal.name}</b><small><Button type="button" variant="ghost" className="savings-goal-inline-action" disabled={goalBusy} onClick={()=>startGoal(goal)}>Επεξεργασία</Button><Button type="button" variant="ghost" className="savings-goal-inline-action danger" disabled={goalBusy} onClick={()=>{setDeleteGoalError('');setDeleteGoalTarget(goal)}}>Διαγραφή</Button>
     <Button type="button" variant="ghost" className="savings-goal-inline-action" aria-expanded={projectionGoalId===goal.id} aria-controls={`savings-goal-projection-${surface}`} onClick={()=>{projectionRevealSurface.current=projectionGoalId===goal.id?null:surface;setProjectionGoalId(id=>id===goal.id?null:goal.id)}}>
       {projectionGoalId===goal.id?'Κλείσιμο προβολής':'Προβολή στόχου'}
-    </Button></small></span></div><div className="savings-goal-progress"><span aria-hidden="true">{privacyVisible?<i style={{width:`${personalProgress}%`}}/>:null}</span><b>{privacyPercent(personalProgress)}</b></div>{goalField(surface,'balance',privacyMoney(savingsBalance))}{goalField(surface,'target',privacyMoney(goal.targetAmount))}{goalField(surface,'deadline',goal.targetDate?shortDate(goal.targetDate):'Χωρίς προθεσμία')}</div>):<div className="empty-state savings-goals-empty"><b>Δεν έχεις προσωπικό στόχο</b><span>Το κοινό υπόλοιπο αποταμίευσης είναι {privacyMoney(savingsBalance)} και δεν ανήκει σε κάποιον στόχο. Πρόσθεσε στόχο ποσού μόνο αν θέλεις να παρακολουθείς την πρόοδό σου.</span></div>}{goalRows.length>visibleGoalRows.length?<Button type="button" variant="secondary" className="savings-goals-more" disabled={goalBusy} onClick={()=>setGoalLimit(limit=>limit+12)}>Προβολή περισσότερων · {goalRows.length-visibleGoalRows.length} ακόμη</Button>:null}
+    </Button></small></span></div><div className="savings-goal-progress"><span aria-hidden="true">{privacyVisible?<i style={{width:`${personalProgress}%`}}/>:null}</span><b>{privacyPercent(personalProgress)}</b></div>{goalField(surface,'balance',privacyMoney(savingsBalance))}{goalField(surface,'target',privacyMoney(goal.targetAmount))}{goalField(surface,'deadline',goal.targetDate?shortDate(goal.targetDate):'Χωρίς προθεσμία')}</div>):<div className="empty-state empty-state--compact savings-goals-empty"><b>Δεν έχεις προσωπικό στόχο</b><span>Το κοινό υπόλοιπο αποταμίευσης είναι {privacyMoney(savingsBalance)} και δεν ανήκει σε κάποιον στόχο. Πρόσθεσε στόχο ποσού μόνο αν θέλεις να παρακολουθείς την πρόοδό σου.</span></div>}{goalRows.length>visibleGoalRows.length?<Button type="button" variant="secondary" className="savings-goals-more" disabled={goalBusy} onClick={()=>setGoalLimit(limit=>limit+12)}>Προβολή περισσότερων · {goalRows.length-visibleGoalRows.length} ακόμη</Button>:null}
     {projectionGoal?<SavingsGoalProjectionPanel privacyVisible={privacyVisible} id={`savings-goal-projection-${surface}`} key={projectionGoal.id} data={data} goal={projectionGoal} asOf={periodEndDate} onClose={()=>setProjectionGoalId(null)}/>:null}
   </section>;
 
@@ -264,24 +264,27 @@ export function SavingsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
           {renderTargetEditor('desktop')}
           <div className="savings-target-track" role={visibleProgress===null?undefined:'progressbar'} aria-hidden={visibleProgress===null||undefined} aria-label={visibleProgress===null?undefined:'Πρόοδος μηνιαίου στόχου αποταμίευσης'} aria-valuemin={visibleProgress===null?undefined:0} aria-valuemax={visibleProgress===null?undefined:100} aria-valuenow={visibleProgress===null?undefined:Math.round(visibleProgress)}>{visibleProgress!==null?<span style={{width:`${visibleProgress}%`}}/>:null}</div>
           <div className="saving-route savings-route-target"><span><Wallet/> <small>Κύριος λογαριασμός</small><b>{sourceName}<em><AnimatedAmount hidden={!privacyVisible} value={defaultFrom?balances[defaultFrom]||0:0}/></em></b></span><ArrowRight/><span><PiggyBank/> <small>Αποταμίευση</small><b>{savingsName}<em><AnimatedAmount hidden={!privacyVisible} value={defaultTo?balances[defaultTo]||0:0}/></em></b></span></div>
+          {!privacyVisible?<div className="empty-state empty-state--compact" role="note">Η εξέλιξη ποσών είναι κρυφή.</div>:null}
         </article>
 
+        {privacyVisible?<>
         <article className="savings-trend-card">
           <h2>Εξέλιξη αποταμίευσης</h2>
           <div className="savings-chart-legend"><span><i className="actual"/>Πραγματική αποταμίευση</span><span><i className="goal"/>Στόχος ({Math.round(target*100)}% εσόδων)</span></div>
-          {privacyVisible?<svg className="savings-trend-chart" viewBox="0 0 470 172" role="img" aria-label="Σωρευτική πραγματική αποταμίευση και ρυθμός προς τον μηνιαίο στόχο">
+          <svg className="savings-trend-chart" viewBox="0 0 470 172" role="img" aria-label="Σωρευτική πραγματική αποταμίευση και ρυθμός προς τον μηνιαίο στόχο">
             {trendAxis.ticks.map(tick=><g key={tick}><line className="grid" x1={trendLabelGutter} x2="442" y1={trendY(tick)} y2={trendY(tick)}/><text x="0" y={trendY(tick)+4}>{formatFinanceAxisEuro(tick)}</text></g>)}
             <polygon className="actual-area" points={`${trendLabelGutter},${trendZeroY} ${actualPoints} 442,${trendZeroY}`}/>
             <polyline className="goal-line" points={targetPoints}/>
             <polyline className="actual-line" points={actualPoints}/>
             {actualSeries.map((value,index)=><circle className="actual-dot" key={trendDays[index]} cx={Number(trendPoint(value,index).split(',')[0])} cy={Number(trendPoint(value,index).split(',')[1])} r={index===actualSeries.length-1?4:2.2}/>)}
             {trendDays.map((day,index)=><text className="x-label" key={day} x={Number(trendPoint(0,index).split(',')[0])} y="166" textAnchor={index===0?'start':index===trendDays.length-1?'end':'middle'}>{day} {trendMonthLabel}</text>)}
-          </svg>:<div className="empty-state" role="note">Η εξέλιξη ποσών είναι κρυφή.</div>}
+          </svg>
         </article>
+        </>:null}
 
         <aside className="savings-insight-column">
           <section className="savings-sources-compact"><h2>Πηγές αποταμίευσης</h2><div className="savings-source-list" data-content-entrance="list">{ACTIONS.map(action=><div key={action.source}><span>{action.title}</span><b><AnimatedAmount hidden={!privacyVisible} value={breakdown.bySource[action.source]}/></b></div>)}</div></section>
-          <section className="savings-recent-compact"><h2>Πρόσφατη αποταμίευση</h2>{recent&&recentPresentation?<div className="saving-history"><div><span>{shortDate(recent.date)}</span><div><b>{recentPresentation.primary}</b><small>{recentPresentation.sourceLabel}</small></div><strong>{privacyMoney(recent.amount)}</strong></div></div>:<div className="empty-state">Δεν υπάρχουν κινήσεις αποταμίευσης για αυτή την περίοδο.</div>}</section>
+          <section className="savings-recent-compact"><h2>Πρόσφατη αποταμίευση</h2>{recent&&recentPresentation?<div className="saving-history"><div><span>{shortDate(recent.date)}</span><div><b>{recentPresentation.primary}</b><small>{recentPresentation.sourceLabel}</small></div><strong>{privacyMoney(recent.amount)}</strong></div></div>:<div className="empty-state empty-state--compact">Δεν υπάρχουν κινήσεις αποταμίευσης για αυτή την περίοδο.</div>}</section>
         </aside>
       </section>
 

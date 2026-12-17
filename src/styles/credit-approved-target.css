@@ -2,10 +2,11 @@
  * Surrounding page presentation only: canonical card artwork/vault internals stay untouched.
  */
 .credit-card-redesign-page{min-width:0;grid-template-columns:minmax(0,1fr);container-type:inline-size}
+.credit-context{display:grid;min-width:0;gap:12px}
 @media (min-width:681px){
   .credit-card-redesign-page{gap:16px}
 
-  .credit-card-redesign-page>.page-heading{min-height:88px;align-items:flex-start;padding-top:2px;order:0}
+  .credit-card-redesign-page>.page-heading{min-height:88px;align-items:flex-start;padding-top:2px}
   .credit-card-redesign-page>.page-heading h1{margin-top:3px;font-size:34px;line-height:1.05;letter-spacing:-.035em}
   .credit-card-redesign-page>.page-heading p{max-width:760px;margin-top:7px;line-height:1.45}
   .credit-card-redesign-page>.page-heading .heading-actions{align-self:flex-start;gap:8px}
@@ -13,7 +14,7 @@
 
   .credit-card-redesign-page>.credit-card-stage{
     display:grid;grid-template-columns:minmax(0,1.72fr) minmax(330px,.92fr);gap:14px;
-    padding:0;overflow:visible;border:0;background:transparent;box-shadow:none;order:1;
+    padding:0;overflow:visible;border:0;background:transparent;box-shadow:none;
   }
 
   .credit-card-redesign-page>.credit-card-stage>.credit-card-stage-card{
@@ -50,32 +51,19 @@
   }
   .credit-cycle-link svg{width:14px;height:14px}
 
-  .credit-card-redesign-page>[data-credit-statements],.credit-card-redesign-page>section.panel.surface-raised{
+  .credit-card-redesign-page>section.panel.surface-raised,.credit-context>section.panel{
     border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-soft);
   }
-  .credit-card-redesign-page>section.panel.surface-raised>.panel-head{min-height:50px;padding-bottom:10px;border-bottom:1px solid color-mix(in srgb,var(--line) 76%,transparent)}
-  .credit-card-redesign-page>section.panel.surface-raised>.panel-head span{font-size:15px;font-weight:820}
+  :is(.credit-card-redesign-page,.credit-context)>section.panel.surface-raised>.panel-head{min-height:50px;padding-bottom:10px;border-bottom:1px solid color-mix(in srgb,var(--line) 76%,transparent)}
+  :is(.credit-card-redesign-page,.credit-context)>section.panel.surface-raised>.panel-head span{font-size:15px;font-weight:820}
   .credit-card-redesign-page .semantic-table-wrap{border-radius:12px}
   .credit-card-redesign-page .semantic-table{font-size:var(--ux-dense-data-size)}
   .credit-card-redesign-page .semantic-table th{height:38px;font-size:var(--ux-dense-label-size);color:var(--text-secondary);background:color-mix(in srgb,var(--surface-2) 72%,var(--surface))}
-  .credit-card-redesign-page .semantic-table td{min-height:46px;padding-block:10px}
+  .credit-card-redesign-page .semantic-table td{min-height:46px;padding-block:8px}
   .credit-card-redesign-page .credit-purchases-table td.amount,.credit-card-redesign-page .credit-payments-table td.amount{font-weight:820}
   .credit-card-redesign-page [data-primary-credit-statement]{margin-top:10px;border-radius:14px}
 
-  /* Approved hierarchy: actual card activity comes before statement detail.
-   * Purchases and repayments stay separate because their existing sort/actions
-   * have different real handlers; visually merging them would make controls lie. */
-  .credit-card-redesign-page>.action-status{order:2}
-  /* Stable finance hierarchy independent of whether a selected credit card
-   * currently has purchase or repayment rows. :has(.credit-*-table) formerly
-   * stopped matching on empty cards and jumped panels ABOVE the active stack. */
-  .credit-card-redesign-page>[data-credit-purchases]{order:3}
-  .credit-card-redesign-page>[data-credit-repayments]{order:4}
-  .credit-card-redesign-page>[data-credit-statements]{order:5}
-  /* Interest-rate editor must never jump above the active stack when a credit
-     card changes; it is contextual supporting information after activity. */
-  .credit-card-redesign-page>[data-credit-rates]{order:6}
-  .credit-card-redesign-page>.deleted-credit-history{order:7}
+
 }
 /* The shared eager focused-workspace rule aligns the stage, heading and history. */
 @container(max-width:779px){

@@ -71,7 +71,7 @@ function inspectDensityGeometry(page){
     viewport:{width:innerWidth,height:innerHeight,devicePixelRatio:devicePixelRatio},theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize,
     rail:{box:rect(sidebar),visibleLabelCount:labels.length},workspace:rect(main),documentOverflowX:Math.max(0,document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth,documentHeight:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight),workspaceScrollHeight:main.scrollHeight,
     heading:rectFirst('h1'),firstTask:config?rectFirst(config.task):null,activity:config?rectFirst(config.activity):null,
-    layout:page==='savings'?{month:rectFirst('.savings-month-card'),goals:rectFirst('.savings-goals')}:page==='lending'?{people:rectFirst('.lending-people-list,.receivable-person-grid')}:undefined,
+    layout:page==='savings'?{month:rectFirst('.savings-month-card'),goals:rectFirst('.savings-goals'),trend:rectFirst('.savings-trend-card')}:page==='lending'?{people:rectFirst('.lending-people-list,.receivable-person-grid')}:page==='credit'?{context:rectFirst('.credit-context'),statements:rectFirst('[data-credit-statements]'),rates:rectFirst('[data-credit-rates]'),payments:rectFirst('[data-credit-repayments]'),ordered:Boolean(main.querySelector('[data-credit-purchases]')?.compareDocumentPosition(main.querySelector('.credit-context'))&Node.DOCUMENT_POSITION_FOLLOWING)}:undefined,
     visibleActionCount:actions.map(rect).filter(x=>x.fullyVisible).length,actionCount:actions.length,
     groups:config?Object.fromEntries(Object.entries(config.rows).map(([name,selector])=>[name,group(selector)])):Object.fromEntries(select('table').map((table,index)=>['table'+index,{count:[...table.querySelectorAll('tbody tr')].filter(visible).length}])),
     panels:panels.map(panel),scrollableTables:tableWrappers.map(node=>({box:rect(node),scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,horizontalOverflow:Math.max(0,node.scrollWidth-node.clientWidth)}))
@@ -161,9 +161,11 @@ try{
       const actions=metrics.groups.actions;
       const limit=width===981?140:width===1024?130:width===1440||width===2560||width===3840?110:null;
       if(limit!==null)assert(actions.count===3&&actions.fullyVisible===3&&actions.medianHeight<=limit,'savings measured density '+width+': '+JSON.stringify(actions));
-      if([981,1024,1440,2560,3840].includes(width))assert(metrics.layout.month&&metrics.layout.goals&&metrics.groups.goals.count===(state==='savings-goal-receipts'?2:1)&&metrics.groups.goals.medianHeight<=100&&metrics.groups.sources.count===3&&metrics.groups.recent.count===1,'savings compact workspace and retained goal/source/recent roles '+width+': '+JSON.stringify(metrics.layout));
+      if([981,1024,1440,2560,3840].includes(width))assert(metrics.layout.month&&metrics.layout.goals&&!metrics.layout.trend&&metrics.groups.goals.count===(state==='savings-goal-receipts'?2:1)&&metrics.groups.goals.medianHeight<=100&&metrics.groups.sources.count===3&&metrics.groups.recent.count===1,'savings compact masked workspace and retained goal/source/recent roles '+width+': '+JSON.stringify(metrics.layout));
+      if([981,1024].includes(width))assert(metrics.layout.goals.y<=850&&metrics.groups.goals.fullyVisible>=1,'savings masked goals reachability '+width+': '+JSON.stringify(metrics.layout.goals));
     }
     if(page==='credit'&&text==='normal'&&['normal','credit-limit-long'].includes(state)){
+      const l=metrics.layout;assert(l.ordered&&l.payments?.y>=metrics.activity?.bottom-2&&l.statements?.y>=l.payments.bottom-2&&l.rates?.y>=l.statements.bottom-2&&l.context?.y<=l.statements.y+1,'credit activity and context DOM/visual order '+width);
       if([981,1024,1099].includes(width))assert(metrics.firstTask?.fullyVisible&&metrics.activity?.y<=950&&metrics.activity.y>metrics.firstTask.y,'credit measured activity-first density '+width+': '+JSON.stringify({task:metrics.firstTask,activity:metrics.activity}));
       if([1440,2560,3840].includes(width))assert(metrics.firstTask?.fullyVisible&&metrics.activity?.y<=693&&metrics.groups.purchases.fullyVisible>=2,'credit desktop density non-regression '+width);
     }

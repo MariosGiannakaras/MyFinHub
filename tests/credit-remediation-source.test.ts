@@ -95,11 +95,10 @@ describe('Credit post-v1.4 remediation contracts',()=>{
     expect(css).toContain('@media (min-width:681px)');
     expect(css).toContain('@container(max-width:779px)');
     expect(css).not.toContain('min-height:430px');
-    expect(css).toContain('.credit-card-redesign-page>[data-credit-purchases]{order:3}');
-    expect(css).toContain('.credit-card-redesign-page>[data-credit-repayments]{order:4}');
-    expect(css).not.toContain(':has(.credit-purchases-table){order:3}');
-    expect(css).not.toContain(':has(.credit-payments-table){order:4}');
-    expect(css).toContain('.credit-card-redesign-page>[data-credit-rates]{order:6}');
+    const ordered=['data-credit-purchases>','data-credit-repayments>','className="credit-context"','data-credit-statements aria-labelledby','data-credit-rates aria-labelledby'].map(marker=>page.indexOf(marker));
+    expect(ordered.every((index,i)=>index>=0&&(i===0||index>ordered[i-1]))).toBe(true);
+    expect(page).toContain('card&&statementConfig?<Button type="button" variant="secondary" onClick={openStatementSetup}');
+    expect(css).not.toMatch(/order:\d/);
   });
 
   it('regresses the owner-reported deck loss across two full physical drag cycles',()=>{

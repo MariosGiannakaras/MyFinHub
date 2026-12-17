@@ -47,4 +47,5 @@
 .recent-list small{display:block;color:var(--muted);font-size:7.5px}
 .recent-list strong{font-size:9px}
 .empty-state{padding:32px 18px;text-align:center;color:var(--muted);font-size:10px;line-height:1.6}
+@media(min-width:681px){.empty-state--compact{min-height:0;padding:8px}}
 .empty-state.success{color:#187852}
