@@ -4,6 +4,13 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
+### v1.7.9 release candidate — Web/API and Windows (not yet published)
+
+- Desktop workspaces: consistent headings, loading axes, readable cards and charts, transaction table and detail layout, and aligned Settings, Credit, Recurring and Savings workspaces at 2560×1080 and 3840×2160.
+- Refine authentication expiry feedback, shared responsive presentation, Profile fields, provider artwork on light tiles, recurring actual payment history and ordinary split details without changing financial semantics, session authorization or data history.
+- Accepted #732 and #733–#736; strategic scope 12/12 implementations and 24/24 sub-implementations accepted and integrated. [Final integration CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/49897526415) SUCCESS at `8cc9443`; 2,949 tests, 1,234 Chromium captures, all required Windows/WebKit/CodeQL/performance gates. [Exact visual acceptance and closeout](https://github.com/MariosGiannakaras/MyFinHub/pull/736#issuecomment-7797553120). Compact 1280px category/selector wrapping with detail rail open remains a documented nonblocking limitation.
+- Version-only root/desktop manifest and lock root updates. No dependency, API endpoint, database migration, production data or Android change intended. Current published Windows installer remains v1.7.8 until verified immutable v1.7.9 publication. Production promotion and publication gates pending.
+
 ## [1.7.8] — 2026-12-12 (Web/API production and Windows desktop)
 
 - Credit: stable normal PAN typography, readable legacy long PAN, centered physical faces and isolated inline card-details editor, with confirmed receipt, same-card identity and auth-scope protection; no vault/API contract change.
