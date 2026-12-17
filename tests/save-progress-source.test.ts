@@ -58,6 +58,13 @@ describe('top-edge save feedback ownership',()=>{
     expect(savings).toContain('launchQaBrowser({binary:chrome,firstPort:9294');
     expect(qa).not.toContain("const child=spawn(chrome");
     expect(savings).not.toContain("const child=spawn(chrome");
+    for(const [path,port] of [['scripts/ui-ux-hardening-qa.mjs',9229],['scripts/theme-system-qa.mjs',9249]] as const){
+      const script=read(path);
+      expect(script).toContain('launchQaBrowser({binary:chrome,firstPort:'+port);
+      expect(script).toContain('await browserSession?.stop()');
+      expect(script).not.toContain('const child=spawn(chrome');
+      expect(()=>execFileSync(process.execPath,['--check',path],{stdio:'pipe'})).not.toThrow();
+    }
     const fixtures=read('src/qa.tsx');
     const runner=read('scripts/run-rendered-qa.mjs');
     expect(()=>execFileSync(process.execPath,['--check','scripts/save-progress-qa.mjs'],{stdio:'pipe'})).not.toThrow();
