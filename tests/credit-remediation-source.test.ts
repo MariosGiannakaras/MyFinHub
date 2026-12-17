@@ -92,11 +92,17 @@ describe('Credit post-v1.4 remediation contracts',()=>{
     const css=readFileSync(new URL('../src/styles/credit-approved-target.css',import.meta.url),'utf8');
     expect(page).toContain('data-credit-purchases');
     expect(page).toContain('data-credit-repayments');
-    expect(css).toContain('.credit-card-redesign-page>[data-credit-purchases]{order:3}');
-    expect(css).toContain('.credit-card-redesign-page>[data-credit-repayments]{order:4}');
-    expect(css).not.toContain(':has(.credit-purchases-table){order:3}');
-    expect(css).not.toContain(':has(.credit-payments-table){order:4}');
-    expect(css).toContain('.credit-card-redesign-page>[data-credit-rates]{order:6}');
+    expect(css).toContain('@media (min-width:681px)');
+    expect(css).toContain('@container(max-width:779px)');
+    expect(css).not.toContain('min-height:430px');
+    const ordered=['data-credit-purchases>','data-credit-repayments>','className="credit-context"','data-credit-statements aria-labelledby','data-credit-rates aria-labelledby'].map(marker=>page.indexOf(marker));
+    expect(ordered.every((index,i)=>index>=0&&(i===0||index>ordered[i-1]))).toBe(true);
+    expect(page).toContain('card&&statementConfig?<Button type="button" variant="secondary" onClick={openStatementSetup}');
+    // Match the declaration name, not the suffix of border/border-radius.
+    const visualOrder=/(?:^|[;{])\s*order\s*:/m;
+    expect(visualOrder.test('.panel{border:1px solid;order: 2}')).toBe(true);
+    expect(visualOrder.test('.panel{border:1px solid;border-radius:12px}')).toBe(false);
+    expect(css).not.toMatch(visualOrder);
   });
 
   it('regresses the owner-reported deck loss across two full physical drag cycles',()=>{

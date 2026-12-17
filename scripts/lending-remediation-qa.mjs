@@ -48,6 +48,16 @@ try{
   console.log('Lending remediation QA: rich wide desktop geometry');
   for(const width of [1920,2560]){await viewport(width,1200);await navigate('lending-rich');current=await state();assert(current.personCount>=5,'rich fixture renders multiple people');assert(current.layout.width<=1501&&current.people.width<=381&&current.detail.width>700&&current.table.width<=1121&&current.overflow<=1,`${width}px master/detail and history remain bounded without page overflow`);await shot(`lending-rich-hidden-${width}`)}
 
+  // Retain full history when the intermediate workspace selects master/detail.
+  await viewport(1099,1000);await navigate('lending-rich');
+  await waitFor("function(){const layout=document.querySelector('.lending-approved-layout');return layout?.getBoundingClientRect().width>=920}",'actual available-width master/detail');
+  assert(await c.call("function(){const input=document.querySelector('.lending-selected-history input[aria-label=\"Φίλτρο κινήσεων\"]');input?.click();return Boolean(input)}"), 'all-person history filter is reachable');
+  await waitFor("function(){return !!document.querySelector('.owned-select-popover[aria-label=\"Φίλτρο κινήσεων\"]')}",'history scope options');
+  assert(await c.call("function(){const option=[...document.querySelectorAll('.owned-select-popover [role=option]')].find(el=>el.textContent.includes('Πλήρες ιστορικό όλων των προσώπων'));option?.click();return !!option}"), 'all-person history selectable');
+  await waitFor("function(){const rows=[...document.querySelectorAll('.lending-approved-table tbody tr')];return rows.length===8&&rows.every(row=>row.querySelector('td[data-column=description]>b.private-text'))}",'eight all-person records with masked identities');
+  await shot('lending-intermediate-all-history');
+  assert(await c.call("function(){const row=[...document.querySelectorAll('.lending-person-row')].find(el=>el.getClientRects().length);row?.click();return !!row}"), 'select person returns to scoped history');
+  await waitFor("function(){return document.querySelector('.lending-approved-table tbody tr')&&!document.querySelector('.lending-approved-table td[data-column=description]>b')}",'selected-person history restored');
   console.log('Lending remediation QA: future repayments never settle current balances');
   await viewport(1440,1000);await navigate('lending-rich');
   const readCurrent=()=>c.call("function(){const text=s=>(document.querySelector(s)?.textContent||'').replace(/\\s+/g,' ').trim();return {people:text('.lending-people-list'),detail:text('.lending-selected-panel'),history:text('.lending-approved-table'),rows:document.querySelectorAll('.lending-approved-table tbody tr').length}}");

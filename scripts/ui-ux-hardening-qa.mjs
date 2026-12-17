@@ -1,16 +1,16 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
+import {launchQaBrowser} from './qa-browser-cdp-startup.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { inspectSettledPresentation } from './icon-presentation-check.mjs';
 
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const evidenceDir=process.env.MYFINHUB_UX_EVIDENCE_DIR||'visual-qa/runtime-evidence';
 mkdirSync(evidenceDir,{recursive:true});
-const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
+const configured=process.env.MYFINHUB_QA_USE_FALLBACK==='1'?process.env.MYFINHUB_QA_FALLBACK_BROWSER:process.env.MYFINHUB_QA_PRIMARY_BROWSER;
+const chrome=configured||execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
 if(!chrome)throw new Error('Chrome/Chromium is required for UI/UX QA.');
-const port=9229;
-const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1','--user-data-dir=/tmp/myfinhub-ui-ux-qa-chrome','--no-sandbox','--disable-gpu','about:blank'],{stdio:'ignore'});
+let browserSession;
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function waitHttp(url){for(let i=0;i<80;i++){try{const response=await fetch(url);if(response.ok)return}catch{}await sleep(150)}throw new Error(`Timed out waiting for ${url}`)}
 class Cdp{
   constructor(url){this.url=url;this.id=0;this.pending=new Map()}
   async open(){await new Promise((resolve,reject)=>{this.ws=new WebSocket(this.url);this.ws.onopen=resolve;this.ws.onerror=reject;this.ws.onmessage=event=>{const message=JSON.parse(event.data);if(!message.id)return;const pending=this.pending.get(message.id);if(!pending)return;this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}})}
@@ -22,8 +22,65 @@ class Cdp{
 const assert=(value,message)=>{if(!value)throw new Error(`UI/UX browser QA assertion failed: ${message}`)};
 const PAGE_HEADINGS={dashboard:'Οι λογαριασμοί μου',transactions:'Συναλλαγές',savings:'Αποταμίευση',cards:'Κάρτες',credit:'Πιστωτική Κάρτα',loans:'Δόσεις & Δάνεια',lending:'Δανεικά / Οφειλές',recurring:'Πάγια & Συνδρομές',planning:'Προγραμματισμός & πρόβλεψη ρευστότητας',attention:'Έλεγχος',reports:'Αναφορές',settings:'Ρυθμίσεις'};
 const PAGE_IDS=Object.keys(PAGE_HEADINGS);
+
+function inspectDensityGeometry(page){
+  const main=document.querySelector('#main-workspace');
+  if(!main)throw new Error('Missing main workspace');
+  const round=n=>Math.round(n*10)/10;
+  const visible=node=>{if(!node)return false;const r=node.getBoundingClientRect(),s=getComputedStyle(node);return r.width>0&&r.height>0&&s.visibility==='visible'};
+  const select=selector=>[...main.querySelectorAll(selector)].filter(visible);
+  const rect=node=>{
+    if(!visible(node))return null;
+    const r=node.getBoundingClientRect();
+    let left=0,top=0,right=innerWidth,bottom=innerHeight;
+    for(let ancestor=node.parentElement;ancestor&&ancestor!==document.body&&ancestor!==document.documentElement;ancestor=ancestor.parentElement){
+      const s=getComputedStyle(ancestor),a=ancestor.getBoundingClientRect();
+      if(/^(auto|scroll|hidden|clip)$/.test(s.overflowX)){left=Math.max(left,a.left+ancestor.clientLeft);right=Math.min(right,a.left+ancestor.clientLeft+ancestor.clientWidth)}
+      if(/^(auto|scroll|hidden|clip)$/.test(s.overflowY)){top=Math.max(top,a.top+ancestor.clientTop);bottom=Math.min(bottom,a.top+ancestor.clientTop+ancestor.clientHeight)}
+    }
+    return {x:round(r.x),y:round(r.y),width:round(r.width),height:round(r.height),bottom:round(r.bottom),fullyVisible:r.left>=left-1&&r.right<=right+1&&r.top>=top-1&&r.bottom<=bottom+1,visibleHeight:round(Math.max(0,Math.min(r.bottom,bottom)-Math.max(r.top,top))),viewportVerticalDistanceToFit:round(Math.max(0,r.bottom-innerHeight))};
+  };
+  const rectFirst=selector=>rect(select(selector)[0]);
+  const group=selector=>{
+    const boxes=select(selector).map(rect);
+    const heights=boxes.map(x=>x.height).sort((a,b)=>a-b);
+    const middle=Math.floor(heights.length/2);
+    return {selector,count:boxes.length,medianHeight:heights.length?round(heights.length%2?heights[middle]:(heights[middle-1]+heights[middle])/2):null,p90Height:heights.length?heights[Math.ceil(heights.length*.9)-1]:null,fullyVisible:boxes.filter(x=>x.fullyVisible).length,first:boxes[0]??null};
+  };
+  const panel=node=>{
+    const r=rect(node),outer=node.getBoundingClientRect();
+    const intervals=[...node.children].filter(visible).map(child=>{const b=child.getBoundingClientRect();return [Math.max(outer.top,b.top),Math.min(outer.bottom,b.bottom)]}).filter(([a,b])=>b>a).sort((a,b)=>a[0]-b[0]);
+    let covered=0,end=outer.top;
+    for(const [a,b] of intervals){if(b>end){covered+=b-Math.max(a,end);end=b}}
+    const s=getComputedStyle(node);
+    return {box:r,childCount:intervals.length,directChildUnoccupiedVerticalPx:round(Math.max(0,outer.height-covered)),padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],gap:s.gap};
+  };
+  const configs={
+    recurring:{rows:{active:'[data-recurring-status=active]',paid:'.recurring-paid-history > article',summary:'.recurring-summary-card'},panels:'.recurring-summary-grid,.recurring-cycle-overview,.recurring-active-workspace,.inactive-recurring',task:'.recurring-actions .pay-action,.mobile-recurring-list .mobile-pay-action',activity:'.recurring-active-workspace'},
+    lending:{rows:{people:'.lending-person-row,.receivable-person-grid > article',history:'.lending-approved-table tbody tr,.mobile-lending-history > article',metrics:'.lending-metric-grid > article'},panels:'.lending-people-panel,.lending-selected-panel,.lending-quick-panel,.lending-selected-history,.receivable-hero,.receivable-person-grid',task:'.lending-quick-action.lending,.receivable-action.lent',activity:'.lending-selected-history,.mobile-lending-history'},
+    credit:{rows:{purchases:'.credit-purchases-table tbody tr',repayments:'.credit-payments-table tbody tr'},panels:'.credit-card-stage,.credit-card-stage-stats,[data-credit-purchases],[data-credit-repayments],[data-credit-statements],[data-credit-rates]',task:'.credit-card-next-payment button',activity:'[data-credit-purchases]'},
+    savings:{rows:{actions:'.savings-action',goals:'.savings-goal-row',sources:'.savings-source-list > div',recent:'.saving-history > div'},panels:'.savings-action-section,.savings-month-card,.savings-hero,.savings-sources-compact,.savings-recent-compact,.savings-goals',task:'.savings-action',activity:'.savings-action-section'},
+  };
+  const config=configs[page];
+  const sidebar=document.querySelector('.sidebar');
+  const labels=[...(sidebar?.querySelectorAll('nav button span')??[])].filter(visible);
+  const panels=config?select(config.panels):select('.page-stack > section,.page-stack > article,.page-stack > .panel');
+  const tableWrappers=select('.semantic-table-wrap,.desktop-finance-table');
+  const actions=select('button,a[href],summary').filter(node=>!node.disabled&&node.getAttribute('aria-disabled')!=='true');
+  return {
+    viewport:{width:innerWidth,height:innerHeight,devicePixelRatio:devicePixelRatio},theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize,
+    rail:{box:rect(sidebar),visibleLabelCount:labels.length},workspace:rect(main),documentOverflowX:Math.max(0,document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth,documentHeight:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight),workspaceScrollHeight:main.scrollHeight,
+    heading:rectFirst('h1'),firstTask:config?rectFirst(config.task):null,activity:config?rectFirst(config.activity):null,
+    layout:page==='recurring'?{table:rectFirst('.recurring-approved-table-wrap'),list:rectFirst('.mobile-recurring-list'),listPayments:select('.mobile-recurring-list .mobile-pay-action').length}:page==='savings'?{month:rectFirst('.savings-month-card'),goals:rectFirst('.savings-goals'),trend:rectFirst('.savings-trend-card')}:page==='lending'?{people:rectFirst('.lending-people-list,.receivable-person-grid')}:page==='credit'?{context:rectFirst('.credit-context'),statements:rectFirst('[data-credit-statements]'),rates:rectFirst('[data-credit-rates]'),payments:rectFirst('[data-credit-repayments]'),ordered:Boolean(main.querySelector('[data-credit-purchases]')?.compareDocumentPosition(main.querySelector('.credit-context'))&Node.DOCUMENT_POSITION_FOLLOWING)}:undefined,
+    visibleActionCount:actions.map(rect).filter(x=>x.fullyVisible).length,actionCount:actions.length,
+    groups:config?Object.fromEntries(Object.entries(config.rows).map(([name,selector])=>[name,group(selector)])):Object.fromEntries(select('table').map((table,index)=>['table'+index,{count:[...table.querySelectorAll('tbody tr')].filter(visible).length}])),
+    panels:panels.map(panel),scrollableTables:tableWrappers.map(node=>({box:rect(node),scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,horizontalOverflow:Math.max(0,node.scrollWidth-node.clientWidth)}))
+  };
+}
+
 try{
-  await waitHttp(`http://127.0.0.1:${port}/json/version`);
+  browserSession=await launchQaBrowser({binary:chrome,firstPort:9229,profileBase:'/tmp/myfinhub-ui-ux-qa-chrome'});
+  const {port}=browserSession;
   const target=await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(baseUrl)}`,{method:'PUT'}).then(response=>response.json());
   const c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');await c.send('Runtime.enable');await c.send('Network.enable');
   await c.send('Page.addScriptToEvaluateOnNewDocument',{source:`globalThis.__MYFINHUB_QA_ERRORS=[];addEventListener('error',event=>{globalThis.__MYFINHUB_QA_ERRORS.push(String(event.error?.message||event.message||'window error'))});addEventListener('unhandledrejection',event=>{globalThis.__MYFINHUB_QA_ERRORS.push(String(event.reason?.message||event.reason||'unhandled rejection'))});`});
@@ -43,6 +100,92 @@ try{
   const noHeaderCollision=async label=>{const metrics=await c.eval(`(()=>{const brand=document.querySelector('.mobile-brand .brand-mark');const actions=document.querySelector('.top-actions');if(!brand||!actions)return null;const b=brand.getBoundingClientRect(),a=actions.getBoundingClientRect();return {brandRight:Math.round(b.right),actionsLeft:Math.round(a.left),gap:Math.round(a.left-b.right)}})()`);assert(metrics&&metrics.gap>=2,`${label} mobile header brand/action collision: ${JSON.stringify(metrics)}`)};
   const desktopHeadingActions=async label=>{const problems=await c.eval(`(()=>{const failures=[];for(const group of document.querySelectorAll('.page-heading>.heading-actions')){if(!group.getClientRects().length)continue;const buttons=[...group.querySelectorAll(':scope>button')].filter(b=>b.getClientRects().length),g=group.getBoundingClientRect();for(const button of buttons){const r=button.getBoundingClientRect();if(r.left<g.left-1||r.right>g.right+1||r.top<g.top-1||r.bottom>g.bottom+1||button.scrollWidth>button.clientWidth+1||getComputedStyle(button).whiteSpace!=='nowrap')failures.push(button.textContent.trim()||button.getAttribute('aria-label'));for(const svg of button.querySelectorAll(':scope>svg'))if(getComputedStyle(svg).flexShrink!=='0')failures.push('shrinking icon: '+button.textContent.trim());}}return failures})()`);assert(problems.length===0,`${label} desktop heading action geometry: ${JSON.stringify(problems)}`)};
   const noRuntimeErrors=async label=>{const errors=await c.eval('globalThis.__MYFINHUB_QA_ERRORS||[]');assert(errors.length===0,`${label} runtime errors: ${errors.join(' | ')}`)};
+  // A wider desktop viewport must not surrender usable workspace to shell chrome.
+  const assertAdaptiveShell=async()=>{
+    const observations=[],failures=[];
+    const scenarios=[
+      ...['recurring','savings','dashboard','transactions'].map(page=>({page,text:'normal',widths:[680,681,768,834,980,981,1024,1064,1065,1099,1100,1199,1200,1279,1280,1440]})),
+      {page:'recurring',text:'large',widths:[680,681,768,1199,1200,1279,1280,1440]},
+    ];
+    for(const {page,text,widths} of scenarios){
+      let previous=null;
+      for(const width of widths){
+        const label=page+' '+text+' '+width;
+        try{
+          await c.send('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});await navigate({page,text},PAGE_HEADINGS[page]);
+          const metrics=await c.call(function(){
+            const main=document.querySelector('#main-workspace'),rail=document.querySelector('.sidebar'),bar=document.querySelector('.topbar');
+            const links=[...(rail?.querySelectorAll('nav button')??[])],rr=rail?.getBoundingClientRect();
+            const clipped=links.filter(b=>{
+              if(b.scrollWidth>b.clientWidth+1)return true;
+              const span=b.querySelector('span');if(!span?.getClientRects().length)return false;
+              const range=document.createRange();range.selectNodeContents(span);
+              const br=b.getBoundingClientRect();
+              return [...range.getClientRects()].some(x=>x.left<br.left-1||x.right>br.right+1||x.top<br.top-1||x.bottom>br.bottom+1);
+            }).map(b=>b.getAttribute('aria-label'));
+            const pseudo=getComputedStyle(bar,'::before');
+            return {width:main.getBoundingClientRect().width+(innerWidth-document.documentElement.clientWidth),rail:rr?.width??0,mobileNav:Boolean(document.querySelector('.mobile-nav')?.getClientRects().length),
+              unnamed:links.filter(b=>!b.getAttribute('aria-label')||b.title!==b.getAttribute('aria-label')).length,
+              clipped,labels:links.filter(b=>b.querySelector('span')?.getClientRects().length).length,
+              barGap:parseFloat(getComputedStyle(bar).top),backing:parseFloat(pseudo.height),pointer:pseudo.pointerEvents,
+              overflow:Math.max(0,Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth)};
+          }.toString());
+          observations.push({page,text,width,metrics});
+          assert(metrics.unnamed===0&&metrics.clipped.length===0&&metrics.overflow<=1,'adaptive shell named/contained '+label+': '+JSON.stringify(metrics));
+          assert(metrics.labels===(width>=1200?12:0),'rail label visibility matches compact/full mode '+label);
+          assert(Math.abs(metrics.barGap-metrics.backing)<=1&&metrics.pointer==='none','sticky backdrop covers actual shell gap '+label);
+          assert(!previous||previous.rail===0||metrics.width>=previous.width-2,'workspace width must not decrease as viewport grows '+label+': '+JSON.stringify({previous,metrics}));
+          assert(width===680?metrics.rail===0&&metrics.mobileNav:metrics.rail>=88&&!metrics.mobileNav,'desktop-mode reflow navigation boundary '+label+': '+JSON.stringify(metrics));
+          if(width===981)assert(metrics.width>=850,'981px desktop recovers the lost workspace');
+          if(width>=1280)assert(Math.abs(metrics.rail-260)<=1,'full-width desktop rail retained');
+          previous=metrics;
+        }catch(error){failures.push({page,text,width,error:String(error.message||error)});console.error(label,error.message||error);await screenshot('adaptive-shell-failure-'+page+'-'+text+'-'+width);}
+      }
+    }
+    writeFileSync(evidenceDir+'/adaptive-shell-regression.json',JSON.stringify({observations,failures},null,2)+'\n');
+    return failures;
+  };
+  const assertPriorityDensity=(scenario,metrics)=>{
+    const {page,width,state,text}=scenario;
+    if(page==='recurring'&&width<=768&&width>=680&&['normal','recurring-cycles'].includes(state)){
+      const l=metrics.layout,active=metrics.groups.active;
+      assert(l.list&&!l.table&&l.listPayments===active.count&&active.count===(state==='recurring-cycles'?5:2)&&metrics.firstTask&&metrics.scrollableTables.every(t=>t.horizontalOverflow<=1),'recurring content-width list preserves payment access '+width+': '+JSON.stringify(l));
+      if(state==='recurring-cycles')assert(metrics.groups.paid.count===2,'narrow actual paid/partial history retained');
+    }
+    if(page==='recurring'&&text==='normal'){
+      const active=metrics.groups.active;
+      if(state==='normal'&&[981,1024].includes(width)){
+        assert(active.count===2&&active.medianHeight<=150&&active.p90Height<=180&&active.fullyVisible>=1&&metrics.scrollableTables.every(t=>t.horizontalOverflow<=1),'recurring measured density '+width+': '+JSON.stringify(active));
+      }
+      if(state==='recurring-rich'&&width===1024)assert(active.count===9&&active.medianHeight<=170&&active.p90Height<=200&&active.fullyVisible>=1,'recurring rich measured density '+JSON.stringify(active));
+      if(state==='normal'&&width===834)assert(active.count===2&&active.medianHeight<=160&&metrics.scrollableTables.every(t=>t.horizontalOverflow<=373),'recurring tablet measured density '+JSON.stringify(active));
+      if(state==='normal'&&width>=1440)assert(metrics.groups.summary.medianHeight<=100&&metrics.activity?.y<=465,'recurring compact summary and task reachability '+width);
+      if(state==='recurring-cycles'&&width>=981)assert(metrics.groups.paid.count===2,'actual paid and partial history retained '+width);
+      if(state==='normal'&&width===1440)assert(active.medianHeight<=102.3&&active.p90Height<=121.9&&active.fullyVisible===2,'recurring desktop density non-regression '+JSON.stringify(active));
+      if(state==='normal'&&[2560,3840].includes(width))assert(active.medianHeight<=76.8&&active.p90Height<=85.6&&active.fullyVisible===2,'recurring wide density non-regression '+JSON.stringify(active));
+    }
+    if(page==='savings'&&text==='normal'&&['normal','savings-goal-receipts'].includes(state)){
+      const actions=metrics.groups.actions;
+      const limit=width===981?140:width===1024?130:width===1440||width===2560||width===3840?110:null;
+      if(limit!==null)assert(actions.count===3&&actions.fullyVisible===3&&actions.medianHeight<=limit,'savings measured density '+width+': '+JSON.stringify(actions));
+      if([981,1024,1440,2560,3840].includes(width))assert(metrics.layout.month&&metrics.layout.goals&&!metrics.layout.trend&&metrics.groups.goals.count===(state==='savings-goal-receipts'?2:1)&&metrics.groups.goals.medianHeight<=100&&metrics.groups.sources.count===3&&metrics.groups.recent.count===1,'savings compact masked workspace and retained goal/source/recent roles '+width+': '+JSON.stringify(metrics.layout));
+      if([981,1024].includes(width))assert(metrics.layout.goals.y<=850&&metrics.groups.goals.fullyVisible>=1,'savings masked goals reachability '+width+': '+JSON.stringify(metrics.layout.goals));
+    }
+    if(page==='credit'&&text==='normal'&&['normal','credit-limit-long'].includes(state)){
+      const l=metrics.layout;assert(l.ordered&&l.payments?.y>=metrics.activity?.bottom-2&&l.statements?.y>=l.payments.bottom-2&&l.rates?.y>=l.statements.bottom-2&&l.context?.y<=l.statements.y+1,'credit activity and context DOM/visual order '+width);
+      if([981,1024,1099].includes(width))assert(metrics.firstTask?.fullyVisible&&metrics.activity?.y<=950&&metrics.activity.y>metrics.firstTask.y,'credit measured activity-first density '+width+': '+JSON.stringify({task:metrics.firstTask,activity:metrics.activity}));
+      if([1440,2560,3840].includes(width))assert(metrics.firstTask?.fullyVisible&&metrics.activity?.y<=693&&metrics.groups.purchases.fullyVisible>=2,'credit desktop density non-regression '+width);
+    }
+    if(page==='lending'&&text==='normal'&&['normal','lending-rich'].includes(state)){
+      if(width===1099)assert(metrics.groups.metrics.count===3&&metrics.layout.people?.height<=233&&metrics.firstTask,'lending available-width master/detail retains three metrics and contextual actions');
+      const history=metrics.groups.history;
+      if(state==='normal'&&[834,981,1024].includes(width))assert(history.count===1&&history.medianHeight<=135&&history.fullyVisible===1,'lending intermediate history density '+width+': '+JSON.stringify(history));
+      if(state==='lending-rich'&&width===1024)assert(history.count===8&&history.medianHeight<=170&&history.p90Height<=180&&metrics.activity?.y<=850&&metrics.layout.people?.height<=251&&metrics.groups.people.count===6,'lending rich history density and contained people list '+JSON.stringify({history,activity:metrics.activity,people:metrics.layout.people}));
+      if(state==='lending-rich'&&width===1440)assert(metrics.activity?.y<=660&&metrics.layout.people?.height<=233&&metrics.groups.people.count===6,'lending rich desktop task reachability '+JSON.stringify(metrics.layout));
+      if(state==='normal'&&[1440,2560,3840].includes(width))assert(metrics.groups.metrics.medianHeight<=82&&metrics.activity?.y<=630&&history.fullyVisible===1&&metrics.firstTask?.fullyVisible,'lending desktop measured density '+width+': '+JSON.stringify({summary:metrics.groups.metrics,activity:metrics.activity}));
+    }
+    if(['recurring','savings','credit','lending'].includes(page))assert(metrics.documentOverflowX<=1,'priority density document overflow '+page+' '+width);
+  };
   const auditPage=async({page,width,height,state,text='normal',shot=false})=>{await viewport(width,height);await navigate({page,state,text},PAGE_HEADINGS[page]);const label=`${page} ${state||'normal'} ${text} ${width}`;await noOverflow(label);await noUnnamedControls(label);if(width>680)await noUndisclosedIconActions(label);if(width>=1100)await desktopHeadingActions(label);if(width<=680){await touchTargets(label);await noHeaderCollision(label)}await noRuntimeErrors(label);if(shot)await screenshot(`${width<=680?'mobile':'desktop'}-${page}-${state||'normal'}-${text}-${width}`)};
 
   const assertRecurringMaskedCurrency=async label=>{
@@ -71,7 +214,51 @@ try{
     assert(proof.count>0&&proof.pending>0&&proof.failures.length===0,'masked recurring currency stays together within the cell '+label+': '+JSON.stringify(proof));
   };
 
-  if(process.argv.includes('--desktop-targets-only')){
+
+  if(process.argv.includes('--desktop-density-baseline-only')){
+    // Diagnostic only: capture the pre-fix state, including existing overflow,
+    // without weakening or replacing any ordinary/Ready QA assertions.
+    const priorities=['recurring','lending','credit','savings'];
+    const scenarios=[];
+    for(const [width,height] of [[1440,1000],[2560,1080],[3840,2160]])for(const page of PAGE_IDS)scenarios.push({page,width,height,state:'normal',text:'normal'});
+    for(const width of [834,980,981,1024,1099,1100,1280])for(const page of priorities)scenarios.push({page,width,height:1000,state:'normal',text:'normal'});
+    for(const [page,state] of [['recurring','recurring-rich'],['lending','lending-rich'],['credit','credit-limit-long'],['savings','savings-goal-receipts']]){
+      for(const width of [1024,1440])scenarios.push({page,width,height:1000,state,text:'normal'});
+      scenarios.push({page,width:1440,height:1000,state:'extreme',text:'large'},{page,width:1440,height:1000,state:'minimal',text:'normal'});
+    }
+    for(const width of [680,681,768])scenarios.push({page:'recurring',width,height:1000,state:'normal',text:'normal'});
+    for(const width of [720,981,1440])scenarios.push({page:'recurring',width,height:1000,state:'recurring-cycles',text:'normal'});
+    for(const page of priorities)scenarios.push({page,width:720,height:540,state:'normal',text:'large',dpr:2});
+    const results=[],failures=[];
+    const save=()=>writeFileSync(evidenceDir+'/desktop-density-baseline.json',JSON.stringify({schemaVersion:1,scenarios:results,failures},null,2)+'\n');
+    for(const scenario of scenarios){
+      const {page,width,height,state,text,dpr}=scenario;
+      const name=['density',page,width+'x'+height,state,text,...(dpr?['dpr'+dpr]:[])].join('-');
+      try{
+        if(dpr)await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:dpr,mobile:false});else await viewport(width,height);
+        await navigate({page,state:state==='normal'?undefined:state,text},PAGE_HEADINGS[page]);
+        let settled;
+        for(let attempt=0;attempt<120;attempt++){
+          settled=await c.call(inspectSettledPresentation.toString(),[null,false]);
+          if(settled.ready)break;
+          await sleep(50);
+        }
+        assert(settled?.ready,'settled density evidence '+name);
+        await noRuntimeErrors(name);
+        const metrics=await c.call(inspectDensityGeometry.toString(),[page]);
+        assert(metrics.heading&&metrics.workspace,'visible density workspace '+name);
+        if(dpr)assert(metrics.viewport.width===width&&metrics.viewport.devicePixelRatio===dpr,'desktop-mode CSS-equivalent 200% reflow '+name);
+        await screenshot(name);
+        results.push({scenario,metrics,screenshot:name+'.png'});
+        assertPriorityDensity(scenario,metrics);
+      }catch(error){failures.push({scenario,error:String(error.message||error)});console.error(name,error.message||error)}
+      save();
+    }
+    const shellFailures=await assertAdaptiveShell();
+    c.close();
+    assert(failures.length===0&&shellFailures.length===0,'density baseline capture failures: '+failures.length+'; adaptive shell failures: '+shellFailures.length);
+    console.log('Desktop density diagnostic captured '+results.length+' ordinary viewport cases.');
+  }else if(process.argv.includes('--desktop-targets-only')){
   // Owner-selected design evidence: reuse the existing route/interaction
   // assertions, combining density and data stress instead of a Cartesian matrix.
   console.log('UI/UX QA: owner-selected desktop data and interaction states');
@@ -144,6 +331,17 @@ try{
     await c.call("async function(){await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return true}");
     await screenshot(`desktop-target-${width}x${height}-recurring-extreme-large-masked-currency`);
     await assertRecurringMaskedCurrency(width+'x'+height);
+  }
+  const shellFailures=await assertAdaptiveShell();
+  assert(shellFailures.length===0,'adaptive shell regressions: '+JSON.stringify(shellFailures));
+  // Targeted geometry gates supplement the existing interaction/domain matrix.
+  for(const [page,width,state] of [['recurring',981,'normal'],['recurring',1024,'recurring-rich'],['recurring',1440,'normal'],['savings',981,'normal'],['savings',1024,'savings-goal-receipts'],['savings',1440,'normal'],['credit',981,'normal'],['credit',1024,'credit-limit-long'],['credit',1440,'normal'],['lending',981,'normal'],['lending',1024,'lending-rich'],['lending',1440,'normal'],['lending',1440,'lending-rich'],['lending',1099,'normal'],['recurring',720,'recurring-cycles'],['recurring',981,'recurring-cycles']]){
+    await viewport(width,1000);await navigate({page,state:state==='normal'?undefined:state,text:'normal'},PAGE_HEADINGS[page]);
+    let settled;
+    for(let attempt=0;attempt<120;attempt++){settled=await c.call(inspectSettledPresentation.toString(),[null,false]);if(settled.ready)break;await sleep(50);}
+    assert(settled?.ready,'settled priority density '+page+' '+width);
+    await screenshot('priority-density-'+page+'-'+width+'-'+state);
+    assertPriorityDensity({page,width,state,text:'normal'},await c.call(inspectDensityGeometry.toString(),[page]));
   }
   console.log('UI/UX QA: full desktop route matrix');
   for(const page of PAGE_IDS)await auditPage({page,width:1440,height:1000,text:'normal',shot:true});
@@ -325,4 +523,4 @@ try{
 
   c.close();console.log(`UI/UX browser QA passed. Evidence: ${evidenceDir}`);
   }
-}finally{child.kill('SIGTERM')}
+}finally{await browserSession?.stop()}

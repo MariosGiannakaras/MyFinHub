@@ -12,12 +12,14 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
     expect(page).toContain('className="recurring-primary"');
     expect(page).toContain('className="recurring-history"');
     expect(css).toContain('margin-top:-3px');
-    expect(css).toContain('.recurring-active-workspace:has(+.long-term-recurring){margin-bottom:-14px');
+    expect(css).toContain('.recurring-active-workspace:has(+.long-term-recurring){margin-bottom:-12px');
   });
 
   it('gives AnimatedAmount the same summary-value hierarchy as the date metric',()=>{
     expect(css).toContain('.recurring-summary-card>div>b .animated-amount{font:inherit;letter-spacing:inherit}');
     expect(css).toContain('font-size:27px');
+    expect(css).toContain('.recurring-summary-card{min-height:94px');
+    expect(readFileSync(new URL('../src/pages/RecurringCompletion.css',import.meta.url),'utf8')).toContain('@container(min-width:700px){.recurring-paid-history>article');
   });
 
   it('keeps Payment primary while management/navigation controls stay secondary',()=>{
@@ -77,15 +79,32 @@ describe('Recurring post-v1.4 remediation contracts',()=>{
     const base=readFileSync(new URL('../src/styles/recurring-operations-workspace.css',import.meta.url),'utf8');
     const qa=readFileSync(new URL('../scripts/recurring-remediation-qa.mjs',import.meta.url),'utf8');
     expect(base).toContain('.recurring-workspace-table td>small,.recurring-workspace-table td.amount>b{white-space:normal;overflow-wrap:anywhere}');
-    expect(base).toContain('@media(max-width:1099px){.recurring-workspace-table{min-width:1040px}}');
-    expect(css).toContain('.recurring-workspace-table{width:100%;min-width:0;table-layout:fixed;');
+    expect(css).toContain('@media(min-width:681px)');
+    expect(css).toContain('.recurring-approved-table-wrap{overflow:auto;');
+    const completion=readFileSync(new URL('../src/pages/RecurringCompletion.css',import.meta.url),'utf8');
+    expect(completion).toContain('@container(max-width:649px){.recurring-approved-table-wrap{display:none}.mobile-recurring-list{display:grid}');
+    expect(completion).toContain('.mobile-recurring-more{display:none!important}');
+    expect(page).toContain('role="region" aria-label="Πίνακας ενεργών παγίων"');
+    expect(page).toContain('data-compact-metrics');
+    expect(readFileSync(new URL('../src/styles/workspace-heading-metrics.css',import.meta.url),'utf8')).toContain('[data-compact-workspace]{gap:12px}');
+    expect(base).not.toContain('min-width:1040px');
+    expect(css).toContain('.recurring-workspace-table{width:100%;min-width:780px;table-layout:fixed;');
+    expect(readFileSync(new URL('../scripts/ui-ux-hardening-qa.mjs',import.meta.url),'utf8')).toContain('recurring measured density');
     expect(qa).toContain('b.right>wrap.right+1');
     expect(base).toContain('gap:5px;flex-wrap:wrap');
     expect(qa).toContain('textRects.some(rect=>!fits(rect,a)||buttons.some(button=>overlaps(rect,button)))');
     expect(qa).toContain('tablet scroll reaches full action cell');
+    expect(qa).toContain('const singleRow=contentWidth>=700');
+    expect(qa).toContain('lanes.slice(i+1).every(other=>!overlaps(lane,other))');
+    expect(qa).toContain('contained&&separated&&arrangement&&textFits&&controlsFit&&logoFits');
+    expect(qa).toContain("await shot('recurring-paid-history-'+theme+'-'+label)");
+    const focused=readFileSync(new URL('../.github/workflows/fb-focused-rendered-qa.yml',import.meta.url),'utf8');
+    expect(focused).toContain("<!-- run-recurring-history-layout-qa -->");
+    expect(focused).toContain("'recurring-remediation' ||");
   });
   it('makes zero inactive history visually subordinate and improves secondary contrast',()=>{
     expect(page).toContain("inactive-recurring ${inactive.length?'':'is-empty'}");
+    expect(css).toContain('@media(min-width:681px){\n  .recurring-history>.inactive-recurring{min-height:56px');
     expect(css).toContain('.inactive-recurring.is-empty{min-height:50px');
     expect(css).toContain('.inactive-recurring.is-empty>summary{min-height:48px;margin-bottom:0}');
     expect(css).toContain('.inactive-recurring.is-empty>summary small{display:none}');
