@@ -104,7 +104,11 @@ describe('owner screenshot reconciliation #630 shared UX source locks',()=>{
     const shell=read('src/styles/shell-navigation-foundations.css');
     const responsive=read('src/styles/root-responsive-coordination.css');
     expect(shell).toContain('.app-shell>main,.workspace,.page-stack{min-width:0;max-width:100%;box-sizing:border-box}');
-    expect(responsive).toContain('.app-shell>main,.workspace,.page-stack{min-width:0;max-width:100%}');
+    expect(responsive).toContain('.app-shell>main,.workspace,.page-stack{min-width:0;width:100%;max-width:100%}');
+    expect(shell).toContain('grid-template-columns:var(--shell-rail) minmax(0,1fr)');
+    expect(read('src/styles/route-skeleton-system.css')).toContain('grid-template-columns:var(--shell-rail) minmax(0,1fr);gap:var(--shell-gap);padding:var(--shell-gutter)');
+    expect(shell).toContain('.sidebar nav button>span,.nav-group-label{min-width:0;white-space:normal;overflow-wrap:anywhere}');
+    expect(read('scripts/ui-ux-hardening-qa.mjs')).toContain('workspace width must not decrease as viewport grows');
   });
   it('keeps real hover tilt unobstructed and aligns the Dashboard privacy action',()=>{
     const motion=read('src/styles/interaction-motion-states.css');

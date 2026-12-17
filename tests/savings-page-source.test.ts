@@ -92,6 +92,13 @@ describe('Savings page action hierarchy',()=>{
     expect(source).toContain("goalField(surface,'balance',privacyMoney(savingsBalance))");
     expect(source).toContain("goalField(surface,'target',privacyMoney(goal.targetAmount))");
     expect(composition).not.toMatch(/nth-child|nth-of-type/);
+    expect(composition).toContain('.savings-action-section{container-type:inline-size}');
+    expect(composition).toContain('@container(min-width:780px)');
+    expect(composition).toContain('@container savings-workspace (min-width:780px)');
+    expect(composition).toContain('.savings-dashboard:not(:has(>.savings-trend-card))');
+    expect(source).toContain('empty-state--compact');
+    expect(source).toContain('{privacyVisible?<>\n        <article className="savings-trend-card">');
+    expect(source).toContain('{breakdown.rows.length?<details data-savings-period-history');
     expect(composition).toContain('[data-saving-source=manual_transfer]');
     expect(composition).toContain('[data-saving-source=cash_offset]');
     expect(composition).toContain('font-variant-numeric:tabular-nums');
@@ -210,7 +217,7 @@ describe('Savings page action hierarchy',()=>{
   });
 
   it('renders a real no-goal empty state and makes shared-pool semantics explicit',()=>{
-    expect(source).toContain('className="empty-state savings-goals-empty"');
+    expect(source).toContain('className="empty-state empty-state--compact savings-goals-empty"');
     expect(source).toContain('Το κοινό υπόλοιπο αποταμίευσης είναι {privacyMoney(savingsBalance)}');
     expect(source).toContain('<span>Κοινό υπόλοιπο</span>');
     expect(source).not.toContain('className="savings-goal-row placeholder"');

@@ -82,7 +82,16 @@ describe('shared session privacy contract',()=>{
   it('masks Savings and Loan summaries, including chart and goal-projection output',()=>{
     for(const source of [transactions,savings,loans])expect(source).toContain('<MoneyVisibilityToggle visible={privacyVisible} onChange={onPrivacyVisibleChange}');
     expect(savings).toContain('<AnimatedAmount hidden={!privacyVisible} value={flow.saving}');
-    expect(savings).toContain('{privacyVisible?<svg className="savings-trend-chart"');
+    const guardedTrend=savings.match(/\{privacyVisible\?<>\s*<article className="savings-trend-card">([\s\S]*?)<\/article>\s*<\/>:null\}/)?.[1];
+    // Both numeric axis geometry and the percentage legend must be unmounted
+    // while masked; neither can move outside the privacy conditional.
+    expect(guardedTrend).toContain('<svg className="savings-trend-chart"');
+    expect(guardedTrend).toContain('className="savings-chart-legend"');
+    expect(guardedTrend).toContain('formatFinanceAxisEuro(tick)');
+    expect(guardedTrend).toContain('Math.round(target*100)');
+    expect(savings.match(/className="savings-trend-chart"/g)).toHaveLength(1);
+    expect(savings.match(/className="savings-chart-legend"/g)).toHaveLength(1);
+    expect(savings).toContain('{!privacyVisible?<div className="empty-state empty-state--compact" role="note">Η εξέλιξη ποσών είναι κρυφή.</div>:null}');
     expect(savings).toContain('<SavingsGoalProjectionPanel privacyVisible={privacyVisible}');
     const projection=readFileSync(new URL('../src/components/SavingsGoalProjectionPanel.tsx',import.meta.url),'utf8');
     expect(projection).toContain('privacyMoney(projection.sharedSavingsBalance)');

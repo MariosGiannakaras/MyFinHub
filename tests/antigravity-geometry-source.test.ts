@@ -12,7 +12,10 @@ describe('Antigravity geometry reconciliation',()=>{
     expect(read('src/styles/cards-v15-presentation.css')).not.toContain('html[data-theme="dark"] .bank-column-head .bank-add-btn');
   });
   it('keeps shell backdrop in the sticky gap, limits sticky details to usable heights and wraps financial values',()=>{
-    expect(read('src/styles/shell-navigation-foundations.css')).toContain('inset:-14px 0 auto;height:14px;background:var(--canvas);z-index:-1;pointer-events:none');
+    const shell=read('src/styles/shell-navigation-foundations.css');
+    expect(shell).toContain('position:sticky;top:var(--shell-gutter);z-index:25');
+    expect(shell).toContain('inset:calc(-1*var(--shell-gutter)) 0 auto;height:var(--shell-gutter);background:var(--canvas);z-index:-1;pointer-events:none');
+    expect(read('src/styles/root-responsive-coordination.css')).toContain('--shell-gutter:6px;display:block');
     expect(read('src/styles/transactions-approved.css')).toContain('@media(min-width:1181px) and (min-height:480px){.transactions-detail-panel{position:sticky;top:88px;align-self:start;min-height:0;max-height:calc(100dvh - 104px);overflow-y:auto}}');
     expect(read('src/styles/credit-approved-target.css')).toContain('small.credit-limit-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}');
     expect(read('src/styles/savings-desktop-composition.css')).toContain('.savings-route-target :is(b,small,em){min-width:0;white-space:normal;overflow-wrap:anywhere}');

@@ -26,6 +26,7 @@ jobs:
        contains(github.event.pull_request.body, '<!-- run-649-card-copy-qa -->') ||
        contains(github.event.pull_request.body, '<!-- run-649-settings-data-qa -->') ||
        contains(github.event.pull_request.body, '<!-- run-649-recurring-asset-qa -->') ||
+       contains(github.event.pull_request.body, '<!-- run-recurring-history-layout-qa -->') ||
        contains(github.event.pull_request.body, '<!-- run-649-quick-receipt-qa -->') ||
        contains(github.event.pull_request.body, '<!-- run-649-card-vault-receipt-qa -->') ||
        contains(github.event.pull_request.body, '<!-- run-649-shell-savings-receipt-batch-qa -->') ||
@@ -68,6 +69,8 @@ jobs:
           'quick-finance-ambiguous' ||
           contains(github.event.pull_request.body, '<!-- run-649-recurring-asset-qa -->') &&
           'recurring-service-brand' ||
+          contains(github.event.pull_request.body, '<!-- run-recurring-history-layout-qa -->') &&
+          'recurring-remediation' ||
           contains(github.event.pull_request.body, '<!-- run-649-credit-copy-stale-qa -->') &&
           'credit-stack-remediation' ||
           contains(github.event.pull_request.body, '<!-- run-649-card-copy-qa -->') &&

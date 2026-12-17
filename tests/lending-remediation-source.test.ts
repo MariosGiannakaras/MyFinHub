@@ -24,12 +24,20 @@ describe('Lending post-v1.4 remediation contracts',()=>{
   it('bounds the approved desktop master/detail composition on wide screens',()=>{
     expect(css).toContain('width:min(100%,1500px);margin-inline:auto');
     expect(css).toContain('grid-template-columns:minmax(300px,380px) minmax(0,1fr)');
+    expect(css).toContain('@container lending-workspace (min-width:920px)');
+    expect(page).toContain('value="all-people"');
+    expect(page).toContain('historyFilter===\'all-people\'?history:');
     expect(css).toContain('width:min(100%,1120px);margin-inline:auto;min-width:760px');
   });
 
   it('makes sparse people states deliberate without collapsing the approved model',()=>{
     expect(page).toContain("filteredPeople.length<=2?'is-sparse':''");
-    expect(css).toContain('.lending-people-panel{padding:11px 10px 10px;min-height:390px');
+    expect(css).toContain('.lending-people-panel{padding:11px 10px 10px;overflow:hidden}');
+    expect(css).toContain('gap:14px;align-items:start}');
+    expect(css).not.toContain('min-height:390px');
+    expect(css).toContain('max-height:232px;overflow:auto;scrollbar-width:thin');
+    expect(page).toContain('tabIndex={0} role="region" aria-label="Λίστα προσώπων"');
+    expect(page).toContain('Συνολικά προς είσπραξη: <b><AnimatedAmount value={total} hidden={!privacyVisible}/>');
     expect(css).toContain('.lending-people-panel.is-sparse{background:linear-gradient');
   });
 
