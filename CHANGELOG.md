@@ -4,6 +4,11 @@ All notable MyFinHub changes are recorded here. Release artifacts remain availab
 
 ## [Unreleased]
 
+## [1.7.10] — 2026-12-18 (release candidate; publication pending)
+
+- Desktop-first workspace density (#738 / #741): adaptive shell and compact shared metrics/empty states, responsive Recurring operations and payment history, compact Lending master/detail and all-person history access, Credit activity-first hierarchy and bounded artwork, and Savings source/movement/goal composition. Preserve financial semantics, privacy, accessibility and smaller-view Web compatibility.
+- Accepted 5/5 implementations and 10/10 sub-implementations; [integrated develop CI](https://github.com/MariosGiannakaras/MyFinHub/actions/runs/50158320281) SUCCESS. Exact Ready CI 50153732467 and direct CodeQL 50152278631 passed; 2949 tests, 1265 focused Chromium captures and direct artifact acceptance, Windows/WebKit/performance and existing bundle caps. No dependency, API, database or Android changes. Version-only package metadata; production promotion and Windows publication not yet verified.
+
 ## [1.7.9] — 2026-12-17 (Web/API production and Windows desktop)
 
 - Desktop workspaces: consistent headings, loading axes, readable cards and charts, transaction table and detail layout, and aligned Settings, Credit, Recurring and Savings workspaces at 2560×1080 and 3840×2160.
