@@ -1093,7 +1093,7 @@
       "category": "desktop-packaging",
       "severity": "high",
       "rootCause": "Bundle preparation only checked that dist/index.html existed, so supported from-dist commands could package stale or modified frontend artifacts after a source change or failed build.",
-      "prevention": "Record a clean source commit/tree and all actual output file hashes only after successful standard build and guards; invalidate previous receipt before rebuilding; require the matching receipt before supported package preparation. Keep ordinary Vercel/local development distinct; verify missing/dirty/changed/tampered cases and actual Windows gates. Invalidate the desktop receipt before ordinary rebuilds too; ignore only known compiler-generated caches, never arbitrary untracked source. The fallback source installer must use the same verified desktop:dist path.",
+      "prevention": "Record a clean source commit/tree and all actual output file hashes only after successful standard build and guards; invalidate previous receipt before rebuilding; require the matching receipt before supported package preparation. Keep ordinary Vercel/local development distinct; verify missing/dirty/changed/tampered cases and actual Windows gates. Invalidate the desktop receipt before ordinary rebuilds too; ignore only known compiler-generated caches, never arbitrary untracked source. The fallback source installer must use the same verified desktop:dist path. Clean-launch CI must commit only the synthetic runtime-defaults fixture locally on the exact runner checkout, prove its parent and single-path delta, retain production isolation and a clean source receipt, use read-only checkout without persisted credentials, and never publish the fixture.",
       "paths": [
         "scripts/desktop-dist-provenance.mjs",
         "scripts/desktop-dist-provenance-selftest.mjs",
@@ -1103,15 +1103,18 @@
         ".github/workflows/desktop-windows.yml",
         ".github/workflows/desktop-publish-release.yml",
         "desktop/install-windows.ps1",
-        ".gitignore"
+        ".gitignore",
+        ".github/workflows/desktop-clean-launch.yml"
       ],
       "evidence": [
-        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655",
+        "https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52330454532"
       ],
       "guards": [
         "tests/clean-code-guards.test.ts",
         "tests/release-readiness-source.test.ts",
-        "tests/workflow-optimization-source.test.ts"
+        "tests/workflow-optimization-source.test.ts",
+        "tests/desktop-first-run-source.test.ts"
       ]
     },
     {

@@ -71,6 +71,30 @@ describe('Windows no-setup startup/recovery contract', () => {
     expect(renderer).not.toContain("require('electron')");
   });
 
+  it('binds isolated clean-launch packaging to a local-only committed fixture', () => {
+    const start = cleanLaunchWorkflow.indexOf('- name: Isolate CI from production Supabase config');
+    const build = cleanLaunchWorkflow.indexOf('run: npm run desktop:dist');
+    expect(start).toBeGreaterThan(-1);
+    expect(build).toBeGreaterThan(start);
+    const isolate = cleanLaunchWorkflow.slice(start, build);
+    expect(cleanLaunchWorkflow).toContain('persist-credentials: false');
+    expect(cleanLaunchWorkflow).not.toContain('contents: write');
+    expect(cleanLaunchWorkflow).not.toMatch(/^\s*git\s+push\b/m);
+    expect(isolate).toContain('$base -ne $env:GITHUB_SHA');
+    expect(isolate).toContain("$path = 'desktop/runtime-defaults.cjs'");
+    expect(isolate).toContain('$before.Count -ne 0');
+    expect(isolate).toContain('$changed.Count -ne 1');
+    expect(isolate).toContain("commit --only -m 'test: isolate clean-launch runtime defaults' -- $path");
+    expect(isolate).toContain("$parent = git rev-parse --verify 'HEAD^'");
+    expect(isolate).toContain('$parent -ne $base');
+    expect(isolate).toContain('$committed[0] -cne $path');
+    expect(isolate).toContain('$after.Count -ne 0');
+    expect(isolate).toContain("https://desktop-smoke.invalid");
+    expect(isolate).toContain('Production Supabase URL leaked into clean-launch CI build.');
+    expect(isolate.indexOf('CI Supabase URL isolation failed.')).toBeLessThan(isolate.indexOf('commit --only'));
+    expect(isolate.indexOf('commit --only')).toBeLessThan(isolate.indexOf('$after.Count -ne 0'));
+  });
+
   it('requires a clean installed-user launch gate before this fix can merge', () => {
     expect(cleanLaunchWorkflow).toContain('Clean installed-user launch without runtime provisioning');
     expect(cleanLaunchWorkflow).toContain('runtime-defaults.cjs');
