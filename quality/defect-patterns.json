@@ -1222,6 +1222,29 @@
       "guards": [
         "tests/workflow-optimization-source.test.ts"
       ]
+    },
+    {
+      "id": "FP-059",
+      "title": "Desktop recovery must never revive legacy local configuration or server vault keys",
+      "category": "security-auth",
+      "severity": "high",
+      "rootCause": "Although bootstrap stripped server secrets and attempted to clean obsolete provisioning files, the host still loaded/migrated/persisted those files, decrypted local vault keys and accepted a provisioning payload on startup retry. Failed legacy cleanup could revive obsolete state; the development launcher also inherited the server-only vault key until bootstrap stripped it.",
+      "prevention": "Use only host-owned validated public configuration. Recovery returns diagnostics/progress and accepts no provisioning payload. Never consume legacy provisioning files; keep existing best-effort cleanup separate from runtime correctness. Strip privileged values before Electron developer launch and local backend spawn; preserve sender checks and canonical server-side vault proxy. Exercise exact child environment and missing-config refusal, recovery IPC/source contracts and isolated installed launch.",
+      "paths": [
+        "desktop/bootstrap.cjs",
+        "desktop/main.cjs",
+        "desktop/preload.cjs",
+        "desktop/dev.mjs",
+        ".env.example",
+        "docs/WINDOWS_STARTUP_RECOVERY.md"
+      ],
+      "guards": [
+        "tests/desktop-source.test.ts",
+        "tests/desktop-first-run-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

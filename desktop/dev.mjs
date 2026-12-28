@@ -35,4 +35,6 @@ if(!fs.existsSync(electronExe))throw new Error('Electron is not installed. Run n
 const env={...process.env,RHEOMIQ_DESKTOP_NODE:process.execPath};
 delete env.SUPABASE_SECRET_KEY;
 delete env.SUPABASE_SERVICE_ROLE_KEY;
+delete env.CARD_VAULT_KEY;
+delete env.CARD_VAULT_KEY_VERSION;
 await run(electronExe,['.'],desktopDir,env);

@@ -6,6 +6,7 @@
     "node": "24.x"
   },
   "scripts": {
+    "precheck": "node ../scripts/source-quality-preflight.mjs",
     "check": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
