@@ -1,0 +1,34 @@
+# Temporary focused compatibility proof; remove before protected integration.
+name: Portable source-quality preflight preparation
+on:
+  push:
+    branches: [chore/655-portable-source-preflight]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: node --test scripts/source-quality-preflight-selftest.mjs scripts/lockfile-coherence-selftest.mjs
+      - run: npm run security:guard
+      - name: Verify ordinary source-export build without Git or API compiler
+        run: |
+          set -euo pipefail
+          export_dir="$RUNNER_TEMP/myfinhub-preflight-export"
+          mkdir -p "$export_dir"
+          git archive HEAD | tar -xf - -C "$export_dir"
+          cd "$export_dir"
+          test ! -e .git
+          npm ci --prefer-offline --no-audit --no-fund
+          test ! -e api/node_modules
+          npx --no-install vitest run tests/source-quality-preflight.test.ts tests/release-readiness-source.test.ts tests/rendered-qa-source.test.ts tests/release-version-coherence.test.ts
+          npm run build
+          npm ci --prefix api --prefer-offline --no-audit --no-fund
+          npm run check --prefix api
