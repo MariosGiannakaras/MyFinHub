@@ -67,3 +67,14 @@ test('rejects unknown artifacts and never follows a linked directory',t=>{
   assert.match(result.stderr,/unclassified artifact type/);
   assert.match(result.stderr,/unsupported nonregular artifact/);
 });
+
+test('reports a synthetic Luhn-valid test value without disclosing any digits',t=>{
+  const {dist,run}=fixture(t);
+  const testValue='4111'.repeat(1)+'1111'.repeat(3);
+  writeFileSync(join(dist,'payment-fixture.js'),testValue);
+  const result=run();
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/possible payment-card PAN/);
+  assert.ok(!result.stderr.includes(testValue));
+  assert.ok(!result.stderr.includes('PAN ending'));
+});

@@ -56,7 +56,9 @@ describe('release-readiness source contracts',()=>{
   });
 
   it('reruns Windows package validation when root production-build inputs change',()=>{
+    expect(pkg.scripts.prebuild).toContain('scripts/lockfile-coherence.mjs');
     expect(pkg.scripts.prebuild).toContain('scripts/sync-ocr-assets.mjs');
+    expect(pkg.scripts.prebuild.indexOf('lockfile-coherence.mjs')).toBeLessThan(pkg.scripts.prebuild.indexOf('sync-ocr-assets.mjs'));
     expect(pkg.scripts.build).toContain('tsc -b');
     expect(pkg.scripts.build).toContain('vite build');
     expect(pkg.scripts.build).toContain('scripts/bundle-budget.mjs');
@@ -172,8 +174,9 @@ describe('release-readiness source contracts',()=>{
     expect(privacyArtifactGuard).toContain("'SUPABASE_SECRET_KEY'");
     expect(privacyArtifactGuard).toContain("'SUPABASE_SERVICE_ROLE_KEY'");
     expect(privacyArtifactGuard).toContain("'CARD_VAULT_KEY'");
-    expect(privacyArtifactGuard).toContain("possible payment-card PAN ending");
-    expect(privacyArtifactGuard).toContain("Release privacy artifact guard passed.");
+    expect(privacyArtifactGuard).toContain('possible payment-card PAN');
+    expect(privacyArtifactGuard).not.toContain('PAN ending');
+    expect(privacyArtifactGuard).toContain('Release privacy artifact guard passed (');
   });
 
 

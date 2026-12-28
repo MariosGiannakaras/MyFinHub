@@ -25,7 +25,9 @@ jobs:
       - name: Install existing root dev dependencies for locked CSS parser
         run: npm ci --prefer-offline --no-audit --no-fund
       - name: Inventory and AST scan regression fixtures (no build)
-        run: node --test scripts/clean-code-inventory-selftest.mjs scripts/clean-code-source-scan-selftest.mjs scripts/security-guard-selftest.mjs scripts/desktop-update-selftest.mjs scripts/privacy-artifact-guard-selftest.mjs scripts/clean-code-config-scan-selftest.mjs
+        run: node --test scripts/clean-code-inventory-selftest.mjs scripts/clean-code-source-scan-selftest.mjs scripts/security-guard-selftest.mjs scripts/desktop-update-selftest.mjs scripts/privacy-artifact-guard-selftest.mjs scripts/clean-code-config-scan-selftest.mjs scripts/lockfile-coherence-selftest.mjs
+      - name: Check actual release lockfile coherence before any build
+        run: node scripts/lockfile-coherence.mjs
       - name: Run actual TypeScript runtime dependency graph (no build)
         run: npm run hygiene:cycles
       - name: Run hardened tracked privacy guard
