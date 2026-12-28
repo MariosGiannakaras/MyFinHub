@@ -30,6 +30,10 @@ jobs:
         run: node scripts/lockfile-coherence.mjs
       - name: Run actual TypeScript runtime dependency graph (no build)
         run: npm run hygiene:cycles
+      - name: Compile typed consumers and check unused symbols (no emit)
+        run: npm run hygiene:unused
+      - name: Run focused existing source regression tests (no build)
+        run: npx --no-install vitest run tests/finance-projection-chunk-source.test.ts tests/desktop-source.test.ts tests/release-version-coherence.test.ts tests/release-readiness-source.test.ts tests/rendered-qa-source.test.ts
       - name: Run hardened tracked privacy guard
         run: npm run security:guard
       - name: Generate exact tracked-tree inventory
@@ -45,7 +49,10 @@ jobs:
         run: |
           node scripts/clean-code-config-scan.mjs > "$RUNNER_TEMP/myfinhub-clean-code/config-scan.json"
           node -e 'const r=require(process.argv[1]); console.log(JSON.stringify({commit:r.commit,totals:r.totals,otherExtensions:r.otherExtensions},null,2))' "$RUNNER_TEMP/myfinhub-clean-code/config-scan.json"
+      - name: Verify actual production-mode dist and prebuild guard (validation build only, no release)
+        run: npm run build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: myfinhub-clean-code-inventory-${{ github.sha }}
           path: ${{ runner.temp }}/myfinhub-clean-code/*.json
