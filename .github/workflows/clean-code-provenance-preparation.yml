@@ -26,7 +26,7 @@ jobs:
       - run: npm run defects:check
       - run: node --test scripts/desktop-dist-provenance-selftest.mjs
       - run: npm run hygiene:unused
-      - run: npx --no-install vitest run tests/clean-code-guards.test.ts tests/validation.test.ts tests/card-state-validation.test.ts tests/shared-purchases.test.ts tests/finance-semantic-validation.test.ts tests/desktop-source.test.ts tests/release-version-coherence.test.ts tests/release-readiness-source.test.ts tests/workflow-optimization-source.test.ts
+      - run: npx --no-install vitest run tests/clean-code-guards.test.ts tests/validation.test.ts tests/card-state-validation.test.ts tests/shared-purchases.test.ts tests/finance-semantic-validation.test.ts tests/desktop-source.test.ts tests/release-version-coherence.test.ts tests/release-readiness-source.test.ts tests/workflow-optimization-source.test.ts tests/rendered-qa-source.test.ts
       - run: npm run security:guard
       - name: Validate actual desktop frontend build provenance (no package or release)
         run: |
@@ -41,3 +41,27 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
+
+  fallback-windows:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Validate Windows PowerShell fallback without provisioning
+        shell: pwsh
+        run: |
+          $originalAppData = $env:APPDATA
+          $sandbox = Join-Path $env:RUNNER_TEMP ('myfinhub-fallback-' + [Guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $sandbox | Out-Null
+          try {
+            $env:APPDATA = $sandbox
+            foreach ($name in @('SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'CARD_VAULT_KEY', 'CARD_VAULT_KEY_VERSION', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY')) {
+              [Environment]::SetEnvironmentVariable($name, $null, 'Process')
+            }
+            powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File desktop\install-windows.ps1 -ValidateOnly
+            if ($LASTEXITCODE -ne 0) { throw 'Fallback installer validation failed.' }
+            if (@(Get-ChildItem -LiteralPath $sandbox -Force).Count -ne 0) { throw 'Fallback validation unexpectedly wrote user configuration.' }
+          } finally { $env:APPDATA = $originalAppData }

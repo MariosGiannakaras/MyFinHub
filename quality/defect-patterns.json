@@ -1006,17 +1006,19 @@
       "category": "desktop-packaging",
       "severity": "high",
       "rootCause": "Updater buffered metadata before enforcing limits, ignored short file writes, attempted partial cleanup before closing the Windows handle and only checked existence before executing a previously downloaded installer.",
-      "prevention": "Stream bounded metadata, require exact release asset size, complete short writes, close before deleting partial files, hash actual persisted bytes, bind receipt to the exact release and verify again before the delayed helper executes. Preserve explicit confirmation, existing approved host/owner and size policy; do not claim same-user tamper-proof signing.",
+      "prevention": "Stream bounded metadata, require exact release asset size, complete short writes, close before deleting partial files, hash actual persisted bytes, bind receipt to the exact release and verify again before the delayed helper executes. Preserve explicit confirmation, existing approved host/owner and size policy; do not claim same-user tamper-proof signing. Apply the same controlled release identity, HTTPS host/redirect checks, bounded streaming, exact sizes and final checksum verification to the separate PowerShell fallback installer.",
       "paths": [
         "desktop/main.cjs",
         "scripts/desktop-update-selftest.mjs",
-        "tests/desktop-source.test.ts"
+        "tests/desktop-source.test.ts",
+        "desktop/install-windows.ps1"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ],
       "guards": [
         "tests/clean-code-guards.test.ts",
+        "tests/desktop-source.test.ts",
         "tests/desktop-source.test.ts"
       ]
     },
@@ -1091,7 +1093,7 @@
       "category": "desktop-packaging",
       "severity": "high",
       "rootCause": "Bundle preparation only checked that dist/index.html existed, so supported from-dist commands could package stale or modified frontend artifacts after a source change or failed build.",
-      "prevention": "Record a clean source commit/tree and all actual output file hashes only after successful standard build and guards; invalidate previous receipt before rebuilding; require the matching receipt before supported package preparation. Keep ordinary Vercel/local development distinct; verify missing/dirty/changed/tampered cases and actual Windows gates.",
+      "prevention": "Record a clean source commit/tree and all actual output file hashes only after successful standard build and guards; invalidate previous receipt before rebuilding; require the matching receipt before supported package preparation. Keep ordinary Vercel/local development distinct; verify missing/dirty/changed/tampered cases and actual Windows gates. Invalidate the desktop receipt before ordinary rebuilds too; ignore only known compiler-generated caches, never arbitrary untracked source. The fallback source installer must use the same verified desktop:dist path.",
       "paths": [
         "scripts/desktop-dist-provenance.mjs",
         "scripts/desktop-dist-provenance-selftest.mjs",
@@ -1099,7 +1101,9 @@
         "desktop/package.json",
         "desktop/prepare-build.mjs",
         ".github/workflows/desktop-windows.yml",
-        ".github/workflows/desktop-publish-release.yml"
+        ".github/workflows/desktop-publish-release.yml",
+        "desktop/install-windows.ps1",
+        ".gitignore"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
@@ -1108,6 +1112,26 @@
         "tests/clean-code-guards.test.ts",
         "tests/release-readiness-source.test.ts",
         "tests/workflow-optimization-source.test.ts"
+      ]
+    },
+    {
+      "id": "FP-054",
+      "title": "Fallback Windows installer must not reintroduce obsolete secret provisioning",
+      "category": "security-auth",
+      "severity": "high",
+      "rootCause": "The legacy PowerShell installer still requested public infrastructure values and the server-side Card Vault encryption key, wrote pending-provision.json, and bootstrapped Node 22 despite the current application-owned Node 24 and remote card-vault contract. The previous ValidateOnly CI supplied synthetic provisioning keys and therefore failed to catch this obsolete path.",
+      "prevention": "Remove provisioning prompts, secret/config reads and writes from both installer modes; clear inherited server-only keys in the installer child process, use the app-owned runtime and current Node 24 verified source path including API dependencies. Test offline fallback validation in isolated APPDATA with no configuration, preserve existing bootstrap legacy cleanup without accessing user data in the installer.",
+      "paths": [
+        "desktop/install-windows.ps1",
+        ".github/workflows/desktop-windows.yml",
+        "desktop/bootstrap.cjs",
+        "desktop/runtime-defaults.cjs"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ],
+      "guards": [
+        "tests/desktop-source.test.ts"
       ]
     }
   ]

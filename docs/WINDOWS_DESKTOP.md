@@ -130,7 +130,7 @@ INSTALL_MYFINHUB_WINDOWS.bat --install
 INSTALL_MYFINHUB_WINDOWS.bat --latest
 ```
 
-`--install` delegates to the existing `desktop/install-windows.ps1` installer workflow. `--latest` delegates to the same script with `-Latest` to install the latest published Windows release. That PowerShell installer retains its separate verified Node.js/runtime bootstrap and release-verification behavior; the no-argument developer helper does **not** download or bootstrap Node automatically.
+`--install` delegates to the existing `desktop/install-windows.ps1` installer workflow. `--latest` delegates to the same script with `-Latest` to install the latest published Windows release. The PowerShell fallback no longer reads or requests infrastructure configuration and never writes provisioning files. Source installation uses Node 24 (including a checksum-verified pinned bootstrap when needed), root/API/desktop installs and the same verified `desktop:dist` package path. `--latest` needs no Node installation: it accepts the exact stable release asset and checksum pair, checks every HTTPS redirect against the controlled hosts, bounds metadata and installer streams, and rechecks the verified file immediately before launch. The no-argument developer helper does **not** download or bootstrap Node automatically.
 
 Normal users should install `MyFinHub-Setup-*.exe` once and use the in-app updater. Neither the repository-local development helper nor the fallback installation commands are needed for regular released installations.
 
