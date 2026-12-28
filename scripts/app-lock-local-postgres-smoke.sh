@@ -2,13 +2,11 @@
 # Only uses the ephemeral PostgreSQL installation on the existing CI runner.
 # NEVER use any production or remote database for these security tests.
 set -euo pipefail
-if env | grep -Eq '^(SUPABASE_URL|DATABASE_URL|PGHOST)='; then
-  echo "Refusing an environment configured for a remote database" >&2
-  exit 1
-fi
+source "$(dirname "${BASH_SOURCE[0]}")/local-postgres-smoke-common.sh"
+assert_local_postgres_smoke_environment || exit 1
 command -v psql >/dev/null || { echo "PostgreSQL missing" >&2; exit 1; }
 sudo service postgresql start >/dev/null
-sudo -u postgres psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d postgres <<'SQL'
+local_postgres_smoke psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d postgres <<'SQL'
 BEGIN;
 DO $$ BEGIN
  IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;

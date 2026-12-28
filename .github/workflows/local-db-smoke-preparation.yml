@@ -1,0 +1,33 @@
+# Temporary narrow M6 evidence workflow, remove before protected PR.
+name: Local PostgreSQL smoke boundary preparation
+on:
+  push:
+    branches: [chore/655-local-db-and-css-audit]
+permissions:
+  contents: read
+concurrency:
+  group: local-db-and-css-audit-preparation
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/lockfile-coherence.mjs
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm ci --prefix api --prefer-offline --no-audit --no-fund
+      - run: npm run defects:preflight -- --base HEAD^1
+      - run: npm run defects:check
+      - run: node --test scripts/local-postgres-smoke-selftest.mjs scripts/clean-code-css-cascade-selftest.mjs
+      - run: npx --no-install vitest run tests/clean-code-guards.test.ts tests/production-migration-ledger-source.test.ts
+      - run: npm run security:guard
+      - run: bash scripts/app-lock-local-postgres-smoke.sh
+      - run: bash scripts/repayment-chronology-local-postgres-smoke.sh
+      - run: bash scripts/finance-event-cents-local-postgres-smoke.sh
