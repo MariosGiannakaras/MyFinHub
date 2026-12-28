@@ -104,7 +104,12 @@ describe('Dashboard first-paint performance contract',()=>{
     expect(dashboard).toContain('return forecast.movements.filter');
     expect(dashboard).toContain('},[forecast]);');
     expect(dashboard).toContain('useMemo(()=>budgetProgress(data,month,asOf,false),[data,month,asOf])');
-    expect(attention).toContain('collectAttentionItems(data,asOf,forecast)');
+    expect(attention).toContain('const balances=accountBalances(data,asOf)');
+    expect(attention).toContain('cashFlowForecast(data,asOf,30,balances)');
+    expect(attention).toContain('collectAttentionItems(data,asOf,forecast,balances)');
+    expect(attention).toContain('const {forecast,items}=projectAttention(data,asOf)');
+    expect(attention.match(/\baccountBalances\(data,asOf\)/g)?.length).toBe(1);
+    expect(attention.match(/\btransactionCandidates\(data,asOf\)/g)?.length).toBe(1);
     expect(attention).toContain('...forecastAttention(data,asOf,forecast)');
     expect(dashboard).toContain('if(!privacyVisible){setRenderDeferredCharts(false);return}');
   });

@@ -71,7 +71,11 @@ describe('Attention post-v1.4 remediation contracts',()=>{
     const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
     expect(model).toContain("budgetProgress(data,asOf.slice(0,7),asOf,false)");
     expect(model).toContain('const balances=accountBalances(data,asOf)');
-    expect(model).toContain('const forecast=cashFlowForecast(data,asOf,30)');
+    expect(model).toContain('const forecast=cashFlowForecast(data,asOf,30,balances)');
+    expect(model).toContain('currentBalanceAttention(data,asOf,balances)');
+    expect(model).toContain('const candidates=transactionCandidates(data,asOf)');
+    expect(model).toContain('uncategorizedTransactionAttention(candidates)');
+    expect(model).toContain('duplicateTransactionAttention(candidates)');
     expect(model).toContain("action:'open_forecast'");
     expect(model).toContain("if(item.severity==='danger')throw new Error");
     expect(model).toContain('decision.fingerprint!==item.fingerprint');

@@ -250,11 +250,11 @@ function futureDatedEvents(data: FinanceData, asOf: string, endDate: string, ids
   return result;
 }
 
-export function cashFlowForecast(data: FinanceData, asOf: string, horizon: ForecastHorizon): CashFlowForecast {
+/** The optional opening balances must belong to this exact data snapshot and asOf date. */
+export function cashFlowForecast(data: FinanceData, asOf: string, horizon: ForecastHorizon, current:Readonly<Record<string,number>>=accountBalances(data,asOf)): CashFlowForecast {
   const endDate = addDays(asOf, horizon);
   const accounts = allAccounts(data).filter((account) => account.kind !== 'credit');
   const ids = new Set(accounts.map((account) => account.id));
-  const current = accountBalances(data, asOf);
   const balances = Object.fromEntries(accounts.map((account) => [account.id, Number(current[account.id] || 0)]));
   const currentPortfolio = Object.values(balances).reduce((sum, value) => sum + value, 0);
   const omitted: string[] = [];

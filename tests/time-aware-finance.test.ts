@@ -44,6 +44,28 @@ describe('time-aware finance model', () => {
     expect(dashboardAttentionProjection(cancelled,'2026-08-17').forecast.movements.some(row=>row.source==='scheduled')).toBe(false);
   });
 
+  it('reuses raw read-only opening balances without normalizing missing balances into current alerts',()=>{
+    const data=baseData();
+    data.seed.accounts.push({id:'missing',name:'Missing balance',kind:'bank'},{id:'zero',name:'Zero balance',kind:'bank'});
+    data.seed.snapshots[0].balances.zero=0;
+    data.state.settings.defaultExpenseAccount='missing';
+    const asOf='2026-08-17';
+    const before=JSON.stringify(data);
+    const opening=Object.freeze(accountBalances(data,asOf));
+    expect(opening.missing).toBeUndefined();
+    expect(opening.zero).toBe(0);
+    for(const horizon of [30,60,90] as const){
+      expect(cashFlowForecast(data,asOf,horizon,opening)).toEqual(cashFlowForecast(data,asOf,horizon));
+    }
+    const items=allAttentionItems(data,asOf);
+    expect(items.some(row=>row.id==='current-balance:missing')).toBe(false);
+    expect(items.some(row=>row.id==='current-balance:zero')).toBe(false);
+    expect(dashboardAttentionProjection(data,asOf)).toEqual({forecast:cashFlowForecast(data,asOf,30),attentionCount:visibleAttentionItems(data,asOf).length});
+    const changed={...data,state:{...data.state,settings:{...data.state.settings,defaultExpenseAccount:'zero'}}};
+    expect(allAttentionItems(changed,asOf).find(row=>row.id==='current-balance:zero')).toMatchObject({amount:0,accountId:'zero'});
+    expect(JSON.stringify(data)).toBe(before);
+  });
+
   it('discloses every forecast source and resolves completed schedules to the actual linked event date',()=>{
     const data=baseData();
     const item=createScheduledTransaction(data,{id:'presentation-test',kind:'expense',dueDate:'2026-08-20',amount:125,accountId:'bank',note:'Planned charge'});

@@ -1,0 +1,34 @@
+# Temporary focused M4 experiment, remove before integration.
+name: Dashboard projection reuse preparation
+on:
+  push:
+    branches: [chore/655-dashboard-projection-reuse]
+permissions:
+  contents: read
+concurrency:
+  group: dashboard-projection-reuse-preparation
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/lockfile-coherence.mjs
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm ci --prefix api --prefer-offline --no-audit --no-fund
+      - run: npm run defects:preflight -- --base HEAD^1
+      - run: npm run hygiene:cycles
+      - run: npm run hygiene:unused
+      - run: npx --no-install vitest run tests/time-aware-finance.test.ts tests/attention.test.ts tests/forecast-scenarios.test.ts tests/recurring-variable.test.ts tests/recurring-forecast-cadence.test.ts tests/649-recurring-attention-forecast-separation.test.ts tests/dashboard-performance-source.test.ts tests/attention-remediation-source.test.ts tests/time-aware-source.test.ts tests/dashboard-reporting-period-source.test.ts tests/planning-remediation-source.test.ts
+      - run: npm run security:guard
+      - run: npm run build
+  performance:
+    needs: verify
+    uses: ./.github/workflows/performance-smoke.yml
