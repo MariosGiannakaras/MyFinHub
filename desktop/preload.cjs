@@ -39,15 +39,7 @@ contextBridge.exposeInMainWorld('myFinHubDesktop', Object.freeze({
       error: state?.error || null,
     };
   },
-  retryStartup: async () => {
-    const state = await rawRecoveryState();
-    return ipcRenderer.invoke('myfinhub:save-setup', {
-      supabaseUrl: state?.supabaseUrl || '',
-      supabasePublishableKey: state?.supabasePublishableKey || '',
-      cardVaultKey: '',
-      cardVaultKeyVersion: Number(state?.cardVaultKeyVersion || 1),
-    });
-  },
+  retryStartup: async () => ipcRenderer.invoke('myfinhub:save-setup'),
   copyStartupDiagnostics: () => ipcRenderer.invoke('myfinhub:copy-setup-diagnostics'),
   onStartupProgress: (listener) => {
     if (typeof listener !== 'function') return () => {};

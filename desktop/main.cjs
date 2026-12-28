@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, safeStorage, session, shell, ipcMain, clipboard, nativeTheme, systemPreferences } = require('electron');
+const { app, BrowserWindow, Menu, dialog, session, shell, ipcMain, clipboard, nativeTheme, systemPreferences } = require('electron');
 const { spawn } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -42,7 +42,7 @@ let downloadedInstaller = null;
 let downloadedInstallerReceipt = null;
 let startingConfiguredApp = false;
 let lastSetupDiagnostic = null;
-let setupRuntimeState = { progress: 6, step: 1, message: 'Αναμονή για τα στοιχεία σύνδεσης.', error: null };
+let setupRuntimeState = { progress: 6, step: 1, message: 'Προετοιμασία εκκίνησης.', error: null };
 let updateState = { sequence: 0, supported: process.platform === 'win32', currentVersion: app.getVersion(), status: 'idle', availableVersion: null, progress: 0, message: '' };
 
 app.setName(PRODUCT_NAME);
@@ -57,25 +57,6 @@ else app.on('second-instance', () => {
 });
 
 const userDataPath = name => path.join(app.getPath('userData'), name);
-const legacyUserDataPath = name => path.join(app.getPath('appData'), 'RheomIQ', name);
-
-function readJson(file) {
-  return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
-}
-
-function writePrivateJson(file, value) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
-}
-
-function secureDelete(file) {
-  try {
-    const size = fs.statSync(file).size;
-    if (size > 0 && size <= 1024 * 1024) fs.writeFileSync(file, Buffer.alloc(size));
-  } catch { /* best effort */ }
-  try { fs.unlinkSync(file); } catch { /* already gone */ }
-}
-
 function sendSetupProgress(patch) {
   setupRuntimeState = { ...setupRuntimeState, ...patch };
   if (setupWindow && !setupWindow.isDestroyed()) {
@@ -105,118 +86,15 @@ function normalizePublicConfig(value) {
   return { supabaseUrl: parsed.toString().replace(/\/$/, ''), supabasePublishableKey: publishable };
 }
 
-function normalizeCardVaultKey(raw) {
-  const key = String(raw || '').trim();
-  if (!key) return '';
-  if (/^[0-9a-f]{64}$/i.test(key)) return key;
-  const decoded = Buffer.from(key, 'base64');
-  if (decoded.length !== 32) throw new Error('Invalid card-vault key.');
-  return key;
-}
-
-function normalizeKeyVersion(raw) {
-  const value = raw === undefined || raw === null || raw === '' ? 1 : Number(raw);
-  if (!Number.isSafeInteger(value) || value < 1) throw new Error('Invalid card-vault key version.');
-  return value;
-}
-
-function migrateLegacyDesktopConfig() {
-  for (const name of ['runtime-config.json', 'runtime-secrets.json']) {
-    const current = userDataPath(name);
-    const legacy = legacyUserDataPath(name);
-    if (fs.existsSync(current) || !fs.existsSync(legacy)) continue;
-    try {
-      fs.mkdirSync(path.dirname(current), { recursive: true });
-      fs.copyFileSync(legacy, current, fs.constants.COPYFILE_EXCL);
-    } catch { /* first-run UI can recover */ }
-  }
-}
-
-function storeRuntimeSecrets(cardVaultKey, cardVaultKeyVersion) {
-  if (!cardVaultKey) return;
-  if (!safeStorage.isEncryptionAvailable()) throw startupError('SECURE_STORAGE_UNAVAILABLE', 'secure-storage', 'Η ασφαλής αποθήκευση των Windows δεν είναι διαθέσιμη.');
-  try {
-    writePrivateJson(userDataPath('runtime-secrets.json'), {
-      cardVaultKey: safeStorage.encryptString(cardVaultKey).toString('base64'),
-      cardVaultKeyVersion,
-    });
-  } catch (error) {
-    if (error?.code === 'SECURE_STORAGE_UNAVAILABLE') throw error;
-    throw startupError('SECURE_STORAGE_WRITE_FAILED', 'secure-storage', 'Το card-vault key δεν μπόρεσε να αποθηκευτεί με Windows DPAPI.', error instanceof Error ? error.message : String(error));
-  }
-}
-
-function applyPendingProvision() {
-  const pending = userDataPath('pending-provision.json');
-  if (!fs.existsSync(pending)) return;
-  let value;
-  try {
-    value = readJson(pending);
-    writePrivateJson(userDataPath('runtime-config.json'), normalizePublicConfig(value));
-    const key = normalizeCardVaultKey(value.cardVaultKey || value.CARD_VAULT_KEY);
-    if (key) storeRuntimeSecrets(key, normalizeKeyVersion(value.cardVaultKeyVersion || value.CARD_VAULT_KEY_VERSION));
-  } finally {
-    secureDelete(pending);
-    value = null;
-  }
-}
-
-function runtimeConfigExists() {
-  return Boolean((process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY) || fs.existsSync(userDataPath('runtime-config.json')));
-}
-
+// bootstrap.cjs validates the application-owned public configuration.
+// Legacy provisioning files are never read by the host, even if cleanup
+// failed. No renderer-provided configuration or server vault key is accepted.
 function loadRuntimeConfig() {
-  if (process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY) return normalizePublicConfig(process.env);
-  const file = userDataPath('runtime-config.json');
-  if (!fs.existsSync(file)) throw new Error('Desktop runtime is not configured.');
-  let value;
-  try { value = readJson(file); }
-  catch (error) {
-    throw startupError('DESKTOP_CONFIG_CORRUPT', 'configuration', 'Η αποθηκευμένη ρύθμιση του MyFinHub δεν μπορεί να διαβαστεί.', error instanceof Error ? error.message : String(error));
-  }
-  return normalizePublicConfig(value);
-}
-
-function loadRuntimeSecrets() {
-  const envKey = normalizeCardVaultKey(process.env.CARD_VAULT_KEY);
-  if (envKey) return { cardVaultKey: envKey, cardVaultKeyVersion: normalizeKeyVersion(process.env.CARD_VAULT_KEY_VERSION) };
-  const file = userDataPath('runtime-secrets.json');
-  if (!fs.existsSync(file)) return { cardVaultKey: '', cardVaultKeyVersion: 1 };
-  if (!safeStorage.isEncryptionAvailable()) throw startupError('SECURE_STORAGE_UNAVAILABLE', 'secure-storage', 'Η ασφαλής αποθήκευση των Windows δεν είναι διαθέσιμη.');
-  let value;
-  try { value = readJson(file); }
-  catch (error) {
-    throw startupError('SECURE_STORAGE_CORRUPT', 'secure-storage', 'Η αποθηκευμένη ασφαλής ρύθμιση καρτών δεν μπορεί να διαβαστεί.', error instanceof Error ? error.message : String(error));
-  }
-  try {
-    const encrypted = Buffer.from(String(value.cardVaultKey || ''), 'base64');
-    return {
-      cardVaultKey: normalizeCardVaultKey(safeStorage.decryptString(encrypted)),
-      cardVaultKeyVersion: normalizeKeyVersion(value.cardVaultKeyVersion),
-    };
-  } catch (error) {
-    throw startupError('SECURE_STORAGE_DECRYPT_FAILED', 'secure-storage', 'Το αποθηκευμένο card-vault key δεν μπόρεσε να αποκρυπτογραφηθεί από τα Windows.', error instanceof Error ? error.message : String(error));
-  }
+  return normalizePublicConfig(process.env);
 }
 
 function savedSetupState() {
-  let config = { supabaseUrl: '', supabasePublishableKey: '' };
-  try {
-    if (process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY) config = normalizePublicConfig(process.env);
-    else if (fs.existsSync(userDataPath('runtime-config.json'))) config = normalizePublicConfig(readJson(userDataPath('runtime-config.json')));
-  } catch { /* recovery UI can accept corrected values */ }
-  let cardVaultKeyVersion = 1;
-  try {
-    if (process.env.CARD_VAULT_KEY_VERSION) cardVaultKeyVersion = normalizeKeyVersion(process.env.CARD_VAULT_KEY_VERSION);
-    else if (fs.existsSync(userDataPath('runtime-secrets.json'))) cardVaultKeyVersion = normalizeKeyVersion(readJson(userDataPath('runtime-secrets.json')).cardVaultKeyVersion);
-  } catch { /* keep safe default */ }
-  return {
-    ...config,
-    cardVaultKeyVersion,
-    cardVaultConfigured: Boolean(process.env.CARD_VAULT_KEY || fs.existsSync(userDataPath('runtime-secrets.json'))),
-    ...setupRuntimeState,
-    error: lastSetupDiagnostic,
-  };
+  return { ...setupRuntimeState, error: lastSetupDiagnostic };
 }
 
 function runtimePaths() {
@@ -238,7 +116,7 @@ function runtimePaths() {
   };
 }
 
-function childEnvironment(config, secrets, dist) {
+function childEnvironment(config, dist) {
   const env = { ...process.env };
   delete env.SUPABASE_SECRET_KEY;
   delete env.SUPABASE_SERVICE_ROLE_KEY;
@@ -251,17 +129,12 @@ function childEnvironment(config, secrets, dist) {
   env.RHEOMIQ_DESKTOP = '1';
   env.SUPABASE_URL = config.supabaseUrl;
   env.SUPABASE_PUBLISHABLE_KEY = config.supabasePublishableKey;
-  if (secrets.cardVaultKey) {
-    env.CARD_VAULT_KEY = secrets.cardVaultKey;
-    env.CARD_VAULT_KEY_VERSION = String(secrets.cardVaultKeyVersion);
-  } else {
-    delete env.CARD_VAULT_KEY;
-    delete env.CARD_VAULT_KEY_VERSION;
-  }
+  delete env.CARD_VAULT_KEY;
+  delete env.CARD_VAULT_KEY_VERSION;
   return env;
 }
 
-async function startBackend(config, secrets) {
+async function startBackend(config) {
   const runtime = runtimePaths();
   if (!runtime.node || !fs.existsSync(runtime.node)) throw startupError('DESKTOP_RUNTIME_MISSING', 'runtime', 'Λείπει το bundled Node.js runtime της εγκατάστασης.', runtime.node || 'No runtime path resolved.');
   if (!fs.existsSync(runtime.server) || !fs.existsSync(runtime.dist)) throw startupError('DESKTOP_BUNDLE_INCOMPLETE', 'runtime', 'Η εγκατάσταση του MyFinHub είναι ελλιπής.', `server=${fs.existsSync(runtime.server)} dist=${fs.existsSync(runtime.dist)}`);
@@ -270,9 +143,9 @@ async function startBackend(config, secrets) {
     let ready = false;
     let stdoutDiagnostic = '';
     let stderrDiagnostic = '';
-    const sensitive = [config.supabasePublishableKey, secrets.cardVaultKey];
+    const sensitive = [config.supabasePublishableKey];
     const child = spawn(runtime.node, [runtime.server, '--serve-dist'], {
-      env: childEnvironment(config, secrets, runtime.dist), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+      env: childEnvironment(config, runtime.dist), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
     });
     backend = child;
     const diagnosticDetail = () => [
@@ -928,36 +801,14 @@ function registerIpcHandlers() {
     clipboard.writeText(formatDiagnostic(lastSetupDiagnostic, app.getVersion()));
     return { ok: true };
   });
-  ipcMain.handle('myfinhub:save-setup', async (event, value) => {
+  ipcMain.handle('myfinhub:save-setup', async event => {
     if (!isSetupSender(event)) throw new Error('Unauthorized IPC sender.');
-    let config = null;
-    let cardVaultKey = '';
-    let keyVersion = 1;
+    if (startingConfiguredApp) {
+      return { ok: false, error: publicDiagnostic(startupError('BACKEND_START_IN_PROGRESS', 'backend-start', 'Η εκκίνηση του MyFinHub είναι ήδη σε εξέλιξη.')) };
+    }
     lastSetupDiagnostic = null;
-    sendSetupProgress({ progress: 15, step: 1, message: 'Έλεγχος μορφής των στοιχείων σύνδεσης…', error: null });
     try {
-      config = normalizePublicConfig(value);
-      cardVaultKey = normalizeCardVaultKey(value?.cardVaultKey);
-      keyVersion = normalizeKeyVersion(value?.cardVaultKeyVersion);
-      sendSetupProgress({ progress: 28, step: 1, message: 'Επαλήθευση Supabase URL και publishable key…' });
-      await preflightSupabase(config, { userAgent: `${PRODUCT_NAME}/${app.getVersion()} WindowsDesktop` });
-      sendSetupProgress({ progress: 46, step: 2, message: 'Η σύνδεση Supabase επαληθεύτηκε. Αποθήκευση public config…' });
-      try { writePrivateJson(userDataPath('runtime-config.json'), config); }
-      catch (error) {
-        throw startupError('CONFIG_PERSIST_FAILED', 'secure-storage', 'Η ρύθμιση Supabase δεν μπόρεσε να αποθηκευτεί στον Windows λογαριασμό.', error instanceof Error ? error.message : String(error));
-      }
-      if (cardVaultKey) {
-        sendSetupProgress({ progress: 58, step: 2, message: 'Κρυπτογράφηση card-vault key με Windows DPAPI…' });
-        storeRuntimeSecrets(cardVaultKey, keyVersion);
-      } else {
-        sendSetupProgress({ progress: 58, step: 2, message: fs.existsSync(userDataPath('runtime-secrets.json')) ? 'Διατήρηση του ήδη αποθηκευμένου card-vault key.' : 'Δεν δόθηκε card-vault key — συνέχεια χωρίς τοπικό card vault.' });
-      }
-      sendSetupProgress({ progress: 70, step: 3, message: 'Επαλήθευση αποθηκευμένης ρύθμισης και εκκίνηση local backend…' });
-      const storedConfig = loadRuntimeConfig();
-      const storedSecrets = loadRuntimeSecrets();
-      const { origin, runtime } = await startBackend(storedConfig, storedSecrets);
-      sendSetupProgress({ progress: 92, step: 3, message: 'Η local υπηρεσία είναι έτοιμη. Άνοιγμα MyFinHub…' });
-      createWindow(origin, runtime);
+      await startConfiguredApplication(true);
       sendSetupProgress({ progress: 100, step: 4, message: 'Ολοκληρώθηκε. Το MyFinHub ανοίγει τώρα.', error: null });
       const currentSetup = setupWindow;
       setTimeout(() => {
@@ -966,19 +817,25 @@ function registerIpcHandlers() {
       return { ok: true };
     } catch (error) {
       stopBackend();
-      const diagnostic = recordSetupFailure(error, '', [config?.supabasePublishableKey, cardVaultKey]);
+      const diagnostic = recordSetupFailure(error, '', [process.env.SUPABASE_PUBLISHABLE_KEY]);
       return { ok: false, error: diagnostic };
     }
   });
 }
 
-async function startConfiguredApplication() {
+async function startConfiguredApplication(retry = false) {
   if (startingConfiguredApp || mainWindow) return;
   startingConfiguredApp = true;
   try {
     const config = loadRuntimeConfig();
-    const secrets = loadRuntimeSecrets();
-    const { origin, runtime } = await startBackend(config, secrets);
+    if (retry) {
+      sendSetupProgress({ progress: 28, step: 1, message: 'Επαλήθευση σύνδεσης Supabase…', error: null });
+      await preflightSupabase(config, { userAgent: `${PRODUCT_NAME}/${app.getVersion()} WindowsDesktop` });
+      sendSetupProgress({ progress: 46, step: 2, message: 'Η σύνδεση Supabase επαληθεύτηκε.' });
+    }
+    sendSetupProgress({ progress: 70, step: 3, message: 'Εκκίνηση local backend…', error: null });
+    const { origin, runtime } = await startBackend(config);
+    if (retry) sendSetupProgress({ progress: 92, step: 3, message: 'Η local υπηρεσία είναι έτοιμη. Άνοιγμα MyFinHub…' });
     createWindow(origin, runtime);
   } finally { startingConfiguredApp = false; }
 }
@@ -996,10 +853,6 @@ async function launch() {
     // No Supabase admin key or cloud DB provision is used by the installer.
     try { desktopBackupStore.initialize(); }
     catch (error) { console.error('Desktop backup initialization failed:', error instanceof Error ? error.message : String(error)); }
-    migrateLegacyDesktopConfig();
-    applyPendingProvision();
-    if (!runtimeConfigExists()) { createSetupWindow(); return; }
-    sendSetupProgress({ progress: 70, step: 3, message: 'Φόρτωση αποθηκευμένης ρύθμισης και εκκίνηση local backend…', error: null });
     await startConfiguredApplication();
   } catch (error) {
     recordSetupFailure(error);

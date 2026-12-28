@@ -233,6 +233,27 @@ describe('MyFinHub Windows desktop boundary', () => {
     expect(vaultProxy).toContain('mgfinhub.vercel.app');
   });
 
+  it('never restores local provisioning or forwards server secrets from the desktop host', () => {
+    expect(main).not.toMatch(/safeStorage|runtime-secrets\.json|pending-provision\.json|runtime-config\.json|cardVaultKey|loadRuntimeSecrets|applyPendingProvision|migrateLegacyDesktopConfig/);
+    const configSource=mainBlock('function normalizePublicConfig(value)', 'function runtimePaths()');
+    const childSource=mainBlock('function childEnvironment(config, dist)', 'async function startBackend(config)');
+    const environment={SUPABASE_URL:'https://desktop-smoke.invalid',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',
+      CARD_VAULT_KEY:'synthetic-server-only',CARD_VAULT_KEY_VERSION:'7',SUPABASE_SECRET_KEY:'synthetic-secret',SUPABASE_SERVICE_ROLE_KEY:'synthetic-role'};
+    const result=runInNewContext(configSource+'\n'+childSource+'\n({config:loadRuntimeConfig(),state:savedSetupState(),child:childEnvironment(loadRuntimeConfig(),"/fixture/dist")})',{
+      URL,process:{env:environment},LOOPBACK:'127.0.0.1',setupRuntimeState:{progress:6,step:1,message:'fixture'},lastSetupDiagnostic:null,
+    });
+    expect(result.config).toEqual({supabaseUrl:environment.SUPABASE_URL,supabasePublishableKey:environment.SUPABASE_PUBLISHABLE_KEY});
+    expect(result.state).toEqual({progress:6,step:1,message:'fixture',error:null});
+    expect(result.child).toMatchObject({RHEOMIQ_DESKTOP:'1',RHEOMIQ_HOST:'127.0.0.1',SUPABASE_URL:environment.SUPABASE_URL});
+    for(const key of ['CARD_VAULT_KEY','CARD_VAULT_KEY_VERSION','SUPABASE_SECRET_KEY','SUPABASE_SERVICE_ROLE_KEY'])expect(result.child).not.toHaveProperty(key);
+    expect(environment.CARD_VAULT_KEY).toBe('synthetic-server-only');
+    expect(()=>runInNewContext(configSource+'\nloadRuntimeConfig()',{
+      URL,process:{env:{}},fs:{existsSync:()=>true,readFileSync:()=>{throw new Error('Legacy file must never be read');}},
+    })).toThrow(/Invalid Supabase URL/);
+    expect(read('.env.example')).toContain('SERVER-ONLY PAN/expiry/CVV encryption');
+    expect(read('.env.example')).not.toContain('installer imports this once');
+  });
+
   it('surfaces explicit in-app update controls only through the Electron bridge', () => {
     expect(settings).toMatch(/<DesktopUpdatePanel\s*\/>/);
     expect(updatePanel).toContain('window.myFinHubDesktop');

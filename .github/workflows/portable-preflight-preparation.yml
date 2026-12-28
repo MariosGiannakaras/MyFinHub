@@ -28,7 +28,10 @@ jobs:
           test ! -e .git
           npm ci --prefer-offline --no-audit --no-fund
           test ! -e api/node_modules
-          npx --no-install vitest run tests/source-quality-preflight.test.ts tests/release-readiness-source.test.ts tests/rendered-qa-source.test.ts tests/release-version-coherence.test.ts
+          npx --no-install vitest run tests/source-quality-preflight.test.ts tests/release-readiness-source.test.ts tests/rendered-qa-source.test.ts tests/release-version-coherence.test.ts tests/desktop-source.test.ts tests/desktop-first-run-source.test.ts tests/desktop-startup-diagnostics.test.ts
           npm run build
           npm ci --prefix api --prefer-offline --no-audit --no-fund
           npm run check --prefix api
+  windows-clean-launch:
+    needs: verify
+    uses: ./.github/workflows/desktop-clean-launch.yml

@@ -1,53 +1,35 @@
 # Windows startup diagnostics and recovery
 
-MyFinHub for Windows keeps the desktop host, local Express backend and packaged frontend on the local machine. The first-run setup connects that installation to the same Supabase project used by the web application.
+MyFinHub for Windows keeps the desktop host, local Express backend and packaged frontend on the local machine. The controlled release uses application-owned public Supabase configuration; users do not provision infrastructure values.
 
-## First-run sequence
+## First-run and retry sequence
 
-The setup window now reports the real main-process stages rather than an estimated renderer-only animation:
+The bootstrap validates the application-owned public URL/key, strips privileged environment values, and makes a best-effort cleanup of obsolete local provisioning files. The host never reads, migrates or writes those files, even if cleanup fails. It starts the bundled Node.js local backend on `127.0.0.1`, waits for the readiness marker, and opens the packaged frontend. The backend keeps owner authentication and mandatory AAL2 protections.
 
-1. validate the Supabase URL, publishable/anon key and optional card-vault key format;
-2. perform an HTTPS preflight against the configured Supabase Auth endpoint using the publishable/anon key;
-3. persist public Supabase configuration for the current Windows account;
-4. encrypt a newly supplied `CARD_VAULT_KEY` through Electron `safeStorage` / Windows DPAPI;
-5. start the bundled Node.js local backend on `127.0.0.1` and wait for its authenticated readiness marker;
-6. load the packaged MyFinHub frontend from that loopback backend.
-
-The setup window closes only after those stages complete successfully.
+A recovery retry uses the same validated public configuration from the host, performs an HTTPS preflight against Supabase Auth, starts the backend and opens the application. The recovery window reports real main-process progress and closes after success. No renderer-supplied configuration is accepted, and no new provisioning or local vault-key persistence occurs. Windows card-secret operations use the protected production API; encryption keys remain server-side.
 
 ## Recovery behavior
 
-A startup failure no longer immediately quits with a generic dialog. The setup window remains available (or is reopened for an existing installation) with:
-
-- a stable error code;
-- the failing stage;
-- a user-facing explanation;
-- bounded technical detail captured from the local backend where relevant;
-- a button to copy safe diagnostics;
-- editable Supabase configuration and a normal retry path.
-
-Leaving `CARD_VAULT_KEY` blank during a retry preserves an already stored encrypted key. Supplying a new key replaces the locally stored encrypted value for subsequent card-vault operations; it does not migrate ciphertext that was created with a different key.
+A startup failure keeps or reopens the recovery window with a stable error code, failing stage, user-facing explanation, bounded redacted technical detail, safe diagnostic copy, and a normal retry path. Concurrent retries do not start a second backend. Do not edit Supabase configuration or supply encryption keys to the installed application.
 
 ## Startup codes
 
 Current startup classifications include:
 
-- `CONFIG_INVALID` / `CONFIG_LOAD_FAILED` / `CONFIG_WRITE_FAILED` — invalid, unreadable or unwritable desktop configuration;
-- `SUPABASE_PREFLIGHT_REJECTED` — Supabase rejected the URL/key combination;
-- `SUPABASE_PREFLIGHT_TIMEOUT` / `SUPABASE_PREFLIGHT_FAILED` / `SUPABASE_PREFLIGHT_UNAVAILABLE` — network/project preflight failure;
-- `SECURE_STORAGE_UNAVAILABLE` / `SECURE_STORAGE_WRITE_FAILED` / `SECURE_STORAGE_READ_FAILED` — Windows DPAPI / Electron safe-storage boundary failure;
-- `DESKTOP_RUNTIME_MISSING` — bundled `node.exe` is missing, for example after an incomplete install or local security software quarantine;
-- `DESKTOP_BUNDLE_INCOMPLETE` — packaged server/frontend resources are incomplete;
-- `BACKEND_SPAWN_FAILED` / `BACKEND_STARTUP_TIMEOUT` / `BACKEND_EXITED_DURING_STARTUP` — local backend process failed before readiness;
-- `BACKEND_STOPPED` — the backend stopped after it had reached readiness;
-- `WINDOW_LOAD_FAILED` — Electron could not load the packaged frontend from the ready loopback backend;
-- `PENDING_PROVISION_FAILED` — a controlled first-run provision file could not be applied.
+- `DESKTOP_CONFIG_INVALID` / `DESKTOP_CONFIG_MISSING` — invalid or missing controlled public configuration;
+- `SUPABASE_PREFLIGHT_REJECTED` / `SUPABASE_PREFLIGHT_TIMEOUT` / `SUPABASE_PREFLIGHT_FAILED` / `SUPABASE_PREFLIGHT_UNAVAILABLE` — rejected project/key or network preflight failure;
+- `BACKEND_START_IN_PROGRESS` — another startup attempt is already running;
+- `DESKTOP_RUNTIME_MISSING` — bundled Node.js runtime missing;
+- `DESKTOP_BUNDLE_INCOMPLETE` — packaged server/frontend resources incomplete;
+- `BACKEND_SPAWN_FAILED` / `BACKEND_START_TIMEOUT` / `BACKEND_EXITED_DURING_START` — local backend failed before readiness;
+- `BACKEND_STOPPED` — backend stopped after readiness;
+- `WINDOW_LOAD_FAILED` — Electron could not load the ready loopback frontend.
 
 ## Diagnostic privacy
 
 Copied diagnostics are intentionally local and minimal. The diagnostic formatter redacts:
 
-- the exact publishable key supplied during setup;
+- the exact application-owned publishable key;
 - `sb_publishable_*` and `sb_secret_*` key-shaped values;
 - bearer tokens and JWT-shaped values;
 - 64-character hexadecimal key material, including the supported hex form of `CARD_VAULT_KEY`.
@@ -56,4 +38,4 @@ The startup diagnostic path does not persist backend stderr, finance data, PAN/e
 
 ## Reinstallation
 
-Use a verified GitHub Release installer if a diagnostic reports a missing runtime or incomplete bundle. Reinstallation is not the default advice for configuration or network errors: correct the shown configuration/preflight problem and retry from the setup window first.
+Use a verified GitHub Release installer if a diagnostic reports a missing runtime or incomplete bundle. Reinstallation is not the default advice for configuration or network errors: check the reported network/configuration failure and retry from the recovery window first; use a verified installer if controlled release resources are invalid.

@@ -62,6 +62,18 @@ describe('Windows no-setup startup/recovery contract', () => {
     expect(recovery).toContain('Δεν χρειάζεται να συμπληρώσεις τεχνικές ρυθμίσεις');
   });
 
+  it('retries using host-owned public configuration without renderer payload or local persistence', () => {
+    expect(preload).toContain("retryStartup: async () => ipcRenderer.invoke('myfinhub:save-setup')");
+    expect(preload).not.toMatch(/cardVaultKey|supabasePublishableKey|supabaseUrl/);
+    expect(main).toContain("ipcMain.handle('myfinhub:save-setup', async event =>");
+    expect(main).toContain('await startConfiguredApplication(true)');
+    expect(main).toContain("startupError('BACKEND_START_IN_PROGRESS'");
+    expect(main).toContain('const config = loadRuntimeConfig();');
+    expect(main).toContain('await preflightSupabase(config,');
+    expect(main).toContain('await startBackend(config)');
+    expect(main).toContain('return { ...setupRuntimeState, error: lastSetupDiagnostic };');
+  });
+
   it('supports safe diagnostic copy without exposing Electron primitives to the renderer', () => {
     expect(main).toContain("ipcMain.handle('myfinhub:copy-setup-diagnostics'");
     expect(main).toContain('formatDiagnostic(lastSetupDiagnostic');
