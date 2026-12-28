@@ -1,0 +1,24 @@
+# Temporary branch-only validation, no live issue or registry mutation.
+name: Dependency health integrity preparation
+on:
+  push:
+    branches: [chore/655-dependency-health-integrity]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: node --check scripts/dependency-health.mjs
+      - run: node --test scripts/dependency-health-selftest.mjs
+      - run: node scripts/lockfile-coherence.mjs
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npx --no-install vitest run tests/dependency-health-source.test.ts
+      - run: npm run security:guard

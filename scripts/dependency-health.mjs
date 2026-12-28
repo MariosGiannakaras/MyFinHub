@@ -3,10 +3,12 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { parseAuditReport, parseOutdatedReport } from './dependency-health-contract.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outputDir = path.join(root, '.dependency-health');
-const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const npmCli = process.env.npm_execpath;
+const npmCommand = npmCli ? process.execPath : process.platform === 'win32' ? (process.env.ComSpec || 'cmd.exe') : 'npm';
 
 const scopes = [
   { name: 'root', label: 'Root web/server', cwd: root, packagePath: path.join(root, 'package.json') },
@@ -15,7 +17,9 @@ const scopes = [
 ];
 
 function runNpm(args, cwd) {
-  return spawnSync(npmCommand, args, {
+  // The only argument lists are fixed read-only npm audit/outdated commands below.
+  const commandArgs = npmCli ? [npmCli, ...args] : process.platform === 'win32' ? ['/d', '/s', '/c', 'npm ' + args.join(' ')] : args;
+  return spawnSync(npmCommand, commandArgs, {
     cwd,
     encoding: 'utf8',
     env: {
@@ -25,13 +29,8 @@ function runNpm(args, cwd) {
       npm_config_fund: 'false',
     },
     maxBuffer: 10 * 1024 * 1024,
+    timeout: 120_000,
   });
-}
-
-function parseJson(text, fallback = {}) {
-  const value = String(text ?? '').trim();
-  if (!value) return fallback;
-  return JSON.parse(value);
 }
 
 function semverParts(value) {
@@ -63,8 +62,11 @@ async function getLatestNodeStatus(expectedMajor) {
     });
     if (!response.ok) throw new Error('Node release index returned HTTP ' + response.status);
     const releases = await response.json();
-    const expected = releases.find((entry) => semverParts(entry.version)?.[0] === expectedMajor);
-    const latestLts = releases.find((entry) => Boolean(entry.lts));
+    if (!Array.isArray(releases)) throw new Error('Invalid Node release index.');
+    const valid = releases.filter(entry => typeof entry?.version === 'string' && /^v\d+\.\d+\.\d+$/.test(entry.version));
+    const expected = valid.find((entry) => semverParts(entry.version)?.[0] === expectedMajor);
+    const latestLts = valid.find((entry) => typeof entry.lts === 'string' && entry.lts.trim());
+    if (!expected || !latestLts) throw new Error('Node release index lacks required runtime/LTS evidence.');
     return {
       latestExpectedMajor: expected?.version ?? null,
       latestLts: latestLts?.version ?? null,
@@ -137,51 +139,32 @@ for (const scope of scopes) {
   ]);
 
   const outdatedRun = runNpm(['outdated', '--json', '--long'], scope.cwd);
-  if (![0, 1].includes(outdatedRun.status ?? -1)) {
-    report.errors.push(scope.label + ': npm outdated failed with exit ' + (outdatedRun.status ?? 'unknown') + ': ' + outdatedRun.stderr.trim());
-  }
-
-  let outdatedRaw = {};
+  let updates = null;
   try {
-    outdatedRaw = parseJson(outdatedRun.stdout, {});
+    updates = Object.entries(parseOutdatedReport(outdatedRun))
+      .filter(([name]) => declared.has(name))
+      .map(([name, info]) => ({
+        name,
+        current: info.current,
+        wanted: info.wanted,
+        latest: info.latest,
+        kind: updateKind(info.current, info.latest),
+        packageType: info.packageType ?? null,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
   } catch (error) {
-    report.errors.push(scope.label + ': could not parse npm outdated JSON: ' + (error instanceof Error ? error.message : String(error)));
+    report.errors.push(scope.label + ': npm outdated not verified: ' + error.message);
   }
-
-  const updates = Object.entries(outdatedRaw)
-    .filter(([name, info]) => declared.has(name) && info && typeof info === 'object')
-    .map(([name, info]) => ({
-      name,
-      current: info.current ?? null,
-      wanted: info.wanted ?? null,
-      latest: info.latest ?? null,
-      kind: updateKind(info.current, info.latest),
-      packageType: info.packageType ?? null,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
 
   const auditRun = runNpm(['audit', '--json', '--audit-level=high'], scope.cwd);
-  if (![0, 1].includes(auditRun.status ?? -1)) {
-    report.errors.push(scope.label + ': npm audit failed with exit ' + (auditRun.status ?? 'unknown') + ': ' + auditRun.stderr.trim());
-  }
-
-  let audit = {};
+  let vulnerabilities = null;
   try {
-    audit = parseJson(auditRun.stdout, {});
+    vulnerabilities = parseAuditReport(auditRun);
   } catch (error) {
-    report.errors.push(scope.label + ': could not parse npm audit JSON: ' + (error instanceof Error ? error.message : String(error)));
+    report.errors.push(scope.label + ': npm audit not verified: ' + error.message);
   }
 
-  const vulnerabilities = {
-    info: Number(audit.metadata?.vulnerabilities?.info ?? 0),
-    low: Number(audit.metadata?.vulnerabilities?.low ?? 0),
-    moderate: Number(audit.metadata?.vulnerabilities?.moderate ?? 0),
-    high: Number(audit.metadata?.vulnerabilities?.high ?? 0),
-    critical: Number(audit.metadata?.vulnerabilities?.critical ?? 0),
-    total: Number(audit.metadata?.vulnerabilities?.total ?? 0),
-  };
-
-  if (updates.length > 0 || vulnerabilities.high > 0 || vulnerabilities.critical > 0) {
+  if (updates?.length > 0 || vulnerabilities?.high > 0 || vulnerabilities?.critical > 0) {
     report.attentionRequired = true;
   }
 
@@ -225,7 +208,9 @@ if (report.node.latestLtsMajor && report.node.latestLtsMajor > expectedMajor) {
 for (const scope of report.scopes) {
   lines.push('## ' + scope.label);
   lines.push('');
-  if (scope.updates.length === 0) {
+  if (scope.updates === null) {
+    lines.push('Direct dependency updates: NOT VERIFIED.');
+  } else if (scope.updates.length === 0) {
     lines.push('No direct dependency updates detected.');
   } else {
     lines.push('| Package | Current | Wanted | Latest | Change |');
@@ -235,7 +220,7 @@ for (const scope of report.scopes) {
     }
   }
   lines.push('');
-  lines.push('Security audit: ' + scope.vulnerabilities.critical + ' critical · ' + scope.vulnerabilities.high + ' high · ' + scope.vulnerabilities.moderate + ' moderate · ' + scope.vulnerabilities.low + ' low.');
+  lines.push(scope.vulnerabilities === null ? 'Security audit: NOT VERIFIED.' : 'Security audit: ' + scope.vulnerabilities.critical + ' critical · ' + scope.vulnerabilities.high + ' high · ' + scope.vulnerabilities.moderate + ' moderate · ' + scope.vulnerabilities.low + ' low.');
   lines.push('');
 }
 
