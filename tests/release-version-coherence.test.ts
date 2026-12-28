@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
+import { verifyLockfileCoherence } from '../scripts/lockfile-coherence.mjs';
 
 const readJson=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
 const root=readJson('package.json');
@@ -34,13 +35,7 @@ describe('Web/Windows release candidate version synchronization',()=>{
     // The Windows workspace links the root app as file:..; the linked
     // dependency metadata must track the complete root manifest, not only
     // one test dependency, or later npm updates silently leave stale locks.
-    expect(desktopLock.packages['..'].dependencies).toEqual(root.dependencies);
-    expect(desktopLock.packages['..'].devDependencies).toEqual(root.devDependencies);
-    expect(rootLock.packages[''].dependencies).toEqual(root.dependencies);
-    expect(rootLock.packages[''].devDependencies).toEqual(root.devDependencies);
-    expect(desktopLock.packages['node_modules/electron'].version).toBe(desktop.devDependencies.electron);
-    expect(desktopLock.packages[''].devDependencies['electron-builder']).toBe(desktop.devDependencies['electron-builder']);
-    expect(desktop.devDependencies.rheomiq).toBe('file:..');
+    expect(verifyLockfileCoherence(process.cwd())).toEqual([]);
     expect(readFileSync('.github/workflows/desktop-publish-release.yml','utf8')).toContain('myfinhub-v$version');
   });
   it('rejects vulnerable es-toolkit releases in the web dependency graph',()=>{

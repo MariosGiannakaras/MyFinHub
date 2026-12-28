@@ -9,6 +9,9 @@ describe('clean-code and security regression guards',()=>{
     'scripts/clean-code-source-scan-selftest.mjs',
     'scripts/security-guard-selftest.mjs',
     'scripts/desktop-update-selftest.mjs',
+    'scripts/privacy-artifact-guard-selftest.mjs',
+    'scripts/clean-code-config-scan-selftest.mjs',
+    'scripts/lockfile-coherence-selftest.mjs',
   ];
   for(const suite of suites){
     it(suite,()=>{

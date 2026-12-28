@@ -915,7 +915,7 @@
       "category": "ci-tooling",
       "severity": "high",
       "rootCause": "PR #701 grouped finance changes left reporting and advisory review functions in the eager domain module. Real Stack and Windows builds exceeded the unchanged 528 KiB raw initial JavaScript ceiling; the compressed size remained below its limit.",
-      "prevention": "Keep shared expense allocation, chart and advisory review projections in the route-owned read module. Inspect the static runtime dependency graph before adding eager consumers, run formatting hygiene on generated edits and run the actual unchanged bundle-budget gate; source checks do not certify compiled size. Use shared AST runtime module extraction with the separately pinned API TypeScript compiler; root TypeScript 7 does not expose the legacy AST API. Keep type queries and lexical lookalikes out of runtime edges, retain namespace re-exports and dynamic imports with options, reject malformed syntax.",
+      "prevention": "Keep shared expense allocation, chart and advisory review projections in the route-owned read module. Inspect the static runtime dependency graph before adding eager consumers, run formatting hygiene on generated edits and run the actual unchanged bundle-budget gate; source checks do not certify compiled size. Use shared AST runtime module extraction with the separately pinned API TypeScript compiler; root TypeScript 7 does not expose the legacy AST API. Keep type queries and lexical lookalikes out of runtime edges, retain namespace re-exports and dynamic imports with options, reject malformed syntax. Keep the .d.mts contract synchronized with JS API options and compile typed consumers before expensive QA; source scan CLI must fail when parse diagnostics exist.",
       "paths": [
         "src/lib/domain.ts",
         "src/lib/financeProjections.ts",
@@ -932,7 +932,8 @@
         "scripts/dependency-cycles.mjs",
         "tests/finance-projection-chunk-source.test.ts",
         "scripts/clean-code-source-scan.mjs",
-        "scripts/clean-code-source-scan-selftest.mjs"
+        "scripts/clean-code-source-scan-selftest.mjs",
+        "scripts/runtime-module-specifiers.d.mts"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/pull/701",
@@ -1017,6 +1018,52 @@
       "guards": [
         "tests/clean-code-guards.test.ts",
         "tests/desktop-source.test.ts"
+      ]
+    },
+    {
+      "id": "FP-050",
+      "title": "Release privacy scans must not silently skip unverifiable text artifacts",
+      "category": "security-auth",
+      "severity": "high",
+      "rootCause": "The dist guard skipped known text above eight MiB and read failures, and did not require a complete regular build entry or classify unknown artifacts. Synthetic oversized secret fixture confirmed false acceptance.",
+      "prevention": "Require nonempty regular index and complete traversal, bound text bytes, fail on invalid UTF-8/unknown/nonregular/unreadable artifacts, account for known binary types separately and keep secret/PAN detection without reporting card digits. Verify generated dist and test rejected fixtures.",
+      "paths": [
+        "scripts/privacy-artifact-guard.mjs",
+        "scripts/privacy-artifact-guard-selftest.mjs"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ],
+      "guards": [
+        "tests/clean-code-guards.test.ts",
+        "tests/release-readiness-source.test.ts"
+      ]
+    },
+    {
+      "id": "FP-051",
+      "title": "Root dependency upgrades must keep linked desktop lock metadata coherent before build",
+      "category": "ci-tooling",
+      "severity": "high",
+      "rootCause": "Grouped Dependabot #749 updated root manifest/lock without synchronizing desktop file:.. snapshot; required validate failed the linked dependency contract despite other jobs passing.",
+      "prevention": "Check root/API/desktop lock v3 identity and dependency/engine maps, linked web snapshot/file link and pinned Windows tools before build/packaging; keep actual npm CI, security audits and required bundle gates. Reuse shared validator in focused version coherence tests.",
+      "paths": [
+        "package.json",
+        "package-lock.json",
+        "api/package.json",
+        "api/package-lock.json",
+        "desktop/package.json",
+        "desktop/package-lock.json",
+        "scripts/lockfile-coherence.mjs",
+        "scripts/lockfile-coherence.d.mts",
+        "desktop/prepare-build.mjs"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/749",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ],
+      "guards": [
+        "tests/release-version-coherence.test.ts",
+        "tests/clean-code-guards.test.ts"
       ]
     }
   ]

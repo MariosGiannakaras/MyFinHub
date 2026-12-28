@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { inventory, parseTree } from './clean-code-inventory.mjs';
 
 const script=fileURLToPath(new URL('./clean-code-inventory.mjs',import.meta.url));
-const fixturePaths=['src/lib/money.ts','src/pages/View.tsx','server/index.ts','api/route.ts','supabase/migrations/001.sql','desktop/main.cjs','tests/domain.test.ts','scripts/check.mjs','.github/workflows/ci.yml','quality/defect-patterns.json','public/asset.bin','docs/audit.md','package.json','odd name\twith space.txt','unknown-root-file'];
+const fixturePaths=['src/lib/money.ts','src/pages/View.tsx','server/index.ts','api/route.ts','supabase/migrations/001.sql','desktop/main.cjs','tests/domain.test.ts','scripts/check.mjs','.github/workflows/ci.yml','quality/defect-patterns.json','public/asset.bin','docs/audit.md','package.json','odd name\twith\tspace.txt','unknown-root-file'];
 function fixture(t){
   const root=mkdtempSync(join(tmpdir(),'myfinhub-inventory-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
@@ -19,7 +19,7 @@ function fixture(t){
   git('config','commit.gpgsign','false');
   // Windows cannot create a filename containing a tab; parser coverage below
   // separately proves NUL-delimited handling of unusual Git paths.
-  const paths=fixturePaths.map(path=>process.platform==='win32'?path.replace('\t',' '):path);
+  const paths=fixturePaths.map(path=>process.platform==='win32'?path.replaceAll('\t',' '):path);
   for(const path of paths){
     const full=join(root,path);
     mkdirSync(dirname(full),{recursive:true});
