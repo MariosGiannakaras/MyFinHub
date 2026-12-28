@@ -4,6 +4,7 @@ const migration=readFileSync(new URL('../supabase/migrations/20261112220000_guar
 const storage=readFileSync(new URL('../server/storage.ts',import.meta.url),'utf8');
 const ci=readFileSync(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8');
 const localSmoke=readFileSync(new URL('../scripts/repayment-chronology-local-postgres-smoke.sh',import.meta.url),'utf8');
+const localSmokeCommon=readFileSync(new URL('../scripts/local-postgres-smoke-common.sh',import.meta.url),'utf8');
 const localFixtures=readFileSync(new URL('../scripts/recovery-fixtures/repayment-chronology-local.sql',import.meta.url),'utf8');
 const base=readFileSync(new URL('../supabase/migrations/20260930122054_relational_finance_ledger_cutover.sql',import.meta.url),'utf8');
 const boundary='create or replace function public.rheomiq_save_mutable_state_history(';
@@ -40,8 +41,17 @@ describe('#649 I22.05 direct owner/AAL2 RPC mutation chronology boundary',()=>{
   });
   it('executes a real isolated PostgreSQL regression without cloud or production data',()=>{
     expect(ci).toContain('bash scripts/repayment-chronology-local-postgres-smoke.sh');
-    expect(localSmoke).toContain('Refusing configured external PostgreSQL/Supabase connections');
-    expect(localSmoke).toContain('sudo -u postgres createdb');
+    expect(localSmoke).toContain('source "$(dirname "${BASH_SOURCE[0]}")/local-postgres-smoke-common.sh"');
+    expect(localSmoke).toContain('assert_local_postgres_smoke_environment || exit 1');
+    expect(localSmoke.indexOf('assert_local_postgres_smoke_environment || exit 1')).toBeLessThan(localSmoke.indexOf('sudo service postgresql start'));
+    expect(localSmokeCommon).toContain('PG*|DATABASE_URL|SUPABASE_URL)');
+    expect(localSmokeCommon).toContain('Refusing configured PostgreSQL/Supabase connection environment.');
+    expect(localSmokeCommon).toContain('sudo -u postgres -- env -i PATH=/usr/bin:/bin');
+    expect(localSmokeCommon).toContain('--host=/var/run/postgresql --port=5432 --username=postgres');
+    expect(localSmoke).toContain('local_postgres_smoke createdb "$QA_DB"');
+    expect(localSmoke).toContain('local_postgres_smoke dropdb --if-exists "$QA_DB"');
+    expect(localSmoke).toContain('local_postgres_smoke psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d "$QA_DB"');
+    expect(localSmoke).not.toMatch(/sudo\s+-u\s+postgres\s+(?:psql|createdb|dropdb)/);
     expect(localSmoke).toContain('trap cleanup EXIT');
     expect(localSmoke).toContain('BEGIN I22.05 ISOLATED LOCAL POSTGRES HELPERS');
     for(const phrase of ['cent beyond payoff','hidden dated deficit','same day additive lending','complete legacy intermediate deficit','incomplete legacy opening preserved','forged amount-vs-delta','invalid day denied','unchanged historic anomaly','scientific notation cannot hide overpayment']){
