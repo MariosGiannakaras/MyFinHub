@@ -22,8 +22,10 @@ jobs:
           node-version-file: .nvmrc
       - name: Install pinned audit parser (API dev dependencies only)
         run: npm ci --prefix api --prefer-offline --no-audit --no-fund
+      - name: Install existing root dev dependencies for locked CSS parser
+        run: npm ci --prefer-offline --no-audit --no-fund
       - name: Inventory and AST scan regression fixtures (no build)
-        run: node --test scripts/clean-code-inventory-selftest.mjs scripts/clean-code-source-scan-selftest.mjs scripts/security-guard-selftest.mjs scripts/desktop-update-selftest.mjs
+        run: node --test scripts/clean-code-inventory-selftest.mjs scripts/clean-code-source-scan-selftest.mjs scripts/security-guard-selftest.mjs scripts/desktop-update-selftest.mjs scripts/privacy-artifact-guard-selftest.mjs scripts/clean-code-config-scan-selftest.mjs
       - name: Run actual TypeScript runtime dependency graph (no build)
         run: npm run hygiene:cycles
       - name: Run hardened tracked privacy guard
@@ -37,6 +39,10 @@ jobs:
         run: |
           node scripts/clean-code-source-scan.mjs > "$RUNNER_TEMP/myfinhub-clean-code/source-scan.json"
           node -e 'const r=require(process.argv[1]); console.log(JSON.stringify({commit:r.commit,compiler:r.compiler,totals:r.totals,otherExtensions:r.otherExtensions},null,2))' "$RUNNER_TEMP/myfinhub-clean-code/source-scan.json"
+      - name: Scan tracked CSS, JSON and SQL migration inventory (no build)
+        run: |
+          node scripts/clean-code-config-scan.mjs > "$RUNNER_TEMP/myfinhub-clean-code/config-scan.json"
+          node -e 'const r=require(process.argv[1]); console.log(JSON.stringify({commit:r.commit,totals:r.totals,otherExtensions:r.otherExtensions},null,2))' "$RUNNER_TEMP/myfinhub-clean-code/config-scan.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: myfinhub-clean-code-inventory-${{ github.sha }}
