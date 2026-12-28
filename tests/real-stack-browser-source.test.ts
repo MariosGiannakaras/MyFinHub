@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { transformSync } from 'esbuild';
+import { runInNewContext } from 'node:vm';
 
 const source=readFileSync('scripts/real-stack-browser-e2e.ts','utf8');
 
@@ -101,6 +102,41 @@ describe('actual-browser real-stack source contract',()=>{
     expect(source).toContain('this.ws.readyState!==WebSocket.OPEN');
     expect(source).toContain('this.pending.delete(id)');
   });
+  it('requires a new authenticated document and the actual chosen readability controls after reload',()=>{
+    const marker='const readabilityReloadProbe=String.raw'+String.fromCharCode(96);
+    const start=source.indexOf(marker);
+    const end=source.indexOf(String.fromCharCode(96)+';',start+marker.length);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const expression='('+source.slice(start+marker.length,end)+')';
+    const origin='http://127.0.0.1:4317';
+    const makeProbe=({root={dataset:{textSize:'large',themePreference:'dark'}},timeOrigin=2,actualOrigin=origin,size='Μεγάλο',theme='Σκούρο',stored='dark'}:{root?:{dataset:{textSize:string;themePreference:string}}|null;timeOrigin?:number;actualOrigin?:string;size?:string|null;theme?:string|null;stored?:string|null}={})=>
+      runInNewContext(expression,{
+        document:{documentElement:root,querySelector:(selector:string)=>{
+          const label=selector.includes('Μέγεθος κειμένου')?size:theme;
+          return label===null?null:{textContent:label};
+        }},
+        location:{origin:actualOrigin},performance:{timeOrigin},localStorage:{getItem:()=>stored},
+      });
+    const check=(options:Parameters<typeof makeProbe>[0])=>makeProbe(options)('large','dark',1,origin);
+    expect(check({})).toBe(true);
+    for(const options of [{root:null},{timeOrigin:1},{timeOrigin:NaN},{actualOrigin:'https://other.invalid'},{size:null},{size:'Κανονικό'},{theme:'Φωτεινό'},{stored:'light'},{root:{dataset:{textSize:'normal',themePreference:'dark'}}}]){
+      expect(check(options)).toBe(false);
+    }
+    const before=source.indexOf('const previousDocument=await c.call<number>');
+    const reload=source.indexOf("await c.send('Page.reload'",before);
+    const proof=source.indexOf('await waitFor(readabilityReloadProbe',reload);
+    const capture=source.indexOf("await shot('settings-readability-reload-failure')",proof);
+    expect(before).toBeGreaterThan(0);
+    expect(reload).toBeGreaterThan(before);
+    expect(proof).toBeGreaterThan(reload);
+    expect(capture).toBeGreaterThan(proof);
+    expect(source.slice(proof,capture)).toContain('safeCdpFailureKind');
+    expect(source.slice(capture,capture+120)).toContain('throw error;');
+    expect(source.slice(reload,capture).match(/Page.reload/g)).toHaveLength(1);
+    expect(source.slice(reload,capture)).not.toContain('await chooseSize(');
+  });
+
   it('covers modern and legacy durable mutation lifecycles across hard reload',()=>{
     expect(source).toContain('stage modern-create-reload');
     expect(source).toContain('stage modern-edit-delete-undo');

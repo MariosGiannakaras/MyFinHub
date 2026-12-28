@@ -1,5 +1,5 @@
-# Temporary native parser proof, no application build or script execution.
-name: Platform source syntax preparation
+# Temporary narrow readiness predicate proof; remove before reconciliation.
+name: Real Stack reload predicate preparation
 on:
   push:
     branches: [chore/655-platform-source-coverage]
@@ -7,16 +7,8 @@ permissions:
   contents: read
 jobs:
   verify:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            suite: linux
-          - os: windows-latest
-            suite: windows
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -24,7 +16,5 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - if: matrix.suite == 'windows'
-        run: npm ci --prefix desktop --ignore-scripts --prefer-offline --no-audit --no-fund
-      - run: node --test scripts/clean-code-platform-scan-selftest.mjs
-      - run: node scripts/clean-code-platform-scan.mjs ${{ matrix.suite }}
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npx --no-install vitest run tests/real-stack-browser-source.test.ts tests/real-stack-browser-bootstrap-recovery-source.test.ts tests/real-stack-e2e-source.test.ts
