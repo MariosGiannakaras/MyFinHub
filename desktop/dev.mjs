@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const desktopDir=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(desktopDir,'..');
-const npm=process.platform==='win32'?'npm.cmd':'npm';
+const npmCli=process.env.npm_execpath;
 
 function run(command,args,cwd,env=process.env){
   return new Promise((resolve,reject)=>{
@@ -17,7 +17,8 @@ function run(command,args,cwd,env=process.env){
 }
 
 if(process.platform!=='win32')throw new Error('MyFinHub desktop development currently targets Windows.');
-if(Number(process.versions.node.split('.')[0])!==22)throw new Error(`Use Node 22.x for MyFinHub desktop development; found ${process.version}.`);
+if(Number(process.versions.node.split('.')[0])!==24)throw new Error(`Use Node 24.x for MyFinHub desktop development; found ${process.version}.`);
+if(!npmCli)throw new Error('Run desktop development through npm run desktop:dev.');
 
 const envFile=path.join(root,'.env');
 if(fs.existsSync(envFile))process.loadEnvFile(envFile);
@@ -25,7 +26,7 @@ if(!process.env.SUPABASE_URL||!process.env.SUPABASE_PUBLISHABLE_KEY){
   throw new Error('SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are required in the environment or root .env file.');
 }
 
-await run(npm,['run','build'],root);
+await run(process.execPath,[npmCli,'run','build'],root);
 await run(process.execPath,[path.join(desktopDir,'prepare-build.mjs')],desktopDir);
 
 const electronExe=path.join(desktopDir,'node_modules','electron','dist','electron.exe');

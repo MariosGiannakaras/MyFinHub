@@ -18,6 +18,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -36,7 +38,13 @@ jobs:
       - name: Isolate CI from production Supabase config
         shell: pwsh
         run: |
-          $path = 'desktop\runtime-defaults.cjs'
+          # The isolated fixture must be a clean, precisely attributable Git tree.
+          # This local-only commit is never pushed or published as a release.
+          $base = git rev-parse --verify HEAD
+          if ($LASTEXITCODE -ne 0 -or $base -ne $env:GITHUB_SHA) { throw 'Unexpected clean-launch source identity.' }
+          $before = @(git status --porcelain --untracked-files=all)
+          if ($LASTEXITCODE -ne 0 -or $before.Count -ne 0) { throw 'Clean-launch fixture requires a clean source checkout.' }
+          $path = 'desktop/runtime-defaults.cjs'
           $content = Get-Content -LiteralPath $path -Raw
           $content = [regex]::Replace($content, "supabaseUrl:\s*'[^']*'", "supabaseUrl: 'https://desktop-smoke.invalid'")
           $content = [regex]::Replace($content, "supabasePublishableKey:\s*'[^']*'", "supabasePublishableKey: 'sb_publishable_desktop_smoke_only'")
@@ -45,6 +53,21 @@ jobs:
           if ($isolated -notmatch "supabaseUrl:\s*'https://desktop-smoke\.invalid'") { throw 'CI Supabase URL isolation failed.' }
           if ($isolated -notmatch "supabasePublishableKey:\s*'sb_publishable_desktop_smoke_only'") { throw 'CI publishable-key isolation failed.' }
           if ($isolated.Contains('ahsukppxwaiagampsuzb.supabase.co')) { throw 'Production Supabase URL leaked into clean-launch CI build.' }
+          $changed = @(git diff --name-only HEAD)
+          if ($LASTEXITCODE -ne 0 -or $changed.Count -ne 1 -or $changed[0] -cne $path) { throw 'Unexpected clean-launch fixture delta.' }
+          git -c 'user.name=MyFinHub CI' -c 'user.email=ci@example.invalid' -c commit.gpgsign=false commit --only -m 'test: isolate clean-launch runtime defaults' -- $path
+          if ($LASTEXITCODE -ne 0) { throw 'Could not commit isolated clean-launch fixture.' }
+          $parent = git rev-parse --verify 'HEAD^'
+          if ($LASTEXITCODE -ne 0 -or $parent -ne $base) { throw 'Unexpected clean-launch fixture parent.' }
+          $committed = @(git diff --name-only $base HEAD)
+          if ($LASTEXITCODE -ne 0 -or $committed.Count -ne 1 -or $committed[0] -cne $path) { throw 'Unexpected committed clean-launch fixture delta.' }
+          $after = @(git status --porcelain --untracked-files=all)
+          if ($LASTEXITCODE -ne 0 -or $after.Count -ne 0) { throw 'Clean-launch fixture checkout is not clean.' }
+          $fixture = git rev-parse --verify HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Could not verify clean-launch fixture commit.' }
+          $tree = git rev-parse --verify 'HEAD^{tree}'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not verify clean-launch fixture tree.' }
+          Write-Host "Clean-launch isolated CI fixture: base=$base commit=$fixture tree=$tree"
       - name: Build interactive NSIS installer
         shell: pwsh
         run: npm run desktop:dist

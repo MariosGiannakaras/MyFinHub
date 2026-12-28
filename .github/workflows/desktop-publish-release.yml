@@ -72,7 +72,7 @@ jobs:
         run: |
           npm ci
           npm ci --prefix desktop
-          npm run build
+          npm run build:desktop
           npm run desktop:check
           npm run desktop:dist:from-dist
       - name: Verify installer integrity and optional Authenticode

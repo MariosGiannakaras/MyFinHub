@@ -106,7 +106,8 @@ describe('CI workflow optimization contracts',()=>{
     expect(firstRun).not.toMatch(/^\s*npm run desktop:check\s*$/m);
     expect(cleanLaunch).not.toMatch(/^\s*run: npm run desktop:check\s*$/m);
     expect(desktopPackage.scripts.check).toBe('npm run audit && npm run check:source');
-    expect(windows).toContain('run: npm run build');
+    expect(windows).toMatch(/^\s*run: npm run build:desktop\s*$/m);
+    expect(release).toMatch(/^\s*npm run build:desktop\s*$/m);
     expect(windows).toContain('run: npm run desktop:pack:from-dist');
     expect(windows).toContain('run: npm run desktop:dist:from-dist');
     expect(windows).not.toMatch(/^\s*run: npm run desktop:pack\s*$/m);

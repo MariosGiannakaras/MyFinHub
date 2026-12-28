@@ -28,6 +28,8 @@ const unifiedCi = read('.github/workflows/ci.yml');
 const firstRunWorkflow = read('.github/workflows/desktop-first-run.yml');
 const cleanLaunchWorkflow = read('.github/workflows/desktop-clean-launch.yml');
 const prepareBuild = read('desktop/prepare-build.mjs');
+const fallbackInstaller = read('desktop/install-windows.ps1');
+const rootPackage = JSON.parse(read('package.json'));
 const vaultHandler = read('server/cardVaultHandler.ts');
 const vaultProxy = read('server/desktopCardVaultProxy.ts');
 
@@ -181,6 +183,26 @@ describe('MyFinHub Windows desktop boundary', () => {
     expect(recoveryRenderer).not.toContain('supabasePublishableKey');
     expect(recovery).toContain('Νέα προσπάθεια');
     expect(recovery).toContain('Αντιγραφή διαγνωστικών');
+  });
+
+  it('keeps the fallback installer on the application-owned configuration and verified package path', () => {
+    expect(fallbackInstaller).not.toMatch(/Read-Host|Read-DotEnv|Write-ProvisionPayload|pending-provision\.json|Get-Node22/);
+    expect(fallbackInstaller).toContain("$NodeVersion = '24.24.0'");
+    expect(fallbackInstaller).toContain("function Get-Node24");
+    expect(fallbackInstaller).toContain("ci --prefix (Join-Path $Root 'api')");
+    expect(fallbackInstaller).toContain('run check:source --prefix $Root');
+    expect(fallbackInstaller).toContain('run desktop:dist --prefix $Root');
+    expect(rootPackage.scripts.check).toBe('npm run check:source && npm run build');
+    expect(rootPackage.scripts['check:source']).toBe('npm run security:guard && npm run maintenance:check && npm run test');
+    expect(workflow).toContain('Validate Windows PowerShell fallback without provisioning');
+    expect(workflow).toContain('Fallback validation unexpectedly wrote user configuration.');
+    expect(fallbackInstaller).toContain('function Copy-ReleaseBody');
+    expect(fallbackInstaller).toContain('$handler.AllowAutoRedirect = $false');
+    expect(fallbackInstaller).toContain('ResponseHeadersRead');
+    expect(fallbackInstaller).toContain('Assert-ReleaseUri $Uri');
+    expect(fallbackInstaller).toContain('Get-ReleaseAssetPair');
+    expect(fallbackInstaller).toContain('Read-InstallerChecksum');
+    expect(fallbackInstaller.indexOf('Assert-InstallerReceipt $receipt\n  $process = Start-Process')).toBeGreaterThan(-1);
   });
 
   it('keeps the local backend loopback-only while preserving the legacy protocol contract', () => {
