@@ -1108,7 +1108,7 @@
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655",
-        "https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52330454532"
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/751"
       ],
       "guards": [
         "tests/clean-code-guards.test.ts",
