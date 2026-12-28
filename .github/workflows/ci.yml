@@ -39,6 +39,9 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             api/package-lock.json
+      - name: Require completed exact-source audit before production promotion
+        if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
+        run: node scripts/clean-code-release-closure.mjs
       - name: Lockfile coherence (before dependency installation)
         run: node scripts/lockfile-coherence.mjs
       - run: npm ci --prefer-offline --no-audit --no-fund

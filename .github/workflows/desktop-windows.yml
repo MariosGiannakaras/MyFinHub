@@ -25,6 +25,9 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             desktop/package-lock.json
+      - name: Require completed exact-source audit before production promotion
+        if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
+        run: node scripts/clean-code-release-closure.mjs
       - name: Install application dependencies
         shell: pwsh
         run: |

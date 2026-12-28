@@ -23,6 +23,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Require completed exact-source audit before production promotion
+        if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
+        run: node scripts/clean-code-release-closure.mjs
       - run: npm ci
       - name: Build production-mode performance fixture
         run: npx vite build --config vite.performance.config.ts --mode production

@@ -13,6 +13,9 @@ describe('clean-code and security regression guards',()=>{
     'scripts/clean-code-config-scan-selftest.mjs',
     'scripts/lockfile-coherence-selftest.mjs',
     'scripts/desktop-dist-provenance-selftest.mjs',
+    'scripts/clean-code-css-cascade-selftest.mjs',
+    'scripts/local-postgres-smoke-selftest.mjs',
+    'scripts/clean-code-release-closure-selftest.mjs',
   ];
   for(const suite of suites){
     it(suite,()=>{
