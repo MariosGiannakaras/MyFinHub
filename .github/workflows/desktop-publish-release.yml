@@ -14,8 +14,22 @@ permissions:
   contents: read
 
 jobs:
+  release-audit:
+    name: Verify completed exact-source release audit before packaging
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/clean-code-release-closure.mjs
+
   validate:
     name: Validate installed Windows package before publication
+    needs: release-audit
     permissions:
       contents: read
     uses: ./.github/workflows/desktop-windows.yml

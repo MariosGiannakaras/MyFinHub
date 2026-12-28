@@ -114,6 +114,18 @@ describe('CI workflow optimization contracts',()=>{
     expect(windows).not.toMatch(/^\s*run: npm run desktop:dist\s*$/m);
   });
 
+  it('requires complete source-bound audit closure for production promotion and Windows release builds',()=>{
+    const gate='node scripts/clean-code-release-closure.mjs';
+    expect(ci).toContain("if: github.base_ref == 'main' || github.ref == 'refs/heads/main'");
+    expect(ci.indexOf(gate)).toBeGreaterThan(-1);
+    expect(ci.indexOf(gate)).toBeLessThan(ci.indexOf('npm ci --prefer-offline'));
+    expect(release.indexOf(gate)).toBeGreaterThan(-1);
+    expect(release.indexOf(gate)).toBeLessThan(release.indexOf('uses: ./.github/workflows/desktop-windows.yml'));
+    expect(release).toContain('needs: release-audit');
+    expect(release).toContain('needs: validate');
+    expect(agents).toContain('quality/clean-code-release-closure.json');
+  });
+
   it('targets the canonical production origin and preserves deployment-status gating',()=>{
     expect(production).toContain('BASE_URL: https://mgfinhub.vercel.app');
     expect(production).not.toContain('rheom-iq-vert.vercel.app');

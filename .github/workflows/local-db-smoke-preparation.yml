@@ -25,8 +25,12 @@ jobs:
       - run: npm ci --prefix api --prefer-offline --no-audit --no-fund
       - run: npm run defects:preflight -- --base HEAD^1
       - run: npm run defects:check
-      - run: node --test scripts/local-postgres-smoke-selftest.mjs scripts/clean-code-css-cascade-selftest.mjs
-      - run: npx --no-install vitest run tests/clean-code-guards.test.ts tests/production-migration-ledger-source.test.ts
+      - run: node --test scripts/local-postgres-smoke-selftest.mjs scripts/clean-code-css-cascade-selftest.mjs scripts/clean-code-release-closure-selftest.mjs
+      - run: npx --no-install vitest run tests/clean-code-guards.test.ts tests/production-migration-ledger-source.test.ts tests/workflow-optimization-source.test.ts
+      - name: Confirm incomplete actual audit refuses final release
+        run: |
+          node scripts/clean-code-release-closure.mjs --identity
+          if node scripts/clean-code-release-closure.mjs; then echo 'Incomplete release audit unexpectedly accepted'; exit 1; fi
       - run: npm run security:guard
       - run: bash scripts/app-lock-local-postgres-smoke.sh
       - run: bash scripts/repayment-chronology-local-postgres-smoke.sh
