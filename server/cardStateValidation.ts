@@ -6,16 +6,17 @@ function invalid():never{throw new ApiError(400,'INVALID_DATA','The finance data
 function text(value:unknown,max:number){return typeof value==='string'&&value.length>0&&value.length<=max;}
 function billingDay(value:unknown){return Number.isInteger(value)&&Number(value)>=1&&Number(value)<=31;}
 function isoDate(value:unknown){return isValidDateOnly(value);}
+function enumValue(value:unknown,allowed:readonly string[]){return typeof value==='string'&&allowed.includes(value);}
 
 export function validateCardStateExtensions(state:FinanceData['state']){
   for(const card of state.cards??[]){
-    if(card.formFactor!==undefined&&!['physical','virtual'].includes(String(card.formFactor)))invalid();
+    if(card.formFactor!==undefined&&!enumValue(card.formFactor,['physical','virtual']))invalid();
     if(card.designId!==undefined&&!text(card.designId,200))invalid();
     if(card.archivedAt!==undefined&&!isValidDateStamp(card.archivedAt))invalid();
     if(card.creditLimit!==undefined&&(!Number.isFinite(Number(card.creditLimit))||Number(card.creditLimit)<0))invalid();
     if(card.statementClosingDay!==undefined&&!billingDay(card.statementClosingDay))invalid();
     if(card.statementDueDay!==undefined&&!billingDay(card.statementDueDay))invalid();
-    if(card.statementBoundaryRule!==undefined&&!['include-closing-day','next-cycle'].includes(String(card.statementBoundaryRule)))invalid();
+    if(card.statementBoundaryRule!==undefined&&!enumValue(card.statementBoundaryRule,['include-closing-day','next-cycle']))invalid();
     if(card.kind!=='credit'&&(card.statementClosingDay!==undefined||card.statementDueDay!==undefined||card.statementBoundaryRule!==undefined))invalid();
     if(card.active===false&&!card.archivedAt){
       // Legacy archived cards are still valid; the timestamp is added on the next mutation.
@@ -47,7 +48,7 @@ export function validateCardStateExtensions(state:FinanceData['state']){
     if(Object.keys(statement).some(key=>!['id','cardId','openDate','closeDate','dueDate','boundaryRule','createdAt','updatedAt'].includes(key)))invalid();
     if(!text(statement.id,300)||!text(statement.cardId,200)||!isoDate(statement.openDate)||!isoDate(statement.closeDate)||!isoDate(statement.dueDate))invalid();
     if(statement.openDate>statement.closeDate||statement.dueDate<=statement.closeDate)invalid();
-    if(!['include-closing-day','next-cycle'].includes(String(statement.boundaryRule))||!isValidDateStamp(statement.createdAt)||!isValidDateStamp(statement.updatedAt))invalid();
+    if(!enumValue(statement.boundaryRule,['include-closing-day','next-cycle'])||!isValidDateStamp(statement.createdAt)||!isValidDateStamp(statement.updatedAt))invalid();
     if(statementsById.has(statement.id))invalid();
     const card=cardsById.get(statement.cardId);if(card&&card.kind!=='credit')invalid();
     if(!card&&!deletedCardIds.has(statement.cardId))invalid();
