@@ -62,7 +62,11 @@ describe('release-readiness source contracts',()=>{
     expect(pkg.scripts.build).toContain('tsc -b');
     expect(pkg.scripts.build).toContain('vite build');
     expect(pkg.scripts.build).toContain('scripts/bundle-budget.mjs');
-    expect(desktopWorkflow).toContain('run: npm run build');
+    expect(pkg.scripts['build:desktop']).toBe('node scripts/desktop-dist-provenance.mjs');
+    expect(pkg.scripts['desktop:pack']).toContain('npm run build:desktop &&');
+    expect(pkg.scripts['desktop:dist']).toContain('npm run build:desktop &&');
+    expect(desktopPkg.scripts['prepare:bundle']).toBe('node ../scripts/desktop-dist-provenance.mjs --verify && node prepare-build.mjs');
+    expect(desktopWorkflow).toMatch(/^\s*run: npm run build:desktop\s*$/m);
     expect(desktopWorkflow).toContain('run: npm run desktop:pack:from-dist');
     expect(desktopWorkflow).toContain('run: npm run desktop:dist:from-dist');
     expect(cleanLaunchWorkflow).toContain('run: npm run desktop:dist');

@@ -1,0 +1,43 @@
+# Temporary narrow evidence run for M6; remove before protected PR.
+name: Clean Code semantic and provenance preparation
+on:
+  push:
+    branches: [chore/655-semantic-and-build-provenance]
+permissions:
+  contents: read
+concurrency:
+  group: clean-code-semantic-provenance-preparation
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/lockfile-coherence.mjs
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm ci --prefix api --prefer-offline --no-audit --no-fund
+      - run: npm run defects:preflight -- --base HEAD^1
+      - run: npm run defects:check
+      - run: node --test scripts/desktop-dist-provenance-selftest.mjs
+      - run: npm run hygiene:unused
+      - run: npx --no-install vitest run tests/clean-code-guards.test.ts tests/validation.test.ts tests/card-state-validation.test.ts tests/shared-purchases.test.ts tests/finance-semantic-validation.test.ts tests/desktop-source.test.ts tests/release-version-coherence.test.ts tests/release-readiness-source.test.ts tests/workflow-optimization-source.test.ts
+      - run: npm run security:guard
+      - name: Validate actual desktop frontend build provenance (no package or release)
+        run: |
+          npm run build:desktop
+          node scripts/desktop-dist-provenance.mjs --verify
+      - name: Upload local build provenance evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: myfinhub-desktop-provenance-${{ github.sha }}
+          path: .qa-artifacts/desktop-dist-provenance.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

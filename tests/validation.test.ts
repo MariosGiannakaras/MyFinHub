@@ -508,6 +508,44 @@ describe('finance document validation', () => {
     expect(()=>validateFinanceData(full)).toThrowError(/invalid/i);
   });
 
+  it('requires actual card and statement enum strings at both canonical trust boundaries',()=>{
+    const full=validState();
+    full.state.cards=[{
+      id:'card-1',bankId:'bank',nickname:'Credit',kind:'credit',network:'visa',active:true,
+      createdAt:full.updatedAt,updatedAt:full.updatedAt,
+    }];
+    full.state.creditStatements=[{
+      id:'statement-1',cardId:'card-1',openDate:'2026-09-01',closeDate:'2026-09-30',dueDate:'2026-10-10',
+      boundaryRule:'include-closing-day',createdAt:full.updatedAt,updatedAt:full.updatedAt,
+    }];
+    // Legacy profiles may omit formFactor or the optional statement rule.
+    for(const formFactor of [undefined,'physical','virtual']){
+      for(const boundaryRule of ['include-closing-day','next-cycle']){
+        const valid=structuredClone(full);
+        valid.state.cards[0].formFactor=formFactor;
+        valid.state.creditStatements[0].boundaryRule=boundaryRule;
+        expect(()=>validateFinanceState(valid.state)).not.toThrow();
+        expect(()=>validateCompleteFinanceData(valid)).not.toThrow();
+      }
+    }
+    const invalidFields=[
+      ['cards','formFactor',['physical']],
+      ['cards','formFactor',[['virtual']]],
+      ['cards','formFactor',null],
+      ['cards','formFactor',{}],
+      ['cards','statementBoundaryRule',['next-cycle']],
+      ['creditStatements','boundaryRule',['include-closing-day']],
+      ['creditStatements','boundaryRule',[['next-cycle']]],
+      ['creditStatements','boundaryRule',null],
+    ] as const;
+    for(const [collection,field,value] of invalidFields){
+      const invalid=structuredClone(full);
+      invalid.state[collection][0][field]=value;
+      expect(()=>validateFinanceState(invalid.state),collection+'.'+field).toThrow();
+      expect(()=>validateCompleteFinanceData(invalid),collection+'.'+field).toThrow();
+    }
+  });
+
   it('rejects invalid card lifecycle and statement audit stamps at the complete boundary',()=>{
     const archived=validState();
     archived.state.cards=[{

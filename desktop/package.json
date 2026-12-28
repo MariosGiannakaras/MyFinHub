@@ -6,7 +6,7 @@
   "author": "MariosGiannakaras",
   "main": "bootstrap.cjs",
   "scripts": {
-    "prepare:bundle": "node prepare-build.mjs",
+    "prepare:bundle": "node ../scripts/desktop-dist-provenance.mjs --verify && node prepare-build.mjs",
     "dev": "node dev.mjs",
     "pack": "npm run prepare:bundle && electron-builder --win dir --x64",
     "dist": "npm run prepare:bundle && electron-builder --win nsis --x64 --publish never",

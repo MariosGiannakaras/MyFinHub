@@ -144,11 +144,14 @@ npm ci --prefix desktop
 npm run desktop:dev
 ```
 
+Installer packaging uses a clean committed checkout with Node 24.x. `npm run desktop:pack` and `npm run desktop:dist` run the normal production build and its existing privacy/bundle guards through `npm run build:desktop`, then verify a local receipt binding the exact Git commit/tree to every dist file's SHA-256. The `:from-dist` package commands reuse that receipt only when the current source and all output bytes still match. If missing, dirty, stale or modified, packaging fails before the bundle preparation step. This is local build provenance, not publisher signing or a hermetic-build attestation. Ordinary `npm run build` (including Vercel) does not require Git; `desktop:dev` remains a local development path, not an installer release command.
+
 Generated packaging output remains outside Git:
 
 ```text
 desktop/.build/
 release/desktop/
+.qa-artifacts/desktop-dist-provenance.json
 ```
 
 Canonical MyFinHub brand assets used by browser/PWA/desktop builds are kept under:
