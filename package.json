@@ -47,7 +47,8 @@
     "audit:inventory": "node scripts/clean-code-inventory.mjs",
     "audit:inventory:test": "node --test scripts/clean-code-inventory-selftest.mjs",
     "audit:source": "node scripts/clean-code-source-scan.mjs",
-    "audit:source:test": "node --test scripts/clean-code-source-scan-selftest.mjs"
+    "audit:source:test": "node --test scripts/clean-code-source-scan-selftest.mjs",
+    "security:guard:test": "node --test scripts/security-guard-selftest.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/ell": "1.0.0",
