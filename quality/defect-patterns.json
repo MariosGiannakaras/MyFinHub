@@ -1245,6 +1245,23 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-060",
+      "title": "Legacy desktop cleanup must never overwrite linked or replaced files",
+      "category": "security-auth",
+      "severity": "high",
+      "rootCause": "The legacy provisioning cleanup used statSync followed by writeFileSync(path), following symlinks or hardlinks and potentially zeroing an unrelated file; the old path could also change between stat and write.",
+      "prevention": "Limit overwrite to a small regular single-link file, check lstat before opening and verify the actual open descriptor identity/size/link count before writing; never fall back to pathname overwrite. Unlink only the pre-existing obsolete filename. Keep cleanup best effort and avoid claiming forensic erasure or same-user tamper-proof behavior. Synthetic temp-file hardlink/symlink and switched-descriptor regressions, original cleanup scope unchanged.",
+      "paths": [
+        "desktop/bootstrap.cjs"
+      ],
+      "guards": [
+        "tests/desktop-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

@@ -33,10 +33,27 @@ function validatePublicConfig(urlValue, keyValue) {
 }
 
 function secureDelete(file) {
+  let fd;
   try {
-    const size = fs.statSync(file).size;
-    if (size > 0 && size <= 1024 * 1024) fs.writeFileSync(file, Buffer.alloc(size));
-  } catch { /* best effort */ }
+    const before = fs.lstatSync(file);
+    // Never overwrite another file through an obsolete provisioning alias.
+    // Unlink only the known legacy path for symlinks/hardlinks. For a small
+    // regular single-link file, verify the opened object before overwriting.
+    if (before.isFile() && !before.isSymbolicLink() && before.nlink === 1 &&
+        before.size > 0 && before.size <= 1024 * 1024) {
+      fd = fs.openSync(file, 'r+');
+      const opened = fs.fstatSync(fd);
+      if (opened.isFile() && opened.nlink === 1 && opened.dev === before.dev &&
+          opened.ino === before.ino && opened.size === before.size) {
+        fs.writeFileSync(fd, Buffer.alloc(opened.size));
+      }
+    }
+  } catch { /* best effort; never fall back to writing through a path */ }
+  finally {
+    if (fd !== undefined) {
+      try { fs.closeSync(fd); } catch { /* cleanup must not prevent startup */ }
+    }
+  }
   try { fs.unlinkSync(file); } catch { /* already absent / best effort */ }
 }
 
