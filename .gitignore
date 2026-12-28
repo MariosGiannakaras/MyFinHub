@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-node/
+# TypeScript build-mode metadata for the noEmit frontend project.
+/tsconfig.app.tsbuildinfo
 .vite/
 *.log
 .DS_Store

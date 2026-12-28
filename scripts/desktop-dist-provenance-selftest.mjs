@@ -4,14 +4,14 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { assertDesktopDistProvenance, createVerifiedDesktopDist, desktopDistInventory } from './desktop-dist-provenance.mjs';
+import { assertDesktopDistProvenance, createVerifiedDesktopDist, desktopDistInventory, invalidateDesktopDistReceipt } from './desktop-dist-provenance.mjs';
 
 function fixture(t){
   const root=mkdtempSync(join(tmpdir(),'myfinhub-dist-provenance-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   const git=(...args)=>execFileSync('git',['-C',root,...args],{stdio:['ignore','pipe','pipe']});
   git('init','-q');git('config','user.name','Build fixture');git('config','user.email','fixture@example.invalid');git('config','commit.gpgsign','false');
-  writeFileSync(join(root,'.gitignore'),'dist/\n.qa-artifacts/\n');
+  writeFileSync(join(root,'.gitignore'),readFileSync(new URL('../.gitignore',import.meta.url),'utf8'));
   writeFileSync(join(root,'source.txt'),'original\n');
   git('add','--all');git('commit','-qm','fixture');
   const dist=join(root,'dist');
@@ -84,4 +84,21 @@ test('rejects malformed receipt, linked artifacts and missing entry',t=>{
   rmSync(join(dist,'linked'));
   rmSync(join(dist,'index.html'));
   assert.throws(()=>desktopDistInventory(root),/Missing nonempty/);
+});
+
+test('permits only repository-declared build caches and invalidates receipt for ordinary rebuild',t=>{
+  const {root,receipt,build}=fixture(t);
+  createVerifiedDesktopDist(root,()=>{
+    build();
+    writeFileSync(join(root,'tsconfig.app.tsbuildinfo'),'generated compiler cache');
+    mkdirSync(join(root,'dist-node'));
+    writeFileSync(join(root,'dist-node','tsconfig.node.tsbuildinfo'),'generated compiler cache');
+  });
+  assert.doesNotThrow(()=>assertDesktopDistProvenance(root));
+  writeFileSync(join(root,'unexpected.tsbuildinfo'),'not an approved cache location');
+  assert.throws(()=>assertDesktopDistProvenance(root),/0 tracked changes, 1 untracked files/);
+  rmSync(join(root,'unexpected.tsbuildinfo'));
+  invalidateDesktopDistReceipt(root);
+  assert.equal(existsSync(receipt),false);
+  assert.throws(()=>assertDesktopDistProvenance(root),/Missing or invalid/);
 });

@@ -19,7 +19,13 @@ export function desktopSourceIdentity(root){
   const commit=git(root,['rev-parse','--verify','HEAD']).toString('utf8').trim();
   const tree=git(root,['rev-parse','--verify','HEAD^{tree}']).toString('utf8').trim();
   if(!objectId.test(commit)||!objectId.test(tree)||commit.length!==tree.length)throw new Error('Invalid desktop build source identity.');
-  if(git(root,['status','--porcelain=v1','-z','--untracked-files=normal','--ignore-submodules=none']).length)throw new Error('Desktop packaging requires a clean committed source checkout.');
+  const changes=git(root,['status','--porcelain=v1','-z','--no-renames','--untracked-files=all','--ignore-submodules=none']);
+  if(changes.length){
+    // Report counts only, never unexpected local filenames or contents.
+    const entries=changes.toString('utf8').split('\0').filter(Boolean);
+    const untracked=entries.filter(entry=>entry.startsWith('?? ')).length;
+    throw new Error('Desktop packaging requires a clean committed source checkout ('+(entries.length-untracked)+' tracked changes, '+untracked+' untracked files).');
+  }
   return {commit,tree};
 }
 
@@ -67,10 +73,14 @@ export function desktopDistInventory(root){
 
 // A local provenance receipt, not a publisher signature or protection from
 // an attacker who controls the entire checkout, toolchain and receipt.
+export function invalidateDesktopDistReceipt(root){
+  rmSync(receiptPath(root),{force:true});
+}
+
 export function createVerifiedDesktopDist(root,runBuild){
   const file=receiptPath(root);
   // A failed rebuild must never leave a reusable previous success receipt.
-  rmSync(file,{force:true});
+  invalidateDesktopDistReceipt(root);
   const source=desktopSourceIdentity(root);
   runBuild();
   if(!isDeepStrictEqual(desktopSourceIdentity(root),source))throw new Error('Desktop source changed during build.');
@@ -95,6 +105,11 @@ export function assertDesktopDistProvenance(root){
 
 function main(args){
   const root=fileURLToPath(new URL('../',import.meta.url));
+  if(args.length===1&&args[0]==='--invalidate'){
+    // Ordinary web builds do not need a Git checkout or create a receipt.
+    invalidateDesktopDistReceipt(root);
+    return;
+  }
   if(args.length===1&&args[0]==='--verify'){
     const receipt=assertDesktopDistProvenance(root);
     console.log('Desktop dist provenance verified: '+receipt.commit+' ('+receipt.files.length+' files).');
