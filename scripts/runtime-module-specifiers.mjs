@@ -1,60 +1,62 @@
-function stripComments(source){
-  let out='',i=0,state='code',quote='';
-  while(i<source.length){
-    const c=source[i],n=source[i+1];
-    if(state==='code'){
-      if(c==='/'&&n==='/'){state='line';out+='  ';i+=2;continue;}
-      if(c==='/'&&n==='*'){state='block';out+='  ';i+=2;continue;}
-      if(c==="'"||c==='"'||c==='`'){state='string';quote=c;out+=c;i++;continue;}
-      out+=c;i++;continue;
-    }
-    if(state==='line'){
-      if(c==='\n'){state='code';out+='\n';}else out+=' ';
-      i++;continue;
-    }
-    if(state==='block'){
-      if(c==='*'&&n==='/'){state='code';out+='  ';i+=2;}else{out+=c==='\n'?'\n':' ';i++;}
-      continue;
-    }
-    if(state==='string'){
-      out+=c;
-      if(c==='\\'&&i+1<source.length){out+=source[i+1];i+=2;continue;}
-      if(c===quote){state='code';quote='';}
-      i++;continue;
-    }
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { extname } from 'node:path';
+
+const apiManifest=new URL('../api/package.json',import.meta.url);
+let auditCompiler;
+
+// TypeScript's pinned API compiler exposes the JS parser API; the root native
+// compiler remains responsible for application type checking and builds.
+export function loadAuditCompiler(){
+  if(auditCompiler)return auditCompiler;
+  const expected=JSON.parse(readFileSync(apiManifest,'utf8')).devDependencies.typescript;
+  const ts=createRequire(apiManifest)('typescript');
+  if(ts.version!==expected)throw new Error('Audit TypeScript compiler does not match the pinned API version');
+  auditCompiler=ts;
+  return ts;
+}
+
+export function parseModuleSource(ts,fileName,source){
+  const ext=extname(fileName).toLowerCase();
+  const kind=ext==='.tsx'?ts.ScriptKind.TSX:ext==='.jsx'?ts.ScriptKind.JSX:['.js','.mjs','.cjs'].includes(ext)?ts.ScriptKind.JS:ts.ScriptKind.TS;
+  const sf=ts.createSourceFile(fileName,source,ts.ScriptTarget.Latest,true,kind);
+  if(!Array.isArray(sf.parseDiagnostics))throw new Error('TypeScript parser did not expose diagnostics');
+  return sf;
+}
+
+// Only explicit runtime module references. Type-only imports/exports and
+// ImportTypeNode (including typeof import(...)) are not runtime graph edges.
+// Computed import and require calls are separate review signals in the audit.
+export function runtimeModuleEdge(ts,node){
+  const literal=value=>value&&(ts.isStringLiteral(value)||ts.isNoSubstitutionTemplateLiteral(value));
+  const edge=(kind,value)=>literal(value)?{kind,specifier:value.text}:null;
+  if(ts.isImportDeclaration(node)){
+    const clause=node.importClause;
+    if(clause?.isTypeOnly)return null;
+    const named=clause?.namedBindings;
+    if(!clause?.name&&named&&ts.isNamedImports(named)&&named.elements.length&&named.elements.every(element=>element.isTypeOnly))return null;
+    return edge('static',node.moduleSpecifier);
   }
-  return out;
+  if(ts.isExportDeclaration(node)){
+    const clause=node.exportClause;
+    if(node.isTypeOnly||(clause&&ts.isNamedExports(clause)&&clause.elements.length&&clause.elements.every(element=>element.isTypeOnly)))return null;
+    return edge('static',node.moduleSpecifier);
+  }
+  if(ts.isImportEqualsDeclaration(node)&&!node.isTypeOnly&&ts.isExternalModuleReference(node.moduleReference))return edge('static',node.moduleReference.expression);
+  if(ts.isCallExpression(node)&&node.expression.kind===ts.SyntaxKind.ImportKeyword)return edge('dynamic',node.arguments[0]);
+  return null;
 }
 
-function splitSpecifiers(text){return text.split(',').map(item=>item.trim()).filter(Boolean)}
-function namedClauseIsTypeOnly(clause){
-  const match=clause.match(/^\{([\s\S]*?)\}$/);
-  if(!match)return false;
-  const items=splitSpecifiers(match[1]);
-  return items.length>0&&items.every(item=>/^type\s+/.test(item));
-}
-
-export function moduleSpecifiers(source,{includeDynamic=true}={}){
-  const clean=stripComments(source);
+export function moduleSpecifiers(source,{includeDynamic=true,fileName='source.ts'}={}){
+  const ts=loadAuditCompiler();
+  const sf=parseModuleSource(ts,fileName,source);
+  if(sf.parseDiagnostics.length)throw new Error('Cannot inspect module graph: '+fileName+' ('+sf.parseDiagnostics.length+' parse diagnostics)');
   const specs=[];
-
-  const importFrom=/^\s*import\s+([^;]*?)\s+from\s+['"]([^'"]+)['"]\s*;?/gm;
-  for(const match of clean.matchAll(importFrom)){
-    const clause=match[1].trim();
-    if(/^type\b/.test(clause)||namedClauseIsTypeOnly(clause))continue;
-    specs.push(match[2]);
+  function visit(node){
+    const edge=runtimeModuleEdge(ts,node);
+    if(edge&&(edge.kind==='static'||includeDynamic))specs.push(edge.specifier);
+    ts.forEachChild(node,visit);
   }
-
-  const sideEffect=/^\s*import\s+['"]([^'"]+)['"]\s*;?/gm;
-  for(const match of clean.matchAll(sideEffect))specs.push(match[1]);
-
-  const exportFrom=/^\s*export\s+(type\s+)?(\*|\{[\s\S]*?\})\s+from\s+['"]([^'"]+)['"]\s*;?/gm;
-  for(const match of clean.matchAll(exportFrom)){
-    if(match[1]||(match[2]!=='*'&&namedClauseIsTypeOnly(match[2])))continue;
-    specs.push(match[3]);
-  }
-
-  const dynamicRe=/\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
-  if(includeDynamic)for(const match of clean.matchAll(dynamicRe))specs.push(match[1]);
+  visit(sf);
   return specs;
 }

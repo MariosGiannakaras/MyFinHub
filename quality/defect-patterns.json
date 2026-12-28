@@ -915,7 +915,7 @@
       "category": "ci-tooling",
       "severity": "high",
       "rootCause": "PR #701 grouped finance changes left reporting and advisory review functions in the eager domain module. Real Stack and Windows builds exceeded the unchanged 528 KiB raw initial JavaScript ceiling; the compressed size remained below its limit.",
-      "prevention": "Keep shared expense allocation, chart and advisory review projections in the route-owned read module. Inspect the static runtime dependency graph before adding eager consumers, run formatting hygiene on generated edits and run the actual unchanged bundle-budget gate; source checks do not certify compiled size. Use the existing shared runtime import parser; TypeScript 7's package no longer exposes the legacy compiler AST API used by the first guard.",
+      "prevention": "Keep shared expense allocation, chart and advisory review projections in the route-owned read module. Inspect the static runtime dependency graph before adding eager consumers, run formatting hygiene on generated edits and run the actual unchanged bundle-budget gate; source checks do not certify compiled size. Use shared AST runtime module extraction with the separately pinned API TypeScript compiler; root TypeScript 7 does not expose the legacy AST API. Keep type queries and lexical lookalikes out of runtime edges, retain namespace re-exports and dynamic imports with options, reject malformed syntax.",
       "paths": [
         "src/lib/domain.ts",
         "src/lib/financeProjections.ts",
@@ -930,13 +930,17 @@
         "scripts/bundle-budget.mjs",
         "scripts/runtime-module-specifiers.mjs",
         "scripts/dependency-cycles.mjs",
-        "tests/finance-projection-chunk-source.test.ts"
+        "tests/finance-projection-chunk-source.test.ts",
+        "scripts/clean-code-source-scan.mjs",
+        "scripts/clean-code-source-scan-selftest.mjs"
       ],
       "evidence": [
-        "https://github.com/MariosGiannakaras/MyFinHub/pull/701"
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/701",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ],
       "guards": [
-        "tests/finance-projection-chunk-source.test.ts"
+        "tests/finance-projection-chunk-source.test.ts",
+        "tests/clean-code-guards.test.ts"
       ]
     },
     {
@@ -975,6 +979,44 @@
       ],
       "guards": [
         "tests/transactions-scanability-source.test.ts"
+      ]
+    },
+    {
+      "id": "FP-048",
+      "title": "Tracked privacy checks must fail closed on unverifiable files",
+      "category": "security-auth",
+      "severity": "high",
+      "rootCause": "The privacy guard silently skipped tracked files above two MiB and unreadable/missing files, and did not verify staged bytes when worktree differed. Synthetic reproductions confirmed false passes.",
+      "prevention": "Bound reads and reject missing, unreadable, oversized and unsupported tracked entries; scan both staged and worktree contents when different, retain existing patterns and avoid reporting secret values. Run actual tracked privacy guard and synthetic regression suite.",
+      "paths": [
+        "scripts/security-guard.mjs",
+        "scripts/security-guard-selftest.mjs"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ],
+      "guards": [
+        "tests/clean-code-guards.test.ts"
+      ]
+    },
+    {
+      "id": "FP-049",
+      "title": "Desktop updater must verify bounded persisted installer bytes and exact release receipt",
+      "category": "desktop-packaging",
+      "severity": "high",
+      "rootCause": "Updater buffered metadata before enforcing limits, ignored short file writes, attempted partial cleanup before closing the Windows handle and only checked existence before executing a previously downloaded installer.",
+      "prevention": "Stream bounded metadata, require exact release asset size, complete short writes, close before deleting partial files, hash actual persisted bytes, bind receipt to the exact release and verify again before the delayed helper executes. Preserve explicit confirmation, existing approved host/owner and size policy; do not claim same-user tamper-proof signing.",
+      "paths": [
+        "desktop/main.cjs",
+        "scripts/desktop-update-selftest.mjs",
+        "tests/desktop-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ],
+      "guards": [
+        "tests/clean-code-guards.test.ts",
+        "tests/desktop-source.test.ts"
       ]
     }
   ]
