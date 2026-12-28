@@ -12,6 +12,7 @@ const firstRun=read('.github/workflows/desktop-first-run.yml');
 const release=read('.github/workflows/desktop-publish-release.yml');
 const cleanLaunch=read('.github/workflows/desktop-clean-launch.yml');
 const production=read('.github/workflows/production-smoke.yml');
+const realStack=read('.github/workflows/real-stack-e2e.yml');
 const desktopPackage=JSON.parse(read('desktop/package.json')) as {scripts:Record<string,string>};
 const agents=read('AGENTS.md');
 const projectRules=read('PROJECT_RULES.md');
@@ -119,6 +120,16 @@ describe('CI workflow optimization contracts',()=>{
     expect(ci).toContain("if: github.base_ref == 'main' || github.ref == 'refs/heads/main'");
     expect(ci.indexOf(gate)).toBeGreaterThan(-1);
     expect(ci.indexOf(gate)).toBeLessThan(ci.indexOf('npm ci --prefer-offline'));
+    // Reusable and standalone build jobs run concurrently. Verify the same
+    // committed closure before installing or mutating any test fixture.
+    for(const workflow of [performance,windows,cleanLaunch,realStack]){
+      expect(workflow).toContain("if: github.base_ref == 'main' || github.ref == 'refs/heads/main'");
+      expect(workflow.indexOf(gate)).toBeGreaterThan(workflow.indexOf('actions/setup-node@'));
+      expect(workflow.indexOf(gate)).toBeLessThan(workflow.indexOf('npm ci'));
+      expect(workflow.match(/node scripts\/clean-code-release-closure\.mjs/g)).toHaveLength(1);
+    }
+    expect(cleanLaunch.indexOf(gate)).toBeLessThan(cleanLaunch.indexOf('Isolate CI from production Supabase config'));
+    expect(realStack.indexOf(gate)).toBeLessThan(realStack.indexOf('Restrict CI-only local services'));
     expect(release.indexOf(gate)).toBeGreaterThan(-1);
     expect(release.indexOf(gate)).toBeLessThan(release.indexOf('uses: ./.github/workflows/desktop-windows.yml'));
     expect(release).toContain('needs: release-audit');

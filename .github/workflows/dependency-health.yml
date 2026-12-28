@@ -70,12 +70,19 @@ jobs:
         run: |
           set -euo pipefail
 
-          issue_json="$(gh issue list --state all --limit 100 --json number,title,state)"
-          match="$(printf '%s' "$issue_json" | jq -r --arg title "$HEALTH_ISSUE_TITLE" '.[] | select(.title == $title) | [.number, .state] | @tsv' | head -n 1)"
-          issue_number="$(printf '%s' "$match" | cut -f1)"
-          issue_state="$(printf '%s' "$match" | cut -f2)"
+          # Never synchronize a missing report or mutate an owner-managed
+          # audit issue merely because its title matches.
+          case "${HEALTH_EXIT_CODE:-}" in 0|1|2) ;; *) echo 'Missing health result'; exit 1 ;; esac
+          test -s .dependency-health/report.json
+          test -s .dependency-health/report.md
+          notification_dir="$(mktemp -d "$RUNNER_TEMP/myfinhub-health-notification.XXXXXX")"
+          trap 'rm -rf "$notification_dir"' EXIT
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues?state=all&per_page=100" > "$notification_dir/issues.json"
+          match="$(node scripts/dependency-health-contract.mjs --notification-target "$notification_dir/issues.json")"
+          IFS=$'\t' read -r issue_number issue_state <<< "$match"
 
-          cp .dependency-health/report.md /tmp/dependency-health-issue.md
+          printf '%s\n\n' '<!-- myfinhub:dependency-health-notification -->' > "$notification_dir/report.md"
+          cat .dependency-health/report.md >> "$notification_dir/report.md"
           {
             echo
             echo "---"
@@ -83,7 +90,7 @@ jobs:
             echo "Workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
             echo
             echo "This issue is maintained automatically by the read-only dependency health workflow. Dependency updates are never applied by this workflow."
-          } >> /tmp/dependency-health-issue.md
+          } >> "$notification_dir/report.md"
 
           if [ "${HEALTH_EXIT_CODE:-2}" = "0" ]; then
             if [ -n "$issue_number" ] && [ "$issue_state" = "OPEN" ]; then
@@ -91,12 +98,12 @@ jobs:
             fi
           else
             if [ -z "$issue_number" ]; then
-              gh issue create --title "$HEALTH_ISSUE_TITLE" --body-file /tmp/dependency-health-issue.md
+              gh issue create --title "$HEALTH_ISSUE_TITLE" --body-file "$notification_dir/report.md"
             else
               if [ "$issue_state" = "CLOSED" ]; then
                 gh issue reopen "$issue_number"
               fi
-              gh issue edit "$issue_number" --body-file /tmp/dependency-health-issue.md
+              gh issue edit "$issue_number" --body-file "$notification_dir/report.md"
             fi
           fi
 

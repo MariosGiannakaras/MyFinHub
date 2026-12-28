@@ -1143,7 +1143,7 @@
       "category": "security-auth",
       "severity": "high",
       "rootCause": "PIN smoke did not reject PGSERVICE/PGSERVICEFILE; all three drivers relied on incomplete environment deny lists and libpq default connection selection. env|grep -q with pipefail can mask a match if the producer exits on SIGPIPE.",
-      "prevention": "Use one shared environment guard before service startup, reject exported PG connection settings and external database URLs without logging values, invoke allowlisted PostgreSQL tools through a clean environment with explicit local Unix socket/port/role. Exercise each driver with synthetic connection settings and a stub sudo; keep actual disposable SQL proofs and rollback/cleanup unchanged.",
+      "prevention": "Use one shared environment guard before service startup, reject exported PG connection settings and external database URLs without logging values, invoke allowlisted PostgreSQL tools through a clean environment with explicit local Unix socket/port/role. Exercise each driver with synthetic connection settings and a stub sudo; keep actual disposable SQL proofs and rollback/cleanup unchanged. Read the mocked argv evidence directly with fs.readFileSync; do not spawn an unnecessary cat subprocess. Keep protected CodeQL acceptance separate from a green scan run.",
       "paths": [
         "scripts/local-postgres-smoke-common.sh",
         "scripts/app-lock-local-postgres-smoke.sh",
@@ -1156,7 +1156,71 @@
       ],
       "guards": [
         "tests/clean-code-guards.test.ts",
-        "tests/production-migration-ledger-source.test.ts"
+        "tests/production-migration-ledger-source.test.ts",
+        "tests/649-repayment-db-chronology-source.test.ts"
+      ]
+    },
+    {
+      "id": "FP-056",
+      "title": "Dependency health reports must not convert missing or inconsistent evidence into clean results",
+      "category": "ci-tooling",
+      "severity": "high",
+      "rootCause": "The monthly read-only dependency check used empty JSON fallbacks and defaulted missing audit metadata to zero; failed npm responses could produce apparently clean counts. Raw npm errors were included in generated issue reports.",
+      "prevention": "Validate complete npm JSON/status, known severities and matching counts; classify malformed or unavailable evidence as NOT VERIFIED and fail the informational run. Bound subprocesses and avoid raw stderr in published reports. Test positive and contradictory synthetic reports.",
+      "paths": [
+        "scripts/dependency-health.mjs",
+        "scripts/dependency-health-contract.mjs",
+        "scripts/dependency-health-selftest.mjs",
+        ".github/workflows/dependency-health.yml"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ],
+      "guards": [
+        "tests/dependency-health-source.test.ts"
+      ]
+    },
+    {
+      "id": "FP-057",
+      "title": "Automated dependency notifications must not own an active audit tracker by title alone",
+      "category": "ci-tooling",
+      "severity": "high",
+      "rootCause": "The monthly issue synchronization selected the first matching title among 100 results; the active owner-directed #655 tracker retained the historical bot title, permitting its automated closure or body replacement.",
+      "prevention": "Protect #655 explicitly; require complete paginated identity, exactly one owned bot notification with marker or recognizable legacy body, and verified report files before mutation. Reject ambiguous or unowned matches; preserve all owner tracker history. Exercise selection with synthetic issue pages only.",
+      "paths": [
+        ".github/workflows/dependency-health.yml",
+        "scripts/dependency-health-contract.mjs",
+        "scripts/dependency-health-selftest.mjs"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ],
+      "guards": [
+        "tests/dependency-health-source.test.ts"
+      ]
+    },
+    {
+      "id": "FP-058",
+      "title": "Release audit closure must precede every parallel production build",
+      "category": "ci-tooling",
+      "severity": "high",
+      "rootCause": "The initial exact-source release gate ran only inside CI validate. Parallel Windows and Lighthouse jobs and standalone Real Stack could start a build for the main release candidate before closure was verified.",
+      "prevention": "Run the same lightweight clean-tree closure verifier before installation or synthetic config edits in each production-candidate build job. Preserve main promotion and Windows publication gates, draft/develop scoped QA and independent CodeQL. Verify guard order in workflow contracts; no full semantic scanner duplicated.",
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/performance-smoke.yml",
+        ".github/workflows/desktop-windows.yml",
+        ".github/workflows/desktop-clean-launch.yml",
+        ".github/workflows/real-stack-e2e.yml",
+        ".github/workflows/desktop-publish-release.yml",
+        "scripts/clean-code-release-closure.mjs"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655",
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/752"
+      ],
+      "guards": [
+        "tests/workflow-optimization-source.test.ts"
       ]
     }
   ]

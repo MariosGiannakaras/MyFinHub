@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +38,7 @@ test('shared helper uses only clean local Unix socket commands and rejects other
     'source scripts/local-postgres-smoke-common.sh; assert_local_postgres_smoke_environment && local_postgres_smoke psql --no-psqlrc -X -v ON_ERROR_STOP=1 -d fixture'],
     {cwd:root,env,encoding:'utf8',timeout:5000});
   assert.equal(call.status,0,call.stderr);
-  const args=spawnSync('/bin/cat',[marker],{encoding:'utf8'}).stdout.trim().split('\n');
+  const args=readFileSync(marker,'utf8').trim().split('\n');
   assert.deepEqual(args,['-u','postgres','--','env','-i','PATH=/usr/bin:/bin','psql',
     '--host=/var/run/postgresql','--port=5432','--username=postgres','--no-psqlrc','-X','-v','ON_ERROR_STOP=1','-d','fixture']);
   rmSync(marker);
