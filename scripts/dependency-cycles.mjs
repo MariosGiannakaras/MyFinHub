@@ -56,7 +56,7 @@ if(JSON.stringify(fixtureSpecs)!==JSON.stringify(expectedFixture)){
 const graph=new Map();
 for(const file of files){
   const deps=new Set();
-  for(const specifier of moduleSpecifiers(fs.readFileSync(file,'utf8'))){
+  for(const specifier of moduleSpecifiers(fs.readFileSync(file,'utf8'),{fileName:file})){
     const resolved=resolveRelative(file,specifier);
     if(resolved)deps.add(resolved);
   }

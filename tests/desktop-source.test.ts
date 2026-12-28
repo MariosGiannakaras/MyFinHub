@@ -228,6 +228,10 @@ describe('MyFinHub Windows desktop boundary', () => {
     expect(main).toContain("match[2] !== pendingRelease.installerName");
     expect(main).toContain('MIN_INSTALLER_BYTES');
     expect(main).toContain('MAX_INSTALLER_BYTES');
+    const install=mainBlock('function installDownloadedUpdate()', 'async function promptForAvailableUpdate()');
+    expect(install).toContain('receipt.release !== pendingRelease');
+    expect(install.indexOf('verifyInstallerFile(receipt.filename')).toBeLessThan(install.indexOf("spawn('powershell.exe'"));
+    expect(install.indexOf('Get-FileHash -LiteralPath')).toBeLessThan(install.indexOf('$setup = Start-Process'));
     expect(main).not.toContain('autoUpdater');
     const automatic = mainBlock('function scheduleAutomaticUpdateChecks()', 'function isMainSender');
     expect(automatic).toContain('checkForUpdates(false)');

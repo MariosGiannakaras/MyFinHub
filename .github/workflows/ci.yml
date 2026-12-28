@@ -39,13 +39,32 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             api/package-lock.json
+      - name: Lockfile coherence (before dependency installation)
+        run: node scripts/lockfile-coherence.mjs
       - run: npm ci --prefer-offline --no-audit --no-fund
       - run: npm ci --prefix api --prefer-offline --no-audit --no-fund
       - name: Known defect patterns (read-only preflight)
         run: npm run defects:preflight -- --base HEAD^1
+      - name: Exact tracked-source inventory and syntax gates (before build)
+        run: |
+          mkdir -p "$RUNNER_TEMP/myfinhub-source-audit"
+          node scripts/clean-code-inventory.mjs > "$RUNNER_TEMP/myfinhub-source-audit/inventory.json"
+          node scripts/clean-code-source-scan.mjs > "$RUNNER_TEMP/myfinhub-source-audit/source-scan.json"
+          node scripts/clean-code-config-scan.mjs > "$RUNNER_TEMP/myfinhub-source-audit/config-scan.json"
+          node -e 'for(const file of process.argv.slice(1)){const r=require(file);console.log(JSON.stringify({commit:r.commit,tree:r.tree,totals:r.totals??{tracked:r.total}},null,2))}' "$RUNNER_TEMP/myfinhub-source-audit/inventory.json" "$RUNNER_TEMP/myfinhub-source-audit/source-scan.json" "$RUNNER_TEMP/myfinhub-source-audit/config-scan.json"
+      - name: Upload source audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: myfinhub-source-audit-${{ github.sha }}
+          path: ${{ runner.temp }}/myfinhub-source-audit/*.json
+          if-no-files-found: warn
+          retention-days: 14
       - run: npm run hygiene
-      - run: npm run check
       - run: npm run check --prefix api
+      - run: npm audit --audit-level=high
+      - run: npm audit --prefix api --audit-level=high
+      - run: npm run check
       - name: Local PostgreSQL shared PIN and RLS smoke (no Supabase cloud)
         run: bash scripts/app-lock-local-postgres-smoke.sh
       - name: Local PostgreSQL dated receivable security smoke (disposable DB only)
@@ -83,8 +102,6 @@ jobs:
           export PATH="/tmp/myfinhub-qa-browser-bin:$PATH"
           echo "Rendered QA enforced primary browser: $($PRIMARY_BROWSER --version)"
           npm run qa:frontend
-      - run: npm audit --audit-level=high
-      - run: npm audit --prefix api --audit-level=high
       - name: Upload rendered UI QA evidence
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

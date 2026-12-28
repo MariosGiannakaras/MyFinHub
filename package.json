@@ -11,7 +11,7 @@
     "predev:web": "node scripts/sync-ocr-assets.mjs",
     "dev:web": "vite --host 127.0.0.1",
     "dev:server": "tsx watch server/index.ts",
-    "prebuild": "node scripts/sync-ocr-assets.mjs",
+    "prebuild": "node scripts/lockfile-coherence.mjs && node scripts/sync-ocr-assets.mjs",
     "build": "tsc -b && vite build && node scripts/privacy-artifact-guard.mjs && node scripts/bundle-budget.mjs",
     "start": "tsx server/index.ts --serve-dist",
     "test": "vitest run",
@@ -43,7 +43,13 @@
     "maintenance:check": "node --check scripts/dependency-health.mjs && npm run defects:check",
     "defects:check": "node scripts/defect-preflight.mjs --check-registry",
     "defects:preflight": "node scripts/defect-preflight.mjs",
-    "defects:mine": "node scripts/historical-defect-miner.mjs"
+    "defects:mine": "node scripts/historical-defect-miner.mjs",
+    "audit:inventory": "node scripts/clean-code-inventory.mjs",
+    "audit:inventory:test": "node --test scripts/clean-code-inventory-selftest.mjs",
+    "audit:source": "node scripts/clean-code-source-scan.mjs",
+    "audit:source:test": "node --test scripts/clean-code-source-scan-selftest.mjs",
+    "audit:config": "node scripts/clean-code-config-scan.mjs",
+    "security:guard:test": "node --test scripts/security-guard-selftest.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/ell": "1.0.0",

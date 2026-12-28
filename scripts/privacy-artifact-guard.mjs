@@ -1,19 +1,31 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { TextDecoder } from 'node:util';
 import { extname, resolve } from 'node:path';
 
 const root=resolve('dist');
-const textExtensions=new Set(['.html','.js','.css','.json','.webmanifest','.svg','.txt','.xml','.map']);
+const maxBytes=64*1024*1024;
+const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
+const textExtensions=new Set(['.html','.htm','.js','.mjs','.cjs','.css','.json','.webmanifest','.svg','.txt','.xml','.map','.md','.csv','.yaml','.yml','.toml','.ts']);
+const binaryExtensions=new Set(['.png','.jpg','.jpeg','.ico','.webp','.avif','.gif','.woff','.woff2','.ttf','.otf','.wasm','.gz']);
 const violations=[];
+const relative=file=>file.slice(root.length+1).replaceAll('\\','/');
+let scanned=0,binary=0;
 
-function walk(dir){
-  const out=[];
-  for(const name of readdirSync(dir)){
-    const path=resolve(dir,name);
-    const stat=statSync(path);
-    if(stat.isDirectory())out.push(...walk(path));
-    else if(stat.isFile()&&textExtensions.has(extname(path).toLowerCase())&&stat.size<=8*1024*1024)out.push(path);
+// Never follow a symlink or silently ignore an unknown artifact. Known binary
+// types are counted separately; this is a text privacy scan, not binary
+// secret extraction or cryptographic supply-chain verification.
+function* walk(dir){
+  for(const name of readdirSync(dir).sort()){
+    const file=resolve(dir,name);
+    const stat=lstatSync(file);
+    if(stat.isDirectory())yield* walk(file);
+    else if(!stat.isFile())violations.push(relative(file)+': unsupported nonregular artifact');
+    else if(textExtensions.has(extname(file).toLowerCase())){
+      if(stat.size>maxBytes)violations.push(relative(file)+': text artifact exceeds verification limit');
+      else yield file;
+    }else if(binaryExtensions.has(extname(file).toLowerCase()))binary++;
+    else violations.push(relative(file)+': unclassified artifact type');
   }
-  return out;
 }
 
 const forbiddenLiterals=[
@@ -46,26 +58,43 @@ function luhn(value){
   return sum%10===0;
 }
 
-for(const path of walk(root)){
-  let text='';
-  try{text=readFileSync(path,'utf8')}catch{continue}
-  const relative=path.slice(root.length+1).replaceAll('\\','/');
-  for(const literal of forbiddenLiterals){
-    if(text.includes(literal))violations.push(`${relative}: forbidden runtime secret marker ${literal}`);
+try{
+  if(!lstatSync(root).isDirectory()||!lstatSync(resolve(root,'index.html')).isFile()||lstatSync(resolve(root,'index.html')).size===0)throw new Error('Missing build entry');
+  for(const file of walk(root)){
+    const label=relative(file);
+    let text;
+    try{
+      const bytes=readFileSync(file);
+      if(bytes.length>maxBytes)throw new Error('Artifact exceeds verification limit');
+      text=decoder.decode(bytes);
+    }catch{
+      violations.push(label+': cannot verify text artifact');
+      continue;
+    }
+    scanned++;
+    for(const literal of forbiddenLiterals){
+      if(text.includes(literal))violations.push(label+': forbidden runtime secret marker '+literal);
+    }
+    for(const {name,re} of secretPatterns){
+      re.lastIndex=0;
+      if(re.test(text))violations.push(label+': possible '+name);
+    }
+    // Report only the failure class, never even a partial card number.
+    for(const candidate of text.matchAll(/(?:\d[ -]?){13,19}/g)){
+      if(luhn(candidate[0])){
+        violations.push(label+': possible payment-card PAN');
+        break;
+      }
+    }
   }
-  for(const {name,re} of secretPatterns){
-    re.lastIndex=0;
-    if(re.test(text))violations.push(`${relative}: possible ${name}`);
-  }
-  const candidates=text.match(/(?:\d[ -]?){13,19}/g)||[];
-  for(const candidate of candidates){
-    const digits=digitsOnly(candidate);
-    if(luhn(digits))violations.push(`${relative}: possible payment-card PAN ending ${digits.slice(-4)}`);
-  }
+  if(scanned===0)violations.push('No text artifacts verified');
+}catch{
+  // Filesystem exceptions may contain private paths. Do not echo raw errors.
+  violations.push('Cannot verify complete release artifact tree');
 }
 
 if(violations.length){
   console.error('Release privacy artifact guard failed:\n'+violations.map(item=>`- ${item}`).join('\n'));
   process.exit(1);
 }
-console.log('Release privacy artifact guard passed.');
+console.log('Release privacy artifact guard passed ('+scanned+' text files verified; '+binary+' known binary files accounted for).');
