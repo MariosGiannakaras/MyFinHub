@@ -14,7 +14,7 @@ function eagerModules(entry:string){
   const visit=(file:string)=>{
     if(seen.has(file))return;
     seen.add(file);
-    for(const specifier of moduleSpecifiers(readFileSync(file,'utf8'),{includeDynamic:false})){
+    for(const specifier of moduleSpecifiers(readFileSync(file,'utf8'),{includeDynamic:false,fileName:file})){
       if(!specifier.startsWith('.'))continue;
       const stem=resolve(dirname(file),specifier.replace(/\.js$/,''));
       const dependency=[stem+'.ts',stem+'.tsx',resolve(stem,'index.ts'),resolve(stem,'index.tsx')].find(existsSync);

@@ -6,9 +6,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { inspectSource, loadAuditCompiler, scanTree } from './clean-code-source-scan.mjs';
 
+import { moduleSpecifiers } from './runtime-module-specifiers.mjs';
+
 const ts=loadAuditCompiler();
 
-test('distinguishes runtime and type-only edges and detects legacy parser omissions',()=>{
+test('shares AST runtime edges with cycle and eager bundle guards',()=>{
   const source=[
     "import type { A } from './types';",
     "import { type B } from './types-only';",
@@ -25,10 +27,31 @@ test('distinguishes runtime and type-only edges and detects legacy parser omissi
   assert.deepEqual(r.staticEdges,['./inline','./namespace','./side']);
   assert.deepEqual(r.dynamicEdges,['./lazy']);
   assert.deepEqual(r.requireEdges,['./common']);
-  assert.ok(r.legacyComparison.missingStatic.includes('./namespace'));
-  assert.ok(r.legacyComparison.missingRuntime.includes('./lazy'));
-  assert.ok(r.legacyComparison.extraRuntime.includes('./not-a-call'));
+  assert.deepEqual(moduleSpecifiers(source,{includeDynamic:false}).sort(),r.staticEdges);
+  assert.deepEqual(moduleSpecifiers(source).sort(),[...r.staticEdges,...r.dynamicEdges].sort());
   assert.deepEqual(r.signals,[{kind:'nonliteral-dynamic-import',line:9}]);
+});
+
+test('ignores type queries and lexical lookalikes; rejects malformed syntax',()=>{
+  const source=[
+    "type Review=import('./lib/eventDeletionImpact').EventDeletionReview;",
+    "type Value=typeof import('./type-query').value;",
+    "const note=\"import('./not-a-call')\";",
+    "const pattern=/import\\('ignored'\\)/;",
+    "export * as NS from './namespace';",
+    "const lazy=import('./lazy',{with:{type:'json'}});",
+    "import legacy=require('./legacy');",
+    "import type Legacy=require('./types');",
+    "import {type as actual} from './actual';",
+    "import {} from './empty';",
+    "export type * from './only-types';",
+    "export {} from './empty-export';",
+    "const view=<div>{import('./inside-jsx')}</div>;",
+  ].join('\n');
+  const expected=['./namespace','./lazy','./legacy','./actual','./empty','./empty-export','./inside-jsx'].sort();
+  assert.deepEqual(moduleSpecifiers(source,{fileName:'fixture.tsx'}).sort(),expected);
+  assert.deepEqual(moduleSpecifiers(source,{fileName:'fixture.tsx',includeDynamic:false}).sort(),expected.filter(value=>!['./lazy','./inside-jsx'].includes(value)));
+  assert.throws(()=>moduleSpecifiers('const = ;'),/parse diagnostics/);
 });
 
 test('reports review signals and keeps nested function complexity independent',()=>{
