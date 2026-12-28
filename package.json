@@ -43,7 +43,9 @@
     "maintenance:check": "node --check scripts/dependency-health.mjs && npm run defects:check",
     "defects:check": "node scripts/defect-preflight.mjs --check-registry",
     "defects:preflight": "node scripts/defect-preflight.mjs",
-    "defects:mine": "node scripts/historical-defect-miner.mjs"
+    "defects:mine": "node scripts/historical-defect-miner.mjs",
+    "audit:inventory": "node scripts/clean-code-inventory.mjs",
+    "audit:inventory:test": "node --test scripts/clean-code-inventory-selftest.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/ell": "1.0.0",
