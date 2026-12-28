@@ -23,7 +23,7 @@ jobs:
       - name: Install pinned audit parser (API dev dependencies only)
         run: npm ci --prefix api --prefer-offline --no-audit --no-fund
       - name: Inventory and AST scan regression fixtures (no build)
-        run: node --test scripts/clean-code-inventory-selftest.mjs scripts/clean-code-source-scan-selftest.mjs scripts/security-guard-selftest.mjs
+        run: node --test scripts/clean-code-inventory-selftest.mjs scripts/clean-code-source-scan-selftest.mjs scripts/security-guard-selftest.mjs scripts/desktop-update-selftest.mjs
       - name: Run actual TypeScript runtime dependency graph (no build)
         run: npm run hygiene:cycles
       - name: Run hardened tracked privacy guard

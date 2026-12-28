@@ -39,6 +39,7 @@ let updateTimer = null;
 let updatePromptActive = false;
 let pendingRelease = null;
 let downloadedInstaller = null;
+let downloadedInstallerReceipt = null;
 let startingConfiguredApp = false;
 let lastSetupDiagnostic = null;
 let setupRuntimeState = { progress: 6, step: 1, message: 'Αναμονή για τα στοιχεία σύνδεσης.', error: null };
@@ -518,10 +519,13 @@ function validateUpdateUrl(raw, repository) {
 async function fetchLatestRelease() {
   const headers = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': `${PRODUCT_NAME}/${app.getVersion()}` };
   for (const repository of UPDATE_REPOSITORIES) {
-    const response = await fetch(`https://api.github.com/repos/${UPDATE_OWNER}/${repository}/releases/latest`, { headers, redirect: 'follow' });
-    if (response.status === 404) continue;
-    if (!response.ok) throw new Error(`Update service returned ${response.status}.`);
-    return { release: await response.json(), repository };
+    const response = await fetch(`https://api.github.com/repos/${UPDATE_OWNER}/${repository}/releases/latest`, { headers, redirect: 'follow', signal: AbortSignal.timeout(30_000) });
+    if (response.status === 404) {
+      await response.body?.cancel();
+      continue;
+    }
+    assertUpdateResponse(response);
+    return { release: JSON.parse(await readBoundedUpdateText(response, 2 * 1024 * 1024)), repository };
   }
   return null;
 }
@@ -549,6 +553,7 @@ async function checkForUpdates(manual = false) {
     if (compareVersions(version, app.getVersion()) <= 0) {
       pendingRelease = null;
       downloadedInstaller = null;
+      downloadedInstallerReceipt = null;
       setUpdateState({ status: 'up-to-date', availableVersion: null, progress: 0, message: `Έχεις ήδη την τελευταία έκδοση (${app.getVersion()}).` });
       if (manual && mainWindow) void dialog.showMessageBox(mainWindow, { type: 'info', title: `${PRODUCT_NAME} — Ενημερώσεις`, message: `Έχεις ήδη την τελευταία έκδοση (${app.getVersion()}).` });
       return sanitizedUpdateState();
@@ -559,13 +564,15 @@ async function checkForUpdates(manual = false) {
     const installer = assets.find(asset => asset?.name === installerName);
     const checksum = assets.find(asset => asset?.name === checksumName);
     if (!installer || !checksum) throw new Error('Missing installer/checksum assets.');
-    if (Number(installer.size || 0) < MIN_INSTALLER_BYTES || Number(installer.size || 0) > MAX_INSTALLER_BYTES) throw new Error('Unexpected installer size.');
+    const installerSize = installer.size;
+    if (!Number.isSafeInteger(installerSize) || installerSize < MIN_INSTALLER_BYTES || installerSize > MAX_INSTALLER_BYTES) throw new Error('Unexpected installer size.');
     pendingRelease = {
-      version, repository, installerName,
+      version, repository, installerName, installerSize,
       installerUrl: validateUpdateUrl(installer.browser_download_url, repository),
       checksumUrl: validateUpdateUrl(checksum.browser_download_url, repository),
     };
     downloadedInstaller = null;
+    downloadedInstallerReceipt = null;
     setUpdateState({ status: 'available', availableVersion: version, progress: 0, message: `Η έκδοση ${version} είναι διαθέσιμη.` });
     setImmediate(() => void promptForAvailableUpdate());
   } catch {
@@ -575,57 +582,123 @@ async function checkForUpdates(manual = false) {
   return sanitizedUpdateState();
 }
 
-async function downloadText(url, maxBytes = 16 * 1024) {
-  const response = await fetch(url, { headers: { 'User-Agent': `${PRODUCT_NAME}/${app.getVersion()}` }, redirect: 'follow' });
-  if (!response.ok) throw new Error('Metadata download failed.');
+function assertUpdateResponse(response) {
   const finalUrl = new URL(response.url);
-  if (finalUrl.protocol !== 'https:' || !UPDATE_HOSTS.has(finalUrl.hostname)) throw new Error('Untrusted redirect.');
-  const text = await response.text();
-  if (Buffer.byteLength(text, 'utf8') > maxBytes) throw new Error('Metadata too large.');
-  return text;
+  if (!response.ok || !response.body || finalUrl.protocol !== 'https:' || !UPDATE_HOSTS.has(finalUrl.hostname)) {
+    // Cancel a rejected response without masking the original rejection.
+    void response.body?.cancel().catch(() => {});
+    throw new Error('Untrusted or unsuccessful update response.');
+  }
 }
 
-async function downloadBinary(url, destination, expectedHash) {
-  const response = await fetch(url, { headers: { 'User-Agent': `${PRODUCT_NAME}/${app.getVersion()}` }, redirect: 'follow' });
-  if (!response.ok || !response.body) throw new Error('Installer download failed.');
-  const finalUrl = new URL(response.url);
-  if (finalUrl.protocol !== 'https:' || !UPDATE_HOSTS.has(finalUrl.hostname)) throw new Error('Untrusted redirect.');
-  const total = Number(response.headers.get('content-length') || 0);
-  if (total && (total < MIN_INSTALLER_BYTES || total > MAX_INSTALLER_BYTES)) throw new Error('Unexpected installer size.');
-  fs.mkdirSync(path.dirname(destination), { recursive: true });
-  const temporary = `${destination}.part`;
-  try { fs.unlinkSync(temporary); } catch { /* no stale partial */ }
-  const handle = await fs.promises.open(temporary, 'w', 0o600);
-  const hash = crypto.createHash('sha256');
+async function readBoundedUpdateText(response, maxBytes) {
   const reader = response.body.getReader();
+  const chunks = [];
   let received = 0;
   try {
+    const declared = Number(response.headers.get('content-length') || 0);
+    if (!Number.isSafeInteger(declared) || declared < 0 || declared > maxBytes) throw new Error('Metadata too large.');
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      if (received > maxBytes) throw new Error('Metadata too large.');
+      chunks.push(Buffer.from(value));
+    }
+    return new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, received));
+  } finally {
+    try { await reader.cancel(); } catch { /* preserve original response failure */ }
+    reader.releaseLock();
+  }
+}
+
+async function downloadText(url, maxBytes = 16 * 1024) {
+  const response = await fetch(url, { headers: { 'User-Agent': `${PRODUCT_NAME}/${app.getVersion()}` }, redirect: 'follow', signal: AbortSignal.timeout(30_000) });
+  assertUpdateResponse(response);
+  return readBoundedUpdateText(response, maxBytes);
+}
+
+// Verify actual disk bytes, not just the incoming network stream. Keep memory
+// bounded and reject a missing, replaced, non-regular or incorrectly sized file.
+function verifyInstallerFile(filename, expectedHash, expectedSize) {
+  if (!/^[a-f0-9]{64}$/i.test(expectedHash) || !Number.isSafeInteger(expectedSize) || expectedSize < MIN_INSTALLER_BYTES || expectedSize > MAX_INSTALLER_BYTES) throw new Error('Invalid installer receipt.');
+  if (!fs.lstatSync(filename).isFile()) throw new Error('Invalid installer file.');
+  const fd = fs.openSync(filename, 'r');
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.size !== expectedSize) throw new Error('Unexpected installer size.');
+    const hash = crypto.createHash('sha256');
+    const buffer = Buffer.allocUnsafe(1024 * 1024);
+    let received = 0;
+    while (received < expectedSize) {
+      const count = fs.readSync(fd, buffer, 0, Math.min(buffer.length, expectedSize - received), null);
+      if (count === 0) throw new Error('Incomplete installer file.');
+      received += count;
+      hash.update(buffer.subarray(0, count));
+    }
+    const after = fs.fstatSync(fd);
+    if (after.size !== expectedSize || after.mtimeMs !== stat.mtimeMs || hash.digest('hex') !== expectedHash.toLowerCase()) throw new Error('Checksum verification failed.');
+  } finally { fs.closeSync(fd); }
+}
+
+async function removeUpdateFile(filename) {
+  try { await fs.promises.unlink(filename); }
+  catch (error) { if (error?.code !== 'ENOENT') throw error; }
+}
+
+async function downloadBinary(url, destination, expectedHash, expectedSize) {
+  if (!/^[a-f0-9]{64}$/i.test(expectedHash) || !Number.isSafeInteger(expectedSize) || expectedSize < MIN_INSTALLER_BYTES || expectedSize > MAX_INSTALLER_BYTES) throw new Error('Invalid installer receipt.');
+  const response = await fetch(url, { headers: { 'User-Agent': `${PRODUCT_NAME}/${app.getVersion()}` }, redirect: 'follow', signal: AbortSignal.timeout(30 * 60_000) });
+  assertUpdateResponse(response);
+  const reader = response.body.getReader();
+  const temporary = `${destination}.part`;
+  let handle;
+  let ownsTemporary = false;
+  let received = 0;
+  try {
+    const declared = Number(response.headers.get('content-length') || 0);
+    if (!Number.isSafeInteger(declared) || declared < 0 || (declared !== 0 && declared !== expectedSize)) throw new Error('Unexpected installer size.');
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    await removeUpdateFile(temporary);
+    handle = await fs.promises.open(temporary, 'wx', 0o600);
+    ownsTemporary = true;
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       const chunk = Buffer.from(value);
       received += chunk.length;
-      if (received > MAX_INSTALLER_BYTES) throw new Error('Installer exceeds size limit.');
-      hash.update(chunk);
-      await handle.write(chunk);
-      const progress = Math.max(1, Math.min(99, Math.round((received / (total || received)) * 100)));
+      if (received > expectedSize) throw new Error('Installer exceeds expected size.');
+      // FileHandle.write can legally write fewer bytes than requested.
+      for (let offset = 0; offset < chunk.length;) {
+        const { bytesWritten } = await handle.write(chunk, offset, chunk.length - offset);
+        if (!Number.isSafeInteger(bytesWritten) || bytesWritten <= 0 || bytesWritten > chunk.length - offset) throw new Error('Incomplete installer write.');
+        offset += bytesWritten;
+      }
+      const progress = Math.max(1, Math.min(99, Math.round(received / expectedSize * 100)));
       setUpdateState({ progress });
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(progress / 100);
     }
-  } catch (error) {
-    try { await fs.promises.unlink(temporary); } catch { /* no partial */ }
-    throw error;
-  } finally {
     await handle.close();
+    handle = undefined;
+    if (received !== expectedSize) throw new Error('Incomplete installer download.');
+    verifyInstallerFile(temporary, expectedHash, expectedSize);
+    await removeUpdateFile(destination);
+    await fs.promises.rename(temporary, destination);
+    ownsTemporary = false;
+    return destination;
+  } finally {
+    try {
+      // On Windows a file must be closed before unlinking it.
+      if (handle) await handle.close();
+    } finally {
+      try {
+        if (ownsTemporary) await removeUpdateFile(temporary);
+      } finally {
+        try { await reader.cancel(); } catch { /* preserve original download failure */ }
+        reader.releaseLock();
+      }
+    }
   }
-  if (received < MIN_INSTALLER_BYTES) throw new Error('Installer is unexpectedly small.');
-  if (hash.digest('hex').toLowerCase() !== expectedHash.toLowerCase()) {
-    try { await fs.promises.unlink(temporary); } catch { /* no partial */ }
-    throw new Error('Checksum verification failed.');
-  }
-  try { fs.unlinkSync(destination); } catch { /* first download */ }
-  await fs.promises.rename(temporary, destination);
-  return destination;
 }
 
 async function downloadUpdate() {
@@ -635,10 +708,12 @@ async function downloadUpdate() {
     const line = (await downloadText(pendingRelease.checksumUrl)).trim().split(/\r?\n/).find(Boolean) || '';
     const match = /^([a-f0-9]{64})\s+\*?(.+?)\s*$/i.exec(line);
     if (!match || match[2] !== pendingRelease.installerName) throw new Error('Invalid checksum metadata.');
-    downloadedInstaller = await downloadBinary(pendingRelease.installerUrl, path.join(userDataPath('updates'), pendingRelease.installerName), match[1]);
+    downloadedInstaller = await downloadBinary(pendingRelease.installerUrl, path.join(userDataPath('updates'), pendingRelease.installerName), match[1], pendingRelease.installerSize);
+    downloadedInstallerReceipt = { release: pendingRelease, filename: downloadedInstaller, hash: match[1].toLowerCase(), size: pendingRelease.installerSize };
     setUpdateState({ status: 'ready', progress: 100, message: `Η έκδοση ${pendingRelease.version} είναι έτοιμη.` });
   } catch {
     downloadedInstaller = null;
+    downloadedInstallerReceipt = null;
     setUpdateState({ status: 'error', progress: 0, message: 'Η λήψη ή επαλήθευση απέτυχε. Δεν εγκαταστάθηκε τίποτα.' });
   } finally {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setProgressBar(-1);
@@ -652,15 +727,25 @@ function powershellLiteral(value) {
 
 function installDownloadedUpdate() {
   if (!downloadedInstaller || !pendingRelease || updateState.status !== 'ready') throw new Error('No verified update is ready.');
-  if (!fs.existsSync(downloadedInstaller)) {
+  const receipt = downloadedInstallerReceipt;
+  try {
+    if (!receipt || receipt.release !== pendingRelease || receipt.filename !== downloadedInstaller || receipt.size !== pendingRelease.installerSize) throw new Error('Update receipt changed.');
+    verifyInstallerFile(receipt.filename, receipt.hash, receipt.size);
+  } catch {
     downloadedInstaller = null;
-    setUpdateState({ status: 'error', progress: 0, message: 'Το επαληθευμένο αρχείο δεν είναι διαθέσιμο. Έλεγξε ξανά για ενημέρωση.' });
+    downloadedInstallerReceipt = null;
+    setUpdateState({ status: 'error', progress: 0, message: 'Το επαληθευμένο αρχείο δεν είναι έγκυρο. Έλεγξε ξανά για ενημέρωση.' });
     return sanitizedUpdateState();
   }
   const currentExe = process.execPath;
   const command = [
+    "$ErrorActionPreference = 'Stop'",
     'Start-Sleep -Milliseconds 1500',
-    `$setup = Start-Process -FilePath ${powershellLiteral(downloadedInstaller)} -ArgumentList '/S' -PassThru -Wait`,
+    // Repeat the hash immediately before the helper launches the installer,
+    // including the delay after this process shuts down. Do not execute a
+    // missing or changed file. This is not a same-user tamper-proof sandbox.
+    `try { if ((Get-FileHash -LiteralPath ${powershellLiteral(receipt.filename)} -Algorithm SHA256).Hash -ne ${powershellLiteral(receipt.hash)}) { throw 'Checksum verification failed.' } } catch { Start-Process -FilePath ${powershellLiteral(currentExe)}; exit 1 }`,
+    `$setup = Start-Process -FilePath ${powershellLiteral(receipt.filename)} -ArgumentList '/S' -PassThru -Wait`,
     `if ($setup.ExitCode -eq 0) { Start-Process -FilePath ${powershellLiteral(currentExe)} }`,
   ].join('; ');
   const helper = spawn('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', command], { detached: true, stdio: 'ignore', windowsHide: true });
