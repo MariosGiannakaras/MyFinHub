@@ -8,7 +8,9 @@ const fixture=JSON.parse(readFileSync(new URL('./fixtures/receipt-qr-images.json
 const require=createRequire(import.meta.url);
 // The independent synthetic PNGs are decoded by the actual pinned WASM reader,
 // using only bytes from its installed package (no CDN/network).
-prepareZXingModule({overrides:{wasmBinary:new Uint8Array(readFileSync(require.resolve('zxing-wasm/reader/zxing_reader.wasm')))}});
+// Copy the exact file bytes into an owned ArrayBuffer (not a pooled Buffer view).
+const wasmBinary=new Uint8Array(readFileSync(require.resolve('zxing-wasm/reader/zxing_reader.wasm'))).buffer;
+prepareZXingModule({overrides:{wasmBinary}});
 describe('#666 actual local receipt QR image decoding',()=>{
   for(const [name,kind] of [['aade','aade'],['multi','multiple'],['provider','external-link'],['malformed','malformed'],['product','product']] as const){
     it('decodes synthetic '+name+' PNG as '+kind,async()=>{

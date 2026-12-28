@@ -1,0 +1,263 @@
+# MyFinHub — whole-codebase Clean Code and pre-build audit
+Owner-directed extension, 2026-12-28 · [#655](https://github.com/MariosGiannakaras/MyFinHub/issues/655) · [STATUS](../../STATUS.md) · [AGENTS](../../AGENTS.md)
+
+## Objective and release boundary
+
+Audit every first-party tracked source/configuration/test surface against all 150 principles and 25 smells in the owner-approved research checklist below. Correct evidenced defects, not stylistic preferences; preserve accepted behavior, finance meaning, architecture, accessibility, responsive design, security, and API/native compatibility. No claim that a finite checklist proves absence of all bugs. No Android repository changes, destructive schema/data work, new product features, production credentials or paid tooling. Historical applied migrations, immutable release artifacts and generated/vendor files are not rewritten; inspect their contracts/provenance, generators and integration where relevant.
+
+**Before the next final release build/promotion:** complete the full source review, resolve every confirmed material defect, complete the checklist with evidence, run the mandatory fail-closed pre-build gate on the exact candidate, then run required build-dependent validation and review/integration/release gates. Existing in-flight M1 postmerge CI is not invalidated. Narrow development/validation builds are necessary to verify fixes or benchmark M4 after the applicable source preflight; never confuse them with a final approved release. Do not pause necessary security work to do cosmetic refactoring. Follow AGENTS coherent batching; M2/M3 security/toolchain reconciliation, M4 measurements and M6 audit corrections share ownership deliberately; no overlapping competing PR, no double-counted findings.
+
+## M6 implementation deliverables (all pending)
+- [ ] M6a — Implement/extend repository-native deterministic source audit tooling, tracked-file coverage inventory and missing objective checks, with positive/negative fixtures. Reuse existing hygiene, defect registry and security guards; establish scope and measure baseline before changing thresholds.
+- [ ] M6b — Implement root-cause remediation for confirmed audit findings across every owned surface, with focused regression locks, bounded sibling sweep, and evidence for justified exceptions; record discovered remediation batches in STATUS/this plan, split only when coherent and update denominators explicitly if needed. If a reviewed group requires no code, record that fact rather than manufacturing a refactor or counting a review as a code change. Coordinate M4/M5 without duplicating implementation.
+- [ ] M6c — Integrate mandatory fast source-quality pre-build gate, exact-head audit evidence/closure enforcement for the final release candidate, and fail-closed regression fixtures; ensure existing CI/build/installer paths cannot silently bypass it; prove valid/invalid paths and retain all required later gates. Document final executable commands and enduring rule in AGENTS at implementation, not a second rules source.
+
+## Audit execution and coverage ledger (validation, not implementation counters)
+
+1. Recover live develop, main, task branches, open PRs, CI and current AGENTS. Integrate M1/M2/M3 via their protected path; check current #747 (supersedes #745) before dependency dispositions. Pin audit baseline and inventory using tracked files, grouped by language/ownership. Each file belongs to a reviewed batch or an explicit narrow exclusion with reason; generated/vendor assets reviewed through source/generator and provenance. Record counts per surface and exact baseline, missing paths, review method and findings. Review all first-party source, not a sample inferred from test counts. Use tools for comprehensive scans and inspect actual findings; review all domain boundaries and each file for applicable semantic criteria. Scope expansion is explicitly owner-authorized for this audit, not a standing whole-repo re-audit on each change.
+2. Run current source-only controls on the baseline: defect preflight, security guard, maintenance/registry, hygiene cycles/unused locals/exports/format, TypeScript noEmit (root/app/node/API/tests where included), JS syntax/desktop checks, relevant unit/domain/contract tests, root/API/desktop dependency audits under existing policy. Inspect actual config and script behavior before invoking; distinguish checks requiring npm installation and builds. Existing hygiene is not proof of comprehensive style checking: current format guard checks trailing whitespace, unused-symbol guard targets three TS configs and cycle guard targets src/server/api TypeScript runtime edges. Extend missing coverage only after inventory; preserve intentional dynamic/framework exports, CSS cascade, platform CJS, generated types, historical migrations and compatibility contracts. Prefer pinned existing tooling; add maintained free tools only with compatibility/need review; no arbitrary mass formatter/linter auto-fix.
+3. Review each surface: architecture/domain/finance model (src/lib, types, selectors/projections, hooks); React routes/components/shared design system/CSS/auth loading; server/API/authorization/persistence/adapters; Supabase ordered migrations/RPC/RLS/Storage contracts and isolated tests; Electron main/preload/bootstrap/IPC/sandbox/local backups/installer/runtime defaults; scripts/workflows/build/config/lockfiles/HTML/QA harness; tests/fixtures/docs/defect patterns. Include root files and other first-party paths discovered by inventory, not just these examples. For every applicable CC/CS criterion below record inspected scope, exact finding/path/symbol, evidence and disposition. SQL and CSS need appropriate language-aware checks/review; do not pretend TypeScript lint covers them.
+4. Triage severity (critical: security/finance/data integrity/authorization; high: broken behavior/architecture/test blind spots; medium/low: meaningful maintainability/performance/readability). Separate confirmed defect, potential smell, intentional justified design, test/tool defect and N/A. No pass from mere absence of scanner output. Fix owning cause and sibling consumers in coherent independently safe batches; preserve interfaces and migration history. Every confirmed material defect gets remediation and regression evidence; non-material suggestions must be explicitly classified and justified, not concealed. Unresolved blocker or missing evidence prevents whole-audit closure. No broad rewrites, blanket suppressions, arbitrary LOC/complexity ceilings, weakened tests/budgets, invented code coverage numbers or premature abstractions. Update active ledger and commits at checkpoints; do not log private data.
+5. Pre-build gate design: one deterministic, fail-closed, cross-platform source-quality entrypoint (choose actual script name after existing-script review). Consolidate rather than duplicate guards, separate static checks from expensive post-build checks, no recursion through npm run build/check/prebuild. Run relevant lint/type noEmit, graph/boundary checks, hygiene, source/contract tests, manifest/lock coherence, security and dependency audit checks with existing severity policies; move cheap deterministic failures earlier where possible. Missing required inputs/tools, scanner failure/malformed output or blocking findings fail; no silent skip or broad allowlist. Tests must demonstrate pass and rejection of representative violations, missing evidence and tool failure. Integrate normal root build/prebuild and relevant API/desktop/release workflow entrypoints so packaging from dist requires validated provenance; avoid rerunning expensive checks across redundant jobs when exact same evidence can be reused safely. Verify actual CI dependency graph and paths. Full semantic review remains a human/agent evidence gate, not a fabricated automated score; exact reviewed head and closed findings required before final release build. Do not make ordinary CI repeat a whole-repo semantic audit per edit.
+6. Final acceptance: all CC001–CC150 and CS01–CS25 have per-applicable-surface evidence (PASS, FIXED+verified, justified N/A or justified intentional design; OPEN/BLOCKED not accepted). All tracked first-party files covered, exclusions verified, no unresolved material defects, no unreviewed compatibility/security/finance exception. Re-run narrow source guards on final exact candidate; inspect full required CI/CodeQL, root/API/desktop audits, type/build/bundle, rendered desktop/tablet/mobile/light/dark/accessibility/keyboard/loading/error, WebKit/Lighthouse, Windows first-run/clean-launch/installer, triggered Real Stack and isolated database checks. Actual output inspection required for user-visible changes, M4 measured same-case benchmarks and unchanged budgets; no claiming all correctness from green tests. Final release only after protected review/merge, develop push checks and normal release/production verification per AGENTS. #616 independent private source, owner session and hosted recovery evidence stays separate; do not infer or repeat import.
+
+### Required evidence format (maintain ledger within this file or one linked existing structured artifact)
+For each criterion and applicable surface: ID | reviewed file paths/symbols or bounded inventory group | tool/command or source-contract review | exact baseline/head | result | finding ID(s) | regression proof/justification. For findings: severity, owning cause, consumers, correction, regression, commit, evidence link and remaining blocker. Keep scope inventory/coverage counts and actual check results; no invented PASS, no unexplained exclusions. Source review results: NOT REVIEWED, OPEN, BLOCKED, PASS, FIXED (verified), N/A (reason), INTENTIONAL (reason + invariant). Start all 175 items NOT REVIEWED; this document specifies work, not an audit result. Track audited surfaces separately from code implementation counts.
+
+## Checklist: all 150 principles
+IDs preserve the numbering of the research checklist. Evidence modes: S = source/semantic review; A = objective automated static check where practical; T = behavior/contract tests; R = rendered/runtime/measurement; P = policy/workflow/provenance review. These are review criteria, not universal mechanical rules.
+
+### Foundations (CC001–012)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC001 | KISS | Is the implementation the simplest correct one for real requirements? S |
+| CC002 | DRY | Is repeated domain knowledge owned once; distinguish incidental duplication? S/A/T |
+| CC003 | YAGNI | Remove confirmed speculative features and abstractions, not required compatibility. S |
+| CC004 | WET | Is limited duplication safer than premature coupling? Document judgment. S |
+| CC005 | Rule of Three | Examine repeated stable patterns; extract only coherent commonality. S |
+| CC006 | Least Astonishment | Names, interfaces and effects match expected behavior. S/T |
+| CC007 | Separation of Concerns | UI, domain, I/O and infrastructure roles remain distinct. S/A |
+| CC008 | Single Source of Truth | No competing ledger, policy, selector or saved state truth. S/T |
+| CC009 | Convention over Configuration | Reuse repo conventions; remove needless knobs. S/P |
+| CC010 | Boy Scout Rule | Improve touched defects in scope without unrelated churn. S/P |
+| CC011 | Avoid Overengineering | No unnecessary layers, generic frameworks or abstraction tax. S |
+| CC012 | Progressive Refinement | Evidence-driven, reversible, incrementally verified improvements. P/T |
+
+### SOLID (CC013–017)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC013 | Single Responsibility | Cohesive module/function/component reason for change. S |
+| CC014 | Open/Closed | Stable extension points where real variants exist; avoid speculative plugins. S/T |
+| CC015 | Liskov Substitution | Adapters/implementations preserve semantic contracts and failure behavior. S/T |
+| CC016 | Interface Segregation | Consumers depend on only needed methods/props/types. S/A |
+| CC017 | Dependency Inversion | Domain depends on contracts, not concrete UI/DB where separation pays. S/A/T |
+
+### Architecture and modularity (CC018–034)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC018 | High Cohesion | Related behavior/state belongs together. S |
+| CC019 | Low Coupling | Changes do not propagate needlessly across modules. S/A |
+| CC020 | Encapsulation | Internal mutable state and details are protected. S/T |
+| CC021 | Information Hiding | Public interfaces hide unnecessary implementation detail. S |
+| CC022 | Composition over Inheritance | Prefer appropriate composition, no needless class trees. S |
+| CC023 | Law of Demeter | Avoid intimate traversal across unrelated objects. S |
+| CC024 | Explicit Dependencies | No hidden global dependency or initialization assumption. S/A |
+| CC025 | Dependency Injection | External effects replaceable at useful seams without container overkill. S/T |
+| CC026 | Dependency Rule | Verify direction from adapters to canonical domain, no reverse infrastructure leakage. S/A |
+| CC027 | Acyclic Dependencies | Verify runtime edges including dynamic imports, re-exports, CJS where applicable; distinguish type-only. A |
+| CC028 | Stable Dependencies | Volatile details depend on stable contracts; avoid unstable core coupling. S/A |
+| CC029 | Deep Modules | Useful implementation behind small coherent APIs. S |
+| CC030 | Orthogonality | Independent concerns can change without unrelated side effects. S/T |
+| CC031 | Domain Isolation | Canonical financial calculations independent of rendering and storage mechanics. S/T |
+| CC032 | Clear Module Boundaries | Explicit owners and enforceable import rules. S/A |
+| CC033 | Common Closure | Group code that changes together. S |
+| CC034 | Common Reuse | Avoid forcing consumers to import unused capabilities. S/A/R |
+
+### Readability and organization (CC035–048)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC035 | Meaningful Naming | Intent, units and domain roles readable. S |
+| CC036 | Consistent Naming | Canonical terms and conventions, preserving public IDs. S/A |
+| CC037 | Self-Documenting Code | Structure conveys intent; complex rationale documented. S |
+| CC038 | Readability over Cleverness | No obscure tricks without measurable reason. S |
+| CC039 | Consistent Formatting | Follow existing style; objective checks and bounded edits. A/S |
+| CC040 | Single Level of Abstraction | Keep orchestration and detail at coherent levels. S |
+| CC041 | Locality of Reference | Related declarations and use close enough for comprehension. S |
+| CC042 | Small Public API | Narrow exports and explicit public consumers. S/A |
+| CC043 | No Magic Numbers | Domain constants named with units and meaningful contracts. S/T |
+| CC044 | No Magic Strings | Centralize critical discriminants/identities without obscuring text. S/A |
+| CC045 | Comments Explain Why | Preserve useful rationale; remove misleading redundant comments. S |
+| CC046 | Accurate Documentation | Docs, examples and commands match implementation. S/P |
+| CC047 | Remove Dead Code | Confirm actual consumers incl dynamic/framework entrypoints before removal. A/S/T |
+| CC048 | Avoid Commented-Out Code | Retain history in Git, not inactive source; preserve real examples. S |
+
+### Functions and control flow (CC049–060)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC049 | Single-purpose Functions | One cohesive task; understandable effects. S |
+| CC050 | Appropriate Function Size | Complexity/readability evidence, not arbitrary line limit. S/A |
+| CC051 | Minimal Parameters | Meaningful required arguments; coherent parameter objects where useful. S |
+| CC052 | Pure Functions | Prefer pure domain calculations; verify determinism. S/T |
+| CC053 | Controlled Side Effects | Isolate persistence/network/DOM/IPC effects. S/T |
+| CC054 | Command–Query Separation | Reads do not mutate unexpectedly; explicit justified exceptions. S/T |
+| CC055 | Guard Clauses | Clear early rejection without duplicated invariants. S/T |
+| CC056 | Minimal Nesting | Simplify genuinely confusing branching. S/A |
+| CC057 | Explicit Control Flow | Visible async/error/state transitions; no hidden fallthrough. S/T |
+| CC058 | Avoid Boolean Flag Arguments | Separate materially distinct behavior or explicit discriminants. S |
+| CC059 | Deterministic Behavior | Stable outputs for controlled inputs/time/order. T |
+| CC060 | Idempotency | Safe repeat/retry where required, not blind duplicate posting. T |
+
+### Data and types (CC061–072)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC061 | Strong Typing | Express real domain distinctions and public contracts. A/S |
+| CC062 | Type Safety | No unjustified any, casts, ignores or unchecked external input. A/S/T |
+| CC063 | Immutability | No accidental mutation of shared snapshots/state/history. S/T |
+| CC064 | Make Illegal States Unrepresentable | Discriminated valid states and runtime validation at trust boundaries. S/A/T |
+| CC065 | Explicit Nullability | Missing/unknown data is handled distinctly, no fake zero/default. A/T |
+| CC066 | Exhaustiveness Checking | Cover all union variants and relevant branches. A/T |
+| CC067 | Input Validation | Validate external input, SQL/API/IPC/import limits. S/T |
+| CC068 | Domain Invariants | Exact cents, balanced splits, transfer neutrality, revision/history and other AGENTS contracts. T |
+| CC069 | Canonical Data Model | One authoritative model and versioned compatible adapters. S/T |
+| CC070 | Data Integrity | Validated writes, atomic grouping, no silent data loss. S/T |
+| CC071 | Derived State | Compute derived values from canonical state, avoid drift. S/T |
+| CC072 | Explicit Units | Money/cents, dates/time zones, rates and durations unambiguous. S/T |
+
+### Errors and reliability (CC073–085)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC073 | Fail Fast | Reject invalid states before dangerous work. T |
+| CC074 | Fail Closed | Uncertain auth/security denies access without fallback bypass. T |
+| CC075 | Defensive Programming | Boundary checks prevent credible malformed states, not redundant noise. S/T |
+| CC076 | Design by Contract | Preconditions, postconditions and invariants explicit/tested. S/T |
+| CC077 | Graceful Degradation | Recoverable UI/network failure retains valid state and safe access. T/R |
+| CC078 | No Silent Failures | Errors visible, meaningful and safe; no swallowed failure. S/T |
+| CC079 | Explicit Error Handling | Stable public errors, correct async rejection/cleanup. S/T |
+| CC080 | Atomic Operations | Linked financial operations commit together or accurately expose partial state. T |
+| CC081 | Concurrency Safety | Revision conflicts, stale session, cross-tab races and FIFO correctness. T |
+| CC082 | Bounded Retries | Retry only safe transient operations, bounded; no duplicate writes. S/T |
+| CC083 | Resource Management | Abort/dispose timers, listeners, handles, connections and temporary files. S/T |
+| CC084 | Observability | Redacted diagnostics/request IDs explain operational failures. S/T |
+| CC085 | Recoverability | Tested backup/history recovery contracts, distinguish isolated/hosted proof. T/P |
+
+### Security (CC086–098)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC086 | Secure by Design | Threat review, trusted boundaries, owner/AAL2 and RLS preserved. S/T |
+| CC087 | Secure by Default | Fail-closed safe config and protected initialization. S/T |
+| CC088 | Least Privilege | Minimum privileges, IPC/API/RPC grants, no service role in runtime. S/T |
+| CC089 | Defense in Depth | Independent client/server/DB protections as applicable. S/T |
+| CC090 | Separation of Privileges | Secret/vault and ordinary finance boundaries independent. S/T |
+| CC091 | Complete Mediation | Every protected path checks actual session/authorization including retries/direct access. T |
+| CC092 | Trust Boundary Validation | Validate external inputs, origin, claims and storage references. T |
+| CC093 | Minimize Attack Surface | Necessary endpoints/preload/IPC/export only; avoid unsafe execution. S/A |
+| CC094 | Secrets Isolation | No credentials, card secrets, tokens in bundles/logs/fixtures. A/T |
+| CC095 | Privacy by Design | Masking, storage and download lifecycle consistent with owner policy. S/T/R |
+| CC096 | Dependency Security | Lock integrity, audits, advisory ranges, pinned actions and reviewed updates. A/P |
+| CC097 | Safe Logging | Redact private data and credential-bearing errors. S/T |
+| CC098 | Server-side Authorization | Direct API/RLS negative tests independent of UI. T |
+
+### Testing (CC099–116)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC099 | Testability | Useful seams for deterministic tests without weakening security. S/T |
+| CC100 | TDD | For confirmed defects prefer failing regression before fix; not retroactive claims. P/T |
+| CC101 | FIRST Fast | Narrow tests fast; distinguish expensive integration/rendered checks. P |
+| CC102 | FIRST Independent | Isolated test state, no order dependency. T |
+| CC103 | FIRST Repeatable | Synthetic fixtures, controlled randomness/time, reproducible environment. T |
+| CC104 | FIRST Self-validating | Explicit assertions and nonzero failure exit. T |
+| CC105 | FIRST Timely | Regression coverage written with related changes. P |
+| CC106 | Arrange–Act–Assert | Understandable setup, action and expected result. S |
+| CC107 | Test Behavior Not Implementation | Prefer contractual behavior; source guards only where they enforce real invariants. S/T |
+| CC108 | Regression Testing | Confirmed defect cannot silently recur. T |
+| CC109 | Boundary Testing | Exact cents, null, max limits, long labels, periods and state transitions. T |
+| CC110 | Negative Testing | Auth denial, invalid input, failure/conflict/recovery. T |
+| CC111 | Integration Testing | Actual module/API/DB/desktop interactions using disposable fixtures. T |
+| CC112 | E2E Testing | Real critical user journeys, existing required QA. R/T |
+| CC113 | Property-Based Testing | Use generated invariant cases where materially useful (money/splits/history/order). T |
+| CC114 | Minimal Mocking | Real implementations at key boundaries; justified deterministic mocks. S/T |
+| CC115 | Meaningful Coverage | Map critical behaviors and negative branches; no percentage-only claims. S/T |
+| CC116 | No Flaky Tests | Triage reproducibility, fix cause; no retries of true assertions. T/P |
+
+### Refactoring and maintainability (CC117–127)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC117 | Continuous Refactoring | Evidence-led small improvements, not perpetual churn. P/S |
+| CC118 | Behavior Preservation | Before/after contract tests and visual parity when relevant. T/R |
+| CC119 | Incremental Changes | Coherent commits, reversible review and checkpoints. P |
+| CC120 | Root Cause Resolution | Fix shared owner; sibling sweep and regression lock. S/T |
+| CC121 | Technical Debt Management | Evidence and priority tracked, no hidden material debt. P |
+| CC122 | Backward Compatibility | Preserve API, native clients, migration and data contracts. T/P |
+| CC123 | Reuse Before Rewrite | Existing primitives/guards first. S |
+| CC124 | Evidence-Based Refactoring | Findings, baseline and expected improvement justify change. S/R |
+| CC125 | Automated Quality Gates | Fail-closed source and exact-head required gates with tested negatives. A/P |
+| CC126 | Reproducible Builds | Pinned runtime/locks/actions, repeatable install/build process; verify actual evidence. P/T |
+| CC127 | Code Ownership | Clear module responsibility, branch/task ownership and handoff. P/S |
+
+### Performance (CC128–138)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC128 | Measure Before Optimizing | Baseline and comparable after-measurements (M4). R |
+| CC129 | Avoid Premature Optimization | No complexity cost without demonstrated benefit. S/R |
+| CC130 | Efficient Algorithms | Review large ledger paths for costly scaling; benchmark. S/R |
+| CC131 | Appropriate Data Structures | Correct lookup/order/aggregation tradeoffs. S/T/R |
+| CC132 | Lazy Loading | Nonessential work deferred; maintain security, loading and cascade behavior. S/R |
+| CC133 | Code Splitting | Total/eager JS/CSS and startup cost measured, not hidden by chunk shifts. R |
+| CC134 | Controlled Caching | Correct invalidation, privacy, session and revision boundaries. S/T |
+| CC135 | Avoid Redundant Computation | Measure repeated projections/renders; preserve correctness. S/R |
+| CC136 | Avoid Redundant I/O | Bound requests/queries without weakening freshness/authorization. S/T/R |
+| CC137 | Performance Budgets | Keep existing hard/soft limits and M4 targets. A/R |
+| CC138 | Bounded Resource Usage | Limit memory, input size, concurrency and processing. T/R |
+
+### Frontend and React (CC139–150)
+| ID | Principle | Acceptance question / evidence |
+|---|---|---|
+| CC139 | Component Composition | Reuse coherent shared primitives, no needless fragmentation. S |
+| CC140 | Declarative UI | UI derived from state instead of ad hoc DOM mutation. S/T |
+| CC141 | Unidirectional Data Flow | Clear state/write/receipt flow; no competing sources. S/T |
+| CC142 | State Colocation | State near owners; shared domain/session state remains shared. S |
+| CC143 | Minimal State | Avoid duplicated derived state and stale synchronization. S/T |
+| CC144 | Pure Rendering | No untracked mutation or effects in render; controlled effect lifecycles. A/S/T |
+| CC145 | Rules of Hooks | Stable hook order/dependencies, no stale closures; use actual compatible lint/review. A/T |
+| CC146 | Shared Design System | Common tokens/primitives and documented variants, no page forks. S/R |
+| CC147 | Semantic HTML | Appropriate native semantics/labels and accessible controls. A/R |
+| CC148 | Accessibility by Design | Keyboard/focus, contrast, reduced motion, labels and error feedback. R/T |
+| CC149 | Responsive Design | Preserve desktop-first, smaller viewport, zoom and theme contracts. R |
+| CC150 | Explicit UI States | Loading, empty, error, success, conflict and receipt truthfulness. T/R |
+
+## Checklist: all 25 code smells
+Treat as investigation triggers, not automatic violations; use exact scope and cause, no crude line-count or duplication score as sole verdict.
+
+| ID | Smell | Review criterion |
+|---|---|---|
+| CS01 | God Object / God Component | Multiple unrelated responsibilities/state; coherent extraction if justified. |
+| CS02 | Long Method | Inspect branching/intent and abstraction levels; split only for clarity. |
+| CS03 | Large Class | Check cohesion and public surface, not size alone. |
+| CS04 | Duplicate Code | Detect duplicated knowledge and shared ownership, distinguish intentional cases. |
+| CS05 | Spaghetti Code | Trace transitions, asynchronous control and error paths. |
+| CS06 | Shotgun Surgery | Inspect change coupling and fragmented ownership. |
+| CS07 | Divergent Change | Unrelated reasons for change in same module. |
+| CS08 | Feature Envy | Behavior belongs with actual data/domain owner. |
+| CS09 | Primitive Obsession | Domain types for money, identities, dates, valid states where useful. |
+| CS10 | Data Clumps | Cohesive repeated parameter/data groups. |
+| CS11 | Long Parameter List | Identify unclear or unstable signatures. |
+| CS12 | Message Chains | Deep navigation into implementation details. |
+| CS13 | Middle Man | Remove pointless forwarding only, preserve real compatibility boundaries. |
+| CS14 | Speculative Generality | Unused abstractions/options/extensions, prove reachability first. |
+| CS15 | Inappropriate Intimacy | Cross-module private assumptions and tight coupling. |
+| CS16 | Refused Bequest | Incompatible inherited contract or unsupported methods. |
+| CS17 | Dead Code | Check dynamic imports, public framework exports, CSS states, historical contracts before removal. |
+| CS18 | Lava Flow | Explain old code and ownership; preserve applied migrations and supported legacy reads. |
+| CS19 | Circular Dependencies | Runtime graph and relevant module entrypoints. |
+| CS20 | Leaky Abstractions | External callers must know hidden internals, error or storage details. |
+| CS21 | Global Mutable State | Uncontrolled shared mutation, cross-session/state leakage. |
+| CS22 | Hidden Side Effects | Unexpected mutation, requests, subscriptions or timers. |
+| CS23 | Prop Drilling | Pass-through props without purpose; avoid indiscriminate context/global stores. |
+| CS24 | CSS Specificity Wars | Review cascade, specificity, duplicated rules, !important; actual rendered proof before change. |
+| CS25 | Test Fragility | Tests tied to incidental implementation, timing or literal markup; retain behavioral assertions. |
+
+## Baseline and tracking
+- Audit inventory: not yet generated. Principle verdicts: 0/150 reviewed; smell verdicts: 0/25 reviewed; no confirmed new audit finding yet. M6 implementation 0/3. Prior completed tests do not certify these items. Expand a real inventory/ledger as work proceeds.
+- Existing evidence reuse: scripts/dependency-cycles.mjs, unused-symbols.mjs, unused-exports.mjs, format-hygiene.mjs; scripts/security-guard.mjs, dependency-health.mjs, defect-preflight.mjs, quality/defect-patterns.json, docs/DEFECT_INTELLIGENCE.md, root/API/desktop package and workflows. Inspect current source before making coverage claims. Existing CI 52290307824 passed M1, not M6.
+- Consult docs/ACTUAL_VS_CONCEPT_RECONCILIATION.md, docs/UI_UX_SYSTEM_AUDIT.md, docs/UX_STANDARDS.md and concept provenance before UI/CSS corrections. Respect all AGENTS domain and approval boundaries.
+- Research anchors (reference material, not competing execution rules): [Google Engineering Practices](https://google.github.io/eng-practices/), [Fowler Refactoring](https://martinfowler.com/books/refactoring.html), [Clean Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html), [Ousterhout A Philosophy of Software Design](https://web.stanford.edu/~ouster/cgi-bin/book.php), [Software Engineering at Google](https://abseil.io/resources/swe-book), [OWASP Developer Guide](https://devguide.owasp.org/), [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html), [React Rules](https://react.dev/reference/rules). Checklist is a synthesis, not a claim that every term is a formally standardized principle.
