@@ -75,8 +75,10 @@ export function scanTree(cwd,ref,ts){
 
 function main(args){
   if(args.length!==0&&(args.length!==2||args[0]!=='--ref'||!args[1]))throw new Error('Usage: node scripts/clean-code-source-scan.mjs [--ref <commit-or-ref>]');
-  // Metrics and parser disagreements are review signals, not semantic verdicts.
-  process.stdout.write(JSON.stringify(scanTree(process.cwd(),args[1]??'HEAD',loadAuditCompiler()),null,2)+'\n');
+  // Complexity and style signals remain advisory; syntax errors are not.
+  const report=scanTree(process.cwd(),args[1]??'HEAD',loadAuditCompiler());
+  process.stdout.write(JSON.stringify(report,null,2)+'\n');
+  if(report.totals.parseDiagnostics!==0)process.exitCode=1;
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   try{main(process.argv.slice(2));}catch(error){

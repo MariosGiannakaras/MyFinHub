@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { inspectSource, loadAuditCompiler, scanTree } from './clean-code-source-scan.mjs';
 
 import { moduleSpecifiers } from './runtime-module-specifiers.mjs';
@@ -79,4 +80,9 @@ test('scans exact tracked source blobs and accounts for every non-source entry',
   writeFileSync(join(root,'src/a.ts'),'const = ;');writeFileSync(join(root,'untracked.ts'),'const = ;');
   assert.deepEqual(scanTree(root,'HEAD',ts),first);
   assert.throws(()=>scanTree(root,'not-a-real-ref',ts));
+  git('add','src/a.ts');git('commit','-qm','invalid syntax fixture');
+  const cli=fileURLToPath(new URL('./clean-code-source-scan.mjs',import.meta.url));
+  const result=spawnSync(process.execPath,[cli],{cwd:root,encoding:'utf8'});
+  assert.equal(result.status,1,result.stderr);
+  assert.ok(JSON.parse(result.stdout).totals.parseDiagnostics>0);
 });
