@@ -43,6 +43,30 @@ describe('Web/Windows release candidate version synchronization',()=>{
     expect(desktop.devDependencies.rheomiq).toBe('file:..');
     expect(readFileSync('.github/workflows/desktop-publish-release.yml','utf8')).toContain('myfinhub-v$version');
   });
+  it('rejects vulnerable es-toolkit releases in the web dependency graph',()=>{
+    // GHSA-mc5p-3gj7-h877: the first fixed 1.x version is 1.53.1.
+    // Inspect nested copies too; npm audit remains the authoritative live gate.
+    const entries=Object.entries(rootLock.packages) as [string,{version?:string}][];
+    for(const [path,entry] of entries){
+      if(!/\/node_modules\/es-toolkit$/.test('/'+path))continue;
+      expect(entry.version).toMatch(/^\d+\.\d+\.\d+$/);
+      const [major,minor,patch]=entry.version!.split('.').map(Number);
+      expect(major>1||(major===1&&(minor>53||(minor===53&&patch>=1))),path).toBe(true);
+    }
+  });
+  it('keeps desktop semver on patched versions within each required major line',()=>{
+    // GHSA-rfgr-cjwv-66j6: 5.7.3, 6.3.2 and 7.8.6 fix each line.
+    // app-builder-lib's narrow ~7.7.3 request requires a scoped override;
+    // do not force the nested 5.x and 6.x consumers onto major 7.
+    const entries=Object.entries(desktopLock.packages) as [string,{version?:string;dev?:boolean}][];
+    for(const [path,entry] of entries){
+      if(!/\/node_modules\/semver$/.test('/'+path))continue;
+      expect(entry.version).toMatch(/^\d+\.\d+\.\d+$/);
+      const [major,minor,patch]=entry.version!.split('.').map(Number);
+      const patched=major>7||(major===7&&(minor>8||(minor===8&&patch>=6)))||(major===6&&(minor>3||(minor===3&&patch>=2)))||(major===5&&(minor>7||(minor===7&&patch>=3)));
+      expect(patched,path).toBe(true);
+    }
+  });
   it('rejects reintroduction of the vulnerable desktop tar and modern minimatch ranges',()=>{
     // The 2026-12-02 builder/node-gyp advisory chain requires tar >=8.0.2
     // and minimatch >=11.0.8 for the affected >=7 line. Older 3/5 consumers
