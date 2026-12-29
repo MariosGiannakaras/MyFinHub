@@ -1661,7 +1661,7 @@
       ]
     },
     {
-      "id": "FP-080",
+      "id": "FP-078",
       "title": "Untrusted JSON must not acquire a trusted object shape through a generic cast",
       "category": "security-auth",
       "severity": "medium",
