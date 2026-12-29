@@ -1507,7 +1507,7 @@
       "category": "ui-shared",
       "severity": "high",
       "rootCause": "The shared calendar and listbox rendered every enabled gridcell/option as an ordinary sequentially focusable button. The common modal trap collected each one, so keyboard users had to traverse the whole collection to leave it despite working arrow keys and green accessibility scores.",
-      "prevention": "Apply the appropriate APG composite pattern with one enabled roving Tab stop, preserve separate focus and committed selection, initialize and restore focus predictably, announce changed calendar month, and regression-test actual arrow/Home/End/Tab/Shift-Tab, disabled boundaries, focus restoration and unchanged selection on representative shared-control consumers. When a control acquires a shared semantic role, identify every consumer of that role and narrow account/listbox selectors by the control's owning shell, not document order. Radio groups with no initial choice expose the first enabled option as their single Tab stop without committing a choice; Arrow/Home/End moves and selects per radio pattern. Sequential modal focus must reveal the focused control instead of trapping offscreen items; preserve opener restoration and test nested scrollports and sticky regions.",
+      "prevention": "Apply the appropriate APG composite pattern with one enabled roving Tab stop, preserve separate focus and committed selection, initialize and restore focus predictably, announce changed calendar month, and regression-test actual arrow/Home/End/Tab/Shift-Tab, disabled boundaries, focus restoration and unchanged selection on representative shared-control consumers. When a control acquires a shared semantic role, identify every consumer of that role and narrow account/listbox selectors by the control's owning shell, not document order. Radio groups with no initial choice expose the first enabled option as their single Tab stop without committing a choice; Arrow/Home/End moves and selects per radio pattern. Sequential modal focus must reveal the focused control instead of trapping offscreen items; preserve opener restoration and test nested scrollports and sticky regions. If sticky dialog chrome obscures sequential focus, separate header/footer from the actual scrolling body instead of relying on viewport-specific scroll offsets; preserve geometry and hit-test the focused radio.",
       "paths": [
         "src/components/AppDateInput.tsx",
         "src/components/AppSelectInput.tsx",
@@ -1515,7 +1515,8 @@
         "src/hooks/useModalFocus.ts",
         "scripts/action-center-context-qa.mjs",
         "src/components/CardCreateDialog.tsx",
-        "scripts/cards-remediation-qa.mjs"
+        "scripts/cards-remediation-qa.mjs",
+        "src/components/CardCreateDialog.css"
       ],
       "guards": [
         "tests/owned-controls-source.test.ts",

@@ -13,6 +13,8 @@ describe('card archive exit-motion regression #570',()=>{
     expect(editor).toContain('rovingTabDestination(key,index,buttons.length)');
     expect(editor).toContain('tabIndex={item===designTabStop?0:-1}');
     expect(modal).toContain('items[nextIndex].focus();');
+    expect(editor).toContain('className="card-create-body"');
+    expect(qa).toContain('card editor has a distinct scroll body without overlapping actions');
     expect(qa).toContain('card design Tab enters visible first unselected radio');
     expect(qa).toContain('card design End selects and reveals final radio');
     expect(qa).toContain('card design Shift-Tab restores selected visible radio');

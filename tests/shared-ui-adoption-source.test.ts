@@ -261,13 +261,15 @@ describe('shared finance UI adoption contracts',()=>{
     expect(read('src/styles/mobile-more-menu-layout.css')).toContain('html[data-text-size="large"] .mobile-more-menu>nav{grid-template-columns:1fr}');
     expect(keyboard).toContain('readable More complete destination rows');
     expect(keyboard).toContain('readable More last destination visible');
-    expect(keyboard).toContain('readable More Escape restores opener');
+    expect(keyboard).toContain('first Escape dismisses nested tooltip without closing modal');
+    expect(keyboard).toContain('second Escape restores More opener');
     expect(keyboard).toContain('tooltip Escape dismisses without moving keyboard focus');
     expect(keyboard).toContain('tooltip reopens on new keyboard focus');
     expect(rendered).toContain('hover tooltip remains open through anchor gap');
     expect(rendered).toContain('hover tooltip text remains reachable without focus');
     expect(rendered).toContain('hover-only tooltip visible before real Escape');
-    expect(rendered).toContain('escapeWitness?.trusted&&escapeWitness.key===\'Escape\'&&escapeWitness.dismissed&&!escapeWitness.positioned');
+    expect(rendered).toContain("escapeWitness?.trusted&&escapeWitness.key==='Escape'&&escapeWitness.prevented&&escapeWitness.dismissed&&!escapeWitness.positioned");
+    expect(rendered).toContain('visible hover tooltip Escape does not reach document capture');
     expect(rendered).toContain('hover tooltip Escape dismisses synchronously before observer cleanup');
     expect(rendered).toContain('hover tooltip Escape dismisses and stays hidden after cleanup');
     expect(rendered).toContain('tooltip genuine pointer exit and cleanup');

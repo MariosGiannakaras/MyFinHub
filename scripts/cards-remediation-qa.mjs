@@ -132,10 +132,11 @@ try{
     assert(beforeRadio.count>=2&&beforeRadio.stops===1&&beforeRadio.checked===0,'card design has one Tab stop without implicit selection '+JSON.stringify(beforeRadio));
     assert(await c.call("function(){const input=document.querySelector('.card-create-modal input[aria-label=\"Δίκτυο κάρτας\"]');input?.focus();return document.activeElement===input}"),'card network keyboard starting control');
     const key=async(name,shift=false)=>{const props={key:name,code:name,modifiers:shift?8:0};await c.send('Input.dispatchKeyEvent',{type:'keyDown',...props});await c.send('Input.dispatchKeyEvent',{type:'keyUp',...props})};
-    const radioState=()=>c.call("function(){const buttons=[...document.querySelectorAll('.card-create-modal .design-option')],active=document.activeElement,r=active?.getBoundingClientRect();const hit=r&&document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return {index:buttons.indexOf(active),count:buttons.length,selected:buttons.findIndex(b=>b.getAttribute('aria-checked')==='true'),stops:buttons.filter(b=>b.tabIndex===0).length,visible:!!(r&&r.top>=0&&r.bottom<=innerHeight+1&&active.contains(hit)),cancel:active?.classList.contains('modal-secondary')}}");
+    const radioState=()=>c.call("function(){const buttons=[...document.querySelectorAll('.card-create-modal .design-option')],active=document.activeElement,r=active?.getBoundingClientRect();const hit=r&&document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return {index:buttons.indexOf(active),count:buttons.length,selected:buttons.findIndex(b=>b.getAttribute('aria-checked')==='true'),stops:buttons.filter(b=>b.tabIndex===0).length,visible:!!(r&&r.top>=0&&r.bottom<=innerHeight+1&&active.contains(hit)),rect:r?{top:r.top,bottom:r.bottom}:null,hit:hit?.closest('button')?.className||hit?.className||null,cancel:active?.classList.contains('modal-secondary')}}");
     await key('Tab');
     let radio=await radioState();
-    assert(radio.index===0&&radio.selected===-1&&radio.stops===1&&radio.visible,'card design Tab enters visible first unselected radio '+JSON.stringify(radio));
+    if(!radio.visible)await shot(`cards-create-radio-obscured-${width}-${theme}`);
+    assert(radio.index===0&&radio.selected===-1&&radio.stops===1&&radio.visible,'card design Tab enters visible first unselected radio '+width+'/'+theme+' '+JSON.stringify(radio));
     await key('End');
     radio=await radioState();
     assert(radio.index===radio.count-1&&radio.selected===radio.index&&radio.stops===1&&radio.visible,'card design End selects and reveals final radio '+JSON.stringify(radio));
@@ -145,6 +146,10 @@ try{
     await key('ArrowUp');
     radio=await radioState();
     assert(radio.index===radio.count-1&&radio.selected===radio.index&&radio.visible,'card design ArrowUp wraps and reveals final radio '+JSON.stringify(radio));
+    if(width<=680){
+      const layout=await c.call("function(){const d=document.querySelector('.card-create-modal'),body=d.querySelector('.card-create-body'),header=d.querySelector('.picker-head'),footer=d.querySelector('.modal-actions'),b=body.getBoundingClientRect();return {scrollable:body.scrollHeight>body.clientHeight,headerClear:header.getBoundingClientRect().bottom<=b.top+1,footerClear:footer.getBoundingClientRect().top>=b.bottom-1,rootOverflow:getComputedStyle(d).overflowY}}");
+      assert(layout.scrollable&&layout.headerClear&&layout.footerClear&&layout.rootOverflow==='hidden','card editor has a distinct scroll body without overlapping actions '+JSON.stringify(layout));
+    }
     await shot(`cards-create-radio-focus-${width}-${theme}`);
     await key('Tab');
     assert((await radioState()).cancel,'card design Tab leaves entire group');
