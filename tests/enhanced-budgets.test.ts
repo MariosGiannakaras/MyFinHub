@@ -32,6 +32,17 @@ const budget=(month:string,scope:MonthlyBudget['scope'],amount:number,category?:
   alertThreshold:.8,createdAt:stamp,updatedAt:stamp
 });
 describe('#588 enhanced budgets: subcategory, rollover, nonposting commitments',()=>{
+ it('uses the real early-year calendar and never carries an unavailable previous month',()=>{
+  const data=fixture();
+  data.state.budgets=[budget('0001-01','overall',100,undefined,undefined,true),budget('0099-01','overall',100),budget('0099-02','overall',50,undefined,undefined,true)];
+  data.state.events=[createEvent({kind:'expense',date:'0099-01-12',amount:30,note:'Synthetic',category:'Τρόφιμα',accountId:'bank'})];
+  expect(budgetProgress(data,'0001-01')[0]).toMatchObject({carried:0,limit:100});
+  expect(budgetProgress(data,'0099-02')[0]).toMatchObject({carried:70,limit:120});
+  expect(()=>normalizeBudget(budget('0000-12','overall',100))).toThrow(/μήνα/);
+  data.state.scheduled=[{id:'early-leap',kind:'expense',dueDate:'0004-02-29',amount:20,accountId:'bank',category:'Τρόφιμα',status:'pending',createdAt:stamp,updatedAt:stamp} as NonNullable<FinanceData['state']['scheduled']>[number]];
+  expect(budgetProjectedCommitments(data,'0004-02','0004-02-28')).toContainEqual(expect.objectContaining({id:'early-leap',date:'0004-02-29',amount:20}));
+ });
+
  it('keeps subcategory limits separate while parent and overall count expense only once',()=>{
   const d=fixture();
   d.state.events=[

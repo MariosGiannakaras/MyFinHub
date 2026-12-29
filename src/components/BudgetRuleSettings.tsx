@@ -13,7 +13,7 @@ import { MoneyInput } from './MoneyInput';
 import { activeBudgetPath, budgetProgress, budgetStableId, copyableBudgetDefinitions, matchingBudget, normalizeBudget, withBudgetDefinition, withoutBudgetDefinition } from '../lib/budgets';
 import { categoryPath, categoryTree } from '../lib/categories';
 import { money } from '../lib/format';
-import { shiftReportingMonth } from '../lib/reportingPeriod';
+import { availableReportingMonth } from '../lib/reportingPeriod';
 import { userErrorMessage } from '../lib/userMessage';
 import type { FinanceData, MonthlyBudget } from '../types';
 
@@ -48,8 +48,8 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
   // editor's busy/error renders; preserve standalone behavior when not supplied.
   const budgets=budgetRows??budgetProgress(data,month,asOf);
   const visibleBudgets=budgets.slice(0,budgetListLimit);
-  const previousMonth=shiftReportingMonth(month,-1);
-  const copyablePreviousBudgets=copyableBudgetDefinitions(data,previousMonth,month);
+  const previousMonth=availableReportingMonth(month,-1);
+  const copyablePreviousBudgets=previousMonth?copyableBudgetDefinitions(data,previousMonth,month):[];
   const editBudget=(id:string)=>{
     const current=(data.state.budgets??[]).find(item=>item.id===id);
     if(!current||blocked)return;
@@ -65,7 +65,7 @@ export function BudgetRuleSettings({data,asOf,privacyVisible=true,budgetMonth,bu
   };
   const cancelEdit=()=>{setEditingBudget(null);setBudgetAmount('');setBudgetError('');mutation.resetError()};
   const copyPreviousMonth=async()=>{
-    if(blocked||!copyablePreviousBudgets.length||!onCopyPreviousBudgets)return;
+    if(blocked||!previousMonth||!copyablePreviousBudgets.length||!onCopyPreviousBudgets)return;
     setBudgetError('');setBudgetStatus('');
     if(await mutation.run(()=>onCopyPreviousBudgets(previousMonth,month),'Δεν ήταν δυνατή η αντιγραφή από τον προηγούμενο μήνα.')){
       setBudgetStatus('Τα διαθέσιμα όρια του προηγούμενου μήνα αντιγράφηκαν. Τα υπάρχοντα όρια διατηρήθηκαν.');

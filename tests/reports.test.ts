@@ -9,6 +9,20 @@ import type { FinanceData } from '../src/types.js';
 function fixture():FinanceData{return {app:'RheomIQ',schemaVersion:3,updatedAt:'2026-08-17T00:00:00.000Z',seed:{accounts:[{id:'piraeus-payroll',name:'Payroll',kind:'bank'},{id:'piraeus-savings',name:'Savings',kind:'savings'},{id:'credit-card',name:'Credit',kind:'credit'}],months:['2026-07','2026-08'],transactions:[{id:'income',date:'2026-08-01',type:'income',accountId:'piraeus-payroll',amount:1000,note:'Salary',category:'Μισθός'},{id:'fuel',date:'2026-08-02',type:'expense',accountId:'piraeus-payroll',amount:40,note:'Fuel',category:'Όχημα',subcategory:'Βενζίνη'}],snapshots:[{date:'2026-07-31',balances:{'piraeus-payroll':200,'piraeus-savings':300,'credit-card':0}},{date:'2026-08-01',balances:{'piraeus-payroll':1200,'piraeus-savings':300,'credit-card':0}}],recurring:[{id:'internet',name:'Internet',amount:30,day:10,accountId:'piraeus-payroll',category:'Πάγια',active:true}],subscriptions:[],loans:[],lending:[{person:'Alex',entries:[],outstanding:25}],stats:{}},state:{customTransactions:[],overrides:{},deleted:[],recurringCustom:[],recurringOverrides:{},loanExtra:{},loanOverrides:{},customLoans:[],lendingCustom:[],events:[],reviewDecisions:{},settings:{excludedFromAvailable:[],accountNames:{},expenseCategories:['Όχημα','Πάγια'],incomeCategories:['Μισθός'],customPresets:[],pinnedPresets:[],defaultExpenseAccount:'piraeus-payroll',defaultIncomeAccount:'piraeus-payroll',defaultLoanAccount:'piraeus-payroll',monthlyBudget:500,creditLimit:500,motion:'full'}}} as FinanceData}
 
 describe('operational reports',()=>{
+ it('does not fabricate a previous reporting period before the supported calendar',()=>{
+   const data=fixture();
+   data.seed.transactions=[];data.seed.snapshots=[];data.seed.lending=[];
+   data.state.events=[createEvent({kind:'expense',date:'0001-01-03',amount:12,note:'Synthetic',category:'Όχημα',accountId:'piraeus-payroll'})];
+   const before=JSON.stringify(data);
+   expect(reportFlowSeries(data,'0001-01').map(row=>row.month)).toEqual(['0001-01']);
+   expect(primaryAccountSeries(data,'0001-02').map(row=>row.month)).toEqual(['0001-01','0001-02']);
+   expect(operationalReportSnapshot(data,'0001-01').previous).toBeNull();
+   expect(reportInsightModel(data,'0001-01')).toMatchObject({incomeChange:null,expenseChange:null,savingChange:null,previousSavingsRate:null,trailingMonthCount:0,sufficientExpenseHistory:false});
+   expect(categoryMomentum(data,'0001-01')).toEqual([{name:'Όχημα',value:12,previous:null,change:null}]);
+   expect(reportInsightModel(data,'0001-02').trailingMonthCount).toBe(1);
+   expect(JSON.stringify(data)).toBe(before);
+ });
+
  it('uses the same signed component allocations, aliases and explicit merchant identity, with separately labeled gross ranking',()=>{
    const data=fixture();
    data.state.settings.categoryIdentities={

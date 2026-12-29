@@ -29,7 +29,7 @@ import { allAccounts, effectiveLegacySemantics, effectiveLegacyTransactions, flo
 import { centsToMoney, moneyToCents } from '../lib/money';
 import { cleanNote, money, shortDate } from '../lib/format';
 import { receivableCashDirection } from '../lib/receivableCashDirection';
-import { shiftReportingMonth } from '../lib/reportingPeriod';
+import { availableReportingMonth } from '../lib/reportingPeriod';
 import { shortcutMatches } from '../lib/shortcuts';
 import { selectMonthlyFlow } from '../lib/selectors';
 import { accountDisplayName, eventKindLabel, expenseMoneyLabel, monthComparisonLabel, monthComparisonPercent, signedNetMoneyLabel, transactionNoteParts } from '../lib/ui';
@@ -43,7 +43,7 @@ type PeriodScope='month'|'3m'|'year'|'all';
 const stripAccents=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('el-GR');
 const scopeBounds=(month:string,scope:PeriodScope)=>{
   const current=monthRange(month);
-  if(scope==='3m')return {start:monthRange(shiftReportingMonth(month,-2)).start,end:current.end};
+  if(scope==='3m')return {start:monthRange(availableReportingMonth(month,-2)??'0001-01').start,end:current.end};
   if(scope==='year')return {start:`${month.slice(0,4)}-01-01`,end:`${month.slice(0,4)}-12-31`};
   if(scope==='all')return {start:'',end:''};
   return {start:current.start,end:current.end};
@@ -289,10 +289,10 @@ export function TransactionsPage({
     if(draft)onOpenGeneric(draft.kind,draft.prefill);
   };
 
-  const flow=selectMonthlyFlow(data,month);const previousMonth=shiftReportingMonth(month,-1);const previousFlow=selectMonthlyFlow(data,previousMonth);
+  const flow=selectMonthlyFlow(data,month);const previousMonth=availableReportingMonth(month,-1);const previousFlow=previousMonth?selectMonthlyFlow(data,previousMonth):null;
   const transactionCountFor=(targetMonth:string)=>effectiveLegacyTransactions(data).filter(t=>t.date.startsWith(targetMonth)).length+(data.state.events??[]).filter(e=>e.date.startsWith(targetMonth)&&(!e.sharedPurchaseGroupId||e.sharedPurchaseGroupId===e.id||!groupViews.has(e.sharedPurchaseGroupId))).length;
-  const previousCount=transactionCountFor(previousMonth);
-  const incomeDelta=monthComparisonPercent(flow.income,previousFlow.income);const expenseDelta=monthComparisonPercent(flow.expense,previousFlow.expense);const netDelta=monthComparisonPercent(flow.net,previousFlow.net);const monthCount=transactionCountFor(month);const countDelta=monthCount-previousCount;
+  const previousCount=previousMonth?transactionCountFor(previousMonth):null;
+  const incomeDelta=previousFlow?monthComparisonPercent(flow.income,previousFlow.income):null;const expenseDelta=previousFlow?monthComparisonPercent(flow.expense,previousFlow.expense):null;const netDelta=previousFlow?monthComparisonPercent(flow.net,previousFlow.net):null;const monthCount=transactionCountFor(month);const countDelta=previousCount===null?null:monthCount-previousCount;
   const trendText=(value:number|null)=>privacyVisible?monthComparisonLabel(value,'προηγ. μήνα'):'••••••';
   const trendClass=(value:number|null,betterWhenLower=false)=>!privacyVisible||value===null?'':(betterWhenLower?value<=0:value>=0)?'positive':'negative';
 
@@ -396,7 +396,7 @@ export function TransactionsPage({
       <Surface as="article" variant="flat" className="transactions-summary-card income"><span className="transactions-summary-icon"><TrendingUp size={24}/></span><div className="transactions-summary-copy"><small>Έσοδα μήνα</small><strong>{privacyMoney(flow.income)}</strong><span className={trendClass(incomeDelta)}>{trendText(incomeDelta)}</span></div></Surface>
       <Surface as="article" variant="flat" className="transactions-summary-card expense"><span className="transactions-summary-icon"><TrendingDown size={24}/></span><div className="transactions-summary-copy"><small>Έξοδα μήνα</small><strong className={Math.abs(flow.expense)<.005?'neutral':'negative'}>{privacyVisible?expenseMoneyLabel(flow.expense):'•••••• €'}</strong><span className={trendClass(expenseDelta,true)}>{trendText(expenseDelta)}</span></div></Surface>
       <Surface as="article" variant="flat" className="transactions-summary-card net"><span className="transactions-summary-icon"><TrendingUp size={24}/></span><div className="transactions-summary-copy"><small>Καθαρό μήνα</small><strong className={Math.abs(flow.net)<.005?'neutral':flow.net>0?'positive':'negative'}>{privacyVisible?signedNetMoneyLabel(flow.net):'•••••• €'}</strong><span className={trendClass(netDelta)}>{trendText(netDelta)}</span></div></Surface>
-      <Surface as="article" variant="flat" className="transactions-summary-card count"><span className="transactions-summary-icon"><List size={24}/></span><div className="transactions-summary-copy"><small>Συναλλαγές μήνα</small><strong>{monthCount}</strong><span className="neutral">{countDelta===0?'→ ίδιο με προηγ. μήνα':`${countDelta>0?'↑':'↓'} ${Math.abs(countDelta)} από προηγ. μήνα`}</span></div></Surface>
+      <Surface as="article" variant="flat" className="transactions-summary-card count"><span className="transactions-summary-icon"><List size={24}/></span><div className="transactions-summary-copy"><small>Συναλλαγές μήνα</small><strong>{monthCount}</strong><span className="neutral">{countDelta===null?'— χωρίς προηγούμενη περίοδο':countDelta===0?'→ ίδιο με προηγ. μήνα':`${countDelta>0?'↑':'↓'} ${Math.abs(countDelta)} από προηγ. μήνα`}</span></div></Surface>
     </section>
 
     <section className="transactions-approved-shell">

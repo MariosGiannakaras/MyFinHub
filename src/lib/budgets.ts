@@ -1,3 +1,5 @@
+import { calendarMonthRange, isValidMonthOnly } from './dateOnly.js';
+import { availableReportingMonth } from './reportingPeriod.js';
 import { expenseAllocations } from './financeProjections.js';
 import { categoryKey, categoryPath, categoryTree } from './categories.js';
 import { resolveCategoryIdentity, resolveSubcategoryIdentity } from './categoryIdentity.js';
@@ -47,10 +49,6 @@ const normalize = (value?:string) => categoryKey(value??'');
 const pair = (cat?:string,sub?:string) => `${normalize(cat)}\u001f${normalize(sub)}`;
 const cents=(amount:number)=>moneyToCents(amount);
 const money=(value:number)=>centsToMoney(value);
-const prevMonth=(month:string)=>{
-  const [year,m]=month.split('-').map(Number);
-  return new Date(Date.UTC(year,m-2,1)).toISOString().slice(0,7);
-};
 
 function add(target:Map<string,number>,key:string,amountCents:number){
   if(!key||!Number.isSafeInteger(amountCents)||amountCents===0)return;
@@ -151,7 +149,7 @@ function monthlyBudgets(data:FinanceData,month:string){
  * link between these separate source rows is available. Variable recurring
  * amounts are advisory estimates, not known exact due commitments. */
 export function budgetProjectedCommitments(data:FinanceData,month:string,asOf:string):BudgetCommitment[]{
-  const end=`${month}-${new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).getUTCDate()}`;
+  const {end}=calendarMonthRange(month);
   if(end<asOf)return [];
   const result:BudgetCommitment[]=[];
   const scheduled=pendingScheduled(data).filter(item=>item.kind==='expense'&&item.dueDate>asOf&&item.dueDate<=end&&
@@ -195,7 +193,8 @@ export function budgetProgress(data:FinanceData,month:string,asOf?:string,includ
   };
   const previousCarry=(budget:MonthlyBudget,depth:number):number=>{
     if(!budget.carryover||depth>24)return 0;
-    const previousMonth=prevMonth(budget.month);
+    const previousMonth=availableReportingMonth(budget.month,-1);
+    if(!previousMonth)return 0;
     const parent=monthlyBudgets(data,previousMonth).find(b=>matchingBudget(data,budget,b));
     if(!parent)return 0;
     const before=cents(parent.amount)+previousCarry(parent,depth+1);
@@ -238,7 +237,7 @@ export function budgetProgress(data:FinanceData,month:string,asOf?:string,includ
 
 export function normalizeBudget(input:MonthlyBudget):MonthlyBudget{
   const amount=Number(input.amount);
-  if(!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(input.month))throw new Error('Διάλεξε έγκυρο μήνα για το budget.');
+  if(!isValidMonthOnly(input.month))throw new Error('Διάλεξε έγκυρο μήνα για το budget.');
   if(!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(cents(amount))||Math.abs(amount*100-cents(amount))>1e-6)
     throw new Error('Το όριο budget πρέπει να είναι θετικό ποσό σε ακριβή λεπτά ευρώ.');
   const category=input.scope==='overall'?undefined:input.category?.trim();

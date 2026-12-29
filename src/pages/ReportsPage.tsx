@@ -26,7 +26,7 @@ import type { ExpenseAnalysisEdit, FinanceData, MonthlyBudget } from '../types';
 import '../styles/reports-dashboard.css';
 import './ReportsPage.css';
 
-const change=(current:number,previous:number)=>previous===0?(current===0?0:null):((current-previous)/Math.abs(previous))*100;
+const change=(current:number,previous:number|null)=>previous===null?null:previous===0?(current===0?0:null):((current-previous)/Math.abs(previous))*100;
 const changeLabel=(value:number|null)=>value===null?'Νέα βάση':`${value>=0?'+':''}${Math.round(value)}%`;
 const percent=(value:number|null,digits=0)=>value===null?'—':`${(value*100).toLocaleString('el-GR',{minimumFractionDigits:digits,maximumFractionDigits:digits})}%`;
 const directionText=(value:number)=>value>=0?'πάνω':'κάτω';
@@ -91,7 +91,7 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
  const budgetAttentionRows=budgetAttentionPool.slice().sort((a,b)=>({exceeded:2,near:1,ok:0}[b.status]-{exceeded:2,near:1,ok:0}[a.status])||b.ratio-a.ratio).slice(0,3);
  const budgetStatusText=!budgetRows.length?'Δεν υπάρχουν ενεργά όρια':exceededBudgets?`${exceededBudgets} ${exceededBudgets===1?'όριο είναι':'όρια είναι'} σε υπέρβαση`:nearBudgets?`${nearBudgets} ${nearBudgets===1?'όριο πλησιάζει':'όρια πλησιάζουν'} το σημείο προειδοποίησης`:'Όλα τα ενεργά όρια είναι εντός στόχου';
  const netFlow=snapshot.flow.income-snapshot.flow.expense;
- const previousNetFlow=snapshot.previous.income-snapshot.previous.expense;
+ const previousNetFlow=snapshot.previous?snapshot.previous.income-snapshot.previous.expense:null;
  const creditPercent=privacyVisible&&snapshot.creditLimit>0?snapshot.creditUsage:null;
  const savingsTarget=data.state.settings.savingsTargetRate??.2;
  const savingsTargetProgress=insights.savingsRate!==null&&savingsTarget>0?insights.savingsRate/savingsTarget:null;
@@ -104,20 +104,20 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
  let donutCursor=0;
  const categoryDonutBackground=`conic-gradient(${categoryDonut.map((row,index)=>{const start=donutCursor;donutCursor+=categoryTotal>0?row.value/categoryTotal*100:0;return `${CATEGORY_COLORS[index%CATEGORY_COLORS.length]} ${start}% ${donutCursor}%`}).join(',')})`;
  const comparisonRows=[
-   {label:'Έσοδα',current:snapshot.flow.income,previous:snapshot.previous.income,value:change(snapshot.flow.income,snapshot.previous.income),kind:'money' as const},
-   {label:'Έξοδα',current:snapshot.flow.expense,previous:snapshot.previous.expense,value:change(snapshot.flow.expense,snapshot.previous.expense),kind:'money' as const},
+   {label:'Έσοδα',current:snapshot.flow.income,previous:snapshot.previous?.income??null,value:change(snapshot.flow.income,snapshot.previous?.income??null),kind:'money' as const},
+   {label:'Έξοδα',current:snapshot.flow.expense,previous:snapshot.previous?.expense??null,value:change(snapshot.flow.expense,snapshot.previous?.expense??null),kind:'money' as const},
    {label:'Καθαρή ροή',current:netFlow,previous:previousNetFlow,value:change(netFlow,previousNetFlow),kind:'money' as const},
    {label:'Ρυθμός αποταμίευσης',current:insights.savingsRate,previous:insights.previousSavingsRate,value:insights.savingsRate!==null&&insights.previousSavingsRate!==null?insights.savingsRate-insights.previousSavingsRate:null,kind:'rate' as const},
  ];
  const callouts=useMemo(()=>{
    const rows:Array<{title:string;detail:string;tone:'positive'|'negative'|'neutral'}>=[];
-   if(insights.sufficientExpenseHistory&&insights.expenseVsTrailingAverage!==null){const delta=Math.abs(insights.expenseVsTrailingAverage);rows.push({title:`Έξοδα ${Math.round(delta*100)}% ${directionText(insights.expenseVsTrailingAverage)} από τον πρόσφατο μέσο όρο`,detail:`Μέσος όρος 3 προηγούμενων μηνών: ${money.format(insights.trailingExpenseAverage)}.`,tone:insights.expenseVsTrailingAverage>0?'negative':'positive'})}
+   if(insights.sufficientExpenseHistory&&insights.expenseVsTrailingAverage!==null){const delta=Math.abs(insights.expenseVsTrailingAverage);rows.push({title:`Έξοδα ${Math.round(delta*100)}% ${directionText(insights.expenseVsTrailingAverage)} από τον πρόσφατο μέσο όρο`,detail:`Μέσος όρος ${insights.trailingMonthCount} προηγούμενων μηνών: ${money.format(insights.trailingExpenseAverage)}.`,tone:insights.expenseVsTrailingAverage>0?'negative':'positive'})}
    else rows.push({title:'Δεν υπάρχει ακόμη αρκετό ιστορικό εξόδων',detail:'Χρειάζονται προηγούμενοι μήνες με έξοδα για αξιόπιστη σύγκριση με πρόσφατο μέσο όρο.',tone:'neutral'});
    if(insights.topCategory?.share!==null&&insights.topCategory)rows.push({title:`Μεγαλύτερη κατηγορία: ${insights.topCategory.name}`,detail:`${money.format(insights.topCategory.value)} · ${Math.round(insights.topCategory.share*100)}% των εξόδων αυτής της περιόδου.`,tone:'neutral'});
    if(insights.savingsRate!==null){const previous=insights.previousSavingsRate;rows.push({title:`Ρυθμός αποταμίευσης ${percent(insights.savingsRate)}`,detail:previous===null?'Δεν υπάρχει συγκρίσιμος προηγούμενος μήνας με έσοδα.':`Προηγούμενος μήνας: ${percent(previous)}.`,tone:previous!==null&&insights.savingsRate<previous?'negative':'positive'})}
    return rows.slice(0,3);
  },[insights]);
- const comparisonValue=(value:number|null,kind:'money'|'rate')=>!privacyVisible?'••••••':kind==='money'?privacyMoney(value??0):percent(value,1);
+ const comparisonValue=(value:number|null,kind:'money'|'rate')=>!privacyVisible?'••••••':value===null?'—':kind==='money'?privacyMoney(value):percent(value,1);
 
  const activityRows=useMemo<ActivityRow[]>(()=>{
    const rows:ActivityRow[]=[];
@@ -202,11 +202,11 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
   ] as const).map(([id,label])=><a key={id} href="#/reports" data-report-section={id}>{label}</a>)}</nav>
 
   <section className="report-executive report-kpi-strip report-financial-picture" aria-label="Κύρια οικονομική εικόνα περιόδου">
-   <Surface as="article" variant="flat" className={`report-headline-card report-executive-main ${netFlow>=0?'positive':'negative'}`}><span>Καθαρή ροή</span><b><AnimatedAmount hidden={!privacyVisible} value={netFlow}/></b><small>{privacyVisible?changeLabel(change(netFlow,previousNetFlow)):'••••••'} από τον προηγούμενο μήνα · Έσοδα μείον έξοδα</small></Surface>
+   <Surface as="article" variant="flat" className={`report-headline-card report-executive-main ${netFlow>=0?'positive':'negative'}`}><span>Καθαρή ροή</span><b><AnimatedAmount hidden={!privacyVisible} value={netFlow}/></b><small>{privacyVisible?snapshot.previous?changeLabel(change(netFlow,previousNetFlow)):'— χωρίς προηγούμενη περίοδο':'••••••'}{snapshot.previous?' από τον προηγούμενο μήνα':''} · Έσοδα μείον έξοδα</small></Surface>
    <Surface as="article" variant="flat" className="report-headline-card report-executive-rate positive"><span>Αποταμίευση</span><strong>{privacyPercent(insights.savingsRate,1)}</strong><small>Στόχος {percent(savingsTarget,0)} · {!privacyVisible?'•••%':savingsTargetProgress===null?'χωρίς συγκρίσιμη βάση':`${Math.round(savingsTargetProgress*100)}% προόδου`}</small></Surface>
    <div className="report-executive-comparisons" aria-label="Υποστηρικτικοί δείκτες περιόδου">
-    <Surface as="article" variant="flat" className="report-headline-card report-delta positive"><span>Συνολικά έσοδα</span><b><AnimatedAmount hidden={!privacyVisible} value={snapshot.flow.income}/></b><small>{privacyVisible?changeLabel(change(snapshot.flow.income,snapshot.previous.income)):'••••••'} από προηγ. μήνα</small></Surface>
-    <Surface as="article" variant="flat" className="report-headline-card report-delta negative"><span>Συνολικά έξοδα</span><b><AnimatedAmount hidden={!privacyVisible} value={snapshot.flow.expense}/></b><small>{privacyVisible?changeLabel(change(snapshot.flow.expense,snapshot.previous.expense)):'••••••'} από προηγ. μήνα</small></Surface>
+    <Surface as="article" variant="flat" className="report-headline-card report-delta positive"><span>Συνολικά έσοδα</span><b><AnimatedAmount hidden={!privacyVisible} value={snapshot.flow.income}/></b><small>{privacyVisible?snapshot.previous?changeLabel(change(snapshot.flow.income,snapshot.previous.income)):'— χωρίς προηγούμενη περίοδο':'••••••'}{snapshot.previous?' από προηγ. μήνα':''}</small></Surface>
+    <Surface as="article" variant="flat" className="report-headline-card report-delta negative"><span>Συνολικά έξοδα</span><b><AnimatedAmount hidden={!privacyVisible} value={snapshot.flow.expense}/></b><small>{privacyVisible?snapshot.previous?changeLabel(change(snapshot.flow.expense,snapshot.previous.expense)):'— χωρίς προηγούμενη περίοδο':'••••••'}{snapshot.previous?' από προηγ. μήνα':''}</small></Surface>
     <Surface as="article" variant="flat" className="report-headline-card report-delta neutral"><span>Συνολικό budget</span><b>{budgetLimit>0?privacyMoney(budgetLimit):'—'}</b><small>{budgetLimit>0?`${privacyPercent(budgetRatio)} χρησιμοποιημένο`:'Δεν έχει οριστεί ενεργό όριο'}</small></Surface>
    </div>
   </section>
@@ -253,7 +253,7 @@ export function ReportsPage({data,month,asOf,privacyVisible,onPrivacyVisibleChan
   <section className="report-lower-grid report-lower-grid-dense">
    <article className="panel surface-raised report-income-card"><div className="panel-head"><div><span>Μεγαλύτερα έσοδα</span><small>Πραγματικά έσοδα της περιόδου, χωρίς επιστροφές αγορών.</small></div></div>{topIncomeRows.length?<div className="report-income-list" data-content-entrance="list">{topIncomeRows.map((row,index)=><div key={row.id}><span className="report-counterparty-rank">{index+1}</span><FinanceIcon settings={data.state.settings} kind="income" category={row.category} subcategory={row.subcategory} note={row.title} size={17}/><span className="report-entry-copy"><b>{row.title}</b><small>{shortDate(row.date)} · {row.category}</small></span><strong>+{privacyMoney(row.amount)}</strong></div>)}</div>:<div className="empty-state">Δεν υπάρχουν έσοδα για την περίοδο.</div>}</article>
 
-   <article className="panel surface-raised report-comparison-panel" id="report-comparisons"><div className="panel-head"><div><span>Σύγκριση μηνών</span><small>{monthLabel} έναντι προηγούμενου μήνα.</small></div></div><div className="report-comparison-table" role="table"><div className="report-comparison-head" role="row"><span role="columnheader">Δείκτης</span><span role="columnheader">Τρέχων</span><span role="columnheader">Προηγ.</span><span role="columnheader">Μεταβολή</span></div>{comparisonRows.map(row=>{const tone=comparisonTone(row.label==='Καθαρή ροή'?'Έσοδα':row.label,row.value);const delta=row.kind==='rate'?(row.value===null?'—':`${row.value>=0?'+':''}${(row.value*100).toLocaleString('el-GR',{minimumFractionDigits:1,maximumFractionDigits:1})} π.μ.`):changeLabel(row.value);return <div className="report-comparison-row" role="row" key={row.label}><b role="cell">{row.label}</b><span role="cell">{comparisonValue(row.current,row.kind)}</span><span role="cell">{comparisonValue(row.previous,row.kind)}</span><span role="cell" className={tone}>{privacyVisible?delta:'••••••'}</span></div>})}</div></article>
+   <article className="panel surface-raised report-comparison-panel" id="report-comparisons"><div className="panel-head"><div><span>Σύγκριση μηνών</span><small>{snapshot.previous?monthLabel+' έναντι προηγούμενου μήνα.':'Δεν υπάρχει προηγούμενη περίοδος στο υποστηριζόμενο ημερολόγιο.'}</small></div></div><div className="report-comparison-table" role="table"><div className="report-comparison-head" role="row"><span role="columnheader">Δείκτης</span><span role="columnheader">Τρέχων</span><span role="columnheader">Προηγ.</span><span role="columnheader">Μεταβολή</span></div>{comparisonRows.map(row=>{const tone=comparisonTone(row.label==='Καθαρή ροή'?'Έσοδα':row.label,row.value);const delta=row.kind==='rate'?(row.value===null?'—':`${row.value>=0?'+':''}${(row.value*100).toLocaleString('el-GR',{minimumFractionDigits:1,maximumFractionDigits:1})} π.μ.`):snapshot.previous?changeLabel(row.value):'—';return <div className="report-comparison-row" role="row" key={row.label}><b role="cell">{row.label}</b><span role="cell">{comparisonValue(row.current,row.kind)}</span><span role="cell">{comparisonValue(row.previous,row.kind)}</span><span role="cell" className={tone}>{privacyVisible?delta:'••••••'}</span></div>})}</div></article>
 
    <aside className="panel surface-raised report-insights report-insights-rail" aria-labelledby="report-insights-title"><div className="panel-head"><div><span id="report-insights-title">Τάσεις & ενδείξεις</span><small>Σύντομες αριθμητικές παρατηρήσεις.</small></div></div><div className="report-insight-grid">{!privacyVisible?<p className="empty-state">Οι αριθμητικές ενδείξεις είναι κρυφές.</p>:callouts.map((item,index)=><article key={`${item.title}-${index}`} className={`report-insight ${item.tone}`}>{item.tone==='negative'?<TriangleAlert aria-hidden="true"/>:item.tone==='positive'?<CircleCheck aria-hidden="true"/>:<ListChecks aria-hidden="true"/>}<div><b>{item.title}</b><small>{item.detail}</small></div></article>)}</div></aside>
   </section>
