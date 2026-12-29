@@ -1553,17 +1553,19 @@
       "category": "ui-shared",
       "severity": "medium",
       "rootCause": "The universal themed calendar button foreground overrode adjacent-month paint; disabled navigation icons had the same normal paint as enabled icons and disabled rows could receive hover paint.",
-      "prevention": "Keep enabled adjacent-month dates distinguishable with semantic text color and weight in both themes; disabled calendar navigation and dates must look unavailable and avoid enabled hover paint. Measure computed styles and inspect rendered boundaries. Keep every existing downstream source-contract consumer aligned with the actual shared behavior; run the full source-only suite before the next protected matrix.",
+      "prevention": "Keep enabled adjacent-month dates distinguishable with semantic text color and weight in both themes; disabled calendar navigation and dates must look unavailable and avoid enabled hover paint. Measure computed styles and inspect rendered boundaries. Keep every existing downstream source-contract consumer aligned with the actual shared behavior; run the full source-only suite before the next protected matrix. Generic theme hover filtering must not raise selector specificity: use zero-specificity :where(:not(:disabled)) for the shared icon/top-action selector so state-specific important error paint wins. Exercise actual hovered error feedback and retain all privacy/single-flight assertions.",
       "paths": [
         "src/styles/owned-entry-popovers.css",
         "src/lib/theme.ts",
-        "scripts/owned-controls-qa.mjs"
+        "scripts/owned-controls-qa.mjs",
+        "scripts/account-metadata-qa.mjs"
       ],
       "guards": [
         "tests/owned-controls-source.test.ts",
         "tests/calendar-control.test.ts",
         "tests/cards-approved-surrounding-source.test.ts",
-        "tests/cross-page-ui-consistency-source.test.ts"
+        "tests/cross-page-ui-consistency-source.test.ts",
+        "tests/649-clipboard-copy.test.ts"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"

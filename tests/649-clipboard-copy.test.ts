@@ -185,6 +185,8 @@ describe('#649 sensitive clipboard copy and truthful feedback',()=>{
     expect(iban).toContain('copyError?<X size={14} aria-hidden="true"/>');
     expect(ibanStyles).toContain('.account-iban .account-iban-copy[data-copy-error="true"]');
     expect(ibanBrowserQa).toContain('copyFailure.errorControl');
+    expect(ibanBrowserQa).toContain('IBAN error feedback retains semantic tone under actual pointer hover');
+    expect(readFileSync(new URL('../src/lib/theme.ts',import.meta.url),'utf8')).toContain('.icon-button:where(:not(:disabled)):hover');
     expect(paymentCard).toContain('<OperationFeedback className="r-card-status" tone={messageTone}>');
     expect(paymentCard).toContain("setMessageTone('error');setMessage('Δεν ήταν δυνατή η αντιγραφή.')");
     expect(paymentCard).not.toContain('setMessage(current)');
