@@ -46,6 +46,11 @@ describe('Cards workspace domain and navigation contracts',()=>{
     expect(renderedQa).toContain("Math.abs(icon.cssWidth-40)<=.1");
     expect(renderedQa).toContain('icon.width>=40&&icon.width<=44');
     expect(renderedQa).toContain('for(const width of [320,375,412])');
+    expect(componentCss).toContain('grid-template-columns:repeat(3,40px);gap:2px');
+    expect(componentCss).not.toContain('grid-template-columns:repeat(2,40px)');
+    expect(componentCss).toContain('max-width:min(112px,100%)');
+    expect(componentCss).toContain('min-width:40px;margin:0;border-radius:10px');
+    expect(renderedQa).toContain('three management targets share one row without clipping the provider artwork');
     expect(componentCss).toContain('font-size:var(--ux-dense-label-size);line-height:1;text-transform:uppercase');
     expect(componentCss).not.toContain('font-size:.50rem');
   });
