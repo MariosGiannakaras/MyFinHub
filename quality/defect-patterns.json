@@ -1404,6 +1404,26 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-067",
+      "title": "Literal module graph checks must account for tracked JS/TS and preserve directed cycle witnesses",
+      "category": "ci-tooling",
+      "severity": "high",
+      "rootCause": "The working-tree cycle guard only covered src/server/api TS and TSX; the whole committed-source scan reported literal CJS/JS references but did not check their targets or cycles. Reversing a directed cycle to canonicalize its diagnostic could print a non-edge path.",
+      "prevention": "Reuse one directed cycle witness finder; verify literal relative imports/re-exports/dynamic imports/require across committed JS/TS, desktop, tooling, tests and root modules. Resolve tracked sources and assets, fail on missing/ambiguous targets or cycles, report external and computed references as separate review boundaries rather than full resolution. Test actual committed cyclic and missing-target fixture, positive graph, type-only exclusion and directed witness.",
+      "paths": [
+        "scripts/runtime-module-graph.mjs",
+        "scripts/dependency-cycles.mjs",
+        "scripts/clean-code-source-scan.mjs",
+        "scripts/clean-code-source-scan-selftest.mjs"
+      ],
+      "guards": [
+        "tests/clean-code-guards.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
