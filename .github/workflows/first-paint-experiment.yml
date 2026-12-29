@@ -1,0 +1,106 @@
+name: Controlled workspace first-paint experiment
+on:
+  push:
+    branches: [chore/655-first-paint-experiment]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix api --no-audit --no-fund
+      - run: npm run defects:preflight -- --base 50d0dc5cb3b1727562bde0697c7bd73070069f25
+      - run: npm run check
+  natural-motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - name: Run existing motion QA with actual natural route trace
+        env:
+          MYFINHUB_UX_EVIDENCE_DIR: /tmp/myfinhub-workspace-motion
+        run: |
+          npm run dev:web > /tmp/myfinhub-vite.log 2>&1 &
+          VITE_PID=$!
+          trap 'kill $VITE_PID || true' EXIT
+          ready=0
+          for attempt in {1..30}; do
+            if curl --fail --silent --show-error http://127.0.0.1:5173/qa.html > /dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then cat /tmp/myfinhub-vite.log; exit 1; fi
+          export MYFINHUB_QA_PRIMARY_BROWSER="$(command -v chromium || command -v chromium-browser || command -v google-chrome)"
+          test -n "$MYFINHUB_QA_PRIMARY_BROWSER"
+          node scripts/content-entrance-qa.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: workspace-natural-motion
+          path: /tmp/myfinhub-workspace-motion/
+          if-no-files-found: warn
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - name: Prepare identical dependency baselines
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/myfinhub-baseline" 50d0dc5cb3b1727562bde0697c7bd73070069f25
+          git diff --exit-code 50d0dc5cb3b1727562bde0697c7bd73070069f25 HEAD -- package.json package-lock.json vite.performance.config.ts scripts/performance-audit.mjs scripts/loading-shift-audit.mjs qa.html src/qa.tsx
+          npm ci --no-audit --no-fund
+          npm ci --prefix "$RUNNER_TEMP/myfinhub-baseline" --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/myfinhub-lighthouse-tool" --package-lock=false lighthouse@13.4.1
+      - name: Compare exact baseline and candidate on one runner
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          out="$RUNNER_TEMP/workspace-first-paint"
+          mkdir -p "$out/baseline" "$out/candidate"
+          export MYFINHUB_LIGHTHOUSE_BIN="$RUNNER_TEMP/myfinhub-lighthouse-tool/node_modules/.bin/lighthouse"
+          printf 'baseline=%s\ncandidate=%s\norder=baseline,candidate\n' "$(git -C "$RUNNER_TEMP/myfinhub-baseline" rev-parse HEAD)" "$(git rev-parse HEAD)" > "$out/identity.txt"
+          node --version >> "$out/identity.txt"
+          "$MYFINHUB_LIGHTHOUSE_BIN" --version >> "$out/identity.txt"
+          failures=0
+          for variant in baseline candidate; do
+            if [ "$variant" = baseline ]; then cd "$RUNNER_TEMP/myfinhub-baseline"; else cd "$root"; fi
+            export MYFINHUB_PERF_EVIDENCE_DIR="$out/$variant"
+            npx vite build --config vite.performance.config.ts --mode production
+            npx vite preview --config vite.performance.config.ts --host 127.0.0.1 --port 4173 > "$out/$variant/preview.log" 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true' EXIT
+            ready=0
+            for attempt in {1..30}; do
+              if curl --fail --silent --show-error 'http://127.0.0.1:4173/qa.html?page=dashboard&motion=reduced' > /dev/null; then ready=1; break; fi
+              sleep 1
+            done
+            if [ "$ready" -ne 1 ]; then cat "$out/$variant/preview.log"; exit 1; fi
+            node scripts/performance-audit.mjs || failures=$((failures+1))
+            node scripts/loading-shift-audit.mjs || failures=$((failures+1))
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            trap - EXIT
+          done
+          if [ "$failures" -gt 0 ]; then exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: workspace-first-paint-comparison
+          path: ${{ runner.temp }}/workspace-first-paint/
+          if-no-files-found: warn

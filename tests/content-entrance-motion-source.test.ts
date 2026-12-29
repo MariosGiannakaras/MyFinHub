@@ -7,6 +7,15 @@ const runner=load('scripts/run-rendered-qa.mjs');
 const rendered=load('scripts/content-entrance-qa.mjs');
 const routes=['Dashboard','Transactions','Savings','Cards','CreditCard','Loans','Lending','Recurring','Planning','Attention','Reports'];
 describe('bounded shared collection motion contract DV-M01–M06',()=>{
+  it('does not hide the initial workspace while preserving subsequent route and collection motion',()=>{
+    const shell=load('src/components/AppShell.tsx');
+    expect(shell).toContain('<AnimatePresence initial={false} mode="wait"><motion.div key={page}');
+    expect(shell).toContain('initial={reduce?false:{opacity:0,y:7}}');
+    expect(shell).toContain('exit={reduce?undefined:{opacity:0,y:-5}}');
+    expect(rendered).toContain('initial workspace never fades from invisible');
+    expect(rendered).toContain('subsequent route retains only allowed motion');
+    expect(rendered).toContain('natural-workspace-motion.json');
+  });
   it('uses one opt-in owner across populated routes instead of wrapper-heavy page-local variants',()=>{
     for(const name of routes)expect(load(`src/pages/${name}Page.tsx`)).toContain('data-content-entrance=');
     expect(load('src/pages/SettingsPage.tsx')).not.toContain('data-content-entrance=');

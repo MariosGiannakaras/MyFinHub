@@ -38,6 +38,54 @@ try{
   try{
     await c.send('Page.enable');await c.send('Runtime.enable');
     await c.send('Page.addScriptToEvaluateOnNewDocument',{source:`globalThis.__MYFINHUB_CLS=0;new PerformanceObserver(list=>{for(const entry of list.getEntries()){if(!entry.hadRecentInput)globalThis.__MYFINHUB_CLS+=entry.value}}).observe({type:'layout-shift',buffered:true});`});
+    // Observe natural first-mount and subsequent route motion without resetting,
+    // seeking or pausing any animation. The shared collection entrance stays
+    // independent of the workspace wrapper's initial opacity.
+    await c.send('Page.addScriptToEvaluateOnNewDocument',{source:`
+      (()=>{const trace={frames:[],active:true};globalThis.__workspaceMotionTrace=trace;
+        let previous=null;
+        const sample=phase=>{if(!trace.active)return;const node=document.querySelector('[data-workspace-page]');if(!node)return;
+          if(phase==='mount'&&node===previous)return;
+          previous=node;const style=getComputedStyle(node);
+          if(trace.frames.length<800)trace.frames.push({phase,page:node.dataset.workspacePage,opacity:Number(style.opacity),transform:style.transform,at:performance.now()});
+        };
+        new MutationObserver(()=>sample('mount')).observe(document,{childList:true,subtree:true});
+        const frame=()=>{if(!trace.active)return;sample('frame');requestAnimationFrame(frame)};requestAnimationFrame(frame);
+      })();
+    `});
+    const naturalMotion=[];
+    for(const viewport of viewports){
+      await c.send('Emulation.setDeviceMetricsOverride',{width:viewport.width,height:viewport.height,deviceScaleFactor:1,mobile:viewport.mobile});
+      for(const preference of ['no-preference','reduce']){
+        await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:preference}]});
+        await c.send('Page.navigate',{url:`${baseUrl}?page=dashboard`});
+        let ready=false;
+        for(let i=0;i<100;i++){ready=await c.eval("Boolean(document.querySelector('[data-workspace-page=dashboard] h1'))&&Boolean(globalThis.__workspaceMotionTrace?.frames.length)");if(ready)break;await sleep(50)}
+        assert(ready,`${viewport.name}/${preference}: natural initial Dashboard mounted`);
+        await sleep(350);
+        const first=await c.eval("globalThis.__workspaceMotionTrace.frames.filter(row=>row.page==='dashboard')");
+        const firstVisible=first.length>0&&first.every(row=>row.opacity>=.99);
+        assert(firstVisible,`${viewport.name}/${preference}: initial workspace never fades from invisible: ${JSON.stringify(first.slice(0,4))}`);
+        const selector=viewport.mobile?'[data-nav-page="transactions"]':'.sidebar nav button[aria-label="Συναλλαγές"]';
+        const point=await c.eval(`(()=>{const node=document.querySelector(${JSON.stringify(selector)});if(!node)return null;const r=node.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,visible:r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight}})()`);
+        assert(point?.visible,`${viewport.name}: Transactions navigation visible`);
+        await c.send('Input.dispatchMouseEvent',{type:'mousePressed',x:point.x,y:point.y,button:'left',clickCount:1});
+        await c.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:point.x,y:point.y,button:'left',clickCount:1});
+        ready=false;
+        for(let i=0;i<100;i++){ready=await c.eval("Boolean(document.querySelector('[data-workspace-page=transactions] h1'))");if(ready)break;await sleep(50)}
+        assert(ready,`${viewport.name}/${preference}: natural navigation reached Transactions`);
+        await sleep(350);
+        const trace=await c.eval("globalThis.__workspaceMotionTrace.active=false;globalThis.__workspaceMotionTrace.frames");
+        const incoming=trace.filter(row=>row.page==='transactions');
+        const outgoing=trace.filter(row=>row.page==='dashboard'&&row.at>first.at(-1).at);
+        const routeAnimated=incoming.some(row=>row.opacity<.95)||outgoing.some(row=>row.opacity<.95);
+        assert(incoming.length>0&&incoming.at(-1).opacity>=.99,`${viewport.name}/${preference}: subsequent route settles visible`);
+        assert(preference==='reduce'?!routeAnimated:routeAnimated,`${viewport.name}/${preference}: subsequent route retains only allowed motion`);
+        naturalMotion.push({viewport:viewport.name,preference,firstVisible,routeAnimated,first: first.slice(0,3),outgoing:outgoing.filter(row=>row.opacity<.95).slice(0,5),incoming:incoming.slice(0,5),settled:incoming.at(-1)});
+      }
+    }
+    writeFileSync(`${evidenceDir}/natural-workspace-motion.json`,JSON.stringify(naturalMotion,null,2));
+    await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
     for(const viewport of viewports){
       await c.send('Emulation.setDeviceMetricsOverride',{width:viewport.width,height:viewport.height,deviceScaleFactor:1,mobile:viewport.mobile});
       await c.send('Page.navigate',{url:`${baseUrl}?page=savings&save=loading`});
