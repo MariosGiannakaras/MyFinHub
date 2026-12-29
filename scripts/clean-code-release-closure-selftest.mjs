@@ -104,3 +104,15 @@ test('rejects incomplete ledger, dirty checkout and changed committed source inc
   write('untracked.txt','synthetic\n');
   assert.equal(run([]).status,1);
 });
+
+test('a complete Clean Code ledger cannot bypass an incomplete independent UI review',t=>{
+  const {root,write,commit,complete,save,run}=fixture(t);
+  write(uiLedgerPath,JSON.stringify({schemaVersion:1,reviewedSourceDigest:null,reviews:[],findings:[]}));commit();
+  const tracked=inventory(root);
+  complete.reviewedSourceDigest=sourceIdentity(tracked).sourceDigest;
+  save(complete);
+  assert.equal(verifyReleaseClosure(inventory(root),complete).criteria,175);
+  const rejected=run([]);
+  assert.equal(rejected.status,1);
+  assert.match(rejected.stderr,/UI review is incomplete or bound to a different source tree/);
+});

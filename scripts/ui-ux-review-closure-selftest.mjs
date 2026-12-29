@@ -54,3 +54,14 @@ test('rejects malformed or duplicate route requirements',()=>{
   const missing=structuredClone(manifest);missing.requiredStates=[];
   assert.throws(()=>uiReviewWorklist(tracked,missing),/Missing canonical named/);
 });
+
+test('stale shared-source review survives a removed source path only as pending historical evidence',()=>{
+  const ledger=complete();
+  ledger.reviews[0].ids=ledger.reviews[0].ids.filter(id=>id!=='file:src/App.tsx');
+  ledger.reviews.push({ids:['file:src/App.tsx'],verdict:'SHARED',evidence:'Synthetic fixture.',rationale:'Synthetic shared evidence.',findingIds:[]});
+  const changed=structuredClone(tracked);changed.entries=changed.entries.filter(row=>row.path!=='src/App.tsx');
+  const stale=evaluateUiReview(changed,manifest,ledger);
+  assert.equal(stale.pending,stale.worklist.length);
+  assert.ok(stale.staleReviews>0);
+  assert.throws(()=>evaluateUiReview(changed,manifest,ledger,{complete:true}),/different source tree/);
+});

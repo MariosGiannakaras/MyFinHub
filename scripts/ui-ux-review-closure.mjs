@@ -36,7 +36,7 @@ const heuristics=Object.freeze(['visibility','real-world','control','consistency
 // These obligations are the existing M7 plan's task/state/design clusters,
 // not assertions that any of them has already been exercised.
 const tasks=Object.freeze([
-  'shell-navigation-shortcuts-focus','controls-interaction-states','auth-pin-session-recovery',
+  'shell-navigation-shortcuts-focus','controls-interaction-states','auth-pin-session-recovery','not-found-route-recovery',
   'transaction-create-edit-reverse-filter','split-transfer-reconcile','savings-goals',
   'loan-credit-lending-recurring','card-vault-archive','reports-drillthrough',
   'planning-budgets','settings-taxonomy-backup-history','interrupted-conflicting-save',
@@ -116,7 +116,7 @@ export function uiReviewWorklist(tracked,manifest){
 export function evaluateUiReview(tracked,manifest,ledger,{complete=false}={}){
   const sourceDigest=uiReviewIdentity(tracked),items=uiReviewWorklist(tracked,manifest);
   requireCondition(record(ledger)&&ledger.schemaVersion===1&&Array.isArray(ledger.reviews)&&Array.isArray(ledger.findings),'Malformed UI review ledger.');
-  requireCondition(ledger.reviewedSourceDigest===null||/^[a-f0-9]{64}$/.test(ledger.reviewedSourceDigest),'Invalid UI review source identity.');
+  requireCondition(ledger.reviewedSourceDigest===null||(typeof ledger.reviewedSourceDigest==='string'&&/^[a-f0-9]{64}$/.test(ledger.reviewedSourceDigest)),'Invalid UI review source identity.');
   const current=ledger.reviewedSourceDigest===sourceDigest;
   if(complete)requireCondition(current,'UI review is incomplete or bound to a different source tree.');
   const expected=new Map(items.map(item=>[item.id,item])),seen=new Map(),findings=new Map(),referenced=new Set();
@@ -138,10 +138,10 @@ export function evaluateUiReview(tracked,manifest,ledger,{complete=false}={}){
       const item=expected.get(id);
       // A stale ledger is never accepted. Old IDs may no longer be present;
       // keep them visible as stale instead of silently disposing of them.
-      requireCondition(typeof id==='string'&&!seen.has(id),'Duplicate UI review disposition.');
+      requireCondition(evidence(id)&&!seen.has(id),'Invalid or duplicate UI review disposition.');
       if(current||complete)requireCondition(item,'Unknown UI review requirement.');
       if(item?.kind==='route')requireCondition(['REVIEWED','FIXED','PENDING','BLOCKED'].includes(review.verdict),'Required route cell needs direct review evidence.');
-      if(item?.kind!=='file'&&review.verdict==='SHARED')requireCondition(item?.kind==='criterion','Shared source review cannot substitute for a runtime task.');
+      if(item&&item.kind!=='file'&&review.verdict==='SHARED')requireCondition(item.kind==='criterion','Shared source review cannot substitute for a runtime task.');
       if(item&&review.verdict==='N/A')requireCondition(item.kind==='criterion'||item.kind==='file','Required runtime obligation cannot be excluded.');
       seen.set(id,review.verdict);
     }
