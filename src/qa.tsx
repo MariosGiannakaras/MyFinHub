@@ -719,9 +719,9 @@ function QaWorkspace(){
   const [quickContext,setQuickContext]=useState<QuickActionContext|null>(null);
   const [editing,setEditing]=useState<FinanceEvent|null>(null);
   const [crash,setCrash]=useState(false);
-  const [month,setMonth]=useState(params.get('state')==='calendar-reporting-boundary'?'0001-01':params.get('state')==='recurring-cycles'?'2026-12':'2026-08');
-  const [privacyVisible,setPrivacyVisible]=useState(params.get('state')==='calendar-reporting-boundary');
-  const today=params.get('state')==='recurring-cycles'?'2026-12-08':'2026-08-17';
+  const [month,setMonth]=useState(params.get('state')==='forecast-calendar-boundary'?'9999-12':params.get('state')==='calendar-reporting-boundary'?'0001-01':params.get('state')==='recurring-cycles'?'2026-12':'2026-08');
+  const [privacyVisible,setPrivacyVisible]=useState(['calendar-reporting-boundary','forecast-calendar-boundary'].includes(params.get('state')??''));
+  const today=params.get('state')==='forecast-calendar-boundary'?'9999-12-31':params.get('state')==='recurring-cycles'?'2026-12-08':'2026-08-17';
   // Dashboard's account filter expires after leaving the Transactions route.
   useEffect(()=>{if(page!=='transactions')setDashboardAccountId(null)},[page]);
 

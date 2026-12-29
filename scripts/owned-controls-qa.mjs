@@ -158,6 +158,33 @@ try{
       writeFileSync(evidenceDir+'/reporting-boundary-'+page+'-'+width+'.png',Buffer.from(image.data,'base64'));
     }
   }
+  console.log('Owned controls QA: forecast and snooze at the last supported day');
+  for(const [width,height,theme] of [[1440,900,'light'],[820,1180,'dark'],[375,812,'light']]){
+    await viewport(width,height);
+    for(const page of ['planning','attention']){
+      const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('state','forecast-calendar-boundary');
+      await c.call("function(theme){localStorage.setItem('myfinhub.theme',theme)}",[theme]);
+      await c.send('Page.navigate',{url:url.href});
+      await waitFor("function(theme){return document.documentElement.dataset.theme===theme&&document.documentElement.dataset.themePreference===theme&&Boolean(document.querySelector('#main-workspace h1'))}",'forecast boundary route and theme',[theme]);
+      if(page==='planning'){
+        await waitFor("function(){return [...document.querySelectorAll('small,[role=status]')].some(node=>node.getClientRects().length&&node.textContent.includes('Μερικός ορίζοντας'))&&[...document.querySelectorAll('.planning-forecast-kpi span,.planning-summary-grid article span')].some(node=>node.getClientRects().length&&node.textContent.includes('Έως 31/12/9999'))}",'explicit shortened forecast period');
+      }else{
+        await waitFor("function(){const buttons=[...document.querySelectorAll('button[aria-label^=\"Αναβολή \"]')].filter(node=>node.getClientRects().length);return buttons.length>0&&buttons.every(button=>button.disabled)}",'unavailable snooze actions disabled');
+      }
+      await waitFor("function(){return !document.getAnimations().some(animation=>(animation.playState==='running'||animation.pending)&&Number.isFinite(animation.effect?.getComputedTiming().endTime))}",'forecast calendar route settled '+page);
+      assert(await c.call("function(){return Math.max(document.body.scrollWidth,document.documentElement.scrollWidth)<=innerWidth+1}"),'forecast calendar route contained '+page);
+      const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+      writeFileSync(evidenceDir+'/forecast-calendar-'+page+'-'+width+'-'+theme+'.png',Buffer.from(image.data,'base64'));
+      if(page==='planning'){
+        await clickText('[data-forecast-scenario-panel] button','Δοκιμή σεναρίου');
+        await waitFor("function(){const panel=document.querySelector('[data-forecast-scenario-panel]');const add=[...panel.querySelectorAll('button')].find(button=>button.textContent.includes('Προσθήκη υπόθεσης'));return add?.disabled&&panel.querySelector('[role=alert]')?.textContent.includes('Ο πλήρης ορίζοντας')&&!panel.querySelector('[data-scenario-results]')}",'full hypothetical horizon unavailable without result');
+        await c.call("function(){document.querySelector('[data-forecast-scenario-panel]').scrollIntoView({block:'center',behavior:'instant'})}");
+        await waitFor("function(){return !document.getAnimations().some(animation=>(animation.playState==='running'||animation.pending)&&Number.isFinite(animation.effect?.getComputedTiming().endTime))}",'unavailable scenario settled');
+        const scenarioImage=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+        writeFileSync(evidenceDir+'/forecast-calendar-scenario-'+width+'-'+theme+'.png',Buffer.from(scenarioImage.data,'base64'));
+      }
+    }
+  }
   console.log('Owned controls QA passed.');
 }finally{
   c?.close();

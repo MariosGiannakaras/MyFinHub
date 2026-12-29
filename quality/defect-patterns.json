@@ -1373,6 +1373,37 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-066",
+      "title": "Day offsets and forecast/snooze horizons must respect the supported calendar",
+      "category": "domain-data",
+      "severity": "high",
+      "rootCause": "The common day-offset helper could emit invalid dates beyond 0001–9999 or NaN for huge offsets; forecast and scenario consumers treated the returned strings as valid nominal horizons, Attention could create invalid snooze dates, and its independent monthly constructor shifted early years or exceeded the range.",
+      "prevention": "Use one nullable bounded day helper and strict wrapper; expose actual partial forecast horizon and range in all nominal labels/reasons, refuse full what-if scenarios and snoozes when their date range is unavailable, preserve valid ordinary calculations and read-only semantics, and use canonical loan month dates. Keep invalid legacy snoozes visible, cover both UI control variants and synthetic rendered last-day routes.",
+      "paths": [
+        "src/lib/dateOnly.ts",
+        "src/lib/calendarControl.ts",
+        "src/lib/forecast.ts",
+        "src/lib/forecastScenarios.ts",
+        "src/lib/forecastPresentation.ts",
+        "src/lib/attention.ts",
+        "src/components/ForecastScenarioPanel.tsx",
+        "src/components/PlanningApprovedDesktop.tsx",
+        "src/pages/PlanningPage.tsx",
+        "src/pages/DashboardPage.tsx",
+        "src/pages/AttentionPage.tsx"
+      ],
+      "guards": [
+        "tests/temporal-money-boundaries.test.ts",
+        "tests/time-aware-finance.test.ts",
+        "tests/forecast-scenarios.test.ts",
+        "tests/attention.test.ts",
+        "tests/forecast-calendar-boundary-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

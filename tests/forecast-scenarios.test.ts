@@ -26,6 +26,13 @@ function fixture():FinanceData{
   } as FinanceData;
 }
 describe('isolated 30/60/90-day what-if scenarios (#588 #7)',()=>{
+  it('refuses a nominal full scenario when the requested horizon is unavailable',()=>{
+    const data=fixture();
+    const before=JSON.stringify(data);
+    expect(()=>cashFlowScenario(data,'9999-12-30',30,[])).toThrow(/πλήρης ορίζοντας/);
+    expect(JSON.stringify(data)).toBe(before);
+  });
+
   it('includes declared obligations and additive hypothetical expenses without creating events',()=>{
     const d=fixture(),dataBefore=JSON.stringify(d),baseline=cashFlowForecast(d,'2026-08-17',30);
     const result=cashFlowScenario(d,'2026-08-17',30,[
