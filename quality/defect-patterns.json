@@ -1450,7 +1450,7 @@
     {
       "id": "FP-069",
       "title": "Accessibility score medians must not conceal concrete ARIA, contrast and visible-name violations",
-      "category": "ui-ux",
+      "category": "ui-shared",
       "severity": "high",
       "rootCause": "Lighthouse aggregate thresholds admitted individual ARIA, contrast and label-content-name-mismatch violations in the calendar, planning, shell and reports.",
       "prevention": "Use correct combobox/grid semantics, accessible masked-chart names, semantic contrast tokens, visible text in accessible names and per-run checks of the specific Lighthouse audits, with rendered regression evidence.",
