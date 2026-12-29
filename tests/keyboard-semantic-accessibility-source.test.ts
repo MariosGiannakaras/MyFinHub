@@ -116,6 +116,8 @@ describe('keyboard and semantic accessibility verification contract',()=>{
     expect(qa).toContain("404 main focus");
     expect(qa).toContain("404 first Tab reaches Dashboard recovery");
     expect(qa).toContain("404 second Tab reaches Back recovery");
+    expect(qa).toContain("static fallback contrast and recovery action");
+    expect(qa).toContain("static fallback visible keyboard focus");
   });
 
   it('keeps a shared visible keyboard focus treatment and runs in rendered QA',()=>{

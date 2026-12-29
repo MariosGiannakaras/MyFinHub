@@ -560,6 +560,29 @@ try{
  assert(await c.call("function(){return (document.activeElement?.textContent||'').trim()==='Πίσω'}"),'404 second Tab reaches Back recovery');
  await shot('keyboard-semantic-404-zoom-reduced');
 
+ // The deployed static fallback is independent from the React 404 fixture.
+ // Measure actual foreground/background colors on both themes and verify
+ // keyboard reachability at narrow and zoom-equivalent viewports.
+ for(const [scheme,width,height] of [['light',320,640],['dark',320,640],['light',720,500],['dark',720,500]]){
+   await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:scheme},{name:'prefers-reduced-motion',value:'reduce'}]});
+   await viewport(width,height,false);
+   await c.send('Page.navigate',{url:new URL('/404.html',baseUrl).href});
+   await waitFor("function(){return document.title==='404 · MyFinHub'&&!!document.querySelector('main .copy a.action')}",'static fallback '+scheme+' '+width);
+   const staticFallback=await c.call(`function(){
+     const main=document.querySelector('main'),action=main.querySelector('a.action');
+     const color=node=>getComputedStyle(node).color;
+     const background=node=>getComputedStyle(node).backgroundColor;
+     const luminance=value=>{const parts=value.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return parts[0]*.2126+parts[1]*.7152+parts[2]*.0722};
+     const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+     const r=main.getBoundingClientRect(),ar=action.getBoundingClientRect();
+     const bg=background(main);
+     return {scheme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',description:ratio(color(main.querySelector('.copy p')),bg),eyebrow:ratio(color(main.querySelector('.eyebrow')),bg),action:ratio(color(action),background(action)),link:action.getAttribute('href'),height:ar.height,contained:r.left>=-1&&r.right<=innerWidth+1&&ar.left>=r.left-1&&ar.right<=r.right+1,overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth};
+   }`);
+   assert(staticFallback.scheme===scheme&&staticFallback.description>=4.5&&staticFallback.eyebrow>=4.5&&staticFallback.action>=4.5&&staticFallback.height>=44&&staticFallback.contained&&staticFallback.overflow<=1&&staticFallback.link==='/#/dashboard','static fallback contrast and recovery action '+JSON.stringify(staticFallback));
+   await pressTab();
+   await waitFor("function(){const a=document.querySelector('main a.action'),s=getComputedStyle(a);return document.activeElement===a&&a.matches(':focus-visible')&&s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=2}",'static fallback visible keyboard focus '+scheme+' '+width);
+   await shot('keyboard-static-404-'+scheme+'-'+width);
+ }
  await c.send('Emulation.setEmulatedMedia',{features:[]});
  writeFileSync(`${evidenceDir}/summary.json`,JSON.stringify(summary,null,2));
  console.log('Keyboard and semantic accessibility QA passed across all primary routes on desktop/mobile, shared modal focus contracts and the 404 recovery surface.');

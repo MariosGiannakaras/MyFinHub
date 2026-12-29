@@ -1564,6 +1564,24 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-074",
+      "title": "Standalone recovery HTML needs independent contrast and keyboard coverage",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "The deployed static 404 has its own palette independent of the React error fixture. Its light description had 3.99:1 contrast and its dark eyebrow 2.11:1, neither meeting 4.5:1 for normal text.",
+      "prevention": "Verify actual standalone recovery markup in addition to the React error route, measure foreground/background contrast in both themes and narrow/zoom layouts, and keep the recovery link visibly keyboard focusable.",
+      "paths": [
+        "public/404.html",
+        "scripts/keyboard-semantic-accessibility-qa.mjs"
+      ],
+      "guards": [
+        "tests/keyboard-semantic-accessibility-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
