@@ -3,7 +3,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { assertLockfileCoherence } from '../scripts/lockfile-coherence.mjs';
+import { assertSourceQualityPreflight } from '../scripts/source-quality-preflight.mjs';
 
 const desktopDir=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(desktopDir,'..');
@@ -17,7 +17,7 @@ const major=Number(process.versions.node.split('.')[0]);
 
 if(process.platform!=='win32')throw new Error('MyFinHub desktop packaging must run on Windows.');
 if(major!==24)throw new Error(`MyFinHub local backend must be packaged with Node 24.x; found ${process.version}.`);
-assertLockfileCoherence(root);
+assertSourceQualityPreflight(root);
 if(!fs.existsSync(distIndex))throw new Error('Frontend dist is missing. Run npm run build before preparing the desktop bundle.');
 if(!fs.existsSync(sourceIcon))throw new Error('MyFinHub 512x512 Windows icon source is missing.');
 if(!fs.existsSync(sourceVector))throw new Error('MyFinHub vector brand master is missing.');

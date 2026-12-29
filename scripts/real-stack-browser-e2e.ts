@@ -7,6 +7,28 @@ import type { FinanceData, FinanceEvent } from '../src/types.js';
 
 type BrowserProofOptions={origin:string;email:string;password:string;nextTotp:()=>Promise<string>};
 
+const readabilityReloadProbe=String.raw`function(size,theme,previousDocument,expectedOrigin){
+  const root=document.documentElement;
+  // Page.reload can acknowledge before the old document has retired.
+  // Never treat the outgoing page, incomplete DOM or another origin as proof.
+  if(!root||location.origin!==expectedOrigin||!Number.isFinite(performance.timeOrigin)||performance.timeOrigin===previousDocument)return false;
+  const sizeLabels={compact:'Συμπαγές',normal:'Κανονικό',large:'Μεγάλο'};
+  const themeLabels={system:'Σύστημα',light:'Φωτεινό',dark:'Σκούρο'};
+  const sizeControl=document.querySelector('[role=radiogroup][aria-label="Μέγεθος κειμένου"] [role=radio][aria-checked=true]');
+  const themeControl=document.querySelector('[role=radiogroup][aria-label="Θέμα εμφάνισης"] [role=radio][aria-checked=true]');
+  return root.dataset.textSize===size&&root.dataset.themePreference===theme&&
+    sizeControl?.textContent?.trim()===sizeLabels[size]&&themeControl?.textContent?.trim()===themeLabels[theme]&&
+    localStorage.getItem('myfinhub.theme')===theme;
+}`;
+
+function safeCdpFailureKind(error:unknown){
+  const message=error instanceof Error?error.message:'';
+  if(message.startsWith('Browser CDP command timed out'))return 'command-timeout';
+  if(/Browser CDP (connection closed|is not connected|closed by test harness)/.test(message))return 'connection-unavailable';
+  if(message.startsWith('Browser evaluation exception: '))return message.slice('Browser evaluation exception: '.length);
+  return 'unclassified-cdp-or-evaluation-failure';
+}
+
 class Cdp{
   private id=0;
   private pending=new Map<number,{resolve:(value:any)=>void;reject:(error:Error)=>void}>();
@@ -77,7 +99,13 @@ class Cdp{
     // Resolve the function in one CDP command. A separate globalThis handle
     // can become stale between commands on a genuine document reload.
     const result=await this.send('Runtime.evaluate',{expression:'('+fn+')(...'+JSON.stringify(args)+')',returnByValue:true,awaitPromise:true});
-    if(result.exceptionDetails)throw new Error(result.exceptionDetails.text||'Browser function call failed.');
+    if(result.exceptionDetails){
+      // CDP exception descriptions can include application values. Keep only a
+      // known error class; preserve failure without logging payloads or source.
+      const errorClass=result.exceptionDetails.exception?.className;
+      const safeClass=['TypeError','ReferenceError','SyntaxError','RangeError','SecurityError','Error'].includes(errorClass)?errorClass:'unknown';
+      throw new Error('Browser evaluation exception: '+safeClass);
+    }
     return result.result.value as T;
   }
   close(){this.rejectAll(new Error('Browser CDP closed by test harness.'));this.ws?.close()}
@@ -694,8 +722,19 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
       await waitFor("function(theme){return document.documentElement.dataset.themePreference===theme&&localStorage.getItem('myfinhub.theme')===theme}",'local theme '+theme,[theme]);
     };
     await chooseSize(nextTextSize);await chooseTheme(nextTheme);
+    const previousDocument=await c.call<number>("function(){return performance.timeOrigin}");
+    assert(Number.isFinite(previousDocument),'Missing document identity before readability reload.');
     await c.send('Page.reload',{ignoreCache:true});
-    await waitFor("function(size,theme){return document.documentElement.dataset.textSize===size&&document.documentElement.dataset.themePreference===theme&&Boolean(document.querySelector('[role=radiogroup][aria-label=\"Μέγεθος κειμένου\"] [aria-checked=true]'))}",'readability preferences survive authenticated reload',[nextTextSize,nextTheme]);
+    try{
+      await waitFor(readabilityReloadProbe,'readability preferences survive authenticated reload',[nextTextSize,nextTheme,previousDocument,origin]);
+    }catch(error){
+      // Capture bounded diagnostic evidence, then preserve the original failed
+      // assertion. Never repeat the reload, reapply preferences or retry writes.
+      const diagnostic=await c.call(`function(previousDocument,expectedOrigin){const root=document.documentElement;return {newDocument:performance.timeOrigin!==previousDocument,expectedOrigin:location.origin===expectedOrigin,readyState:document.readyState,hasRoot:Boolean(root),hasWorkspace:Boolean(document.querySelector('#main-workspace')),hasLogin:Boolean(document.querySelector('#login-title')),hasReadabilityControls:Boolean(document.querySelector('[aria-label="Μέγεθος κειμένου"]'))}}`,[previousDocument,origin]).catch(()=>null);
+      console.warn('[real-browser] readability reload diagnostic',JSON.stringify({kind:safeCdpFailureKind(error instanceof Error?error.cause:undefined),page:diagnostic}));
+      try{await shot('settings-readability-reload-failure')}catch{}
+      throw error;
+    }
     await shot('settings-readability-persisted');
     await chooseSize(oldTextSize);await chooseTheme(oldTheme);
     await clickText('.settings-tablist button','Κανόνες');await waitFor("function(){return Boolean(document.querySelector('[data-rules-workspace]'))}",'rules workspace');

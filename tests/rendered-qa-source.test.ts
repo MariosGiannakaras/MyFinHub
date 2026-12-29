@@ -108,7 +108,7 @@ describe('rendered browser QA reliability contract', () => {
     expect(checkIndex).toBeGreaterThan(-1);
     expect(viteIndex).toBeGreaterThan(checkIndex);
     expect(packageScripts.check).toContain('npm run build');
-    expect(packageScripts.prebuild).toBe('node scripts/desktop-dist-provenance.mjs --invalidate && node scripts/lockfile-coherence.mjs && node scripts/sync-ocr-assets.mjs');
+    expect(packageScripts.prebuild).toBe('node scripts/desktop-dist-provenance.mjs --invalidate && node scripts/source-quality-preflight.mjs && node scripts/sync-ocr-assets.mjs');
     expect(packageScripts['predev:web']).toBe('node scripts/sync-ocr-assets.mjs');
     expect(ci).toContain('npm run dev:web > /tmp/rheomiq-vite.log');
     expect(finalVisualWorkflow).toContain('npm run dev:web > /tmp/myfinhub-final-visual-vite.log');

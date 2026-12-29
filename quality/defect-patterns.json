@@ -1222,6 +1222,64 @@
       "guards": [
         "tests/workflow-optimization-source.test.ts"
       ]
+    },
+    {
+      "id": "FP-059",
+      "title": "Desktop recovery must never revive legacy local configuration or server vault keys",
+      "category": "security-auth",
+      "severity": "high",
+      "rootCause": "Although bootstrap stripped server secrets and attempted to clean obsolete provisioning files, the host still loaded/migrated/persisted those files, decrypted local vault keys and accepted a provisioning payload on startup retry. Failed legacy cleanup could revive obsolete state; the development launcher also inherited the server-only vault key until bootstrap stripped it.",
+      "prevention": "Use only host-owned validated public configuration. Recovery returns diagnostics/progress and accepts no provisioning payload. Never consume legacy provisioning files; keep existing best-effort cleanup separate from runtime correctness. Strip privileged values before Electron developer launch and local backend spawn; preserve sender checks and canonical server-side vault proxy. Exercise exact child environment and missing-config refusal, recovery IPC/source contracts and isolated installed launch.",
+      "paths": [
+        "desktop/bootstrap.cjs",
+        "desktop/main.cjs",
+        "desktop/preload.cjs",
+        "desktop/dev.mjs",
+        ".env.example",
+        "docs/WINDOWS_STARTUP_RECOVERY.md"
+      ],
+      "guards": [
+        "tests/desktop-source.test.ts",
+        "tests/desktop-first-run-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-060",
+      "title": "Legacy desktop cleanup must never overwrite linked or replaced files",
+      "category": "security-auth",
+      "severity": "high",
+      "rootCause": "The legacy provisioning cleanup used statSync followed by writeFileSync(path), following symlinks or hardlinks and potentially zeroing an unrelated file; the old path could also change between stat and write.",
+      "prevention": "Limit overwrite to a small regular single-link file, check lstat before opening and verify the actual open descriptor identity/size/link count before writing; never fall back to pathname overwrite. Unlink only the pre-existing obsolete filename. Keep cleanup best effort and avoid claiming forensic erasure or same-user tamper-proof behavior. Synthetic temp-file hardlink/symlink and switched-descriptor regressions, original cleanup scope unchanged.",
+      "paths": [
+        "desktop/bootstrap.cjs"
+      ],
+      "guards": [
+        "tests/desktop-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-061",
+      "title": "Hard reload evidence must identify the new document and exact selected controls",
+      "category": "ci-tooling",
+      "severity": "high",
+      "rootCause": "Page.reload can acknowledge before retiring the old document. Readability proof could accept outgoing document values or dereference a not-yet-present root; its radio check only required any selected text-size option. Generic evaluation error hid the exception class. This is a demonstrated test-proof weakness, not a confirmed cause of lost preferences or of the prior Real Stack error.",
+      "prevention": "Capture old performance.timeOrigin; require a distinct finite document identity, expected origin, present root, exact size/theme dataset, selected labels and persisted local theme. Preserve durable API readback, original bounded readiness polling and all actual assertions. On failure retain only safe exception class, bounded page-state flags and synthetic screenshot; rethrow without action/reload retries. VM positive and negative readiness fixtures.",
+      "paths": [
+        "scripts/real-stack-browser-e2e.ts"
+      ],
+      "guards": [
+        "tests/real-stack-browser-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/754",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

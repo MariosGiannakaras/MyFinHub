@@ -57,10 +57,10 @@ describe('release-readiness source contracts',()=>{
 
   it('reruns Windows package validation when root production-build inputs change',()=>{
     expect(pkg.scripts.prebuild).toContain('scripts/desktop-dist-provenance.mjs --invalidate');
-    expect(pkg.scripts.prebuild.indexOf('--invalidate')).toBeLessThan(pkg.scripts.prebuild.indexOf('lockfile-coherence.mjs'));
-    expect(pkg.scripts.prebuild).toContain('scripts/lockfile-coherence.mjs');
+    expect(pkg.scripts.prebuild.indexOf('--invalidate')).toBeLessThan(pkg.scripts.prebuild.indexOf('source-quality-preflight.mjs'));
+    expect(pkg.scripts.prebuild).toContain('scripts/source-quality-preflight.mjs');
     expect(pkg.scripts.prebuild).toContain('scripts/sync-ocr-assets.mjs');
-    expect(pkg.scripts.prebuild.indexOf('lockfile-coherence.mjs')).toBeLessThan(pkg.scripts.prebuild.indexOf('sync-ocr-assets.mjs'));
+    expect(pkg.scripts.prebuild.indexOf('source-quality-preflight.mjs')).toBeLessThan(pkg.scripts.prebuild.indexOf('sync-ocr-assets.mjs'));
     expect(pkg.scripts.build).toContain('tsc -b');
     expect(pkg.scripts.build).toContain('vite build');
     expect(pkg.scripts.build).toContain('scripts/bundle-budget.mjs');

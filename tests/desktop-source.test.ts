@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { tmpdir } from 'node:os';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
@@ -231,6 +232,71 @@ describe('MyFinHub Windows desktop boundary', () => {
     expect(vaultProxy).toContain("authorization:`Bearer ${accessToken}`");
     expect(vaultProxy).toContain('/api/card-secrets');
     expect(vaultProxy).toContain('mgfinhub.vercel.app');
+  });
+
+  it('never restores local provisioning or forwards server secrets from the desktop host', () => {
+    expect(main).not.toMatch(/safeStorage|runtime-secrets\.json|pending-provision\.json|runtime-config\.json|cardVaultKey|loadRuntimeSecrets|applyPendingProvision|migrateLegacyDesktopConfig/);
+    const configSource=mainBlock('function normalizePublicConfig(value)', 'function runtimePaths()');
+    const childSource=mainBlock('function childEnvironment(config, dist)', 'async function startBackend(config)');
+    const environment={SUPABASE_URL:'https://desktop-smoke.invalid',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',
+      CARD_VAULT_KEY:'synthetic-server-only',CARD_VAULT_KEY_VERSION:'7',SUPABASE_SECRET_KEY:'synthetic-secret',SUPABASE_SERVICE_ROLE_KEY:'synthetic-role'};
+    const result=runInNewContext(configSource+'\n'+childSource+'\n({config:loadRuntimeConfig(),state:savedSetupState(),child:childEnvironment(loadRuntimeConfig(),"/fixture/dist")})',{
+      URL,process:{env:environment},LOOPBACK:'127.0.0.1',setupRuntimeState:{progress:6,step:1,message:'fixture'},lastSetupDiagnostic:null,
+    });
+    expect(result.config).toEqual({supabaseUrl:environment.SUPABASE_URL,supabasePublishableKey:environment.SUPABASE_PUBLISHABLE_KEY});
+    expect(result.state).toEqual({progress:6,step:1,message:'fixture',error:null});
+    expect(result.child).toMatchObject({RHEOMIQ_DESKTOP:'1',RHEOMIQ_HOST:'127.0.0.1',SUPABASE_URL:environment.SUPABASE_URL});
+    for(const key of ['CARD_VAULT_KEY','CARD_VAULT_KEY_VERSION','SUPABASE_SECRET_KEY','SUPABASE_SERVICE_ROLE_KEY'])expect(result.child).not.toHaveProperty(key);
+    expect(environment.CARD_VAULT_KEY).toBe('synthetic-server-only');
+    const dev=read('desktop/dev.mjs');
+    for(const key of ['CARD_VAULT_KEY','CARD_VAULT_KEY_VERSION','SUPABASE_SECRET_KEY','SUPABASE_SERVICE_ROLE_KEY']){
+      const strip=dev.indexOf('delete env.'+key+';');
+      expect(strip).toBeGreaterThan(-1);
+      expect(strip).toBeLessThan(dev.indexOf('await run(electronExe'));
+    }
+    expect(()=>runInNewContext(configSource+'\nloadRuntimeConfig()',{
+      URL,process:{env:{}},fs:{existsSync:()=>true,readFileSync:()=>{throw new Error('Legacy file must never be read');}},
+    })).toThrow(/Invalid Supabase URL/);
+    expect(read('.env.example')).toContain('SERVER-ONLY PAN/expiry/CVV encryption');
+    expect(read('.env.example')).not.toContain('installer imports this once');
+  });
+
+  it('never overwrites another file when cleaning obsolete provisioning aliases', () => {
+    const start=bootstrap.indexOf('function secureDelete(file)');
+    const end=bootstrap.indexOf('// Developer/CI environments',start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const cleanup=runInNewContext(bootstrap.slice(start,end)+'\nsecureDelete',{fs,Buffer});
+    const folder=fs.mkdtempSync(path.join(tmpdir(),'myfinhub-legacy-cleanup-'));
+    try {
+      const target=path.join(folder,'unrelated-fixture.txt');
+      const legacy=path.join(folder,'pending-provision.json');
+      const content='synthetic unrelated file must remain intact';
+      fs.writeFileSync(target,content);
+      fs.linkSync(target,legacy);
+      cleanup(legacy);
+      expect(fs.existsSync(legacy)).toBe(false);
+      expect(fs.readFileSync(target,'utf8')).toBe(content);
+      if(process.platform!=='win32'){
+        fs.symlinkSync(target,legacy);
+        cleanup(legacy);
+        expect(fs.existsSync(legacy)).toBe(false);
+        expect(fs.readFileSync(target,'utf8')).toBe(content);
+      }
+      fs.writeFileSync(legacy,'synthetic obsolete configuration');
+      cleanup(legacy);
+      expect(fs.existsSync(legacy)).toBe(false);
+
+      // Simulate a path changing between lstat and open without depending
+      // on a concurrent filesystem race. The opened object must not be written.
+      fs.writeFileSync(legacy,'x'.repeat(content.length));
+      const switched=runInNewContext(bootstrap.slice(start,end)+'\nsecureDelete',{
+        fs:{...fs,openSync:()=>fs.openSync(target,'r+')},Buffer,
+      });
+      switched(legacy);
+      expect(fs.existsSync(legacy)).toBe(false);
+      expect(fs.readFileSync(target,'utf8')).toBe(content);
+    } finally { fs.rmSync(folder,{recursive:true,force:true}); }
   });
 
   it('surfaces explicit in-app update controls only through the Electron bridge', () => {
