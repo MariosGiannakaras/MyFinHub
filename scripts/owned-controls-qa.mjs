@@ -111,6 +111,34 @@ try{
       assert(after!==(before)&&after===(kind==='select'?'target':'2026-08-18'),kind+' confirmed change after reenable: '+after);
     }
   }
+  console.log('Owned controls QA: supported calendar boundary dates');
+  for(const [width,height,theme] of [[1440,900,'light'],[820,1180,'dark'],[375,812,'light']]){
+    await viewport(width,height);
+    for(const [edge,selected,adjacent,key,disabledLabel,moveLabel] of [
+      ['min','0001-01-01','0001-01-02','ArrowLeft','Προηγούμενος μήνας','Επόμενος μήνας'],
+      ['max','9999-12-31','9999-12-30','ArrowRight','Επόμενος μήνας','Προηγούμενος μήνας'],
+    ]){
+      const probeUrl=new URL(baseUrl);probeUrl.searchParams.set('screen','calendar-boundary');probeUrl.searchParams.set('edge',edge);
+      await c.call("function(theme){localStorage.setItem('myfinhub.theme',theme)}",[theme]);
+      await c.send('Page.navigate',{url:probeUrl.href});
+      await waitFor("function(selected,theme){return document.querySelector('[data-qa-boundary-date]')?.textContent===selected&&document.documentElement.dataset.theme===theme&&document.documentElement.dataset.themePreference===theme}",'calendar fixture exact initial date and resolved theme',[selected,theme]);
+      assert(await c.call("function(){const input=document.querySelector('[data-calendar-boundary-probe] input');input?.click();return Boolean(input)}"),'open calendar at supported boundary');
+      await waitFor("function(selected){return document.querySelector('.owned-calendar-grid [aria-selected=true]')?.getAttribute('data-date')===selected}",'padded selected date',[selected]);
+      await waitFor("function(selected){return document.activeElement?.getAttribute('data-date')===selected}",'initial boundary focus',[selected]);
+      const state=await c.call("function(disabledLabel){const grid=document.querySelector('.owned-calendar-grid');const pop=grid?.closest('.owned-date-popover');const cells=[...grid.querySelectorAll('[role=gridcell]')];const r=pop.getBoundingClientRect();const button=[...pop.querySelectorAll('button')].find(item=>item.getAttribute('aria-label')===disabledLabel);return {count:cells.length,valid:cells.every(cell=>cell.hasAttribute('data-date')?/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(cell.dataset.date)&&!cell.dataset.date.startsWith('0000-'):cell.disabled),blocked:button?.disabled,contained:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1}}",[disabledLabel]);
+      assert(state.count===42&&state.valid&&state.blocked&&state.contained,'calendar edge geometry and disabled boundary '+JSON.stringify(state));
+      await c.call("function(key){document.activeElement?.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))}",[key]);
+      assert(await c.call("function(selected){return document.activeElement?.getAttribute('data-date')===selected}",[selected]),'keyboard movement cannot cross supported date range');
+      const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+      writeFileSync(evidenceDir+'/calendar-boundary-'+edge+'-'+width+'-'+theme+'.png',Buffer.from(image.data,'base64'));
+      await clickAria(moveLabel);
+      await waitFor("function(selected){const date=[...document.querySelectorAll('.owned-calendar-grid [data-date]')].find(cell=>!cell.classList.contains('outside'))?.dataset.date;return Boolean(date&&date.slice(0,7)!==selected.slice(0,7))}",'valid adjacent month navigation',[selected]);
+      await clickAria(disabledLabel);
+      await waitFor("function(selected){return document.querySelector('.owned-calendar-grid [aria-selected=true]')?.dataset.date===selected}",'return to boundary month',[selected]);
+      assert(await c.call("function(adjacent){const node=[...document.querySelectorAll('.owned-calendar-grid [data-date]')].find(cell=>cell.dataset.date===adjacent);if(!node||node.disabled)return false;node.click();return true}",[adjacent]),'choose supported adjacent date');
+      await waitFor("function(adjacent){return !document.querySelector('.owned-date-popover')&&document.querySelector('[data-qa-boundary-date]')?.textContent===adjacent}",'commit valid date and dismiss',[adjacent]);
+    }
+  }
   console.log('Owned controls QA passed.');
 }finally{
   c?.close();

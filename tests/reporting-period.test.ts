@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canAdvanceReportingMonth, localMonthKey, reportingPeriodEndDate, shiftReportingMonth } from '../src/lib/reportingPeriod.js';
+import { availableReportingMonth, canAdvanceReportingMonth, localMonthKey, reportingPeriodEndDate, shiftReportingMonth } from '../src/lib/reportingPeriod.js';
 
 describe('reporting period boundaries',()=>{
   it('uses the local calendar month rather than UTC month',()=>{
@@ -27,6 +27,14 @@ describe('reporting period boundaries',()=>{
     expect(canAdvanceReportingMonth('2026-09','2026-08')).toBe(false);
     expect(canAdvanceReportingMonth('9999-12','9999-12')).toBe(false);
     expect(canAdvanceReportingMonth('9999-11','9999-12')).toBe(true);
+  });
+
+  it('distinguishes an unavailable adjacent month from an actual reporting month',()=>{
+    expect(availableReportingMonth('0001-01',-1)).toBeNull();
+    expect(availableReportingMonth('9999-12',1)).toBeNull();
+    expect(availableReportingMonth('0099-12',1)).toBe('0100-01');
+    expect(availableReportingMonth('2026-13',1)).toBeNull();
+    expect(()=>shiftReportingMonth('0001-01',-1)).toThrow('Reporting month is out of range');
   });
 
   it('fails closed for malformed month keys',()=>{

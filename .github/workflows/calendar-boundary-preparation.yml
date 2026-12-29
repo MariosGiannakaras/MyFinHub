@@ -1,0 +1,47 @@
+# Temporary focused calendar UI proof; exclude before protected integration.
+name: Shared calendar boundary preparation
+on:
+  push:
+    branches: [chore/655-calendar-ui-boundaries]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npx --no-install vitest run tests/calendar-control.test.ts tests/reporting-period.test.ts tests/owned-controls-source.test.ts tests/shared-ui-adoption-source.test.ts tests/transactions-remediation-source.test.ts tests/temporal-money-boundaries.test.ts
+      - run: npm run build
+      - name: Run existing shared-control browser suite with boundary fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run dev:web > "$RUNNER_TEMP/calendar-vite.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in {1..40}; do
+            if curl --fail --silent http://127.0.0.1:5173/qa.html >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          export MYFINHUB_UX_EVIDENCE_DIR="$RUNNER_TEMP/calendar-evidence"
+          node --check scripts/owned-controls-qa.mjs
+          node scripts/owned-controls-qa.mjs
+      - name: Upload focused calendar evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: myfinhub-calendar-boundaries
+          path: |
+            ${{ runner.temp }}/calendar-evidence/*.png
+            ${{ runner.temp }}/calendar-vite.log
+          if-no-files-found: warn
+          retention-days: 14

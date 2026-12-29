@@ -75,6 +75,17 @@ describe('app-owned entry controls',()=>{
     expect(dateSource).toContain('role="grid"');
     expect(dateSource).toContain('role="gridcell"');
   });
+  it('does not navigate to or select unsupported calendar dates',()=>{
+    expect(dateSource).toContain('calendarGrid(month,safeMin,safeMax)');
+    expect(dateSource).toContain('const next=calendarFocusDate(from,delta);if(!next)return;');
+    expect(dateSource).toContain('disabled={!previousMonth}');
+    expect(dateSource).toContain('disabled={!nextMonth}');
+    expect(dateSource).toContain('data-date={cell.iso??undefined}');
+    expect(dateSource).toContain("if(cell.iso)choose(cell.iso)");
+    expect(dateSource).toContain('preferredDate.slice(0,7)');
+    const period=readFileSync(new URL('../src/components/PeriodControl.tsx',import.meta.url),'utf8');
+    expect(period).toContain('disabled={!previousMonth}');
+  });
   it('uses local today and refuses keyboard focus outside date bounds',()=>{
     expect(dateSource).toContain("import { localDateString } from '../lib/localDate'");
     expect(dateSource).toContain('const today=localDateString()');
