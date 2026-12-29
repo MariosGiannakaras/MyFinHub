@@ -401,6 +401,7 @@ try{
  for(const [width,height,textSize,theme] of [[375,812,'normal','light'],[390,700,'large','dark'],[640,480,'large','light']]){
    await navigate('dashboard',pages.dashboard,width,height,true);
    await c.call("async function(size,theme){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);document.documentElement.dataset.textSize=size}",[textSize,theme]);
+   await pressTab();
    assert(await c.call("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');b?.focus();b?.click();return Boolean(b)}"),'readable More opener');
    await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=m?.closest('.mobile-more-backdrop');return Boolean(m&&b&&Number(getComputedStyle(m).opacity)>=.99&&Number(getComputedStyle(b).opacity)>=.99&&m.contains(document.activeElement))}",'readable More settles');
    // The focused close control has a supplementary tooltip over meaningful

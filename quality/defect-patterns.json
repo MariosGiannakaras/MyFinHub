@@ -1496,7 +1496,7 @@
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655",
-        "https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52528296769"
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/760"
       ]
     },
     {
@@ -1515,6 +1515,46 @@
       "guards": [
         "tests/owned-controls-source.test.ts",
         "tests/keyboard-semantic-accessibility-source.test.ts",
+        "tests/calendar-control.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-072",
+      "title": "Visible supplementary overlays need independent Escape dismissal",
+      "category": "ui-shared",
+      "severity": "high",
+      "rootCause": "The focused mobile More close tooltip obscured meaningful header text; its capture-phase Escape listener hid the tooltip but let the enclosing dialog close in the same event.",
+      "prevention": "Let a currently visible positioned non-inert tooltip consume the first unmodified Escape without moving focus; hidden or inert tooltips must not intercept modal dismissal. Exercise real focus and pointer traversal, dismiss then close the containing dialog and verify return focus.",
+      "paths": [
+        "src/lib/tooltipPlacement.ts",
+        "src/components/Tooltip.tsx",
+        "src/hooks/useModalFocus.ts",
+        "scripts/keyboard-semantic-accessibility-qa.mjs"
+      ],
+      "guards": [
+        "tests/keyboard-semantic-accessibility-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-073",
+      "title": "Calendar visual states must survive semantic theme overrides",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "The universal themed calendar button foreground overrode adjacent-month paint; disabled navigation icons had the same normal paint as enabled icons and disabled rows could receive hover paint.",
+      "prevention": "Keep enabled adjacent-month dates distinguishable with semantic text color and weight in both themes; disabled calendar navigation and dates must look unavailable and avoid enabled hover paint. Measure computed styles and inspect rendered boundaries.",
+      "paths": [
+        "src/styles/owned-entry-popovers.css",
+        "src/lib/theme.ts",
+        "scripts/owned-controls-qa.mjs"
+      ],
+      "guards": [
+        "tests/owned-controls-source.test.ts",
         "tests/calendar-control.test.ts"
       ],
       "evidence": [
