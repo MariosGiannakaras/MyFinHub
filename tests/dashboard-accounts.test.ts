@@ -29,6 +29,17 @@ function fixture():FinanceData{
 }
 
 describe('Dashboard account history',()=>{
+  it('does not fabricate unavailable earlier dates or 30-day comparisons',()=>{
+    const data=fixture();
+    expect(dashboardHistoryStart('0001-01')).toBe('0001-01-01');
+    expect(dashboardHistoryStart('0099-02')).toBe('0099-01-24');
+    expect(dashboardPreviousMonthValues(data,'bank','0001-01','0001-01-01')).toEqual([]);
+    expect(dashboardBalanceChanges(data,['bank'],'0001-01-17')).toEqual({});
+    expect(dashboardAccountHistory(data,['bank'],'0000-12-31','0001-01-01')).toEqual({bank:[]});
+    const rows=dashboardAccountHistory(data,['bank'],'0001-01-01','0001-01-02');
+    expect(rows.bank.map(row=>row.date)).toEqual(['0001-01-01','0001-01-02']);
+  });
+
   it('shapes history from effective movements while anchoring the final point to the canonical snapshot balance',()=>{
     const rows=dashboardAccountHistory(fixture(),['bank','save'],'2026-08-04','2026-08-11');
     expect(rows.bank.map(point=>point.value)).toEqual([1000,1100,1100,1100,1060,1060,1010,1010]);

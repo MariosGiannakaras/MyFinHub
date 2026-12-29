@@ -719,8 +719,8 @@ function QaWorkspace(){
   const [quickContext,setQuickContext]=useState<QuickActionContext|null>(null);
   const [editing,setEditing]=useState<FinanceEvent|null>(null);
   const [crash,setCrash]=useState(false);
-  const [month,setMonth]=useState(params.get('state')==='recurring-cycles'?'2026-12':'2026-08');
-  const [privacyVisible,setPrivacyVisible]=useState(false);
+  const [month,setMonth]=useState(params.get('state')==='calendar-reporting-boundary'?'0001-01':params.get('state')==='recurring-cycles'?'2026-12':'2026-08');
+  const [privacyVisible,setPrivacyVisible]=useState(params.get('state')==='calendar-reporting-boundary');
   const today=params.get('state')==='recurring-cycles'?'2026-12-08':'2026-08-17';
   // Dashboard's account filter expires after leaving the Transactions route.
   useEffect(()=>{if(page!=='transactions')setDashboardAccountId(null)},[page]);
@@ -1091,11 +1091,21 @@ function QaOwnedControlsDisabledProbe(){
   </main>;
 }
 
+function QaCalendarBoundaryProbe({initialDate}:{initialDate:string}){
+  const [date,setDate]=useState(initialDate);
+  return <main data-calendar-boundary-probe style={{padding:20,maxWidth:420,margin:'24px auto'}}>
+    <h1>Επιλογή ημερομηνίας</h1>
+    <AppDateInput aria-label="QA ημερομηνία ορίου" value={date} onChange={event=>setDate(event.target.value)}/>
+    <output data-qa-boundary-date>{date}</output>
+  </main>;
+}
+
 function QaApp(){
   const params=new URLSearchParams(location.search);
   const screen=params.get('screen')??'';
   if(screen==='desktop-lock')return <QaDesktopLockProbe/>;
   if(screen==='owned-controls-disabled')return <QaOwnedControlsDisabledProbe/>;
+  if(screen==='calendar-boundary')return <QaCalendarBoundaryProbe initialDate={params.get('edge')==='max'?'9999-12-31':'0001-01-01'}/>;
   if(screen==='persistence-probe')return <QaPersistenceProbe/>;
   if(screen==='session-signal')return <QaSessionSignalProbe/>;
   if(screen==='404')return <NotFoundPage onHome={()=>{}} onBack={()=>{}}/>;

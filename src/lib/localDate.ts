@@ -1,7 +1,7 @@
 const pad = (value: number) => String(value).padStart(2, '0');
 
 export function localDateString(date = new Date()) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return `${String(date.getFullYear()).padStart(4,'0')}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export function millisecondsUntilNextLocalDay(now = new Date()) {

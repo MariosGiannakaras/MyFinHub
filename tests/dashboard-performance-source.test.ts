@@ -95,7 +95,9 @@ describe('Dashboard first-paint performance contract',()=>{
     expect(dashboard).toContain('()=>privacyVisible&&savingsAccount?dashboardPreviousMonthValues(');
     expect(dashboard).toContain('accountHistoryStart,periodEndDate,privacyVisible]');
     expect(dashboard).toContain('const historyFlat=privacyVisible&&');
-    expect(dashboard).toContain("{privacyVisible?(change<-.005?'↓':change>.005?'↑':'→'):null}");
+    expect(dashboard).toContain("const changeText=privacyVisible?(change===undefined?'—':");
+    expect(dashboard).toContain("change===undefined?'neutral':change<-.005?'negative':change>.005?'positive':'neutral'");
+    expect(dashboard).toContain("{privacyVisible&&change!==undefined?(change<-.005?'↓':change>.005?'↑':'→'):null}");
   });
 
   it('shares the same snapshot forecast across upcoming payments and the active alert count, without recalculating it on local UI updates',()=>{

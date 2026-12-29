@@ -62,6 +62,10 @@ describe('app-owned entry controls',()=>{
     }
     expect(fixture).toContain("if(screen==='owned-controls-disabled')return <QaOwnedControlsDisabledProbe/>");
     expect(rendered).toContain('live disabled transition closes portalled selectors and calendars');
+    const reportingCapture=rendered.slice(rendered.indexOf("console.log('Owned controls QA: earliest reporting month')"));
+    expect(reportingCapture).toContain('document.getAnimations()');
+    expect(reportingCapture).toContain('Number.isFinite(animation.effect?.getComputedTiming().endTime)');
+    expect(reportingCapture.indexOf('earliest reporting month settled')).toBeLessThan(reportingCapture.indexOf('Page.captureScreenshot'));
     expect(rendered).toContain("owned-controls-disabled-mobile-320.png");
     expect(rendered).toContain("portal dismissed on disabled state");
     expect(rendered).toContain('confirmed change after reenable');
@@ -74,6 +78,17 @@ describe('app-owned entry controls',()=>{
     expect(selectSource).toContain('[aria-selected="true"]:not(:disabled), [role="option"]:not(:disabled)');
     expect(dateSource).toContain('role="grid"');
     expect(dateSource).toContain('role="gridcell"');
+  });
+  it('does not navigate to or select unsupported calendar dates',()=>{
+    expect(dateSource).toContain('calendarGrid(month,safeMin,safeMax)');
+    expect(dateSource).toContain('const next=calendarFocusDate(from,delta);if(!next)return;');
+    expect(dateSource).toContain('disabled={!previousMonth}');
+    expect(dateSource).toContain('disabled={!nextMonth}');
+    expect(dateSource).toContain('data-date={cell.iso??undefined}');
+    expect(dateSource).toContain("if(cell.iso)choose(cell.iso)");
+    expect(dateSource).toContain('preferredDate.slice(0,7)');
+    const period=readFileSync(new URL('../src/components/PeriodControl.tsx',import.meta.url),'utf8');
+    expect(period).toContain('disabled={!previousMonth}');
   });
   it('uses local today and refuses keyboard focus outside date bounds',()=>{
     expect(dateSource).toContain("import { localDateString } from '../lib/localDate'");

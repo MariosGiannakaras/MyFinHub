@@ -1327,7 +1327,7 @@
       "category": "ci-tooling",
       "severity": "high",
       "rootCause": "The Real Stack workflow paths filter omitted the finance projection and validation files changed in #755, preventing the applicable actual browser and persistence proof from starting even on a Ready PR.",
-      "prevention": "Explicitly cover canonical finance input, projection and shared numeric/calendar owners in the existing workflow path filter. Preserve trusted Draft opt-in, automatic Ready execution, isolated synthetic data and every existing assertion. Guard the path contract in source tests; check actual workflow head and outcome before accepting relevant changes.",
+      "prevention": "Explicitly cover canonical finance input, projection and shared numeric/calendar owners in the existing workflow path filter. Preserve trusted Draft opt-in, automatic Ready execution, isolated synthetic data and every existing assertion. Guard the path contract in source tests; check actual workflow head and outcome before accepting relevant changes. Cover budget, reporting, dashboard history and shared local calendar owners as part of the same relevant finance proof; inspect actual cumulative path filter before freezing each candidate.",
       "paths": [
         ".github/workflows/real-stack-e2e.yml"
       ],
@@ -1336,6 +1336,41 @@
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/pull/755",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-065",
+      "title": "Supported calendar boundaries must not create invalid dates or fabricate prior reporting periods",
+      "category": "domain-data",
+      "severity": "high",
+      "rootCause": "Shared date controls could navigate beyond supported years or emit unpadded dates; several reporting consumers assumed a previous month always exists, and budget/dashboard date construction used unsupported Date.UTC year behavior. The earliest supported month can otherwise fail or imply an invented prior balance.",
+      "prevention": "Use bounded calendar navigation and canonical supported Gregorian ranges, render unavailable dates as nonselectable placeholders, preserve explicit null for unavailable historical comparisons, restrict series to real supported months, prevent unavailable previous-period budget copy, and retain valid end-of-month/carryover semantics. Test calendar focus/grid, reporting boundaries, history, budgets, reports and neutral transaction-count display. Verify real browser route and control geometry at desktop/tablet/mobile; do not capture transitional route animations as settled evidence.",
+      "paths": [
+        "src/lib/calendarControl.ts",
+        "src/lib/localDate.ts",
+        "src/lib/reportingPeriod.ts",
+        "src/lib/dashboardAccounts.ts",
+        "src/lib/budgets.ts",
+        "src/lib/reports.ts",
+        "src/components/AppDateInput.tsx",
+        "src/components/PeriodControl.tsx",
+        "src/components/BudgetRuleSettings.tsx",
+        "src/pages/DashboardPage.tsx",
+        "src/pages/ReportsPage.tsx",
+        "src/pages/TransactionsPage.tsx",
+        "scripts/owned-controls-qa.mjs"
+      ],
+      "guards": [
+        "tests/calendar-control.test.ts",
+        "tests/reporting-period.test.ts",
+        "tests/dashboard-accounts.test.ts",
+        "tests/enhanced-budgets.test.ts",
+        "tests/reports.test.ts",
+        "tests/transactions-remediation-source.test.ts",
+        "tests/owned-controls-source.test.ts"
+      ],
+      "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
     }

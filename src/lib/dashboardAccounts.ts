@@ -1,17 +1,13 @@
 import type { FinanceData, LegacyTransaction, SavingsGoal } from '../types.js';
 import { accountBalances, effectiveLegacyTransactions, monthRange } from './domain.js';
+import { isValidDateOnly } from './dateOnly.js';
+import { availableReportingMonth } from './reportingPeriod.js';
 
 export type DashboardAccountPoint={date:string;value:number};
 
 const DAY=86_400_000;
 const parseDate=(value:string)=>Date.parse(`${value}T12:00:00Z`);
 const toIso=(value:number)=>new Date(value).toISOString().slice(0,10);
-
-function shiftDashboardMonth(month:string,delta:number){
-  const [year,rawMonth]=month.split('-').map(Number);
-  const date=new Date(Date.UTC(year,rawMonth-1+delta,1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,'0')}`;
-}
 
 function legacyAccountDelta(tx:LegacyTransaction,accountId:string){
   if(tx.type==='income'&&tx.accountId===accountId)return tx.amount;
@@ -46,7 +42,8 @@ function dashboardAccountDeltas(data:FinanceData,accountIds:string[],start:strin
 }
 
 export function dashboardHistoryStart(month:string){
-  const previousMonth=shiftDashboardMonth(month,-1);
+  const previousMonth=availableReportingMonth(month,-1);
+  if(!previousMonth)return monthRange(month).start;
   const previousRange=monthRange(previousMonth);
   const lastDay=Number(previousRange.end.slice(-2));
   return `${previousMonth}-${String(Math.max(1,lastDay-7)).padStart(2,'0')}`;
@@ -67,7 +64,7 @@ export function dashboardSavingsGoal(goals:SavingsGoal[]|undefined,savingsAccoun
 export function dashboardAccountHistory(data:FinanceData,accountIds:string[],start:string,end:string){
   const rows:Record<string,DashboardAccountPoint[]>={};
   for(const accountId of accountIds)rows[accountId]=[];
-  if(!accountIds.length||parseDate(end)<parseDate(start))return rows;
+  if(!accountIds.length||!isValidDateOnly(start)||!isValidDateOnly(end)||parseDate(end)<parseDate(start))return rows;
 
   const snapshots=(data.seed.snapshots??[]).filter(snapshot=>snapshot.date<=end).slice().sort((a,b)=>a.date.localeCompare(b.date));
   const priorSnapshot=snapshots.filter(snapshot=>snapshot.date<start).at(-1);
@@ -112,7 +109,8 @@ export function dashboardAccountHistory(data:FinanceData,accountIds:string[],sta
 }
 
 export function dashboardPreviousMonthValues(data:FinanceData,accountId:string,currentMonth:string,periodEndDate:string){
-  const previousMonth=shiftDashboardMonth(currentMonth,-1);
+  const previousMonth=availableReportingMonth(currentMonth,-1);
+  if(!previousMonth)return [];
   const previousRange=monthRange(previousMonth);
   const currentDay=Number(periodEndDate.slice(-2));
   const endDay=Math.min(currentDay,Number(previousRange.end.slice(-2)));
@@ -123,6 +121,7 @@ export function dashboardPreviousMonthValues(data:FinanceData,accountId:string,c
 export function dashboardBalanceChanges(data:FinanceData,accountIds:string[],asOf:string,days=30){
   if(!accountIds.length)return {};
   const previousDate=toIso(parseDate(asOf)-Math.max(1,days)*DAY);
+  if(!isValidDateOnly(previousDate))return {};
   const histories=dashboardAccountHistory(data,accountIds,previousDate,asOf);
   return Object.fromEntries(accountIds.map(accountId=>{
     const series=histories[accountId]??[];
