@@ -1,6 +1,6 @@
 import type { FinanceData } from '../types.js';
 import { isValidDateOnly } from './dateOnly.js';
-import { legacyLendingSnapshot } from './legacyLendingSnapshot.js';
+import { isLendingRecord, legacyLendingSnapshot } from './legacyLendingSnapshot.js';
 
 interface LendingRow {
   person: string;
@@ -23,12 +23,13 @@ interface LendingHistoryRow {
 
 const asArray=<T>(value:unknown):T[]=>Array.isArray(value)?value as T[]:[];
 const cleanString=(value:unknown)=>typeof value==='string'?value.trim():'';
-const cleanDate=(value:unknown)=>{const date=cleanString(value);return /^\d{4}-\d{2}-\d{2}$/.test(date)?date:''};
+const cleanDate=(value:unknown)=>{const date=cleanString(value);return isValidDateOnly(date)?date:''};
 const finiteNumber=(value:unknown)=>{const number=Number(value);return Number.isFinite(number)?number:0};
 
 export function lendingRows(data: FinanceData,asOf?:string): LendingRow[] {
   const people = new Map<string, LendingRow>();
-  for (const legacy of asArray<Record<string,unknown>>(data.seed.lending)) {
+  for (const legacy of asArray<unknown>(data.seed.lending)) {
+    if(!isLendingRecord(legacy))continue;
     const person=cleanString(legacy.person);
     if(!person)continue;
     const row = people.get(person) ?? { person, outstanding: 0, events: 0 };
@@ -37,7 +38,8 @@ export function lendingRows(data: FinanceData,asOf?:string): LendingRow[] {
     row.events += snapshot.events;
     people.set(person, row);
   }
-  for (const event of asArray<Record<string,unknown>>(data.state.events)) {
+  for (const event of asArray<unknown>(data.state.events)) {
+    if(!isLendingRecord(event))continue;
     const person=cleanString(event.person);
     const receivableDelta=finiteNumber(event.receivableDelta);
     if(asOf&&(!cleanDate(event.date)||cleanDate(event.date)>asOf))continue;
@@ -52,10 +54,12 @@ export function lendingRows(data: FinanceData,asOf?:string): LendingRow[] {
 
 export function lendingHistory(data:FinanceData,asOf?:string):LendingHistoryRow[]{
   const raw:Array<Omit<LendingHistoryRow,'runningOutstanding'>>=[];
-  for(const legacy of asArray<Record<string,unknown>>(data.seed.lending)){
+  for(const legacy of asArray<unknown>(data.seed.lending)){
+    if(!isLendingRecord(legacy))continue;
     const person=cleanString(legacy.person);
     if(!person)continue;
-    for(const [index,entry] of asArray<Record<string,unknown>>(legacy.entries).entries()){
+    for(const [index,entry] of asArray<unknown>(legacy.entries).entries()){
+      if(!isLendingRecord(entry))continue;
       const date=cleanDate(entry.date);
       if(!date||(asOf&&date>asOf))continue;
       const lent=finiteNumber(entry.lent);
@@ -66,7 +70,8 @@ export function lendingHistory(data:FinanceData,asOf?:string):LendingHistoryRow[
       if(haircut>0)raw.push({id:`legacy-${person}-${date}-${index}-forgiven`,person,date,action:'forgiven',amount:haircut,note:'Χάρισμα / διαγραφή οφειλής',origin:'legacy'});
     }
   }
-  for(const event of asArray<Record<string,unknown>>(data.state.events)){
+  for(const event of asArray<unknown>(data.state.events)){
+    if(!isLendingRecord(event))continue;
     const person=cleanString(event.person);
     const date=cleanDate(event.date);
     const amount=finiteNumber(event.amount);
@@ -97,14 +102,17 @@ export function lendingRepaymentLimit(data:FinanceData,person:string,date:string
   const target=cleanString(person);
   if(!target||!isValidDateOnly(date))return 0;
   const checkpoints=new Set<string>([date]);
-  for(const event of asArray<Record<string,unknown>>(data.state.events)){
+  for(const event of asArray<unknown>(data.state.events)){
+    if(!isLendingRecord(event))continue;
     const eventDate=cleanDate(event.date);
     if(cleanString(event.person)===target&&isValidDateOnly(eventDate)&&eventDate>date&&
       finiteNumber(event.receivableDelta)<0)checkpoints.add(eventDate);
   }
-  for(const legacy of asArray<Record<string,unknown>>(data.seed.lending)){
+  for(const legacy of asArray<unknown>(data.seed.lending)){
+    if(!isLendingRecord(legacy))continue;
     if(cleanString(legacy.person)!==target)continue;
-    for(const entry of asArray<Record<string,unknown>>(legacy.entries)){
+    for(const entry of asArray<unknown>(legacy.entries)){
+      if(!isLendingRecord(entry))continue;
       const entryDate=cleanDate(entry.date);
       if(isValidDateOnly(entryDate)&&entryDate>date&&
         (finiteNumber(entry.repaid)>0||finiteNumber(entry.haircut)>0))checkpoints.add(entryDate);
@@ -118,7 +126,7 @@ export function lendingRepaymentLimit(data:FinanceData,person:string,date:string
 export function isSeededLendingPerson(data:FinanceData,person:string){
   const key=cleanString(person).toLocaleLowerCase('el-GR');
   if(!key)return false;
-  return asArray<Record<string,unknown>>(data.seed.lending).some(legacy=>cleanString(legacy.person).toLocaleLowerCase('el-GR')===key);
+  return asArray<unknown>(data.seed.lending).some(legacy=>isLendingRecord(legacy)&&cleanString(legacy.person).toLocaleLowerCase('el-GR')===key);
 }
 
 /** Only affects presentation; canonical lendingRows/lendingHistory are unfiltered. */
