@@ -24,7 +24,7 @@ try{
   const c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');await c.send('Runtime.enable');
   const viewport=async(width,height)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
   const waitFor=async(fn,label,args=[])=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(100)}throw new Error(`Timed out waiting for ${label}`)};
-  const navigate=async(state='loans-long')=>{const url=new URL(baseUrl);url.searchParams.set('page','loans');url.searchParams.set('state',state);await c.send('Page.navigate',{url:url.href});await waitFor(state==='empty'?"function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δόσεις & Δάνεια')&&Boolean(document.querySelector('.loan-history.is-empty'))}":"function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δόσεις & Δάνεια')&&[...document.querySelectorAll('.loan-list-row h3')].some(node=>(node.textContent||'').includes('QA 120 δόσεις'))}",state==='empty'?'empty Loans fixture':'long-installment Loans fixture');await waitFor("function(){const button=document.querySelector('#main-workspace .privacy-toggle');return button?.getAttribute('aria-pressed')==='false'&&[...document.querySelectorAll('.loan-money .animated-amount')].every(node=>node.classList.contains('masked'))}",'masked loan amounts on reload');assert(await c.call("function(){const button=document.querySelector('#main-workspace .privacy-toggle');button?.click();return Boolean(button)}"),'explicit Loans reveal');await waitFor("function(){return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='true'&&[...document.querySelectorAll('.loan-money .animated-amount')].every(node=>!node.classList.contains('masked'))}",'revealed loan amounts');await sleep(100)};
+  const navigate=async(state='loans-long',textSize='normal')=>{const url=new URL(baseUrl);url.searchParams.set('page','loans');url.searchParams.set('state',state);url.searchParams.set('text',textSize);await c.send('Page.navigate',{url:url.href});await waitFor(state==='empty'?"function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δόσεις & Δάνεια')&&Boolean(document.querySelector('.loan-history.is-empty'))}":"function(){return (document.querySelector('#main-workspace h1')?.textContent||'').includes('Δόσεις & Δάνεια')&&[...document.querySelectorAll('.loan-list-row h3')].some(node=>(node.textContent||'').includes('QA 120 δόσεις'))}",state==='empty'?'empty Loans fixture':'long-installment Loans fixture');await waitFor("function(){const button=document.querySelector('#main-workspace .privacy-toggle');return button?.getAttribute('aria-pressed')==='false'&&[...document.querySelectorAll('.loan-money .animated-amount')].every(node=>node.classList.contains('masked'))}",'masked loan amounts on reload');assert(await c.call("function(){const button=document.querySelector('#main-workspace .privacy-toggle');button?.click();return Boolean(button)}"),'explicit Loans reveal');await waitFor("function(){return document.querySelector('#main-workspace .privacy-toggle')?.getAttribute('aria-pressed')==='true'&&[...document.querySelectorAll('.loan-money .animated-amount')].every(node=>!node.classList.contains('masked'))}",'revealed loan amounts');await sleep(100)};
   const shot=async name=>{const result=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/${name}.png`,Buffer.from(result.data,'base64'))};
   const state=()=>c.call(`function(){const row=[...document.querySelectorAll('.loan-list-row')].find(node=>(node.querySelector('h3')?.textContent||'').includes('QA 120 δόσεις')),progress=row?.querySelector('.installment-segments'),main=row?.querySelector('.loan-list-main'),meta=row?.querySelector('.loan-list-meta'),actions=row?.querySelector('.loan-list-actions'),history=document.querySelector('.loan-history'),note=document.querySelector('.loan-progress-note'),secondary=row?.querySelector('.loan-list-main h3+small');const rect=node=>{const r=node?.getBoundingClientRect();return r?{left:r.left,right:r.right,width:r.width,height:r.height}:null};const style=node=>node?getComputedStyle(node):null;return {row:rect(row),main:rect(main),progress:rect(progress),meta:rect(meta),actions:rect(actions),segments:progress?.querySelectorAll('i').length||0,paid:progress?.querySelectorAll('i.paid').length||0,visualSegments:progress?.getAttribute('data-visual-segments')||'',visualPaid:progress?.getAttribute('data-visual-paid')||'',ariaNow:progress?.getAttribute('aria-valuenow')||'',ariaMax:progress?.getAttribute('aria-valuemax')||'',historyEmpty:history?.classList.contains('is-empty')||false,historyHeight:rect(history)?.height||0,historyShadow:style(history)?.boxShadow||'',noteHeight:rect(note)?.height||0,noteBg:style(note)?.backgroundColor||'',secondaryColor:style(secondary)?.color||'',textSecondary:getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim(),overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}}`);
 
@@ -63,6 +63,46 @@ try{
       await shot('loans-mobile-actions-320');
     }
   }
+  console.log('Loans remediation QA: complete selected sort label and real keyboard selection');
+  const sortLabelState=()=>c.call(`function(){
+    const input=document.querySelector('.loan-sort-controls input[role=combobox]'),label=input?.parentElement?.querySelector('.owned-select-wrapped-label');
+    if(!input||!label)return null;
+    const box=label.getBoundingClientRect(),r=input.getBoundingClientRect(),range=document.createRange(),style=getComputedStyle(label);
+    range.selectNodeContents(label);
+    const fragments=[...range.getClientRects()];
+    return {value:input.value,label:label.textContent,ariaHidden:label.getAttribute('aria-hidden'),name:input.getAttribute('aria-label'),width:r.width,height:r.height,font:parseFloat(style.fontSize),lines:fragments.length,contained:fragments.length>0&&fragments.every(f=>f.left>=box.left-1&&f.right<=box.right-parseFloat(style.paddingRight)+1&&f.top>=box.top-1&&f.bottom<=box.bottom+1),reachable:input===document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2),overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth};
+  }`);
+  const press=async(key,code=key,virtualKey)=>{const event={key,code,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey};await c.send('Input.dispatchKeyEvent',{type:'keyDown',...event,...(key==='Enter'?{text:'\r',unmodifiedText:'\r'}:{})});await c.send('Input.dispatchKeyEvent',{type:'keyUp',...event})};
+  for(const [width,height] of [[320,740],[375,812]])for(const theme of ['light','dark'])for(const text of ['normal','large']){
+    await viewport(width,height);await navigate('loans-long',text);
+    await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.setThemePreference(theme)}",[theme]);
+    await waitFor("function(theme,text){return document.documentElement.dataset.theme===theme&&document.documentElement.dataset.textSize===text&&!!document.querySelector('.loan-sort-controls .owned-select-wrapped-label')}",'actual Loans readability preferences',[theme,text]);
+    const label=width+'-'+theme+'-'+text;
+    const current=await sortLabelState();
+    if(!(current?.contained&&current.reachable))await shot('loans-sort-failure-'+label);
+    assert(current&&current.value==='Δόσεις που απομένουν'&&current.label===current.value&&current.ariaHidden==='true'&&current.name&&current.contained&&current.reachable&&current.height>=40&&current.overflow<=1,'complete selected Loans sort label and reachable control '+label+' '+JSON.stringify(current));
+    if(width===320)await shot('loans-sort-readable-'+label);
+    if(width===320&&text==='large'){
+      assert(await c.call("function(){const input=document.querySelector('.loan-sort-controls input[role=combobox]');input.focus();return document.activeElement===input}"),'Loans sort input receives focus');
+      await press('Enter','Enter',13);
+      await waitFor("function(){return !!document.querySelector('.owned-option-list [role=option][aria-selected=true]')}",'Loans sort dialog opens');
+      await press('End','End',35);
+      await waitFor("function(){return document.activeElement?.textContent.trim()==='Όνομα'}",'Loans sort End reaches name');
+      await c.call("function(){window.__qaLoanSortKeys=[];const capture=e=>{const target=e.target;if(target instanceof HTMLElement&&target.closest('.owned-select-popover,.loan-sort-controls'))window.__qaLoanSortKeys.push({type:e.type,key:e.key??null,trusted:e.isTrusted,role:target.getAttribute('role'),label:target.textContent?.trim().slice(0,40)})};document.addEventListener('keydown',capture,true);document.addEventListener('click',capture,true)}");
+      await press('Enter','Enter',13);
+      try{
+        await waitFor("function(){const input=document.querySelector('.loan-sort-controls input[role=combobox]');return input.value==='Όνομα'&&!document.querySelector('.owned-option-list')&&document.activeElement===input}",'Loans sort keyboard commits and restores input focus');
+      }catch(error){
+        const detail=await c.call("function(){const input=document.querySelector('.loan-sort-controls input[role=combobox]'),active=document.activeElement;return {value:input?.value,expanded:input?.getAttribute('aria-expanded'),activeRole:active?.getAttribute('role'),activeTag:active?.tagName,activeLabel:active?.textContent?.trim().slice(0,40),activeIsInput:active===input,dialog:!!document.querySelector('.owned-option-list'),events:window.__qaLoanSortKeys}}");
+        console.error('Loans sort activation/focus witness '+JSON.stringify(detail));
+        await shot('loans-sort-keyboard-failure-'+label);throw error;
+      }
+      assert(await c.call("function(){return window.__qaLoanSortKeys.some(event=>event.type==='keydown'&&event.key==='Enter'&&event.trusted&&event.role==='option')&&window.__qaLoanSortKeys.some(event=>event.type==='click'&&event.trusted&&event.role==='option')}"),'Loans sort commits using a trusted keyboard activation, not an injected click');
+      const selected=await sortLabelState();
+      assert(selected.label==='Όνομα'&&selected.value===selected.label&&selected.contained,'wrapped sort paint follows committed value');
+    }
+  }
+
   await viewport(320,700);await navigate('empty');
   const emptyState=await c.call("function(){const history=document.querySelector('.loan-history.is-empty');return {empty:Boolean(history),active:document.querySelectorAll('.loan-list-row[data-loan-lifecycle=active]').length,overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}}");
   assert(emptyState.empty&&emptyState.active===0&&emptyState.overflow<=1,'empty Loans stays explicit and accessible on narrow mobile');

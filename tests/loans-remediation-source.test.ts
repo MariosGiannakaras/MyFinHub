@@ -7,6 +7,11 @@ const rendered=readFileSync(new URL('../scripts/loans-remediation-qa.mjs',import
 const qa=readFileSync(new URL('../src/qa.tsx',import.meta.url),'utf8');
 
 describe('Loans post-v1.4 remediation contracts',()=>{
+  it('uses the existing wrapped selected-value primitive for the sort control',()=>{
+    expect(page).toContain('<AppSelectInput wrapSelectedLabel aria-label="Κριτήριο ταξινόμησης δόσεων και δανείων"');
+    expect(rendered).toContain('complete selected Loans sort label and reachable control');
+    expect(rendered).toContain('Loans sort keyboard commits and restores input focus');
+  });
   it('covers narrow mobile installment controls and honest completed/empty lifecycle (#649 I09)',()=>{
     const workflow=readFileSync(new URL('../.github/workflows/fb-focused-rendered-qa.yml',import.meta.url),'utf8');
     expect(qa).toContain("params.get('state')==='loans-completed'");

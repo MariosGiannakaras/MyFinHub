@@ -1659,6 +1659,46 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-078",
+      "title": "Responsive alternate surfaces must use the semantic theme palette",
+      "category": "ui-shared",
+      "severity": "high",
+      "rootCause": "The compact Attention summary and row variants retained fixed light-theme text and status colors, visibly low contrast against actual dark surfaces at320/375. Desktop approved styles and aggregate Lighthouse cases did not exercise these mobile variants.",
+      "prevention": "Use the shared text/status and paired surface tokens in the owning contextual stylesheet for summary, badge, reason, metadata, empty and dashboard siblings. Measure actual computed text and effective solid background contrast (4.5:1 normal text), reject unresolved background evidence and test real normal/large preference at narrow widths in both themes. Do not rely on desktop scores.",
+      "paths": [
+        "src/styles/attention-contextual-actions.css",
+        "src/styles/attention-approved-refinement.css",
+        "src/pages/AttentionPage.tsx",
+        "scripts/action-center-context-qa.mjs"
+      ],
+      "guards": [
+        "tests/attention-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-079",
+      "title": "Selected localized option values must remain visible in compact controls",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Actual 320px Loans captures truncate the selected sort criterion Δόσεις που απομένουν inside the single-line readonly owned input, obscuring the current order.",
+      "prevention": "Use the existing wrapSelectedLabel shared variant for this full selected value, not duplicate selector markup or a shorter misleading option. Preserve the real accessible combobox, actual text range bounds, touch hit target, native keyboard selection and restored focus across themes and real readability preferences.",
+      "paths": [
+        "src/pages/LoansPage.tsx",
+        "src/components/AppSelectInput.tsx",
+        "src/styles/owned-entry-popovers.css",
+        "scripts/loans-remediation-qa.mjs"
+      ],
+      "guards": [
+        "tests/loans-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

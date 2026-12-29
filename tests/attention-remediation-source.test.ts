@@ -7,6 +7,15 @@ const refinement=readFileSync(new URL('../src/styles/attention-approved-refineme
 const qa=readFileSync(new URL('../scripts/action-center-context-qa.mjs',import.meta.url),'utf8');
 
 describe('Attention post-v1.4 remediation contracts',()=>{
+  it('uses shared semantic colors in mobile Attention and measures actual contrast',()=>{
+    const css=readFileSync(new URL('../src/styles/attention-contextual-actions.css',import.meta.url),'utf8');
+    expect(css).toContain('.attention-summary-grid small{color:var(--text-secondary);font-size:var(--ux-small-size)');
+    expect(css).toContain('.attention-badge.danger{background:var(--error-bg);color:var(--error)}');
+    expect(css).toContain('.attention-empty span{color:var(--text-secondary)');
+    expect(refinement).toContain('.attention-approved-summary-card small,.attention-approved-summary-card em{font-size:var(--ux-dense-label-size)}');
+    expect(qa).toContain('Attention semantic text contrast must reach 4.5:1');
+    expect(qa).toContain('actual mobile Attention preference');
+  });
   it('retains previously accepted #649 I13 urgent/due/privacy/action proof without new page forks',()=>{
     const model=readFileSync(new URL('../src/lib/attention.ts',import.meta.url),'utf8');
     const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
@@ -119,8 +128,8 @@ describe('Attention post-v1.4 remediation contracts',()=>{
 
   it('bounds wide desktop row measure and removes tiny dense-data overrides',()=>{
     expect(target).toContain('width:min(100%,1480px);margin-inline:auto');
-    expect(refinement).toContain('.attention-approved-copy>p{font-size:var(--ux-dense-label-size)}');
-    expect(refinement).toContain('.attention-approved-date>small{font-size:var(--ux-dense-label-size)}');
+    expect(refinement).toContain('.attention-approved-kind small,.attention-approved-copy>p,.attention-approved-context,.attention-approved-amount>small,.attention-approved-date>small{font-size:var(--ux-dense-label-size)}');
+    expect(refinement.match(/\.attention-approved-copy>p/g)).toHaveLength(1);
     expect(refinement).toContain('.attention-approved-actions>.save-button{min-height:34px;padding-inline:9px;font-size:var(--ux-dense-label-size)}');
     expect(refinement).not.toMatch(/font-size:(?:7(?:\.\d+)?|8(?:\.\d+)?)px/);
     expect(target).toContain('.attention-approved-actions{display:grid;grid-template-columns:minmax(0,1fr) 38px;');
