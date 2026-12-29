@@ -33,6 +33,21 @@ jobs:
         run: |
           npm ci
           npm ci --prefix desktop
+      - name: Verify committed YAML and PowerShell syntax
+        shell: pwsh
+        run: |
+          node --test scripts/clean-code-platform-scan-selftest.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Platform syntax fixtures failed.' }
+          node scripts/clean-code-platform-scan.mjs windows | Set-Content -Encoding utf8 -LiteralPath (Join-Path $env:RUNNER_TEMP 'myfinhub-platform-windows.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Platform syntax verification failed.' }
+      - name: Upload Windows source syntax evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: myfinhub-platform-windows-${{ github.sha }}
+          path: ${{ runner.temp }}/myfinhub-platform-windows.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Validate desktop boundary and dependencies
         shell: pwsh
         run: |

@@ -1262,6 +1262,24 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-061",
+      "title": "Hard reload evidence must identify the new document and exact selected controls",
+      "category": "ci-tooling",
+      "severity": "high",
+      "rootCause": "Page.reload can acknowledge before retiring the old document. Readability proof could accept outgoing document values or dereference a not-yet-present root; its radio check only required any selected text-size option. Generic evaluation error hid the exception class. This is a demonstrated test-proof weakness, not a confirmed cause of lost preferences or of the prior Real Stack error.",
+      "prevention": "Capture old performance.timeOrigin; require a distinct finite document identity, expected origin, present root, exact size/theme dataset, selected labels and persisted local theme. Preserve durable API readback, original bounded readiness polling and all actual assertions. On failure retain only safe exception class, bounded page-state flags and synthetic screenshot; rethrow without action/reload retries. VM positive and negative readiness fixtures.",
+      "paths": [
+        "scripts/real-stack-browser-e2e.ts"
+      ],
+      "guards": [
+        "tests/real-stack-browser-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/754",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
