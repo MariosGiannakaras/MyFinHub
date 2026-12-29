@@ -72,7 +72,7 @@ try{
     const fragments=[...range.getClientRects()];
     return {value:input.value,label:label.textContent,ariaHidden:label.getAttribute('aria-hidden'),name:input.getAttribute('aria-label'),width:r.width,height:r.height,font:parseFloat(style.fontSize),lines:fragments.length,contained:fragments.length>0&&fragments.every(f=>f.left>=box.left-1&&f.right<=box.right-parseFloat(style.paddingRight)+1&&f.top>=box.top-1&&f.bottom<=box.bottom+1),reachable:input===document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2),overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth};
   }`);
-  const press=async(key,code=key,virtualKey)=>{await c.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey});await c.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey})};
+  const press=async(key,code=key,virtualKey)=>{const event={key,code,windowsVirtualKeyCode:virtualKey,nativeVirtualKeyCode:virtualKey};await c.send('Input.dispatchKeyEvent',{type:'keyDown',...event,...(key==='Enter'?{text:'\r',unmodifiedText:'\r'}:{})});await c.send('Input.dispatchKeyEvent',{type:'keyUp',...event})};
   for(const [width,height] of [[320,740],[375,812]])for(const theme of ['light','dark'])for(const text of ['normal','large']){
     await viewport(width,height);await navigate('loans-long',text);
     await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.setThemePreference(theme)}",[theme]);
@@ -88,8 +88,16 @@ try{
       await waitFor("function(){return !!document.querySelector('.owned-option-list [role=option][aria-selected=true]')}",'Loans sort dialog opens');
       await press('End','End',35);
       await waitFor("function(){return document.activeElement?.textContent.trim()==='Όνομα'}",'Loans sort End reaches name');
+      await c.call("function(){window.__qaLoanSortKeys=[];const capture=e=>{const target=e.target;if(target instanceof HTMLElement&&target.closest('.owned-select-popover,.loan-sort-controls'))window.__qaLoanSortKeys.push({type:e.type,key:e.key??null,trusted:e.isTrusted,role:target.getAttribute('role'),label:target.textContent?.trim().slice(0,40)})};document.addEventListener('keydown',capture,true);document.addEventListener('click',capture,true)}");
       await press('Enter','Enter',13);
-      await waitFor("function(){const input=document.querySelector('.loan-sort-controls input[role=combobox]');return input.value==='Όνομα'&&!document.querySelector('.owned-option-list')&&document.activeElement===input}",'Loans sort keyboard commits and restores input focus');
+      try{
+        await waitFor("function(){const input=document.querySelector('.loan-sort-controls input[role=combobox]');return input.value==='Όνομα'&&!document.querySelector('.owned-option-list')&&document.activeElement===input}",'Loans sort keyboard commits and restores input focus');
+      }catch(error){
+        const detail=await c.call("function(){const input=document.querySelector('.loan-sort-controls input[role=combobox]'),active=document.activeElement;return {value:input?.value,expanded:input?.getAttribute('aria-expanded'),activeRole:active?.getAttribute('role'),activeTag:active?.tagName,activeLabel:active?.textContent?.trim().slice(0,40),activeIsInput:active===input,dialog:!!document.querySelector('.owned-option-list'),events:window.__qaLoanSortKeys}}");
+        console.error('Loans sort activation/focus witness '+JSON.stringify(detail));
+        await shot('loans-sort-keyboard-failure-'+label);throw error;
+      }
+      assert(await c.call("function(){return window.__qaLoanSortKeys.some(event=>event.type==='keydown'&&event.key==='Enter'&&event.trusted&&event.role==='option')&&window.__qaLoanSortKeys.some(event=>event.type==='click'&&event.trusted&&event.role==='option')}"),'Loans sort commits using a trusted keyboard activation, not an injected click');
       const selected=await sortLabelState();
       assert(selected.label==='Όνομα'&&selected.value===selected.label&&selected.contained,'wrapped sort paint follows committed value');
     }
