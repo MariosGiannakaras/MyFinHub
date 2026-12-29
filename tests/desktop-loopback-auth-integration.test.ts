@@ -45,7 +45,7 @@ describe('packaged Windows synthetic local authentication boundary (#641)', () =
     });
     try {
       const origin = await ready;
-      const post = async (route: string, requestOrigin = origin, site = 'same-origin') => {
+      const post = async (route: string, requestOrigin = origin, site = 'same-origin', payload: unknown = { email: 'invalid-fixture', password: 'invalid' }) => {
         const response = await fetch(origin + route, {
           method: 'POST',
           headers: {
@@ -54,7 +54,7 @@ describe('packaged Windows synthetic local authentication boundary (#641)', () =
             'content-type': 'application/json',
           },
           // Invalid fixture is rejected before any upstream authentication request.
-          body: JSON.stringify({ email: 'invalid-fixture', password: 'invalid' }),
+          body: JSON.stringify(payload),
           signal: AbortSignal.timeout(4000),
         });
         return { status: response.status, body: await response.json() };
@@ -67,6 +67,17 @@ describe('packaged Windows synthetic local authentication boundary (#641)', () =
       const mfa = await post('/api/auth/mfa/verify');
       expect(mfa.status).toBe(401);
       expect(mfa.body.code).toBe('INVALID_MFA_CODE');
+      for(const [route,code] of [['/api/auth/login','INVALID_CREDENTIALS'],['/api/auth/mfa/verify','INVALID_MFA_CODE']]){
+        const invalidArray=await post(route,origin,'same-origin',[]);
+        expect(invalidArray.status).toBe(401);
+        expect(invalidArray.body.code).toBe(code);
+        for(const invalidScalar of [null,true,42,'text']){
+          const invalid=await post(route,origin,'same-origin',invalidScalar);
+          // Express's existing strict JSON parser rejects scalar JSON first.
+          expect(invalid.status).toBe(400);
+          expect(invalid.body.code).toBe('INVALID_JSON');
+        }
+      }
       const logout = await post('/api/auth/logout');
       expect(logout.status).toBe(200);
       expect(logout.body.authenticated).toBe(false);
