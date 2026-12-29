@@ -6,6 +6,12 @@ const debitCss=readFileSync(new URL('../src/components/InteractivePaymentCard.cs
 const credit=readFileSync(new URL('../src/components/CanonicalCreditCardStack.tsx',import.meta.url),'utf8');
 
 describe('card archive exit-motion regression #570',()=>{
+  it('keeps the editor preview static while preserving meaningful archive motion',()=>{
+    const css=readFileSync(new URL('../src/styles/cards-v15-presentation.css',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../scripts/cards-remediation-qa.mjs',import.meta.url),'utf8');
+    expect(css).not.toContain('previewFloat');
+    expect(qa).toContain('card preview does not move continuously while editing');
+  });
   it('animates debit/prepaid only after confirmed slide or keyboard activation and before the reversible archive callback',()=>{
     expect(debit).toContain('async function playArchiveShred(card:HTMLElement)');
     expect(debit).toContain('if(cardRef.current)await playArchiveShred(cardRef.current);');

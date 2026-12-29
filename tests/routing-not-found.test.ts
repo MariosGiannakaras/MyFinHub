@@ -11,6 +11,14 @@ const finalWorkflow=readFileSync(new URL('../.github/workflows/final-visual-qa.y
 const static404=readFileSync(new URL('../public/404.html',import.meta.url),'utf8');
 
 describe('routing and 404 contract',()=>{
+  it('prioritizes the recovery action over decorative art on compact viewports',()=>{
+    const css=readFileSync(new URL('../src/styles/not-found-page.css',import.meta.url),'utf8');
+    const rendered=readFileSync(new URL('../scripts/not-found-accessibility-qa.mjs',import.meta.url),'utf8');
+    expect(css).not.toContain('not-found-pulse');
+    expect(css).toContain('.not-found-visual{display:none}');
+    expect(static404).toContain('.visual{display:none}');
+    expect(rendered).toContain('compact 404 prioritizes recovery without continuous decorative motion');
+  });
   it('resolves valid, legacy and invalid hash routes without silently treating unknown routes as Dashboard',()=>{
     expect(resolveHashRoute('')).toEqual({page:'dashboard',notFound:false});
     expect(resolveHashRoute('#/transactions')).toEqual({page:'transactions',notFound:false});

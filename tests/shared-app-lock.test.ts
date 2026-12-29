@@ -153,6 +153,8 @@ describe('shared owner app privacy PIN',()=>{
     expect(rendered).toContain('stale successful verification revoked before retry');
     expect(rendered).toContain('stale PIN receipt cannot mount protected workspace');
     expect(rendered).toContain('success animation cannot override a newer lock');
+    expect(rendered).toContain('idle PIN icon does not move continuously');
+    expect(read('src/components/DesktopAppLockGate.css')).not.toContain('app-lock-icon-float');
 
     expect(settings).toContain('getSharedAppLockState');
     expect(settings).toContain('Τρέχον 4ψήφιο PIN');

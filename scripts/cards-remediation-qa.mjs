@@ -121,8 +121,9 @@ try{
       const footer=getComputedStyle(dialog.querySelector('.modal-actions')).backgroundImage;
       const expected=rgb(style.getPropertyValue('--surface-elevated-gradient'));
       const shadow=getComputedStyle(dialog.querySelector('.card-preview-neutral')).boxShadow;
-      return {labelCount:labels.length,legible:labels.every(label=>getComputedStyle(label).color===ink),choices:choices.length,quiet:choices.filter(choice=>choice.getAttribute('aria-checked')!=='true').every(choice=>getComputedStyle(choice).boxShadow==='none'),halo:/-12px -12px/.test(shadow),mobileSurface:header==='rgb('+expected+')'&&footer.includes('rgb('+expected+')')};
+      return {previewAnimation:getComputedStyle(dialog.querySelector('.card-preview-shell')).animationName,labelCount:labels.length,legible:labels.every(label=>getComputedStyle(label).color===ink),choices:choices.length,quiet:choices.filter(choice=>choice.getAttribute('aria-checked')!=='true').every(choice=>getComputedStyle(choice).boxShadow==='none'),halo:/-12px -12px/.test(shadow),mobileSurface:header==='rgb('+expected+')'&&footer.includes('rgb('+expected+')')};
     }`);
+    assert(editor.previewAnimation==='none','card preview does not move continuously while editing');
     assert(editor.labelCount>=5&&editor.legible&&editor.choices>=2&&editor.quiet&&!editor.halo&&(width>680||editor.mobileSurface),`WIN-05 editor paints semantic labels and quiet art choices at ${width}/${theme}: ${JSON.stringify(editor)}`);
     await shot(`cards-create-${width}-${theme}`);
     await c.call("function(){document.querySelector('.card-create-modal button[aria-label=Κλείσιμο]').click()}");

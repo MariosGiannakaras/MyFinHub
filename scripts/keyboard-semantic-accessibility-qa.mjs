@@ -576,9 +576,11 @@ try{
      const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
      const r=main.getBoundingClientRect(),ar=action.getBoundingClientRect();
      const bg=background(main);
-     return {scheme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',description:ratio(color(main.querySelector('.copy p')),bg),eyebrow:ratio(color(main.querySelector('.eyebrow')),bg),action:ratio(color(action),background(action)),link:action.getAttribute('href'),height:ar.height,contained:r.left>=-1&&r.right<=innerWidth+1&&ar.left>=r.left-1&&ar.right<=r.right+1,overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth};
+     return {visualHidden:getComputedStyle(main.querySelector('.visual')).display==='none',firstActionVisible:ar.top>=0&&ar.bottom<=innerHeight+1,scheme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',description:ratio(color(main.querySelector('.copy p')),bg),eyebrow:ratio(color(main.querySelector('.eyebrow')),bg),action:ratio(color(action),background(action)),link:action.getAttribute('href'),height:ar.height,contained:r.left>=-1&&r.right<=innerWidth+1&&ar.left>=r.left-1&&ar.right<=r.right+1,overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth};
    }`);
    assert(staticFallback.scheme===scheme&&staticFallback.description>=4.5&&staticFallback.eyebrow>=4.5&&staticFallback.action>=4.5&&staticFallback.height>=44&&staticFallback.contained&&staticFallback.overflow<=1&&staticFallback.link==='/#/dashboard','static fallback contrast and recovery action '+JSON.stringify(staticFallback));
+   if(width===320)assert(staticFallback.visualHidden&&staticFallback.firstActionVisible,'compact static 404 prioritizes recovery before scrolling '+JSON.stringify(staticFallback));
+   await shot('keyboard-static-404-initial-'+scheme+'-'+width);
    await pressTab();
    await waitFor("function(){const a=document.querySelector('main a.action'),s=getComputedStyle(a);return document.activeElement===a&&a.matches(':focus-visible')&&s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=2}",'static fallback visible keyboard focus '+scheme+' '+width);
    await shot('keyboard-static-404-'+scheme+'-'+width);
