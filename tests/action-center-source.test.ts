@@ -33,5 +33,7 @@ describe('Action Center production integration contracts',()=>{
     expect(renderedQa).toContain("document.querySelectorAll('.review-part').length>=2");
     expect(renderedQa).toContain("screenshot('action-center-split-review-editor')");
     expect(renderedQa).toContain('Κλείσιμο επεξεργασίας διαχωρισμού');
+    expect(renderedQa).toContain('.contextual-quick-modal .owned-select-shell input[role=combobox]');
+    expect(renderedQa).not.toContain('.contextual-quick-modal input[role=combobox]');
   });
 });

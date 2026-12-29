@@ -426,20 +426,20 @@ try{
  // pausing or style overrides. Record whether the exiting node was still
  // present at the reopen input; do not infer interruption from a settled shot.
  const motionEvidence=[];
- const pressEnter=async()=>{await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13})};
+ const pressSpace=async()=>{const key={key:' ',code:'Space',windowsVirtualKeyCode:32,nativeVirtualKeyCode:32};await c.send('Input.dispatchKeyEvent',{type:'keyDown',...key,text:' ',unmodifiedText:' '});await c.send('Input.dispatchKeyEvent',{type:'keyUp',...key})};
  for(const preference of ['no-preference','reduce']){
    await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:preference}]});
    await navigate('dashboard',pages.dashboard,375,812,true);
    await pressTab();
    assert(await c.call("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');b?.focus();return document.activeElement===b}"),'natural motion More opener focus');
-   await pressEnter();
+   await pressSpace();
    await waitFor("function(){const m=document.querySelector('.mobile-more-menu');return !!m&&m.contains(document.activeElement)}",'natural motion opening acquires focus');
    await pressTab();
    await waitFor("function(){return !!document.activeElement?.closest('.mobile-more-menu nav')}",'natural motion keyboard navigation before closing');
    await pressEscape();
    await waitFor("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');return b?.getAttribute('aria-expanded')==='false'&&document.activeElement===b&&!b.closest('[inert]')}",'natural motion closing restores opener');
    const exitState=await c.call("function(){const m=document.querySelector('.mobile-more-menu');return {at:performance.now(),exitPresent:!!m,opacity:m?Number(getComputedStyle(m).opacity):null}}");
-   await pressEnter();
+   await pressSpace();
    await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');return b?.getAttribute('aria-expanded')==='true'&&!!m&&m.contains(document.activeElement)}",'natural motion immediate reopen reacquires focus');
    await waitFor("function(){const m=document.querySelector('.mobile-more-menu');return !!m&&document.querySelectorAll('.mobile-more-menu').length===1&&Number(getComputedStyle(m).opacity)>=.99}",'natural motion reopened overlay settles once');
    await pressTab();
