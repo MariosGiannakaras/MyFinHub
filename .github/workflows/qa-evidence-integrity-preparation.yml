@@ -1,0 +1,22 @@
+name: Routine QA evidence integrity preparation
+on:
+  push:
+    branches: [chore/655-qa-evidence-integrity]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - run: npm run defects:preflight -- --base 3858bf44b008c1d0f81bc36b3003db20ea9e49aa
+      - run: npm run defects:check
+      - run: node --check scripts/visual-evidence-store.mjs && node --check scripts/run-rendered-qa.mjs && node --check scripts/ui-ux-visual-evidence-qa.mjs
+      - run: npx vitest run tests/visual-evidence-provenance.test.ts tests/rendered-qa-source.test.ts tests/649-rendered-state-coverage-manifest.test.ts

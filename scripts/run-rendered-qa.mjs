@@ -1,12 +1,13 @@
 import { spawn, execFileSync } from 'node:child_process';
-import { readFileSync, rmSync } from 'node:fs';
-import { persistSuiteEvidence, prepareSuiteEvidence, visualEvidenceContext } from './visual-evidence-store.mjs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { persistSuiteEvidence, prepareSuiteEvidence, visualEvidenceContext, verifyRoutineEvidence } from './visual-evidence-store.mjs';
 
 const scripts=[
-  {path:'scripts/local-server-routing-qa.mjs',key:'server-routing',surface:'routing',profiles:[],persist:false},
+  {path:'scripts/local-server-routing-qa.mjs',key:'server-routing',evidence:'assertions',evidenceReason:"No visual surface; server routing assertions.",surface:'routing',profiles:[],persist:false},
   {path:'scripts/frontend-qa.mjs',key:'frontend',surface:'core-flows',profiles:['/tmp/rheomiq-qa-chrome'],extraEvidenceDirs:['/tmp/rheomiq-frontend-qa']},
-  {path:'scripts/completion-geometry-qa.mjs',key:'completion-geometry',surface:'all-pages',profiles:['/tmp/myfinhub-geometry-overflow-qa-chrome']},
-  {path:'scripts/completion-dialog-geometry-qa.mjs',key:'completion-dialog-geometry',surface:'interaction-dialogs',profiles:['/tmp/myfinhub-dialog-geometry-qa-chrome']},
+  {path:'scripts/completion-geometry-qa.mjs',key:'completion-geometry',evidence:'assertions',evidenceReason:"Actual computed geometry assertions across route and resize profiles.",surface:'all-pages',profiles:['/tmp/myfinhub-geometry-overflow-qa-chrome']},
+  {path:'scripts/completion-dialog-geometry-qa.mjs',key:'completion-dialog-geometry',evidence:'assertions',evidenceReason:"Actual modal/interaction geometry assertions.",surface:'interaction-dialogs',profiles:['/tmp/myfinhub-dialog-geometry-qa-chrome']},
   {path:'scripts/completion-functional-crud-qa.mjs',key:'completion-functional',surface:'functional-flows',profiles:['/tmp/myfinhub-completion-functional-qa-chrome']},
   {path:'scripts/card-vault-runtime-qa.mjs',key:'card-vault-runtime',surface:'card-vault',profiles:['/tmp/myfinhub-card-vault-runtime-qa-chrome']},
   {path:'scripts/mutation-validation-qa.mjs',key:'mutation-validation',surface:'validation-errors',profiles:['/tmp/myfinhub-mutation-validation-qa-chrome']},
@@ -14,7 +15,7 @@ const scripts=[
   {path:'scripts/quick-entry-reference-qa.mjs',key:'quick-entry-reference',surface:'quick-entry',profiles:['/tmp/myfinhub-quick-entry-reference-qa-chrome']},
   {path:'scripts/content-entrance-qa.mjs',key:'content-entrance',surface:'cross-page-motion',profiles:['/tmp/myfinhub-content-entrance-qa-chrome']},
   {path:'scripts/ui-ux-hardening-qa.mjs',key:'ui-hardening',surface:'app-shell',profiles:['/tmp/myfinhub-ui-ux-qa-chrome']},
-  {path:'scripts/ui-ux-completion-qa.mjs',key:'ui-completion',surface:'app-shell',profiles:['/tmp/myfinhub-ui-completion-qa-chrome']},
+  {path:'scripts/ui-ux-completion-qa.mjs',key:'ui-completion',evidence:'assertions',evidenceReason:"CRUD, sorting, validation, motion and contrast assertions.",surface:'app-shell',profiles:['/tmp/myfinhub-ui-completion-qa-chrome']},
   {path:'scripts/ui-ux-runtime-qa.mjs',key:'ui-runtime',surface:'runtime',profiles:['/tmp/myfinhub-ui-runtime-qa-chrome']},
   {path:'scripts/save-progress-qa.mjs',key:'save-progress',surface:'persistence',profiles:['/tmp/myfinhub-save-progress-qa-chrome']},
   {path:'scripts/ui-ux-credit-overlimit-qa.mjs',key:'credit-overlimit',surface:'credit',profiles:['/tmp/myfinhub-credit-overlimit-qa-chrome']},
@@ -25,7 +26,7 @@ const scripts=[
   {path:'scripts/recurring-remediation-qa.mjs',key:'recurring-remediation',surface:'recurring',profiles:['/tmp/myfinhub-recurring-remediation-qa-chrome']},
   {path:'scripts/recurring-service-brand-qa.mjs',key:'recurring-service-brand',surface:'recurring-branding',profiles:['/tmp/myfinhub-recurring-service-brand-qa-chrome']},
   {path:'scripts/credit-statements-qa.mjs',key:'credit-statements',surface:'credit',profiles:['/tmp/myfinhub-credit-statements-qa-chrome']},
-  {path:'scripts/refresh-route-qa.mjs',key:'refresh-route',surface:'navigation',profiles:['/tmp/myfinhub-refresh-route-qa-chrome']},
+  {path:'scripts/refresh-route-qa.mjs',key:'refresh-route',evidence:'assertions',evidenceReason:"Atomic transition witness; transient diagnostic screenshot optional, not a baseline capture.",surface:'navigation',profiles:['/tmp/myfinhub-refresh-route-qa-chrome']},
   {path:'scripts/recovered-surface-qa.mjs',key:'recovered-surface',surface:'recovery',profiles:['/tmp/myfinhub-recovered-surface-qa-chrome']},
   {path:'scripts/session-runtime-qa.mjs',key:'session-runtime',surface:'auth-session',profiles:['/tmp/myfinhub-session-runtime-qa-chrome']},
   {path:'scripts/reports-visual-qa.mjs',key:'reports-visual',surface:'reports',profiles:['/tmp/myfinhub-reports-visual-qa-chrome']},
@@ -156,4 +157,8 @@ async function worker(){while(true){const index=cursor++;if(index>=parallelScrip
 await Promise.all(Array.from({length:Math.min(parallelism,parallelScripts.length)},()=>worker()));
 for(const item of isolatedScripts)await runAndCollect(item);
 if(failures.length)throw new Error(`Rendered QA failed in ${failures.length} suite(s):\n${failures.map(item=>item.path+': '+item.detail).join('\n')}`);
-if(requirePrimary&&fallbackActivations!==0)throw new Error(`Primary-browser enforcement violated: ${fallbackActivations} fallback activation(s).`);console.log(`All rendered browser QA suites passed on primary Chromium with parallelism ${parallelism}. Primary bootstrap retries: ${primaryBootstrapRetries}; fallback activations: ${fallbackActivations}; persisted latest focused screenshots: ${persistedScreenshots}.`);
+if(requirePrimary&&fallbackActivations!==0)throw new Error(`Primary-browser enforcement violated: ${fallbackActivations} fallback activation(s).`);
+const coverage=JSON.parse(readFileSync('docs/audits/WHOLE_APP_RENDERED_STATE_COVERAGE_649.json','utf8'));
+const receipt=verifyRoutineEvidence({context:evidenceContext,suites:scripts,coverage});
+writeFileSync(resolve(evidenceContext.evidenceRoot,'routine-coverage.json'),JSON.stringify(receipt,null,2)+'\n');
+console.log(`All rendered browser QA suites passed on primary Chromium with parallelism ${parallelism}. Primary bootstrap retries: ${primaryBootstrapRetries}; fallback activations: ${fallbackActivations}; persisted latest focused screenshots: ${persistedScreenshots}.`);

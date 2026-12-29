@@ -1,11 +1,12 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { visualEvidenceContext } from './visual-evidence-store.mjs';
 import { transactionPaintState, settleTransactionCapture, releaseTransactionCapture } from './transaction-paint-probe.mjs';
 
 const context=visualEvidenceContext();
-const {appVersion,timeZone,timestamp,generatedAt,sourceSha,shortSha,sourceBranch,evidenceRoot}=context;
+const {appVersion,timeZone,timestamp,generatedAt,shortSha,evidenceRoot}=context;
 mkdirSync(evidenceRoot,{recursive:true});
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
@@ -119,12 +120,14 @@ try{
       const captureWidth=Math.max(1,Math.ceil(size.width)),captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
       const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:captureWidth,height:captureHeight,scale:1}});
       const fileName=`${appVersion}__${timestamp}__full-page__${mode}-${width}x${height}.png`;
-      const surfaceDir=resolve(evidenceRoot,page);writeFileSync(resolve(surfaceDir,fileName),Buffer.from(shot.data,'base64'));
-      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight}});
+      const bytes=Buffer.from(shot.data,'base64');
+      const surfaceDir=resolve(evidenceRoot,page);writeFileSync(resolve(surfaceDir,fileName),bytes);
+      const observed=await c.call("function(){return {theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>node.getAttribute('aria-pressed')==='true')}}");
+      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,sha256:createHash('sha256').update(bytes).digest('hex')});
     }finally{
       if(captureOverride)await c.call(releaseTransactionCapture.toString());
     }
   };
   for(const item of viewports){await viewport(item.width,item.height);for(const [page,heading] of Object.entries(pages)){await navigate(page,heading);if(item.mode==='mobile'&&page==='credit')await assertMobileCreditHistory();await fullPage(page,item.mode,item.width,item.height)}}c.close();
-  const manifest={schemaVersion:2,layout:'surface-first-latest-only',appVersion,captureId:`${timestamp}__${shortSha}`,generatedAt,timeZone,source:{sha:sourceSha,shortSha,branch:sourceBranch},baseUrl,screenshots};writeFileSync(resolve(evidenceRoot,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);console.log(`Full-page visual evidence QA passed: ${appVersion} (${screenshots.length} latest screenshots across ${Object.keys(pages).length} surfaces).`);
+  const manifest={schemaVersion:2,layout:'surface-first-latest-only',appVersion,captureId:`${timestamp}__${shortSha}`,generatedAt,timeZone,source:context.source,baseUrl,screenshots};writeFileSync(resolve(evidenceRoot,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);console.log(`Full-page visual evidence QA passed: ${appVersion} (${screenshots.length} latest screenshots across ${Object.keys(pages).length} surfaces).`);
 }finally{child.kill('SIGTERM')}

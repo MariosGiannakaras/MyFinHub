@@ -1,8 +1,11 @@
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 const require = createRequire(import.meta.url);
-const { assertSyntheticVisualQaUrl } = require('../scripts/visual-evidence-store.mjs') as {assertSyntheticVisualQaUrl:(value:string)=>string};
+const { assertSyntheticVisualQaUrl, verifyRoutineEvidence } = require('../scripts/visual-evidence-store.mjs') as {assertSyntheticVisualQaUrl:(value:string)=>string;verifyRoutineEvidence:(input:unknown)=>{captures:number;baselineCells:number}};
 
 const store=readFileSync(new URL('../scripts/visual-evidence-store.mjs',import.meta.url),'utf8');
 const workflow=readFileSync(new URL('../.github/workflows/final-visual-qa.yml',import.meta.url),'utf8');
@@ -44,5 +47,32 @@ describe('visual evidence provenance',()=>{
     expect(workflow).not.toContain('git push');
     expect(workflow).not.toContain('git commit');
     expect(workflow).not.toContain('contents: write');
+  });
+});
+
+describe('routine visual evidence integrity',()=>{
+  it('accepts exact source, image bytes, explicit assertion-only owners and complete baseline; rejects missing, stale, duplicate or unlisted evidence',()=>{
+    const root=mkdtempSync(join(tmpdir(),'myfinhub-evidence-'));
+    try{
+      const evidenceRoot=join(root,'evidence'),source={sha:'a'.repeat(40),pullRequestHead:'b'.repeat(40),pullRequestBase:'c'.repeat(40)};
+      mkdirSync(join(evidenceRoot,'dashboard'),{recursive:true});
+      const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2kAAAAASUVORK5CYII=','base64');
+      const sha=createHash('sha256').update(bytes).digest('hex'),dimensions={width:1,height:1};
+      const file='evidence/dashboard/focused.png',focused={schemaVersion:2,suite:'probe',surface:'dashboard',source,screenshots:[file],checksums:{[file]:sha},dimensions:{[file]:dimensions}};
+      const full={schemaVersion:2,source,screenshots:['desktop','mobile'].map((mode,index)=>({file:'visual-qa/dashboard/'+mode+'.png',page:'dashboard',viewport:{mode,width:index?375:1440,height:index?812:1000},capture:dimensions,theme:'light',motionPreference:'no-preference',privacyControls:[],sha256:sha}))};
+      const manifest=join(evidenceRoot,'dashboard','qa-probe.json'),fullPath=join(evidenceRoot,'manifest.json');
+      const json=(path:string,data:unknown)=>writeFileSync(path,JSON.stringify(data));
+      writeFileSync(join(root,file),bytes);
+      for(const row of full.screenshots)writeFileSync(join(evidenceRoot,row.file.slice('visual-qa/'.length)),bytes);
+      json(manifest,focused);json(fullPath,full);
+      const input={context:{repositoryRoot:root,evidenceRoot,source},suites:[{key:'routing',evidence:'assertions',evidenceReason:'synthetic route assertions',persist:false},{key:'probe',surface:'dashboard'},{key:'full-page',persist:false}],coverage:{routeIds:['dashboard'],routeMatrix:{requiredViewports:[{id:'desktop',width:1440,height:1000},{id:'mobile',width:375,height:812}]}}};
+      expect(verifyRoutineEvidence(input)).toMatchObject({captures:3,baselineCells:2});
+      json(manifest,{...focused,source:{...source,sha:'d'.repeat(40)}});expect(()=>verifyRoutineEvidence(input)).toThrow(/source identity/);
+      json(manifest,{...focused,screenshots:[file,file]});expect(()=>verifyRoutineEvidence(input)).toThrow(/incomplete|duplicate/);
+      json(manifest,focused);json(fullPath,{...full,screenshots:full.screenshots.slice(0,1)});expect(()=>verifyRoutineEvidence(input)).toThrow(/missing full-page/);
+      json(fullPath,full);writeFileSync(join(root,file),Buffer.concat([bytes,Buffer.from('tampered')]));expect(()=>verifyRoutineEvidence(input)).toThrow(/checksum/);
+      writeFileSync(join(root,file),bytes);writeFileSync(join(evidenceRoot,'unlisted.png'),bytes);expect(()=>verifyRoutineEvidence(input)).toThrow(/unlisted/);
+      rmSync(join(evidenceRoot,'unlisted.png'));rmSync(join(root,file));expect(()=>verifyRoutineEvidence(input)).toThrow(/missing PNG/);
+    }finally{rmSync(root,{recursive:true,force:true})}
   });
 });

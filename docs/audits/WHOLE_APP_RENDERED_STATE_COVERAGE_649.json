@@ -166,6 +166,7 @@
       "security/real-stack where applicable",
       "visual evidence inspection"
     ],
-    "unresolved": "Do not represent unexecuted cross-product states as passing. Any missing final route/theme/viewport/state combination remains a documented gap."
+    "unresolved": "Do not represent unexecuted cross-product states as passing. Any missing final route/theme/viewport/state combination remains a documented gap.",
+    "integrity": "Routine coordinator verifies exact source, expected capture suites, SHA-256, actual PNG dimensions, uniqueness and desktop/mobile route cells, with explicit assertion-only owners. Integrity is not visual or task acceptance; remaining matrix and state evidence must be reviewed separately."
   }
 }
