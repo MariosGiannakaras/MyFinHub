@@ -126,6 +126,31 @@ try{
     assert(editor.previewAnimation==='none','card preview does not move continuously while editing');
     assert(editor.labelCount>=5&&editor.legible&&editor.choices>=2&&editor.quiet&&!editor.halo&&(width>680||editor.mobileSurface),`WIN-05 editor paints semantic labels and quiet art choices at ${width}/${theme}: ${JSON.stringify(editor)}`);
     await shot(`cards-create-${width}-${theme}`);
+    // Exercise native sequential focus through the scrollable composite.
+    // Tab entry alone must not silently choose a design or save a card.
+    const beforeRadio=await c.call("function(){const radios=[...document.querySelectorAll('.card-create-modal .design-option')];return {count:radios.length,stops:radios.filter(b=>b.tabIndex===0).length,checked:radios.filter(b=>b.getAttribute('aria-checked')==='true').length}}");
+    assert(beforeRadio.count>=2&&beforeRadio.stops===1&&beforeRadio.checked===0,'card design has one Tab stop without implicit selection '+JSON.stringify(beforeRadio));
+    assert(await c.call("function(){const input=document.querySelector('.card-create-modal input[aria-label=\"Δίκτυο κάρτας\"]');input?.focus();return document.activeElement===input}"),'card network keyboard starting control');
+    const key=async(name,shift=false)=>{const props={key:name,code:name,modifiers:shift?8:0};await c.send('Input.dispatchKeyEvent',{type:'keyDown',...props});await c.send('Input.dispatchKeyEvent',{type:'keyUp',...props})};
+    const radioState=()=>c.call("function(){const buttons=[...document.querySelectorAll('.card-create-modal .design-option')],active=document.activeElement,r=active?.getBoundingClientRect();const hit=r&&document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return {index:buttons.indexOf(active),count:buttons.length,selected:buttons.findIndex(b=>b.getAttribute('aria-checked')==='true'),stops:buttons.filter(b=>b.tabIndex===0).length,visible:!!(r&&r.top>=0&&r.bottom<=innerHeight+1&&active.contains(hit)),cancel:active?.classList.contains('modal-secondary')}}");
+    await key('Tab');
+    let radio=await radioState();
+    assert(radio.index===0&&radio.selected===-1&&radio.stops===1&&radio.visible,'card design Tab enters visible first unselected radio '+JSON.stringify(radio));
+    await key('End');
+    radio=await radioState();
+    assert(radio.index===radio.count-1&&radio.selected===radio.index&&radio.stops===1&&radio.visible,'card design End selects and reveals final radio '+JSON.stringify(radio));
+    await key('ArrowRight');
+    radio=await radioState();
+    assert(radio.index===0&&radio.selected===0&&radio.stops===1&&radio.visible,'card design ArrowRight wraps and reveals first radio '+JSON.stringify(radio));
+    await key('ArrowUp');
+    radio=await radioState();
+    assert(radio.index===radio.count-1&&radio.selected===radio.index&&radio.visible,'card design ArrowUp wraps and reveals final radio '+JSON.stringify(radio));
+    await shot(`cards-create-radio-focus-${width}-${theme}`);
+    await key('Tab');
+    assert((await radioState()).cancel,'card design Tab leaves entire group');
+    await key('Tab',true);
+    radio=await radioState();
+    assert(radio.index===radio.count-1&&radio.selected===radio.index&&radio.visible,'card design Shift-Tab restores selected visible radio '+JSON.stringify(radio));
     await c.call("function(){document.querySelector('.card-create-modal button[aria-label=Κλείσιμο]').click()}");
     await waitFor("function(){return !document.querySelector('.card-create-modal')}",'Add card editor closed');
   }
