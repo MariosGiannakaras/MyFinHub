@@ -58,7 +58,7 @@ const scripts=[
   {path:'scripts/receipt-local-ocr-qa.mjs',key:'receipt-local-ocr',surface:'receipts',profiles:['/tmp/myfinhub-receipt-local-ocr-qa-chrome']},
   {path:'scripts/ledger-foundations-qa.mjs',key:'ledger-foundations',surface:'ledger',profiles:['/tmp/myfinhub-ledger-foundations-qa-chrome']},
   {path:'scripts/large-data-boundaries-qa.mjs',key:'large-data-boundaries',surface:'large-data',profiles:['/tmp/myfinhub-large-data-boundaries-qa-chrome']},
-  {path:'scripts/keyboard-semantic-accessibility-qa.mjs',key:'keyboard-semantic-a11y',surface:'accessibility',profiles:['/tmp/myfinhub-keyboard-semantic-a11y-chrome']},
+  {path:'scripts/keyboard-semantic-accessibility-qa.mjs',key:'keyboard-semantic-a11y',traceEvidence:'natural-overlay-motion',surface:'accessibility',profiles:['/tmp/myfinhub-keyboard-semantic-a11y-chrome']},
   {path:'scripts/not-found-accessibility-qa.mjs',key:'not-found-accessibility',surface:'not-found',profiles:['/tmp/myfinhub-not-found-accessibility-qa-chrome']},
 ];
 function validateRenderedQaModules(){
@@ -128,10 +128,10 @@ async function runRenderedItem(item){
     if(result.code!==0){
       // A failed visual assertion must still retain generated evidence for
       // direct human inspection; no threshold or assertion is softened.
-      if(item.persist!==false)persistedScreenshots+=persistSuiteEvidence({key:item.key,surface:item.surface,evidenceDirs:[evidenceDir,...(item.extraEvidenceDirs||[])],context:evidenceContext});
+      if(item.persist!==false)persistedScreenshots+=persistSuiteEvidence({key:item.key,surface:item.surface,evidenceDirs:[evidenceDir,...(item.extraEvidenceDirs||[])],traceEvidence:item.traceEvidence,context:evidenceContext});
       throw new Error(`Rendered QA suite failed: ${item.path} (exit ${result.code})`);
     }
-    if(item.persist!==false)persistedScreenshots+=persistSuiteEvidence({key:item.key,surface:item.surface,evidenceDirs:[evidenceDir,...(item.extraEvidenceDirs||[])],context:evidenceContext});
+    if(item.persist!==false)persistedScreenshots+=persistSuiteEvidence({key:item.key,surface:item.surface,evidenceDirs:[evidenceDir,...(item.extraEvidenceDirs||[])],traceEvidence:item.traceEvidence,context:evidenceContext});
   }finally{releasePort(port)}
 }
 // Preserve strict browser wall-clock gates under representative, uncontended
@@ -159,6 +159,6 @@ for(const item of isolatedScripts)await runAndCollect(item);
 if(failures.length)throw new Error(`Rendered QA failed in ${failures.length} suite(s):\n${failures.map(item=>item.path+': '+item.detail).join('\n')}`);
 if(requirePrimary&&fallbackActivations!==0)throw new Error(`Primary-browser enforcement violated: ${fallbackActivations} fallback activation(s).`);
 const coverage=JSON.parse(readFileSync('docs/audits/WHOLE_APP_RENDERED_STATE_COVERAGE_649.json','utf8'));
-const receipt=verifyRoutineEvidence({context:evidenceContext,suites:scripts,coverage});
+const receipt=verifyRoutineEvidence({context:evidenceContext,suites:scripts,coverage,matrix:process.env.MYFINHUB_UX_FULL_ROUTE_MATRIX==='1'?'route-theme':'baseline'});
 writeFileSync(resolve(evidenceContext.evidenceRoot,'routine-coverage.json'),JSON.stringify(receipt,null,2)+'\n');
 console.log(`All rendered browser QA suites passed on primary Chromium with parallelism ${parallelism}. Primary bootstrap retries: ${primaryBootstrapRetries}; fallback activations: ${fallbackActivations}; persisted latest focused screenshots: ${persistedScreenshots}.`);

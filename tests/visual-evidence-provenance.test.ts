@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 const require = createRequire(import.meta.url);
-const { assertSyntheticVisualQaUrl, verifyRoutineEvidence } = require('../scripts/visual-evidence-store.mjs') as {assertSyntheticVisualQaUrl:(value:string)=>string;verifyRoutineEvidence:(input:unknown)=>{captures:number;baselineCells:number}};
+const { assertSyntheticVisualQaUrl, verifyRoutineEvidence, verifyFullPageEvidence } = require('../scripts/visual-evidence-store.mjs') as {assertSyntheticVisualQaUrl:(value:string)=>string;verifyRoutineEvidence:(input:unknown)=>{captures:number;baselineCells:number};verifyFullPageEvidence:(input:unknown)=>{captures:number}};
 
 const store=readFileSync(new URL('../scripts/visual-evidence-store.mjs',import.meta.url),'utf8');
 const workflow=readFileSync(new URL('../.github/workflows/final-visual-qa.yml',import.meta.url),'utf8');
@@ -59,7 +59,7 @@ describe('routine visual evidence integrity',()=>{
       const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2kAAAAASUVORK5CYII=','base64');
       const sha=createHash('sha256').update(bytes).digest('hex'),dimensions={width:1,height:1};
       const file='evidence/dashboard/focused.png',focused={schemaVersion:2,suite:'probe',surface:'dashboard',source,screenshots:[file],checksums:{[file]:sha},dimensions:{[file]:dimensions}};
-      const full={schemaVersion:2,source,screenshots:['desktop','mobile'].map((mode,index)=>({file:'visual-qa/dashboard/'+mode+'.png',page:'dashboard',viewport:{mode,width:index?375:1440,height:index?812:1000},capture:dimensions,theme:'light',motionPreference:'no-preference',privacyControls:[],sha256:sha}))};
+      const full={schemaVersion:2,matrix:'baseline',source,screenshots:['desktop','mobile'].map((mode,index)=>({file:'visual-qa/dashboard/'+mode+'.png',page:'dashboard',viewport:{mode,width:index?375:1440,height:index?812:1000},observedViewport:{width:index?375:1440,height:index?812:1000},fixture:{path:'/qa.html',page:'dashboard',visual:true},truncated:false,capture:dimensions,theme:'light',motionPreference:'no-preference',privacyControls:[],sha256:sha}))};
       const manifest=join(evidenceRoot,'dashboard','qa-probe.json'),fullPath=join(evidenceRoot,'manifest.json');
       const json=(path:string,data:unknown)=>writeFileSync(path,JSON.stringify(data));
       writeFileSync(join(root,file),bytes);
@@ -67,12 +67,28 @@ describe('routine visual evidence integrity',()=>{
       json(manifest,focused);json(fullPath,full);
       const input={context:{repositoryRoot:root,evidenceRoot,source},suites:[{key:'routing',evidence:'assertions',evidenceReason:'synthetic route assertions',persist:false},{key:'probe',surface:'dashboard'},{key:'full-page',persist:false}],coverage:{routeIds:['dashboard'],routeMatrix:{requiredViewports:[{id:'desktop',width:1440,height:1000},{id:'mobile',width:375,height:812}]}}};
       expect(verifyRoutineEvidence(input)).toMatchObject({captures:3,baselineCells:2});
+      const trace=[{preference:'no-preference',at:10,exitPresent:true,opacity:.5,settled:true},{preference:'reduce',at:20,exitPresent:false,opacity:null,settled:true}];
+      const traced={...input,suites:input.suites.map(s=>s.key==='probe'?{...s,traceEvidence:'natural-overlay-motion'}:s)};
+      expect(()=>verifyRoutineEvidence(traced)).toThrow(/motion trace/);
+      json(manifest,{...focused,motionTrace:trace});expect(verifyRoutineEvidence(traced)).toMatchObject({captures:3});
+      json(manifest,{...focused,motionTrace:[trace[0],trace[0]]});expect(()=>verifyRoutineEvidence(traced)).toThrow(/motion trace/);
+      json(manifest,focused);
+      json(fullPath,{...full,screenshots:[{...full.screenshots[0],observedViewport:{width:1000,height:1000}},full.screenshots[1]]});
+      expect(()=>verifyRoutineEvidence(input)).toThrow(/observed capture context/);
+      json(fullPath,full);
       json(manifest,{...focused,source:{...source,sha:'d'.repeat(40)}});expect(()=>verifyRoutineEvidence(input)).toThrow(/source identity/);
       json(manifest,{...focused,screenshots:[file,file]});expect(()=>verifyRoutineEvidence(input)).toThrow(/incomplete|duplicate/);
       json(manifest,focused);json(fullPath,{...full,screenshots:full.screenshots.slice(0,1)});expect(()=>verifyRoutineEvidence(input)).toThrow(/missing full-page/);
       json(fullPath,full);writeFileSync(join(root,file),Buffer.concat([bytes,Buffer.from('tampered')]));expect(()=>verifyRoutineEvidence(input)).toThrow(/checksum/);
       writeFileSync(join(root,file),bytes);writeFileSync(join(evidenceRoot,'unlisted.png'),bytes);expect(()=>verifyRoutineEvidence(input)).toThrow(/unlisted/);
       rmSync(join(evidenceRoot,'unlisted.png'));rmSync(join(root,file));expect(()=>verifyRoutineEvidence(input)).toThrow(/missing PNG/);
+      const views=[{id:'desktop',width:1440,height:1000},{id:'mobile',width:375,height:812},{id:'tablet',width:768,height:1024},{id:'small-mobile',width:320,height:740}],themes=['light','dark'];
+      const expanded=views.flatMap(({id,width,height})=>themes.map(theme=>({...full.screenshots[0],file:'visual-qa/dashboard/'+id+'-'+theme+'.png',viewport:{mode:id,width,height},observedViewport:{width,height},theme})));
+      for(const row of expanded)writeFileSync(join(evidenceRoot,row.file.slice('visual-qa/'.length)),bytes);
+      const matrixInput={context:input.context,coverage:{routeIds:['dashboard'],routeMatrix:{requiredViewports:views,themes}},matrix:'route-theme'};
+      json(fullPath,{...full,matrix:'route-theme',screenshots:expanded});expect(verifyFullPageEvidence(matrixInput)).toMatchObject({captures:8});
+      json(fullPath,{...full,matrix:'route-theme',screenshots:expanded.slice(1)});expect(()=>verifyFullPageEvidence(matrixInput)).toThrow(/missing full-page/);
+      json(fullPath,{...full,matrix:'route-theme',screenshots:[...expanded.slice(0,-1),expanded[0]]});expect(()=>verifyFullPageEvidence(matrixInput)).toThrow(/duplicate/);
     }finally{rmSync(root,{recursive:true,force:true})}
   });
 });

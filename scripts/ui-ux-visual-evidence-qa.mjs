@@ -1,14 +1,16 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { visualEvidenceContext } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence } from './visual-evidence-store.mjs';
 import { transactionPaintState, settleTransactionCapture, releaseTransactionCapture } from './transaction-paint-probe.mjs';
 
 const context=visualEvidenceContext();
 const {appVersion,timeZone,timestamp,generatedAt,shortSha,evidenceRoot}=context;
+const baseUrl=assertSyntheticVisualQaUrl(process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html');
 mkdirSync(evidenceRoot,{recursive:true});
-const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
+const coverage=JSON.parse(readFileSync('docs/audits/WHOLE_APP_RENDERED_STATE_COVERAGE_649.json','utf8'));
+const matrix=process.env.MYFINHUB_UX_FULL_ROUTE_MATRIX==='1'?'route-theme':'baseline';
 const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
 if(!chrome)throw new Error('Chrome/Chromium is required for visual evidence QA.');
 const port=9231;
@@ -17,7 +19,8 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitHttp(url){for(let i=0;i<80;i++){try{const response=await fetch(url);if(response.ok)return}catch{}await sleep(150)}throw new Error(`Timed out waiting for ${url}`)}
 class Cdp{constructor(url){this.url=url;this.id=0;this.pending=new Map()}async open(){await new Promise((resolve,reject)=>{this.ws=new WebSocket(this.url);this.ws.onopen=resolve;this.ws.onerror=reject;this.ws.onmessage=event=>{const message=JSON.parse(event.data);if(!message.id)return;const pending=this.pending.get(message.id);if(!pending)return;this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}})}send(method,params={}){const id=++this.id;return new Promise((resolve,reject)=>{this.pending.set(id,{resolve,reject});this.ws.send(JSON.stringify({id,method,params}))})}async call(functionDeclaration,args=[]){const root=await this.send('Runtime.evaluate',{expression:'globalThis'});const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.text||'Runtime function call failed');return result.result.value}close(){this.ws?.close()}}
 const pages={dashboard:'Οι λογαριασμοί μου',transactions:'Συναλλαγές',savings:'Αποταμίευση',cards:'Κάρτες',credit:'Πιστωτική Κάρτα',loans:'Δόσεις & Δάνεια',lending:'Δανεικά / Οφειλές',recurring:'Πάγια & Συνδρομές',planning:'Προγραμματισμός & πρόβλεψη ρευστότητας',attention:'Έλεγχος',reports:'Αναφορές',settings:'Ρυθμίσεις'};
-const viewports=[{mode:'desktop',width:1440,height:1000},{mode:'mobile',width:375,height:812}];
+const viewports=matrix==='route-theme'?coverage.routeMatrix.requiredViewports.map(({id,width,height})=>({mode:id,width,height})):[{mode:'desktop',width:1440,height:1000},{mode:'mobile',width:375,height:812}];
+const themes=matrix==='route-theme'?coverage.routeMatrix.themes:[null];
 const screenshots=[];
 for(const page of Object.keys(pages)){const dir=resolve(evidenceRoot,page);mkdirSync(dir,{recursive:true});for(const name of readdirSync(dir))if(name.includes('__full-page__')&&name.endsWith('.png'))rmSync(resolve(dir,name),{force:true})}
 try{
@@ -86,7 +89,7 @@ try{
     }
     throw new Error(`Visual evidence did not reach painted content state for ${page}: ${JSON.stringify({animations:last,ledger:lastPaint})}`);
   };
-  const navigate=async(page,heading)=>{const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');await c.send('Page.navigate',{url:url.href});for(let i=0;i<100;i++){if(await c.call("function(text){return document.readyState==='complete'&&(document.querySelector('#main-workspace h1')?.textContent||'').includes(text)}",[heading]))break;if(i===99)throw new Error(`Timed out waiting for visual route ${page}`);await sleep(100)}await waitForVisualPaint(page);if(page==='dashboard'){await revealDashboardForVisualEvidence();await waitForDashboardSteadyState()}if(page==='reports')await assertReportCreditLayout();const visibleQaControl=await c.call("function(){const node=document.querySelector('[data-qa-crash]');if(!node)return false;const style=getComputedStyle(node),rect=node.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0}");if(visibleQaControl)throw new Error(`QA-only crash control is visible in visual capture for ${page}`)};
+  const navigate=async(page,heading,theme)=>{const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');await c.send('Page.navigate',{url:url.href});for(let i=0;i<100;i++){if(await c.call("function(text){return document.readyState==='complete'&&(document.querySelector('#main-workspace h1')?.textContent||'').includes(text)}",[heading]))break;if(i===99)throw new Error(`Timed out waiting for visual route ${page}`);await sleep(100)}if(theme){const resolved=await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.setThemePreference(theme);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return document.documentElement.dataset.theme}",[theme]);if(resolved!==theme)throw new Error('Requested route theme did not resolve: '+theme)}await waitForVisualPaint(page);if(page==='dashboard'){await revealDashboardForVisualEvidence();await waitForDashboardSteadyState()}if(page==='reports')await assertReportCreditLayout();const visibleQaControl=await c.call("function(){const node=document.querySelector('[data-qa-crash]');if(!node)return false;const style=getComputedStyle(node),rect=node.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0}");if(visibleQaControl)throw new Error(`QA-only crash control is visible in visual capture for ${page}`)};
   const assertMobileCreditHistory=async()=>{
     const state=await c.call(`function(){
       const rows=[...document.querySelectorAll('.credit-purchases-table tbody tr,.credit-payments-table tbody tr')];
@@ -105,7 +108,7 @@ try{
     if(!state.validLabels)throw new Error('Mobile credit history labels must match semantic headers and survive sibling reorder');
     if(state.overflow>1||state.details.some(item=>!item.amountVisible||!item.actionsVisible))throw new Error(`Mobile credit history is clipped or unreadable: ${JSON.stringify(state)}`);
   };
-  const fullPage=async(page,mode,width,height)=>{
+  const fullPage=async(page,mode,width,height,theme)=>{
     let captureOverride=false;
     if(page==='transactions'){
       const before=await c.call(transactionPaintState.toString());
@@ -118,16 +121,26 @@ try{
     try{
       const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;
       const captureWidth=Math.max(1,Math.ceil(size.width)),captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
+      const observed=await c.call("function(){const url=new URL(location.href);return {theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',observedViewport:{width:innerWidth,height:innerHeight},fixture:{path:url.pathname,page:url.searchParams.get('page'),visual:url.searchParams.get('visual')==='1'},privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>node.getAttribute('aria-pressed')==='true')}}");
       const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:captureWidth,height:captureHeight,scale:1}});
-      const fileName=`${appVersion}__${timestamp}__full-page__${mode}-${width}x${height}.png`;
+      const fileName=`${appVersion}__${timestamp}__full-page__${mode}-${width}x${height}${theme?'-'+theme:''}.png`;
       const bytes=Buffer.from(shot.data,'base64');
       const surfaceDir=resolve(evidenceRoot,page);writeFileSync(resolve(surfaceDir,fileName),bytes);
-      const observed=await c.call("function(){return {theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>node.getAttribute('aria-pressed')==='true')}}");
-      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,sha256:createHash('sha256').update(bytes).digest('hex')});
+      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
+      if(theme&&observed.theme!==theme)throw new Error('Route capture theme mismatch: '+page+'/'+mode+'/'+theme);
     }finally{
       if(captureOverride)await c.call(releaseTransactionCapture.toString());
     }
   };
-  for(const item of viewports){await viewport(item.width,item.height);for(const [page,heading] of Object.entries(pages)){await navigate(page,heading);if(item.mode==='mobile'&&page==='credit')await assertMobileCreditHistory();await fullPage(page,item.mode,item.width,item.height)}}c.close();
-  const manifest={schemaVersion:2,layout:'surface-first-latest-only',appVersion,captureId:`${timestamp}__${shortSha}`,generatedAt,timeZone,source:context.source,baseUrl,screenshots};writeFileSync(resolve(evidenceRoot,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);console.log(`Full-page visual evidence QA passed: ${appVersion} (${screenshots.length} latest screenshots across ${Object.keys(pages).length} surfaces).`);
+  for(const item of viewports){
+    await viewport(item.width,item.height);
+    for(const theme of themes)for(const [page,heading] of Object.entries(pages)){
+      await navigate(page,heading,theme);
+      if(item.width<=680&&page==='credit')await assertMobileCreditHistory();
+      await fullPage(page,item.mode,item.width,item.height,theme);
+      console.log('Captured route cell '+page+'/'+item.mode+'/'+(theme??'observed'));
+    }
+  }
+  c.close();
+  const manifest={schemaVersion:2,layout:'surface-first-latest-only',matrix,appVersion,captureId:`${timestamp}__${shortSha}`,generatedAt,timeZone,source:context.source,baseUrl,screenshots};writeFileSync(resolve(evidenceRoot,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);const receipt=verifyFullPageEvidence({context,coverage,matrix});writeFileSync(resolve(evidenceRoot,'route-coverage.json'),JSON.stringify(receipt,null,2)+'\n');console.log(`Full-page visual evidence QA passed: ${appVersion} (${receipt.captures} verified ${matrix} screenshots across ${Object.keys(pages).length} surfaces).`);
 }finally{child.kill('SIGTERM')}
