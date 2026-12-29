@@ -23,7 +23,7 @@ jobs:
       - run: npm run defects:preflight -- --base 9ccaf64e9db78a3e7fd814b341bfc70d8f30d4bb
       - run: npm run defects:check
       - run: node --test scripts/source-quality-preflight-selftest.mjs scripts/lockfile-coherence-selftest.mjs scripts/ui-ux-inventory-selftest.mjs
-      - run: npx vitest run tests/source-quality-preflight.test.ts tests/clean-code-guards.test.ts tests/owned-controls-source.test.ts tests/calendar-control.test.ts tests/keyboard-semantic-accessibility-source.test.ts tests/theme-system-source.test.ts
+      - run: npx vitest run tests/source-quality-preflight.test.ts tests/clean-code-guards.test.ts tests/owned-controls-source.test.ts tests/calendar-control.test.ts tests/keyboard-semantic-accessibility-source.test.ts tests/theme-system-source.test.ts tests/action-center-source.test.ts tests/transactions-scanability-source.test.ts tests/category-management.test.ts
       - name: Inventory exact committed UI candidates
         run: |
           node scripts/ui-ux-inventory.mjs > "$RUNNER_TEMP/ui-ux-inventory.json"
@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [owned-controls, keyboard-semantic-accessibility, theme-system]
+        suite: [owned-controls, keyboard-semantic-accessibility, theme-system, action-center-context, transactions-scanability]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
