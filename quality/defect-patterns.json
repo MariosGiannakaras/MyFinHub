@@ -1639,6 +1639,26 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-077",
+      "title": "Compact primary navigation must preserve complete localized labels",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Actual 320px Light/Dark route matrix showed the equal six-column mobile navigation breaking the Greek word Κινήσεις onto a second line for its last letter. The shared label wrapping fallback was compensating for inadequate allocated width.",
+      "prevention": "Allocate more track width for the longest fixed navigation label at compact widths and reclaim shell gutters before reducing font size; retain emergency reflow for larger zoom. Verify actual text ranges, font tokens, non-overlapping hit targets and active/inactive state at 320/375 in both themes and normal/large readability.",
+      "paths": [
+        "src/styles/mobile-app-shell.css",
+        "src/styles/root-responsive-coordination.css",
+        "src/components/AppShell.tsx",
+        "scripts/keyboard-semantic-accessibility-qa.mjs"
+      ],
+      "guards": [
+        "tests/keyboard-semantic-accessibility-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

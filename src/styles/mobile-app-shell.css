@@ -158,7 +158,9 @@
   .recurring-mini>div small{grid-column:1/-1;margin-left:28px;font-size:var(--ux-dense-label-size)}
   .insight-list>div{padding:9px 0}
 
+  @media(max-width:390px){.mobile-nav{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) repeat(4,minmax(0,1fr))}}
   @media(max-width:350px){
+    .mobile-nav{left:8px;right:8px;padding-inline:4px}
     .mobile-brand .brand-home-button{padding-inline:3px}
     .app-shell{--mobile-gutter:9px}
     .page-heading:has(+.primary-balance-grid){grid-template-columns:1fr}

@@ -396,6 +396,33 @@ try{
  }
  await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
  await waitFor("function(){return !document.querySelector('.top-actions .app-tooltip-bubble[data-positioned=true]')}",'tooltip closes after leaving anchor and bubble');
+ // The 96-cell matrix exposed a broken last character in the longest
+ // mobile navigation label at 320px. Measure actual text fragments and
+ // hit targets under both themes/readability preferences, active and inactive.
+ const assertCompactNavigation=async(width,height,textSize,theme,page)=>{
+   const geometry=await c.call(`function(){
+     const nav=document.querySelector('.mobile-nav'),nr=nav.getBoundingClientRect();
+     const labels=[...nav.querySelectorAll('button')].map(button=>{
+       const label=button.querySelector('span'),r=button.getBoundingClientRect(),range=document.createRange();
+       range.selectNodeContents(label);
+       const rects=[...range.getClientRects()],center=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);
+       return {label:label.textContent,lines:rects.length,font:parseFloat(getComputedStyle(label).fontSize),width:r.width,height:r.height,contained:rects.every(t=>t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1),reachable:button.contains(center)};
+     });
+     return {labels,contained:nr.left>=0&&nr.right<=innerWidth+1&&nr.bottom<=innerHeight+1,theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize};
+   }`);
+   const minimum=textSize==='large'?12:11;
+   assert(geometry.contained&&geometry.theme===theme&&geometry.textSize===textSize&&geometry.labels.length===6&&geometry.labels.every(row=>row.lines===1&&row.font>=minimum&&row.width>=43.5&&row.height>=44&&row.contained&&row.reachable),'compact mobile navigation labels remain whole and targets reachable '+width+'/'+textSize+'/'+theme+'/'+page+' '+JSON.stringify(geometry));
+ };
+ for(const width of [320,375])for(const textSize of ['normal','large'])for(const theme of ['light','dark']){
+   const height=width===320?740:812;
+   await navigate('dashboard',pages.dashboard,width,height,true);
+   await c.call("async function(size,theme){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);document.documentElement.dataset.textSize=size;await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}",[textSize,theme]);
+   await assertCompactNavigation(width,height,textSize,theme,'dashboard');
+   assert(await c.call("function(){const b=document.querySelector('.mobile-nav button[data-nav-page=transactions]');b?.click();return Boolean(b)}"),'compact navigation actual Transactions route');
+   await waitFor("function(){return document.querySelector('.app-shell')?.dataset.page==='transactions'&&!!document.querySelector('.mobile-nav button[data-nav-page=transactions][aria-current=page]')}",'compact Transactions current navigation');
+   await assertCompactNavigation(width,height,textSize,theme,'transactions');
+   if(width===320)await shot('keyboard-mobile-nav-'+width+'-'+textSize+'-'+theme);
+ }
  // Actual mobile More typography, labels and scroll containment at the
  // former awkward wrapping width and the user's larger-text preference.
  for(const [width,height,textSize,theme] of [[375,812,'normal','light'],[390,700,'large','dark'],[640,480,'large','light']]){

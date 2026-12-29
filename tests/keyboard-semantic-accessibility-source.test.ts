@@ -123,6 +123,13 @@ describe('keyboard and semantic accessibility verification contract',()=>{
     expect(qa).toContain("static fallback visible keyboard focus");
   });
 
+  it('preserves complete compact navigation words without reducing the shared readability tokens',()=>{
+    const css=readFileSync(new URL('../src/styles/mobile-app-shell.css',import.meta.url),'utf8');
+    expect(css).toContain('grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) repeat(4,minmax(0,1fr))');
+    expect(qa).toContain('compact mobile navigation labels remain whole and targets reachable');
+    expect(qa).toContain('row.lines===1&&row.font>=minimum&&row.width>=43.5&&row.height>=44');
+  });
+
   it('keeps a shared visible keyboard focus treatment and runs in rendered QA',()=>{
     expect(controls).toContain(':where(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible');
     expect(runner).toContain("scripts/keyboard-semantic-accessibility-qa.mjs");
