@@ -1780,8 +1780,7 @@
         "tests/owned-controls-source.test.ts"
       ],
       "evidence": [
-        "https://github.com/MariosGiannakaras/MyFinHub/issues/655",
-        "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/"
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
     }
   ]
