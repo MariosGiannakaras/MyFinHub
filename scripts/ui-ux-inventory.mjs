@@ -27,7 +27,7 @@ export function inspectUiSource(ts,path,source){
       const signals=attributes.filter(name=>interaction.test(name));
       if(nativeControls.has(tag)||/^[A-Z]|^motion\./.test(tag)||signals.length||spread)
         elements.push({line:line(node),tag,attributes:list(signals),spread});
-      if(/^motion\.|^AnimatePresence$/.test(tag)||attributes.some(name=>/^(initial|animate|exit|transition|while[A-Z])$/.test(name)))
+      if(/^motion\.|^AnimatePresence$/.test(tag)||attributes.some(name=>/^(initial|animate|exit|transition|while[A-Z][A-Za-z]*)$/.test(name)))
         motionSignals.push({line:line(node),kind:'jsx-motion'});
     }
     if(ts.isCallExpression(node)){
@@ -58,7 +58,7 @@ export function uiInventory(cwd,ref='HEAD'){
     if(entry.type!=='blob'||entry.mode==='120000')continue;
     const {path,oid}=entry,ext=extname(path).toLowerCase();
     if(/^scripts\/.*(?:qa|audit)\.(?:mjs|ts)$/.test(path)){qa.push({path,oid});counts.qa++;continue}
-    const owned=path.startsWith('src/')||path.startsWith('desktop/')||['index.html','qa.html','payment-flow-qa.html'].includes(path);
+    const owned=path.startsWith('src/')||path.startsWith('desktop/')||['index.html','qa.html','payment-flow-qa.html','public/404.html'].includes(path);
     if(!owned)continue;
     if(ext==='.html'){files.push({path,oid,kind:'html-review-required'});counts.html++;continue}
     if(!sourceExt.has(ext)&&ext!=='.css')continue;

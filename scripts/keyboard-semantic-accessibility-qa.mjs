@@ -381,6 +381,21 @@ try{
      await waitFor('function(){return ('+tipGeometry+')().ok}',name+' tooltip reopens on new keyboard focus '+width);
    }
  }
+ // Real fine-pointer traversal of the supplementary tooltip's anchor gap.
+ await navigate('dashboard',pages.dashboard,1440,1000,false);
+ await c.call("function(){document.activeElement?.blur()}");
+ const hoverAnchor=await c.call("function(){const b=[...document.querySelectorAll('.top-actions .app-tooltip button')].find(n=>!n.disabled&&n.getClientRects().length);const r=b?.getBoundingClientRect();return r?{x:(r.left+r.right)/2,y:(r.top+r.bottom)/2}:null}");
+ assert(hoverAnchor,'fine-pointer tooltip anchor exists');
+ await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
+ await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',...hoverAnchor});
+ await waitFor("function(){return !!document.querySelector('.top-actions .app-tooltip:hover .app-tooltip-bubble[data-positioned=true]')}",'pointer hover opens tooltip');
+ const hoverPath=await c.call("function(){const t=document.querySelector('.top-actions .app-tooltip:hover .app-tooltip-bubble[data-positioned=true]');const a=t.parentElement.getBoundingClientRect(),b=t.getBoundingClientRect(),s=t.dataset.placedSide;const x=(Math.max(a.left,b.left)+Math.min(a.right,b.right))/2,y=(Math.max(a.top,b.top)+Math.min(a.bottom,b.bottom))/2;return {gap:s==='top'?{x,y:(a.top+b.bottom)/2}:s==='bottom'?{x,y:(a.bottom+b.top)/2}:s==='left'?{x:(a.left+b.right)/2,y}:{x:(a.right+b.left)/2,y},tip:{x:(b.left+b.right)/2,y:(b.top+b.bottom)/2}}}");
+ for(const point of [hoverPath.gap,hoverPath.tip]){
+   await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
+   await waitFor("function(){const t=document.querySelector('.top-actions .app-tooltip:hover .app-tooltip-bubble[data-positioned=true]');return !!t&&getComputedStyle(t).visibility==='visible'}",'tooltip remains hoverable across anchor gap');
+ }
+ await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
+ await waitFor("function(){return !document.querySelector('.top-actions .app-tooltip-bubble[data-positioned=true]')}",'tooltip closes after leaving anchor and bubble');
  // Actual mobile More typography, labels and scroll containment at the
  // former awkward wrapping width and the user's larger-text preference.
  for(const [width,height,textSize,theme] of [[375,812,'normal','light'],[390,700,'large','dark'],[640,480,'large','light']]){
@@ -406,6 +421,35 @@ try{
    await shot('keyboard-more-readable-end-'+width+'-'+theme+'-'+textSize);
    await pressEscape();await waitFor("function(){return !document.querySelector('.mobile-more-menu')&&document.activeElement?.getAttribute('aria-label')==='Άλλα — Περισσότερες ενότητες'}",'readable More closes');
  }
+ // Natural overlay transitions: real keyboard events, no animation seeking,
+ // pausing or style overrides. Record whether the exiting node was still
+ // present at the reopen input; do not infer interruption from a settled shot.
+ const motionEvidence=[];
+ const pressEnter=async()=>{await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13})};
+ for(const preference of ['no-preference','reduce']){
+   await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:preference}]});
+   await navigate('dashboard',pages.dashboard,375,812,true);
+   await pressTab();
+   assert(await c.call("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');b?.focus();return document.activeElement===b}"),'natural motion More opener focus');
+   await pressEnter();
+   await waitFor("function(){const m=document.querySelector('.mobile-more-menu');return !!m&&m.contains(document.activeElement)}",'natural motion opening acquires focus');
+   await pressTab();
+   await waitFor("function(){return !!document.activeElement?.closest('.mobile-more-menu nav')}",'natural motion keyboard navigation before closing');
+   await pressEscape();
+   await waitFor("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');return b?.getAttribute('aria-expanded')==='false'&&document.activeElement===b&&!b.closest('[inert]')}",'natural motion closing restores opener');
+   const exitState=await c.call("function(){const m=document.querySelector('.mobile-more-menu');return {at:performance.now(),exitPresent:!!m,opacity:m?Number(getComputedStyle(m).opacity):null}}");
+   await pressEnter();
+   await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');return b?.getAttribute('aria-expanded')==='true'&&!!m&&m.contains(document.activeElement)}",'natural motion immediate reopen reacquires focus');
+   await waitFor("function(){const m=document.querySelector('.mobile-more-menu');return !!m&&document.querySelectorAll('.mobile-more-menu').length===1&&Number(getComputedStyle(m).opacity)>=.99}",'natural motion reopened overlay settles once');
+   await pressTab();
+   await waitFor("function(){return !!document.activeElement?.closest('.mobile-more-menu nav')}",'natural motion reopened keyboard navigation');
+   await pressEscape();
+   await waitFor("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');return !document.querySelector('.mobile-more-menu')&&document.activeElement===b&&!b.closest('[inert]')&&document.body.style.position!=='fixed'}",'natural motion final close releases focus and scroll isolation');
+   motionEvidence.push({preference,...exitState,settled:true});
+   await shot('keyboard-more-natural-motion-'+preference);
+ }
+ writeFileSync(`${evidenceDir}/natural-overlay-motion.json`,JSON.stringify(motionEvidence,null,2));
+ await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  await navigate('dashboard',pages.dashboard,320,420,false);
  await c.call("async function(){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference('light');document.documentElement.dataset.textSize='normal'}");
  assert(await c.call("function(){const button=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');button?.focus();button?.click();return Boolean(button)}"),'short viewport More opener exists');

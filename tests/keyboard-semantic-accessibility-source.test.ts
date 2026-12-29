@@ -103,6 +103,10 @@ describe('keyboard and semantic accessibility verification contract',()=>{
     expect(placement).toContain("event.stopPropagation()");
     expect(qa).toContain('first Escape dismisses nested tooltip without closing modal');
     expect(qa).toContain('second Escape restores More opener');
+    expect(qa).toContain('tooltip remains hoverable across anchor gap');
+    expect(qa).toContain('natural motion immediate reopen reacquires focus');
+    expect(qa).toContain('natural motion final close releases focus and scroll isolation');
+    expect(qa).toContain('natural-overlay-motion.json');
   });
 
   it('covers the 404 recovery surface at a 200%-equivalent viewport with reduced motion',()=>{
