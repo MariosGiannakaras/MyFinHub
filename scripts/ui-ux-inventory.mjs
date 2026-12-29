@@ -5,9 +5,9 @@ import { TextDecoder } from 'node:util';
 import postcss from 'postcss';
 import { inventory } from './clean-code-inventory.mjs';
 import { loadAuditCompiler, parseModuleSource } from './runtime-module-specifiers.mjs';
+import { uiReviewFileKind } from './ui-ux-review-closure.mjs';
 
 const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
-const sourceExt=new Set(['.ts','.tsx','.js','.jsx','.cjs','.mjs']);
 const nativeControls=new Set(['a','button','input','select','textarea','summary','details','dialog','label','form','table','canvas','svg']);
 const interaction=/^(?:on[A-Z]|aria-|tabIndex$|role$|disabled$|readOnly$|inert$|data-state$|data-motion$|initial$|animate$|exit$|transition$|while[A-Z])/;
 const motionDeclaration=/^(?:-webkit-)?(?:animation(?:-|$)|transition(?:-|$)|scroll-behavior$|transform$|translate$|rotate$|scale$)/;
@@ -55,13 +55,12 @@ export function uiInventory(cwd,ref='HEAD'){
   const files=[],qa=[];
   const counts={source:0,styles:0,html:0,qa:0,elementCandidates:0,motionSignals:0,stateSelectors:0};
   for(const entry of tracked.entries){
-    if(entry.type!=='blob'||entry.mode==='120000')continue;
     const {path,oid}=entry,ext=extname(path).toLowerCase();
-    if(/^scripts\/.*(?:qa|audit)\.(?:mjs|ts)$/.test(path)){qa.push({path,oid});counts.qa++;continue}
-    const owned=path.startsWith('src/')||path.startsWith('desktop/')||['index.html','qa.html','payment-flow-qa.html','public/404.html'].includes(path);
-    if(!owned)continue;
-    if(ext==='.html'){files.push({path,oid,kind:'html-review-required'});counts.html++;continue}
-    if(!sourceExt.has(ext)&&ext!=='.css')continue;
+    if(entry.type==='blob'&&entry.mode!=='120000'&&/^scripts\/.*(?:qa|audit)\.(?:mjs|ts)$/.test(path)){qa.push({path,oid});counts.qa++;continue}
+    const kind=uiReviewFileKind(entry);
+    if(!kind)continue;
+    if(kind==='special-review-required'){files.push({path,oid,kind});counts.special=(counts.special??0)+1;continue}
+    if(kind==='html-review-required'){files.push({path,oid,kind});counts.html++;continue}
     const source=decoder.decode(execFileSync('git',['-C',cwd,'cat-file','blob',oid],{maxBuffer:8*1024*1024,stdio:['ignore','pipe','pipe']}));
     if(ext==='.css'){
       const result=inspectUiStyles(path,source);files.push({path,oid,kind:'styles',...result});counts.styles++;counts.stateSelectors+=result.states.length;counts.motionSignals+=result.motion.length;
