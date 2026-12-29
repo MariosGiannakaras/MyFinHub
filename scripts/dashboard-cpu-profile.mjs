@@ -7,7 +7,9 @@ import { basename, join } from 'node:path';
 // Diagnostic only: a fresh synthetic QA navigation after the scored audits.
 // This profile is not a Lighthouse sample or a replacement for any gate.
 const baseUrl=process.env.MYFINHUB_PERF_URL||'http://127.0.0.1:4173/qa.html';
-const url=new URL(baseUrl);url.search=new URLSearchParams({page:'dashboard',motion:'reduced'}).toString();
+const fixture=process.env.MYFINHUB_CPU_FIXTURE||'normal';
+if(!['normal','extreme'].includes(fixture))throw new Error('Unsupported Dashboard CPU fixture.');
+const url=new URL(baseUrl);url.search=new URLSearchParams({page:'dashboard',motion:'reduced',...(fixture==='extreme'?{state:'extreme'}:{})}).toString();
 if(url.protocol!=='http:'||url.hostname!=='127.0.0.1')throw new Error('CPU profiling requires the isolated loopback QA fixture.');
 const evidenceDir=process.env.MYFINHUB_PERF_EVIDENCE_DIR||'/tmp/myfinhub-performance';
 const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
@@ -58,7 +60,7 @@ try{
   const frames=profile.nodes.map(node=>({id:node.id,frame:node.callFrame,original:original(node.callFrame),selfMs:(selfUs.get(node.id)??0)/1000}));
   const hottest=frames.filter(frame=>frame.selfMs>0).sort((a,b)=>b.selfMs-a.selfMs).slice(0,40);
   mkdirSync(evidenceDir,{recursive:true});
-  writeFileSync(join(evidenceDir,'mobile-dashboard-cpu-diagnostic.json'),JSON.stringify({url:url.href,ready,cpuThrottle:4,profile,frames,hottest}));
+  writeFileSync(join(evidenceDir,fixture==='normal'?'mobile-dashboard-cpu-diagnostic.json':'mobile-dashboard-extreme-cpu-diagnostic.json'),JSON.stringify({url:url.href,ready,cpuThrottle:4,profile,frames,hottest}));
   console.log(`Dashboard CPU diagnostic: ready=${ready}; ${profile.samples?.length??0} samples; ${frames.filter(frame=>frame.original).length} mapped frames.`);
   if(!ready||!frames.some(frame=>frame.original))throw new Error('CPU diagnostic incomplete; raw evidence retained.');
 }finally{

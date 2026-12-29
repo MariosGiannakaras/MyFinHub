@@ -1,0 +1,43 @@
+name: Dashboard CPU and CSS diagnostics
+on:
+  push:
+    branches: [chore/655-dashboard-profile]
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - run: node --test scripts/clean-code-css-cascade-selftest.mjs
+      - run: npx vite build --config vite.performance.config.ts --mode production
+      - name: Profile both synthetic mobile Dashboard cases
+        env:
+          MYFINHUB_PERF_EVIDENCE_DIR: /tmp/myfinhub-cpu
+        run: |
+          mkdir -p "$MYFINHUB_PERF_EVIDENCE_DIR"
+          node scripts/clean-code-css-cascade.mjs > "$MYFINHUB_PERF_EVIDENCE_DIR/css-cascade.json"
+          npx vite preview --config vite.performance.config.ts --host 127.0.0.1 --port 4173 > /tmp/myfinhub-performance-vite.log 2>&1 &
+          VITE_PID=$!
+          trap 'kill $VITE_PID || true' EXIT
+          ready=0
+          for attempt in {1..30}; do
+            if curl --fail --silent --show-error 'http://127.0.0.1:4173/qa.html' > /dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then cat /tmp/myfinhub-performance-vite.log; exit 1; fi
+          node scripts/dashboard-cpu-profile.mjs
+          MYFINHUB_CPU_FIXTURE=extreme node scripts/dashboard-cpu-profile.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dashboard-cpu-css-diagnostics
+          path: /tmp/myfinhub-cpu/
+          if-no-files-found: warn
