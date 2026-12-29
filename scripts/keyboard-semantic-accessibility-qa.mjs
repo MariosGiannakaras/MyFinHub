@@ -585,6 +585,47 @@ try{
    await waitFor("function(){const a=document.querySelector('main a.action'),s=getComputedStyle(a);return document.activeElement===a&&a.matches(':focus-visible')&&s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=2}",'static fallback visible keyboard focus '+scheme+' '+width);
    await shot('keyboard-static-404-'+scheme+'-'+width);
  }
+ // Test the actual standalone desktop recovery document and renderer against
+ // a local synthetic bridge only. No Electron IPC, production credentials or data.
+ await c.send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
+   if(location.pathname!=='/desktop/setup.html'||new URLSearchParams(location.search).get('qaRecovery')!=='1')return;
+   const fixture={code:'SYNTHETIC_STARTUP_FAILURE',stage:'qa-recovery',message:'Συνθετική αποτυχία εκκίνησης',detail:('Συνθετική γραμμή διάγνωσης χωρίς ιδιωτικά στοιχεία.\\n').repeat(24)};
+   const qa={fixture,retryCalls:0,copyCalls:0};
+   globalThis.__recoveryQa=qa;
+   window.myFinHubDesktop={
+     getRecoveryState:()=>Promise.resolve({progress:8,message:fixture.message,error:fixture}),
+     onStartupProgress:callback=>{qa.progress=callback;return ()=>{}},
+     retryStartup:()=>{qa.retryCalls++;return new Promise(resolve=>{qa.retry=resolve})},
+     copyStartupDiagnostics:()=>{qa.copyCalls++;return new Promise(resolve=>{qa.copy=resolve})}
+   };
+ })()`});
+ await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ await viewport(320,640,false);
+ await c.send('Page.navigate',{url:new URL('/desktop/setup.html?qaRecovery=1',baseUrl).href});
+ await waitFor("function(){return document.querySelector('#diagnostic-code')?.textContent==='SYNTHETIC_STARTUP_FAILURE'&&!document.querySelector('#diagnostic-panel').hidden}",'native recovery local fixture ready');
+ const recoveryInitial=await c.call("function(){const shell=document.querySelector('main'),detail=document.querySelector('#diagnostic-detail'),buttons=[...document.querySelectorAll('.actions button')];return {overflow:document.documentElement.scrollWidth-innerWidth,contained:shell.getBoundingClientRect().right<=innerWidth+1,scrollable:detail.scrollHeight>detail.clientHeight&&detail.tabIndex===0,live:document.querySelectorAll('[role=status],[aria-live]').length,targets:buttons.every(b=>b.getBoundingClientRect().height>=44)}}");
+ assert(recoveryInitial.overflow<=1&&recoveryInitial.contained&&recoveryInitial.scrollable&&recoveryInitial.live===1&&recoveryInitial.targets,'native recovery reflow, one live status and keyboard-scrollable diagnostics '+JSON.stringify(recoveryInitial));
+ await pressTab();
+ await waitFor("function(){const d=document.querySelector('#diagnostic-detail');return document.activeElement===d&&d.matches(':focus-visible')}",'native diagnostics reachable by keyboard');
+ await pressTab();
+ await waitFor("function(){return document.activeElement===document.querySelector('#retry')}",'native retry follows diagnostic details');
+ await pressSpace();
+ await waitFor("function(){const b=document.querySelector('#retry');return b.disabled&&b.getAttribute('aria-busy')==='true'&&globalThis.__recoveryQa?.retryCalls===1&&getComputedStyle(b).cursor==='not-allowed'}",'native pending retry is visibly disabled and busy');
+ await shot('keyboard-native-recovery-pending-320');
+ await c.call("function(){const q=globalThis.__recoveryQa;q.retry({ok:false,error:q.fixture})}");
+ await waitFor("function(){const b=document.querySelector('#retry');return !b.disabled&&!b.hasAttribute('aria-busy')&&document.activeElement===b&&!document.querySelector('#diagnostic-panel').hidden}",'native failed retry restores focus and diagnostics');
+ await pressTab();
+ await waitFor("function(){return document.activeElement===document.querySelector('#copy-diagnostics')}",'native copy action is keyboard reachable');
+ await pressSpace();
+ await waitFor("function(){const b=document.querySelector('#copy-diagnostics');return b.disabled&&b.getAttribute('aria-busy')==='true'&&globalThis.__recoveryQa?.copyCalls===1}",'native diagnostic copy pending');
+ // A deliberate focus move during async work must win over restoration.
+ await c.call("function(){document.querySelector('#retry').focus();globalThis.__recoveryQa.copy({ok:true})}");
+ await waitFor("function(){return !document.querySelector('#copy-diagnostics').disabled&&document.activeElement===document.querySelector('#retry')&&document.querySelector('#status').textContent.includes('αντιγράφηκαν')}",'native copy receipt preserves deliberate focus move');
+ await shot('keyboard-native-recovery-copy-320');
+ await viewport(720,500,false);
+ await c.send('Page.navigate',{url:new URL('/desktop/setup.html?qaRecovery=missing',baseUrl).href});
+ await waitFor("function(){return document.querySelector('#diagnostic-code')?.textContent==='DESKTOP_BRIDGE_UNAVAILABLE'&&document.querySelector('#retry').disabled&&document.querySelector('#copy-diagnostics').disabled}",'native unavailable bridge fails closed with disabled actions');
+ await shot('keyboard-native-recovery-unavailable-720');
  await c.send('Emulation.setEmulatedMedia',{features:[]});
  writeFileSync(`${evidenceDir}/summary.json`,JSON.stringify(summary,null,2));
  console.log('Keyboard and semantic accessibility QA passed across all primary routes on desktop/mobile, shared modal focus contracts and the 404 recovery surface.');

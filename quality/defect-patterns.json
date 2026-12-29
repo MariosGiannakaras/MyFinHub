@@ -1582,6 +1582,53 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-075",
+      "title": "Decorative motion must not loop indefinitely alongside interactive content",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "The normal-motion card editor preview, idle PIN icon and missing-route decoration ran infinite CSS animations while users were reading or entering data; no pause mechanism was provided for these nonessential loops.",
+      "prevention": "Keep idle decorative content static; preserve necessary progress/busy feedback, confirmed action animation, interruption safety and reduced-motion behavior. Inspect actual computed animation in normal mode, not only OS reduced motion.",
+      "paths": [
+        "src/styles/cards-v15-presentation.css",
+        "src/components/DesktopAppLockGate.css",
+        "src/styles/not-found-page.css",
+        "scripts/cards-remediation-qa.mjs",
+        "scripts/ui-ux-hardening-qa.mjs",
+        "scripts/not-found-accessibility-qa.mjs"
+      ],
+      "guards": [
+        "tests/card-archive-motion-source.test.ts",
+        "tests/shared-app-lock.test.ts",
+        "tests/routing-not-found.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-076",
+      "title": "Recovery surfaces prioritize the actionable path and retain accessible async feedback",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "At 320 CSS px the standalone 404 placed a large decorative illustration before its recovery action; the native startup recovery renderer wrote duplicate live messages, used unstyled disabled buttons, and did not explicitly restore focus after asynchronous retry/copy.",
+      "prevention": "Keep the recovery action visible before scrolling on compact normal-size layouts; do not hide meaningful content or constrain text zoom. Use one live status, keyboard-scrollable diagnostic details, distinguish disabled/busy state, and restore trigger focus only if the user has not deliberately moved elsewhere. Verify with synthetic local recovery states; preserve fail-closed native bridge and redaction.",
+      "paths": [
+        "public/404.html",
+        "src/styles/not-found-page.css",
+        "desktop/setup.html",
+        "desktop/setup-renderer.js",
+        "scripts/keyboard-semantic-accessibility-qa.mjs",
+        "scripts/not-found-accessibility-qa.mjs"
+      ],
+      "guards": [
+        "tests/desktop-first-run-source.test.ts",
+        "tests/routing-not-found.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
