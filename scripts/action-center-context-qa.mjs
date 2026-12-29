@@ -503,6 +503,51 @@ try{
   await navigate('attention','empty');assert(await c.call("function(){return (document.querySelector('.attention-empty')?.textContent||'').includes('Δεν υπάρχει κάτι που χρειάζεται άμεση ενέργεια')}") ,'empty attention state');const emptyApproved=await approvedAttentionState();assert(emptyApproved.total===0&&emptyApproved.allClearText.includes('Όλα υπό έλεγχο!'),'empty desktop Attention reserves true all-clear language for zero actionable items');assert(emptyApproved.groups.every(group=>group.emptyClass&&!group.hasTableHead&&!group.hasLink),'empty desktop Attention keeps all four categories compact and discoverable');await screenshot('action-center-empty-desktop');
   await navigate('attention','extreme',375,812);await noOverflow('attention mobile extreme');await noUnnamed('attention mobile extreme');await touchTargets('attention mobile extreme');await screenshot('action-center-mobile');
 
+  console.log('Action Center QA: mobile semantic contrast and real readability preferences');
+  const attentionTextContrast=async(label,empty=false)=>{
+    const rows=await c.call(`function(empty){
+      const selector=empty?'.attention-empty span':'.attention-summary-grid span,.attention-summary-grid small,.attention-copy p,.attention-meta span,.attention-badge';
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      const rgba=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle='rgba(0,0,0,0)';ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data]};
+      const composite=(fg,bg)=>{const a=fg[3]/255,b=bg[3]/255,out=a+b*(1-a);return out?[0,1,2].map(i=>(fg[i]*a+bg[i]*b*(1-a))/out).concat(out*255):[0,0,0,0]};
+      const luminance=rgb=>rgb.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+      return [...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length&&el.textContent.trim()&&getComputedStyle(el).visibility!=='hidden').map(el=>{
+        const fg=rgba(getComputedStyle(el).color);let bg=[0,0,0,0],unresolved=false;
+        for(let node=el;node&&bg[3]<254.99;node=node.parentElement){
+          const style=getComputedStyle(node);
+          if(style.backgroundImage!=='none'){unresolved=true;break}
+          bg=composite(bg,rgba(style.backgroundColor));
+        }
+        const paint=composite(fg,bg),a=luminance(paint),b=luminance(bg);
+        return {kind:el.closest('.attention-summary-grid')?'summary':el.className||el.tagName,ratio:!unresolved&&bg[3]>=254.99?(Math.max(a,b)+.05)/(Math.min(a,b)+.05):null,font:parseFloat(getComputedStyle(el).fontSize),color:getComputedStyle(el).color};
+      });
+    }`,[empty]);
+    const summaries=rows.filter(row=>row.kind==='summary');
+    if(!rows.length||(!empty&&summaries.length!==6)||rows.some(row=>row.ratio===null||row.ratio<4.5)){
+      await screenshot('attention-contrast-failure-'+label);
+      throw new Error('Attention semantic text contrast must reach 4.5:1 '+label+' '+JSON.stringify(rows));
+    }
+    return summaries;
+  };
+  for(const [width,height] of [[320,740],[375,812]])for(const theme of ['light','dark'])for(const text of ['normal','large']){
+    await navigate('attention','extreme',width,height,text);
+    await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.setThemePreference(theme)}",[theme]);
+    await waitFor("function(theme,text){return document.documentElement.dataset.theme===theme&&document.documentElement.dataset.textSize===text&&document.querySelector('.attention-summary-grid small')?.getClientRects().length}",'actual mobile Attention preference',[theme,text]);
+    const label=width+'-'+theme+'-'+text;
+    const summary=await attentionTextContrast(label);
+    assert(summary.every(row=>row.font>=(text==='large'?14:13)),'Attention summary follows shared readable text token '+label+' '+JSON.stringify(summary));
+    await noOverflow('attention readability '+label);
+    if(width===320)await screenshot('attention-summary-readable-'+label);
+  }
+  for(const theme of ['light','dark']){
+    await navigate('attention','empty',320,740,'large');
+    await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.setThemePreference(theme)}",[theme]);
+    await waitFor("function(theme){return document.documentElement.dataset.theme===theme&&document.querySelector('.attention-empty span')?.getClientRects().length}",'actual mobile empty Attention',[theme]);
+    await attentionTextContrast('empty-'+theme,true);
+    await screenshot('attention-empty-readable-320-'+theme);
+  }
+
   assert(runtimeErrors.length===0,`runtime exceptions: ${runtimeErrors.join(' | ')}`);
   assert(failedRequests.length===0,`network loading failures: ${failedRequests.join(' | ')}`);
   if(recoverableAssets.length){const fallback=await c.call("function(){return document.querySelectorAll('.bank-logo-fallback').length}");assert(fallback>0,`external bank-logo request failed without rendering a local fallback: ${recoverableAssets.join(' | ')}`);console.warn(`Action Center QA recovered ${recoverableAssets.length} external bank-logo image failure(s) with local fallback: ${recoverableAssets.join(' | ')}`)}
