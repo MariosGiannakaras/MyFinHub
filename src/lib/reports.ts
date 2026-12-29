@@ -1,6 +1,6 @@
 import { accountBalances } from './domain.js';
 import { expenseAllocations } from './financeProjections.js';
-import { calendarMonthRange, parseMonthOnly } from './dateOnly.js';
+import { calendarMonthRange, monthOnlyToUtcDate } from './dateOnly.js';
 import { categoryKey, categoryPath } from './categories.js';
 import { transactionNoteParts } from './ui.js';
 import { centsToMoney } from './money.js';
@@ -9,12 +9,14 @@ import { lendingRows } from './lending.js';
 import { activeLongTermLoanObligations } from './loans.js';
 import { recurringMonthlyTotal } from './recurring.js';
 import { operationalMonthlyFlow, savingsBreakdown } from './savings.js';
-import { reportingPeriodEndDate, shiftReportingMonth } from './reportingPeriod.js';
+import { availableReportingMonth, reportingPeriodEndDate } from './reportingPeriod.js';
 import type { FinanceData } from '../types.js';
 
-function shiftReportMonth(month:string,delta:number){return shiftReportingMonth(month,delta)}
-function reportMonths(month:string,count=6){return Array.from({length:count},(_,index)=>shiftReportMonth(month,index-(count-1)))}
-function reportMonthLabel(month:string){const parsed=parseMonthOnly(month);if(!parsed)throw new Error('Μη έγκυρος μήνας.');return new Intl.DateTimeFormat('el-GR',{month:'short',year:'2-digit',timeZone:'UTC'}).format(new Date(Date.UTC(parsed.year,parsed.month-1,1)))}
+function reportMonths(month:string,count=6){
+  calendarMonthRange(month);
+  return Array.from({length:count},(_,index)=>availableReportingMonth(month,index-(count-1))).filter((value):value is string=>value!==null);
+}
+function reportMonthLabel(month:string){const date=monthOnlyToUtcDate(month);if(!date)throw new Error('Μη έγκυρος μήνας.');return new Intl.DateTimeFormat('el-GR',{month:'short',year:'2-digit',timeZone:'UTC'}).format(date)}
 export function monthEnd(month:string){return calendarMonthRange(month).end}
 
 export function reportFlowSeries(data:FinanceData,month:string,count=6,asOf?:string){return reportMonths(month,count).map(value=>{const flow=operationalMonthlyFlow(data,value,asOf);return {month:value,label:reportMonthLabel(value),income:flow.income,expense:flow.expense,saving:flow.saving}})}
@@ -30,13 +32,14 @@ export function subcategoryTotals(data:FinanceData,month:string,asOf?:string){
   return [...totals.values()].map(({name,cents})=>({name,value:Math.max(0,centsToMoney(cents))})).filter(row=>row.value>.005).sort((a,b)=>b.value-a.value);
 }
 
-function relativeChange(current:number,previous:number){return previous===0?(current===0?0:null):(current-previous)/Math.abs(previous)}
+function relativeChange(current:number,previous:number|null){return previous===null?null:previous===0?(current===0?0:null):(current-previous)/Math.abs(previous)}
 function average(values:number[]){return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:0}
 
 export function categoryMomentum(data:FinanceData,month:string,limit=10,asOf?:string){
   const current=subcategoryTotals(data,month,asOf);
-  const previous=new Map(subcategoryTotals(data,shiftReportMonth(month,-1)).map(row=>[row.name,row.value]));
-  return current.slice(0,limit).map(row=>{const previousValue=previous.get(row.name)??0;return {...row,previous:previousValue,change:relativeChange(row.value,previousValue)}});
+  const previousMonth=availableReportingMonth(month,-1);
+  const previous=previousMonth?new Map(subcategoryTotals(data,previousMonth).map(row=>[row.name,row.value])):null;
+  return current.slice(0,limit).map(row=>{const previousValue=previous?(previous.get(row.name)??0):null;return {...row,previous:previousValue,change:relativeChange(row.value,previousValue)}});
 }
 
 type ReportExpenseCounterparty={key:string;title:string;category:string;amount:number;share:number|null;count:number;lastDate:string};
@@ -93,25 +96,26 @@ function creditPortfolioSnapshot(data:FinanceData,asOf:string){
 
 export function reportInsightModel(data:FinanceData,month:string,asOf?:string){
   const flow=operationalMonthlyFlow(data,month,asOf);
-  const previousMonth=shiftReportMonth(month,-1);
-  const previous=operationalMonthlyFlow(data,previousMonth);
-  const recent=reportFlowSeries(data,shiftReportMonth(month,-1),3);
+  const previousMonth=availableReportingMonth(month,-1);
+  const previous=previousMonth?operationalMonthlyFlow(data,previousMonth):null;
+  const recent=previousMonth?reportFlowSeries(data,previousMonth,3):[];
   const trailingExpenseAverage=average(recent.map(row=>row.expense));
   const categories=subcategoryTotals(data,month,asOf);
-  const previousCategories=new Map(subcategoryTotals(data,previousMonth).map(row=>[row.name,row.value]));
+  const previousCategories=new Map((previousMonth?subcategoryTotals(data,previousMonth):[]).map(row=>[row.name,row.value]));
   const topCategory=categories[0];
   const recurring=recurringMonthlyTotal(data);
   const credit=creditPortfolioSnapshot(data,asOf?reportingPeriodEndDate(month,asOf):monthEnd(month));
-  const topPrevious=topCategory?previousCategories.get(topCategory.name)??0:0;
+  const topPrevious=previousMonth?(topCategory?previousCategories.get(topCategory.name)??0:0):null;
   return {
     month,
-    incomeChange:relativeChange(flow.income,previous.income),
-    expenseChange:relativeChange(flow.expense,previous.expense),
-    savingChange:relativeChange(flow.saving,previous.saving),
+    incomeChange:relativeChange(flow.income,previous?.income??null),
+    expenseChange:relativeChange(flow.expense,previous?.expense??null),
+    savingChange:relativeChange(flow.saving,previous?.saving??null),
     netFlow:flow.income-flow.expense,
     savingsRate:flow.income>0?flow.saving/flow.income:null,
-    previousSavingsRate:previous.income>0?previous.saving/previous.income:null,
+    previousSavingsRate:previous&&previous.income>0?previous.saving/previous.income:null,
     trailingExpenseAverage,
+    trailingMonthCount:recent.length,
     expenseVsTrailingAverage:trailingExpenseAverage>0?(flow.expense-trailingExpenseAverage)/trailingExpenseAverage:null,
     recurringBurden:flow.income>0?recurring/flow.income:null,
     topCategory:topCategory?{
@@ -126,6 +130,6 @@ export function reportInsightModel(data:FinanceData,month:string,asOf?:string){
 }
 
 export function operationalReportSnapshot(data:FinanceData,month:string,asOf?:string){
-  const flow=operationalMonthlyFlow(data,month,asOf);const previous=operationalMonthlyFlow(data,shiftReportMonth(month,-1));const cutoff=asOf?reportingPeriodEndDate(month,asOf):monthEnd(month);const balances=accountBalances(data,cutoff);const credit=creditPortfolioSnapshot(data,cutoff);const receivables=lendingRows(data,cutoff).reduce((sum,row)=>sum+row.outstanding,0);const recurring=recurringMonthlyTotal(data);const savings=savingsBreakdown(data,month,asOf);const budget=data.state.settings.monthlyBudget??0;
+  const flow=operationalMonthlyFlow(data,month,asOf);const previousMonth=availableReportingMonth(month,-1);const previous=previousMonth?operationalMonthlyFlow(data,previousMonth):null;const cutoff=asOf?reportingPeriodEndDate(month,asOf):monthEnd(month);const balances=accountBalances(data,cutoff);const credit=creditPortfolioSnapshot(data,cutoff);const receivables=lendingRows(data,cutoff).reduce((sum,row)=>sum+row.outstanding,0);const recurring=recurringMonthlyTotal(data);const savings=savingsBreakdown(data,month,asOf);const budget=data.state.settings.monthlyBudget??0;
   return {flow,previous,balances,creditDebt:credit.debt,creditLimit:credit.limit,creditUsage:credit.usage,creditAvailable:credit.available,creditCards:credit.activeCards,creditCardRows:credit.cards,receivables,recurring,savings,budget,budgetRemaining:budget-flow.expense};
 }

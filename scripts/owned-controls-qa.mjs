@@ -139,6 +139,22 @@ try{
       await waitFor("function(adjacent){return !document.querySelector('.owned-date-popover')&&document.querySelector('[data-qa-boundary-date]')?.textContent===adjacent}",'commit valid date and dismiss',[adjacent]);
     }
   }
+  console.log('Owned controls QA: earliest reporting month');
+  for(const [width,height] of [[1440,900],[820,1180],[375,812]]){
+    await viewport(width,height);
+    for(const [page,selector,phrase] of [
+      ['dashboard','.approved-summary','χωρίς βάση σύγκρισης'],
+      ['transactions','.transactions-summary-card.count','χωρίς προηγούμενη περίοδο'],
+      ['reports','#report-comparisons','Δεν υπάρχει προηγούμενη περίοδος'],
+    ]){
+      const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('state','calendar-reporting-boundary');
+      await c.send('Page.navigate',{url:url.href});
+      await waitFor("function(selector,phrase){return Boolean(document.querySelector(selector)?.textContent?.includes(phrase)&&document.querySelector('.period-control button[aria-label=\"Προηγούμενος μήνας\"]')?.disabled)}",'earliest reporting month '+page,[selector,phrase]);
+      assert(await c.call("function(){return Math.max(document.body.scrollWidth,document.documentElement.scrollWidth)<=innerWidth+1}"),'earliest reporting month contained '+page);
+      const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+      writeFileSync(evidenceDir+'/reporting-boundary-'+page+'-'+width+'.png',Buffer.from(image.data,'base64'));
+    }
+  }
   console.log('Owned controls QA passed.');
 }finally{
   c?.close();

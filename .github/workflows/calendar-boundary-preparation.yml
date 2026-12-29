@@ -17,7 +17,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm ci --prefer-offline --no-audit --no-fund
-      - run: npx --no-install vitest run tests/calendar-control.test.ts tests/reporting-period.test.ts tests/owned-controls-source.test.ts tests/shared-ui-adoption-source.test.ts tests/transactions-remediation-source.test.ts tests/temporal-money-boundaries.test.ts
+      - run: npx --no-install vitest run tests/calendar-control.test.ts tests/reporting-period.test.ts tests/owned-controls-source.test.ts tests/shared-ui-adoption-source.test.ts tests/transactions-remediation-source.test.ts tests/temporal-money-boundaries.test.ts tests/reports.test.ts tests/dashboard-accounts.test.ts tests/enhanced-budgets.test.ts tests/budgets-rules.test.ts tests/dashboard-reporting-period-source.test.ts tests/budget-rules-source.test.ts tests/reports-remediation-source.test.ts
       - run: npm run build
       - name: Run existing shared-control browser suite with boundary fixtures
         shell: bash
