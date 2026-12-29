@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { accessTokenAal, assertMutationSessionOrigin, beginTotpEnrollment, challengeTotp, clearSessionCookies, clearSessionCookiesIfCookie, getTotpFactors, requireSession, revokeSession, setSessionCookies, signInWithPassword, verifyTotp } from './auth.js';
 import { handleAccountMetadataRequest } from './accountMetadataHandler.js';
+import { parseLoginInput, parseMfaInput } from './authInput.js';
 import { handleAccountSecurityRequest } from './accountSecurityHandler.js';
 import { handleCardVaultRequest } from './cardVaultHandler.js';
 import { endCurrentDeviceSession } from './deviceSessionRegistry.js';
@@ -65,11 +66,7 @@ app.get('/api/health', (_req, res) => void handleApi(res, async () => sendJson(r
 
 app.post('/api/auth/login', (req, res) => void handleApi(res, async () => {
   assertSameOrigin(req);
-  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
-  if (!email || email.length > 254 || !email.includes('@') || password.length < 8 || password.length > 512) {
-    throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
-  }
+  const { email, password } = parseLoginInput(req.body);
   let tokens;
   try {
     tokens = await signInWithPassword(email, password);
@@ -124,9 +121,7 @@ app.post('/api/auth/mfa/enroll', (req, res) => void handleApi(res, async () => {
 
 app.post('/api/auth/mfa/verify', (req, res) => void handleApi(res, async () => {
   assertSameOrigin(req);
-  const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
-  const requestedFactorId = typeof req.body?.factorId === 'string' ? req.body.factorId.trim() : '';
-  if (!/^\d{6}$/.test(code)) throw new ApiError(401, 'INVALID_MFA_CODE', 'Invalid verification code.');
+  const { code, requestedFactorId } = parseMfaInput(req.body);
   const session = await requireSession(req, res);
   if (!(await isOwner(session.accessToken))) {
     clearSessionCookies(req, res);

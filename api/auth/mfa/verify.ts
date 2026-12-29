@@ -1,16 +1,14 @@
 import { accessTokenAal, challengeTotp, clearSessionCookies, getTotpFactors, requireSession, setSessionCookies, verifyTotp } from '../../../server/auth.js';
-import { ApiError, assertSameOrigin, handleApi, methodNotAllowed, readJsonBody, sendJson } from '../../../server/http.js';
+import { ApiError, assertSameOrigin, handleApi, methodNotAllowed, readJsonBody, sendJson, type HttpBodyRequest, type HttpJsonResponse } from '../../../server/http.js';
+import { parseMfaInput } from '../../../server/authInput.js';
 import { isOwner } from '../../../server/storage.js';
 import { isAuthRejection } from '../../../server/upstream.js';
 
-export default async function handler(req: any, res: any) {
+export default async function handler(req: HttpBodyRequest, res: HttpJsonResponse) {
   await handleApi(res, async () => {
     if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
     assertSameOrigin(req);
-    const body = await readJsonBody<{ code?: unknown; factorId?: unknown }>(req, 8 * 1024);
-    const code = typeof body.code === 'string' ? body.code.trim() : '';
-    const requestedFactorId = typeof body.factorId === 'string' ? body.factorId.trim() : '';
-    if (!/^\d{6}$/.test(code)) throw new ApiError(401, 'INVALID_MFA_CODE', 'Invalid verification code.');
+    const { code, requestedFactorId } = parseMfaInput(await readJsonBody(req, 8 * 1024));
 
     const session = await requireSession(req, res);
     if (!(await isOwner(session.accessToken))) {

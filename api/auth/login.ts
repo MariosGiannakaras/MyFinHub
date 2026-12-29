@@ -1,19 +1,15 @@
 import { accessTokenAal, clearSessionCookies, getTotpFactors, revokeSession, setSessionCookies, signInWithPassword } from '../../server/auth.js';
-import { ApiError, assertSameOrigin, handleApi, methodNotAllowed, readJsonBody, sendJson } from '../../server/http.js';
+import { ApiError, assertSameOrigin, handleApi, methodNotAllowed, readJsonBody, sendJson, type HttpBodyRequest, type HttpJsonResponse } from '../../server/http.js';
+import { parseLoginInput } from '../../server/authInput.js';
 import { isOwner } from '../../server/storage.js';
 import { isAuthRejection } from '../../server/upstream.js';
 
-export default async function handler(req: any, res: any) {
+export default async function handler(req: HttpBodyRequest, res: HttpJsonResponse) {
   await handleApi(res, async () => {
     if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
     assertSameOrigin(req);
 
-    const body = await readJsonBody<{ email?: unknown; password?: unknown }>(req, 16 * 1024);
-    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-    const password = typeof body.password === 'string' ? body.password : '';
-    if (!email || email.length > 254 || !email.includes('@') || password.length < 8 || password.length > 512) {
-      throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
-    }
+    const { email, password } = parseLoginInput(await readJsonBody(req, 16 * 1024));
 
     let tokens;
     try {
