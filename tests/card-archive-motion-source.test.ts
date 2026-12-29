@@ -6,6 +6,25 @@ const debitCss=readFileSync(new URL('../src/components/InteractivePaymentCard.cs
 const credit=readFileSync(new URL('../src/components/CanonicalCreditCardStack.tsx',import.meta.url),'utf8');
 
 describe('card archive exit-motion regression #570',()=>{
+  it('uses the existing roving keyboard contract for design radios and reveals the focused modal item',()=>{
+    const editor=readFileSync(new URL('../src/components/CardCreateDialog.tsx',import.meta.url),'utf8');
+    const modal=readFileSync(new URL('../src/hooks/useModalFocus.ts',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../scripts/cards-remediation-qa.mjs',import.meta.url),'utf8');
+    expect(editor).toContain('rovingTabDestination(key,index,buttons.length)');
+    expect(editor).toContain('tabIndex={item===designTabStop?0:-1}');
+    expect(modal).toContain('items[nextIndex].focus();');
+    expect(editor).toContain('className="card-create-body"');
+    expect(qa).toContain('card editor has a distinct scroll body without overlapping actions');
+    expect(qa).toContain('card design Tab enters visible first unselected radio');
+    expect(qa).toContain('card design End selects and reveals final radio');
+    expect(qa).toContain('card design Shift-Tab restores selected visible radio');
+  });
+  it('keeps the editor preview static while preserving meaningful archive motion',()=>{
+    const css=readFileSync(new URL('../src/styles/cards-v15-presentation.css',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../scripts/cards-remediation-qa.mjs',import.meta.url),'utf8');
+    expect(css).not.toContain('previewFloat');
+    expect(qa).toContain('card preview does not move continuously while editing');
+  });
   it('animates debit/prepaid only after confirmed slide or keyboard activation and before the reversible archive callback',()=>{
     expect(debit).toContain('async function playArchiveShred(card:HTMLElement)');
     expect(debit).toContain('if(cardRef.current)await playArchiveShred(cardRef.current);');

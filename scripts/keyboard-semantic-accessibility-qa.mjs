@@ -68,7 +68,7 @@ try{
    await c.call("function(){return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}");
  };
  const viewport=(width,height,mobile=false)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
- const navigate=async(page,heading,width,height,mobile)=>{await viewport(width,height,mobile);const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('motion','reduced');await c.send('Page.navigate',{url:url.href});await waitFor("function(text){return (document.querySelector('#main-workspace h1')?.textContent||'').includes(text)}",`${page} heading`,[heading]);await sleep(80)};
+ const navigate=async(page,heading,width,height,mobile,textSize)=>{await viewport(width,height,mobile);const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('motion','reduced');if(textSize)url.searchParams.set('text',textSize);await c.send('Page.navigate',{url:url.href});await waitFor("function(text){return (document.querySelector('#main-workspace h1')?.textContent||'').includes(text)}",`${page} heading`,[heading]);await sleep(80)};
  const shot=async name=>{const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/${name}.png`,Buffer.from(image.data,'base64'))};
  const semanticAudit=()=>c.call(`function(){
    const visible=el=>{const closedDetails=el.closest?.('details:not([open])');if(closedDetails&&!(el.matches('summary')&&el.parentElement===closedDetails))return false;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'};
@@ -396,6 +396,50 @@ try{
  }
  await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
  await waitFor("function(){return !document.querySelector('.top-actions .app-tooltip-bubble[data-positioned=true]')}",'tooltip closes after leaving anchor and bubble');
+ // The 96-cell matrix exposed a broken last character in the longest
+ // mobile navigation label at 320px. Measure actual text fragments and
+ // hit targets under both themes/readability preferences, active and inactive.
+ const assertCompactNavigation=async(width,height,textSize,theme,page)=>{
+   const geometry=await c.call(`function(){
+     const nav=document.querySelector('.mobile-nav'),nr=nav.getBoundingClientRect();
+     const labels=[...nav.querySelectorAll('button')].map(button=>{
+       const label=button.querySelector('span'),r=button.getBoundingClientRect(),range=document.createRange();
+       range.selectNodeContents(label);
+       const rects=[...range.getClientRects()],center=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);
+       return {label:label.textContent,lines:rects.length,font:parseFloat(getComputedStyle(label).fontSize),buttonFont:getComputedStyle(button).fontSize,token:getComputedStyle(button).getPropertyValue('--ux-tiny-size').trim(),width:r.width,height:r.height,contained:rects.every(t=>t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1),reachable:button.contains(center)};
+     });
+     return {labels,contained:nr.left>=0&&nr.right<=innerWidth+1&&nr.bottom<=innerHeight+1,theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize,rootToken:getComputedStyle(document.documentElement).getPropertyValue('--ux-tiny-size').trim()};
+   }`);
+   const minimum=textSize==='large'?12:11;
+   const valid=geometry.contained&&geometry.theme===theme&&geometry.textSize===textSize&&geometry.labels.length===6&&geometry.labels.every(row=>row.lines===1&&row.font>=minimum&&row.width>=43.5&&row.height>=44&&row.contained&&row.reachable);
+   if(!valid){
+     await shot('keyboard-mobile-nav-failure-'+width+'-'+textSize+'-'+theme+'-'+page);
+     await c.send('DOM.enable');await c.send('CSS.enable');
+     const root=await c.send('DOM.getDocument');
+     const node=await c.send('DOM.querySelector',{nodeId:root.root.nodeId,selector:'.mobile-nav button[data-nav-page=transactions] span'});
+     const rules=await c.send('CSS.getMatchedStylesForNode',{nodeId:node.nodeId});
+     const fontRules=matches=>(matches??[]).flatMap(({rule})=>{
+       const properties=rule.style.cssProperties.filter(property=>['font','font-size','--ux-tiny-size'].includes(property.name)).map(({name,value,important})=>({name,value,important}));
+       return properties.length?[{selector:rule.selectorList.text,properties}]:[];
+     });
+     console.error('Compact navigation font cascade witness '+JSON.stringify({direct:fontRules(rules.matchedCSSRules),inherited:(rules.inherited??[]).map(item=>fontRules(item.matchedCSSRules))}));
+   }
+   assert(valid,'compact mobile navigation labels remain whole and targets reachable '+width+'/'+textSize+'/'+theme+'/'+page+' '+JSON.stringify(geometry));
+ };
+ for(const width of [320,375])for(const textSize of ['normal','large'])for(const theme of ['light','dark']){
+   const height=width===320?740:812;
+   // Use the fixture's real finance-backed text preference, rather than
+   // mutating the DOM attribute independently of React's preference state.
+   await navigate('dashboard',pages.dashboard,width,height,true,textSize);
+   await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme)}",[theme]);
+   await waitFor("function(size,theme){return document.documentElement.dataset.textSize===size&&document.documentElement.dataset.theme===theme}",'compact navigation actual fixture preferences',[textSize,theme]);
+   await c.call("async function(){await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}");
+   await assertCompactNavigation(width,height,textSize,theme,'dashboard');
+   assert(await c.call("function(){const b=document.querySelector('.mobile-nav button[data-nav-page=transactions]');b?.click();return Boolean(b)}"),'compact navigation actual Transactions route');
+   await waitFor("function(){return document.querySelector('.app-shell')?.dataset.page==='transactions'&&!!document.querySelector('.mobile-nav button[data-nav-page=transactions][aria-current=page]')}",'compact Transactions current navigation');
+   await assertCompactNavigation(width,height,textSize,theme,'transactions');
+   if(width===320)await shot('keyboard-mobile-nav-'+width+'-'+textSize+'-'+theme);
+ }
  // Actual mobile More typography, labels and scroll containment at the
  // former awkward wrapping width and the user's larger-text preference.
  for(const [width,height,textSize,theme] of [[375,812,'normal','light'],[390,700,'large','dark'],[640,480,'large','light']]){
@@ -576,13 +620,56 @@ try{
      const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
      const r=main.getBoundingClientRect(),ar=action.getBoundingClientRect();
      const bg=background(main);
-     return {scheme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',description:ratio(color(main.querySelector('.copy p')),bg),eyebrow:ratio(color(main.querySelector('.eyebrow')),bg),action:ratio(color(action),background(action)),link:action.getAttribute('href'),height:ar.height,contained:r.left>=-1&&r.right<=innerWidth+1&&ar.left>=r.left-1&&ar.right<=r.right+1,overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth};
+     return {visualHidden:getComputedStyle(main.querySelector('.visual')).display==='none',firstActionVisible:ar.top>=0&&ar.bottom<=innerHeight+1,scheme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',description:ratio(color(main.querySelector('.copy p')),bg),eyebrow:ratio(color(main.querySelector('.eyebrow')),bg),action:ratio(color(action),background(action)),link:action.getAttribute('href'),height:ar.height,contained:r.left>=-1&&r.right<=innerWidth+1&&ar.left>=r.left-1&&ar.right<=r.right+1,overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth};
    }`);
    assert(staticFallback.scheme===scheme&&staticFallback.description>=4.5&&staticFallback.eyebrow>=4.5&&staticFallback.action>=4.5&&staticFallback.height>=44&&staticFallback.contained&&staticFallback.overflow<=1&&staticFallback.link==='/#/dashboard','static fallback contrast and recovery action '+JSON.stringify(staticFallback));
+   if(width===320)assert(staticFallback.visualHidden&&staticFallback.firstActionVisible,'compact static 404 prioritizes recovery before scrolling '+JSON.stringify(staticFallback));
+   await shot('keyboard-static-404-initial-'+scheme+'-'+width);
    await pressTab();
    await waitFor("function(){const a=document.querySelector('main a.action'),s=getComputedStyle(a);return document.activeElement===a&&a.matches(':focus-visible')&&s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=2}",'static fallback visible keyboard focus '+scheme+' '+width);
    await shot('keyboard-static-404-'+scheme+'-'+width);
  }
+ // Test the actual standalone desktop recovery document and renderer against
+ // a local synthetic bridge only. No Electron IPC, production credentials or data.
+ await c.send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
+   if(location.pathname!=='/desktop/setup.html'||new URLSearchParams(location.search).get('qaRecovery')!=='1')return;
+   const fixture={code:'SYNTHETIC_STARTUP_FAILURE',stage:'qa-recovery',message:'Συνθετική αποτυχία εκκίνησης',detail:('Συνθετική γραμμή διάγνωσης χωρίς ιδιωτικά στοιχεία.\\n').repeat(24)};
+   const qa={fixture,retryCalls:0,copyCalls:0};
+   globalThis.__recoveryQa=qa;
+   window.myFinHubDesktop={
+     getRecoveryState:()=>Promise.resolve({progress:8,message:fixture.message,error:fixture}),
+     onStartupProgress:callback=>{qa.progress=callback;return ()=>{}},
+     retryStartup:()=>{qa.retryCalls++;return new Promise(resolve=>{qa.retry=resolve})},
+     copyStartupDiagnostics:()=>{qa.copyCalls++;return new Promise(resolve=>{qa.copy=resolve})}
+   };
+ })()`});
+ await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ await viewport(320,640,false);
+ await c.send('Page.navigate',{url:new URL('/desktop/setup.html?qaRecovery=1',baseUrl).href});
+ await waitFor("function(){return document.querySelector('#diagnostic-code')?.textContent==='SYNTHETIC_STARTUP_FAILURE'&&!document.querySelector('#diagnostic-panel').hidden}",'native recovery local fixture ready');
+ const recoveryInitial=await c.call("function(){const shell=document.querySelector('main'),detail=document.querySelector('#diagnostic-detail'),buttons=[...document.querySelectorAll('.actions button')];return {overflow:document.documentElement.scrollWidth-innerWidth,contained:shell.getBoundingClientRect().right<=innerWidth+1,scrollable:detail.scrollHeight>detail.clientHeight&&detail.tabIndex===0,live:document.querySelectorAll('[role=status],[aria-live]').length,targets:buttons.every(b=>b.getBoundingClientRect().height>=44)}}");
+ assert(recoveryInitial.overflow<=1&&recoveryInitial.contained&&recoveryInitial.scrollable&&recoveryInitial.live===1&&recoveryInitial.targets,'native recovery reflow, one live status and keyboard-scrollable diagnostics '+JSON.stringify(recoveryInitial));
+ await pressTab();
+ await waitFor("function(){const d=document.querySelector('#diagnostic-detail');return document.activeElement===d&&d.matches(':focus-visible')}",'native diagnostics reachable by keyboard');
+ await pressTab();
+ await waitFor("function(){return document.activeElement===document.querySelector('#retry')}",'native retry follows diagnostic details');
+ await pressSpace();
+ await waitFor("function(){const b=document.querySelector('#retry');return b.disabled&&b.getAttribute('aria-busy')==='true'&&globalThis.__recoveryQa?.retryCalls===1&&getComputedStyle(b).cursor==='not-allowed'}",'native pending retry is visibly disabled and busy');
+ await shot('keyboard-native-recovery-pending-320');
+ await c.call("function(){const q=globalThis.__recoveryQa;q.retry({ok:false,error:q.fixture})}");
+ await waitFor("function(){const b=document.querySelector('#retry');return !b.disabled&&!b.hasAttribute('aria-busy')&&document.activeElement===b&&!document.querySelector('#diagnostic-panel').hidden}",'native failed retry restores focus and diagnostics');
+ await pressTab();
+ await waitFor("function(){return document.activeElement===document.querySelector('#copy-diagnostics')}",'native copy action is keyboard reachable');
+ await pressSpace();
+ await waitFor("function(){const b=document.querySelector('#copy-diagnostics');return b.disabled&&b.getAttribute('aria-busy')==='true'&&globalThis.__recoveryQa?.copyCalls===1}",'native diagnostic copy pending');
+ // A deliberate focus move during async work must win over restoration.
+ await c.call("function(){document.querySelector('#retry').focus();globalThis.__recoveryQa.copy({ok:true})}");
+ await waitFor("function(){return !document.querySelector('#copy-diagnostics').disabled&&document.activeElement===document.querySelector('#retry')&&document.querySelector('#status').textContent.includes('αντιγράφηκαν')}",'native copy receipt preserves deliberate focus move');
+ await shot('keyboard-native-recovery-copy-320');
+ await viewport(720,500,false);
+ await c.send('Page.navigate',{url:new URL('/desktop/setup.html?qaRecovery=missing',baseUrl).href});
+ await waitFor("function(){return document.querySelector('#diagnostic-code')?.textContent==='DESKTOP_BRIDGE_UNAVAILABLE'&&document.querySelector('#retry').disabled&&document.querySelector('#copy-diagnostics').disabled}",'native unavailable bridge fails closed with disabled actions');
+ await shot('keyboard-native-recovery-unavailable-720');
  await c.send('Emulation.setEmulatedMedia',{features:[]});
  writeFileSync(`${evidenceDir}/summary.json`,JSON.stringify(summary,null,2));
  console.log('Keyboard and semantic accessibility QA passed across all primary routes on desktop/mobile, shared modal focus contracts and the 404 recovery surface.');

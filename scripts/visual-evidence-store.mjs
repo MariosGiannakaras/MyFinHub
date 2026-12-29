@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { isAbsolute, relative, resolve } from 'node:path';
 
 const repositoryRoot=process.cwd();
 const packageVersion=JSON.parse(readFileSync(resolve(repositoryRoot,'package.json'),'utf8')).version;
@@ -57,20 +57,126 @@ function pngFiles(root){
   visit(root);return files.sort();
 }
 
-export function persistSuiteEvidence({key,surface,evidenceDirs,context=visualEvidenceContext()}){
+export function persistSuiteEvidence({key,surface,evidenceDirs,traceEvidence,context=visualEvidenceContext()}){
   const sources=evidenceDirs.filter(Boolean).filter(existsSync);
   const captures=sources.flatMap((dir,index)=>pngFiles(dir).map(file=>({dir,file,index})));
   if(!captures.length)return 0;
   const targetDir=resolve(context.evidenceRoot,sanitize(surface));mkdirSync(targetDir,{recursive:true});
   const marker=`__qa-${sanitize(key)}__`;
   for(const name of readdirSync(targetDir))if(name.includes(marker)&&(name.endsWith('.png')||name===`qa-${sanitize(key)}.json`))rmSync(resolve(targetDir,name),{force:true});
-  const outputs=[],checksums={};
+  const outputs=[],checksums={},dimensions={};
   for(const capture of captures){
     const sourceName=sanitize(relative(capture.dir,capture.file).replace(/\.png$/i,''));
     const fileName=`${context.appVersion}__${context.timestamp}${marker}${capture.index?`source-${capture.index}__`:''}${sourceName}.png`;
-    const target=resolve(targetDir,fileName);copyFileSync(capture.file,target);
-    const output=relative(context.repositoryRoot,target).replaceAll('\\','/');outputs.push(output);checksums[output]=createHash('sha256').update(readFileSync(target)).digest('hex');
+    const target=resolve(targetDir,fileName);
+    const output=relative(context.repositoryRoot,target).replaceAll('\\','/');
+    if(outputs.includes(output))throw new Error('Duplicate normalized QA capture path: '+key);
+    copyFileSync(capture.file,target);
+    outputs.push(output);checksums[output]=createHash('sha256').update(readFileSync(target)).digest('hex');
+    dimensions[output]=pngDimensions(readFileSync(target));
   }
-  writeFileSync(resolve(targetDir,`qa-${sanitize(key)}.json`),`${JSON.stringify({schemaVersion:2,layout:'surface-first-latest-only',appVersion:context.appVersion,suite:key,surface,generatedAt:context.generatedAt,timeZone:context.timeZone,source:context.source??{sha:context.sourceSha,shortSha:context.shortSha,branch:context.sourceBranch},screenshots:outputs,checksums},null,2)}\n`);
+  const traceFile=traceEvidence==='natural-overlay-motion'&&sources.map(dir=>resolve(dir,'natural-overlay-motion.json')).find(existsSync);
+  const motionTrace=traceFile?validateMotionTrace(readManifest(traceFile)):undefined;
+  writeFileSync(resolve(targetDir,`qa-${sanitize(key)}.json`),`${JSON.stringify({schemaVersion:2,layout:'surface-first-latest-only',appVersion:context.appVersion,suite:key,surface,generatedAt:context.generatedAt,timeZone:context.timeZone,source:context.source??{sha:context.sourceSha,shortSha:context.shortSha,branch:context.sourceBranch},screenshots:outputs,checksums,dimensions,motionTrace},null,2)}\n`);
   return outputs.length;
+}
+
+function pngDimensions(bytes){
+  if(bytes.length<33||!bytes.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex'))||
+    bytes.readUInt32BE(8)!==13||bytes.toString('ascii',12,16)!=='IHDR')throw new Error('Invalid PNG capture header.');
+  const width=bytes.readUInt32BE(16),height=bytes.readUInt32BE(20);
+  if(!width||!height)throw new Error('Empty PNG capture dimensions.');
+  return {width,height};
+}
+const requireEvidence=(ok,message)=>{if(!ok)throw new Error('Routine evidence: '+message)};
+const sameSource=(actual,expected)=>actual?.sha===expected.sha&&
+  (!expected.pullRequestHead||actual.pullRequestHead===expected.pullRequestHead&&actual.pullRequestBase===expected.pullRequestBase);
+const safePath=value=>typeof value==='string'&&value.length>0&&!isAbsolute(value)&&!value.includes('\\')&&value.split('/').every(part=>part&&part!=='.'&&part!=='..');
+const readManifest=path=>JSON.parse(readFileSync(path,'utf8'));
+
+function validateMotionTrace(rows){
+  requireEvidence(Array.isArray(rows)&&rows.length===2,'missing natural overlay motion trace');
+  const seen=new Set();
+  return rows.map(row=>{
+    requireEvidence(['no-preference','reduce'].includes(row?.preference)&&!seen.has(row.preference)&&
+      Number.isFinite(row.at)&&row.at>=0&&typeof row.exitPresent==='boolean'&&row.settled===true&&
+      (row.exitPresent?Number.isFinite(row.opacity)&&row.opacity>=0&&row.opacity<=1:row.opacity===null),'invalid natural overlay motion trace');
+    seen.add(row.preference);
+    return {preference:row.preference,at:row.at,exitPresent:row.exitPresent,opacity:row.opacity,settled:true};
+  });
+}
+function inside(root,path){
+  const rel=relative(root,path);
+  return Boolean(rel&&!isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('../')&&!rel.startsWith('..\\'));
+}
+function evidenceSource(context){
+  const source=context.source??{sha:context.sourceSha};
+  requireEvidence(/^[a-f0-9]{40,64}$/.test(source.sha),'missing exact checkout identity');
+  return source;
+}
+function addCapture(root,seen,path,checksum,dimensions){
+  requireEvidence(inside(root,path)&&!seen.has(path),'outside or duplicate capture path');
+  requireEvidence(existsSync(path)&&statSync(path).isFile(),'missing PNG');
+  requireEvidence(realpathSync(path)===path&&inside(realpathSync(root),realpathSync(path)),'symlinked or outside capture');
+  const bytes=readFileSync(path),actual=pngDimensions(bytes);
+  requireEvidence(/^[a-f0-9]{64}$/.test(checksum)&&createHash('sha256').update(bytes).digest('hex')===checksum,'PNG checksum mismatch');
+  requireEvidence(dimensions?.width===actual.width&&dimensions?.height===actual.height,'PNG dimensions mismatch');
+  seen.add(path);
+}
+export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=new Set()}){
+  const root=resolve(context.evidenceRoot),source=evidenceSource(context);
+  const full=readManifest(resolve(root,'manifest.json'));
+  requireEvidence(['baseline','route-theme'].includes(matrix)&&full.matrix===matrix&&full.schemaVersion===2&&sameSource(full.source,source)&&Array.isArray(full.screenshots),'wrong full-page matrix, source or schema');
+  const views=matrix==='baseline'?coverage.routeMatrix.requiredViewports.filter(v=>['desktop','mobile'].includes(v.id)):coverage.routeMatrix.requiredViewports;
+  const themes=matrix==='baseline'?['observed']:coverage.routeMatrix.themes;
+  const expectedCells=new Set(coverage.routeIds.flatMap(page=>views.flatMap(v=>themes.map(theme=>page+'|'+v.id+'|'+v.width+'|'+v.height+'|'+theme))));
+  requireEvidence(expectedCells.size>0&&expectedCells.size===coverage.routeIds.length*views.length*themes.length&&
+    (matrix==='baseline'?views.length===2:views.length===4&&themes.length===2),'invalid full-page requirements');
+  const cells=new Set();
+  for(const row of full.screenshots){
+    const {mode,width,height}=row.viewport??{};
+    const cell=row.page+'|'+mode+'|'+width+'|'+height+'|'+(matrix==='baseline'?'observed':row.theme);
+    requireEvidence(expectedCells.has(cell)&&!cells.has(cell),'unexpected or duplicate full-page cell');
+    requireEvidence(safePath(row.file)&&row.file.startsWith('visual-qa/'+row.page+'/')&&row.file.endsWith('.png'),'unsafe full-page capture path');
+    requireEvidence(['light','dark'].includes(row.theme)&&['reduce','no-preference'].includes(row.motionPreference)&&
+      Array.isArray(row.privacyControls)&&row.privacyControls.every(value=>typeof value==='boolean')&&
+      row.fixture?.path==='/qa.html'&&row.fixture.page===row.page&&row.fixture.visual===true&&
+      row.observedViewport?.width===width&&row.observedViewport?.height===height&&row.truncated===false,'missing or incorrect observed capture context');
+    addCapture(root,seen,resolve(root,row.file.slice('visual-qa/'.length)),row.sha256,row.capture);
+    cells.add(cell);
+  }
+  requireEvidence(cells.size===expectedCells.size,'missing full-page '+matrix+' cell');
+  return {schemaVersion:1,source,matrix,captures:cells.size,cells:[...cells].sort(),limitations:'Captured route/theme/viewport cells and file integrity only; not task, interaction or professional visual acceptance.'};
+}
+
+// Validate the actual generated evidence, not a guessed mapping from a
+// filename to a user task. Assertion-only suites are explicitly declared by
+// the coordinator. A pass here proves integrity and the requested route matrix,
+// NOT that every reachable UI state or professional UX criterion was reviewed.
+export function verifyRoutineEvidence({context,suites,coverage,matrix='baseline'}){
+  const root=resolve(context.evidenceRoot),seen=new Set(),manifests=[],suiteKeys=new Set();
+  const expectedSource=evidenceSource(context);
+  for(const item of suites){
+    requireEvidence(!suiteKeys.has(item.key),'duplicate registered suite');suiteKeys.add(item.key);
+    if(item.evidence==='assertions'){
+      manifests.push({key:item.key,kind:'assertions',captures:0,reason:item.evidenceReason});continue;
+    }
+    if(item.key==='full-page')continue;
+    requireEvidence(item.persist!==false,'unknown evidence exception');
+    const m=readManifest(resolve(root,sanitize(item.surface),'qa-'+sanitize(item.key)+'.json'));
+    requireEvidence(m.schemaVersion===2&&m.suite===item.key&&m.surface===item.surface&&sameSource(m.source,expectedSource),'wrong suite or source identity: '+item.key);
+    requireEvidence(Array.isArray(m.screenshots)&&m.screenshots.length>0&&Object.keys(m.checksums??{}).length===m.screenshots.length&&Object.keys(m.dimensions??{}).length===m.screenshots.length,'empty or incomplete manifest: '+item.key);
+    for(const file of m.screenshots){
+      requireEvidence(safePath(file)&&file.endsWith('.png'),'unsafe focused capture path');
+      addCapture(root,seen,resolve(context.repositoryRoot,file),m.checksums[file],m.dimensions[file]);
+    }
+    const motionTrace=item.traceEvidence==='natural-overlay-motion'?validateMotionTrace(m.motionTrace):undefined;
+    manifests.push({key:item.key,kind:'screenshots',captures:m.screenshots.length,motionTrace});
+  }
+  requireEvidence(suiteKeys.has('full-page'),'missing full-page suite');
+  const full=verifyFullPageEvidence({context,coverage,matrix,seen});
+  manifests.push({key:'full-page',kind:matrix,captures:full.captures});
+  const actual=pngFiles(root);
+  requireEvidence(actual.length===seen.size&&actual.every(path=>seen.has(path)),'unlisted PNG or missing manifest capture');
+  return {schemaVersion:1,source:expectedSource,suites:manifests,matrix,baselineCells:matrix==='baseline'?full.captures:undefined,routeCells:full.captures,captures:seen.size,limitations:'Integrity and captured route coverage only; focused screenshot names do not prove every UI state, task, or criterion was reviewed.'};
 }

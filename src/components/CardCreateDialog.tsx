@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { AppSelectInput } from './AppSelectInput';
 import { AppTextInput } from './AppTextInput';
 import { BankBrandMark } from './BankBrandMark';
@@ -8,6 +8,7 @@ import { Button } from './Button';
 import { FormError } from './FormError';
 import { IconButton } from './IconButton';
 import { useModalFocus } from '../hooks/useModalFocus';
+import { rovingTabDestination } from '../lib/rovingTabDestination';
 import { cardBrandSurfaceTone, cardThemeClass, defaultDesignForCard, designsForBank } from '../lib/cardDesigns';
 import type { CardBank, CardKind, CardNetwork, FinanceData, PaymentCard } from '../types';
 import './CardCreateDialog.css';
@@ -41,6 +42,7 @@ export function CardCreateDialog({
       ? designs.filter(item=>item.kind!=='credit')
       : designs.filter(item=>item.kind==='debit');
   const selected=displayedDesigns.find(item=>item.id===designId);
+  const designTabStop=selected??displayedDesigns[0];
 
   useEffect(()=>{
     if(!open)return;
@@ -65,6 +67,19 @@ export function CardCreateDialog({
     if(!networkTouched)setNetwork(item.network);
     setError('');
   };
+  const onDesignKeyDown=(event:KeyboardEvent<HTMLDivElement>)=>{
+    if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+    const buttons=[...event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="radio"]')];
+    const index=buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const key=event.key==='ArrowDown'?'ArrowRight':event.key==='ArrowUp'?'ArrowLeft':event.key;
+    const next=rovingTabDestination(key,index,buttons.length);
+    if(next===null)return;
+    event.preventDefault();
+    const item=displayedDesigns[next];
+    if(!item)return;
+    pickDesign(item.id);
+    buttons[next]?.focus();
+  };
   const changeBank=(next:string)=>{setBankId(next);setDesignId('');setNetworkTouched(false);setError('')};
   const changeKind=(next:CardKind)=>{setKind(next);setDesignId('');setNetworkTouched(false);setError('')};
   const submit=()=>{
@@ -81,15 +96,17 @@ export function CardCreateDialog({
   return <div className="picker-backdrop open prototype-card-picker" aria-hidden="false" onMouseDown={onClose}>
     <section ref={ref} className="picker card-create-modal surface-raised" role="dialog" aria-modal="true" aria-labelledby="card-create-title" aria-describedby={error?'card-create-error':undefined} tabIndex={-1} onMouseDown={event=>event.stopPropagation()}>
       <div className="picker-head"><div><h2 id="card-create-title">{initialCard?`Επεξεργασία κάρτας · ${initialCard.nickname}`:kindLock==='credit'?'Νέα πιστωτική κάρτα':`Νέα κάρτα${banks.length===1?` · ${bank.name}`:''}`}</h2><p>{initialCard?'Άλλαξε τα βασικά χαρακτηριστικά της κάρτας. Τα κρυπτογραφημένα PAN, λήξη και CVV παραμένουν ανέπαφα και διαχειρίζονται ξεχωριστά από τα «Ασφαλή στοιχεία».':'Συμπλήρωσε τα βασικά χαρακτηριστικά. Στο επόμενο βήμα θα αποθηκεύσεις με ασφάλεια αριθμό, λήξη και CVV πριν δημιουργηθεί η κάρτα.'}</p></div><IconButton className="close-picker" aria-label="Κλείσιμο" onClick={onClose}>×</IconButton></div>
+      <div className="card-create-body">
       <div className="card-preview-stage" aria-label={initialCard?"Προεπισκόπηση επεξεργασμένης κάρτας":"Προεπισκόπηση νέας κάρτας"}><div className="card-preview-shell"><article className={`payment-card prototype-payment-card ${selected?cardThemeClass(preview):'card-preview-neutral'}`} data-card-tone={selected?cardBrandSurfaceTone(preview):'light'}><div className="card-inner"><header className="card-header"><div className="card-brand-block"><div className="card-brand"><BankBrandMark id={bank.id} name={bank.name} compact={false} role="card-mark" surfaceTone={selected?cardBrandSurfaceTone(preview):'light'}/></div><div className="card-nickname">{preview.nickname}</div></div></header><div className="card-body"><div className="card-number-wrap"><div className="card-number preview-placeholder">•••• •••• •••• ••••</div></div><div className="card-fields"><div className="card-field"><span className="card-field-label">VALID THRU</span><div className="card-field-line"><span className="card-field-value preview-placeholder">MM/YY</span></div></div><div className="card-field"><span className="card-field-label">CVV</span><div className="card-field-line"><span className="card-field-value preview-placeholder">CVV</span></div></div><CardNetworkMark network={network} detail={kindLabel(resolvedKind,selected?.formFactor==='virtual')}/></div></div></div></article></div></div>
       <div className="modal-form-grid">
         {banks.length>1?<div className="modal-field"><label>Τράπεζα</label><AppSelectInput aria-label="Τράπεζα κάρτας" value={bank.id} onChange={event=>changeBank(event.target.value)}>{banks.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</AppSelectInput></div>:null}
         <div className="modal-field"><label>Όνομα κάρτας</label><AppTextInput data-autofocus="true" aria-label="Όνομα κάρτας" maxLength={36} value={nickname} onChange={event=>setNickname(event.target.value)} placeholder="π.χ. Blue Debit"/></div>
         {!kindLock&&selectableKinds.length>1?<div className="modal-field"><label>Τύπος</label><AppSelectInput aria-label="Τύπος κάρτας" value={kind} onChange={event=>changeKind(event.target.value as CardKind)}>{selectableKinds.map(item=><option key={item} value={item}>{kindOptionLabel(item)}</option>)}</AppSelectInput></div>:null}
         <div className="modal-field"><label>Δίκτυο</label><AppSelectInput aria-label="Δίκτυο κάρτας" value={network} onChange={event=>{setNetwork(event.target.value as CardNetwork);setNetworkTouched(true)}}><option value="visa">Visa</option><option value="mastercard">Mastercard</option></AppSelectInput></div>
-        <div className="modal-field design-field"><label>Σχέδιο / χρώμα</label><div className="design-picker" role="radiogroup" aria-label="Σχέδιο κάρτας">{displayedDesigns.map(item=><button key={item.id} type="button" className="design-option" role="radio" aria-checked={selected?.id===item.id} onClick={()=>pickDesign(item.id)}><span className="design-swatch" style={{background:item.swatch}}/><b>{item.label}</b><small>{item.note}</small></button>)}</div></div>
+        <div className="modal-field design-field"><label>Σχέδιο / χρώμα</label><div className="design-picker" role="radiogroup" aria-label="Σχέδιο κάρτας" onKeyDown={onDesignKeyDown}>{displayedDesigns.map(item=><button key={item.id} type="button" className="design-option" role="radio" aria-checked={selected?.id===item.id} tabIndex={item===designTabStop?0:-1} onClick={()=>pickDesign(item.id)}><span className="design-swatch" style={{background:item.swatch}}/><b>{item.label}</b><small>{item.note}</small></button>)}</div></div>
       </div>
       {error?<FormError id="card-create-error">{error}</FormError>:null}
+      </div>
       <div className="modal-actions"><Button variant="secondary" className="modal-secondary" onClick={onClose}>Ακύρωση</Button><Button variant="primary" className="modal-primary" onClick={submit}>{initialCard?'Αποθήκευση αλλαγών':<><Plus/> Προσθήκη κάρτας</>}</Button></div>
     </section>
   </div>;

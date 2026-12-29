@@ -41,6 +41,9 @@ describe('#649 I23.02 explicit rendered state coverage inventory',()=>{
    expect(baseline).toContain("mode:'desktop',width:1440,height:1000");
    expect(baseline).toContain("mode:'mobile',width:375,height:812");
    expect(manifest.routeMatrix.baselineActuallyAutomated).toContain('other required cells remain');
+   expect(baseline).toContain("MYFINHUB_UX_FULL_ROUTE_MATRIX==='1'?'route-theme':'baseline'");
+   expect(baseline).toContain('coverage.routeMatrix.requiredViewports.map');
+   expect(baseline).toContain('verifyFullPageEvidence({context,coverage,matrix})');
  });
  it('owns auth, seven Settings tabs, overlays, negative and privacy states using real registered QA suites',()=>{
    const runner=read('scripts/run-rendered-qa.mjs');

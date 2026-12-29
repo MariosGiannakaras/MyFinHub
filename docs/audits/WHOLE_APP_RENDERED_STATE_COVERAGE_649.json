@@ -59,7 +59,7 @@
     ],
     "requirement": "Each route × viewport × theme is a target matrix cell, not proof of a completed capture",
     "baselineRunner": "scripts/ui-ux-visual-evidence-qa.mjs",
-    "baselineActuallyAutomated": "12 routes × desktop 1440 and mobile 375; other required cells remain a distinct final coverage gap",
+    "baselineActuallyAutomated": "12 routes × desktop 1440 and mobile 375 by default; opt-in MYFINHUB_UX_FULL_ROUTE_MATRIX=1 executes all 96 declared route/viewport/theme cells in the same runner. other required cells remain unaccepted until actual matching-head evidence is inspected.",
     "status": "pending-final-ready-qa"
   },
   "namedSurfaces": [
@@ -166,6 +166,7 @@
       "security/real-stack where applicable",
       "visual evidence inspection"
     ],
-    "unresolved": "Do not represent unexecuted cross-product states as passing. Any missing final route/theme/viewport/state combination remains a documented gap."
+    "unresolved": "Do not represent unexecuted cross-product states as passing. Any missing final route/theme/viewport/state combination remains a documented gap.",
+    "integrity": "Routine coordinator verifies exact source, expected capture suites, SHA-256, actual PNG dimensions, uniqueness and desktop/mobile route cells, with explicit assertion-only owners. Integrity is not visual or task acceptance; remaining matrix and state evidence must be reviewed separately. The opt-in route-theme matrix verifies all 96 exact cells and actual viewport/theme/fixture metadata. The normal runner retains bounded natural-overlay motion trace in the keyboard manifest. No automatic visual/task acceptance."
   }
 }

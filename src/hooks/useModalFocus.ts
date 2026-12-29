@@ -115,7 +115,7 @@ export function useModalFocus<T extends HTMLElement>(open: boolean, preferred?: 
       const first = items[0];
       const last = items[items.length - 1];
       if (!root.contains(document.activeElement)) {
-        (event.shiftKey?last:first).focus({ preventScroll: true });
+        (event.shiftKey?last:first).focus();
         return;
       }
       const current=document.activeElement instanceof HTMLElement?document.activeElement:null;
@@ -125,7 +125,9 @@ export function useModalFocus<T extends HTMLElement>(open: boolean, preferred?: 
         :event.shiftKey
           ?(currentIndex-1+items.length)%items.length
           :(currentIndex+1)%items.length;
-      items[nextIndex].focus({ preventScroll: true });
+      // Sequential keyboard navigation must reveal controls in scrollable
+      // modal bodies; preserve preventScroll only for restoration/entry.
+      items[nextIndex].focus();
     };
     document.addEventListener('keydown', trap);
     return () => {
