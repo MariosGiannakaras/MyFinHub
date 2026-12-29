@@ -54,6 +54,8 @@ jobs:
           node scripts/clean-code-inventory.mjs > "$RUNNER_TEMP/myfinhub-source-audit/inventory.json"
           node scripts/clean-code-source-scan.mjs > "$RUNNER_TEMP/myfinhub-source-audit/source-scan.json"
           node scripts/clean-code-config-scan.mjs > "$RUNNER_TEMP/myfinhub-source-audit/config-scan.json"
+          node scripts/ui-ux-inventory.mjs > "$RUNNER_TEMP/myfinhub-source-audit/ui-inventory.json"
+          node scripts/ui-ux-review-closure.mjs > "$RUNNER_TEMP/myfinhub-source-audit/ui-review-worklist.json"
           node --test scripts/clean-code-platform-scan-selftest.mjs
           node scripts/clean-code-platform-scan.mjs linux > "$RUNNER_TEMP/myfinhub-source-audit/platform-linux.json"
           node -e 'for(const file of process.argv.slice(1)){const r=require(file);console.log(JSON.stringify({commit:r.commit,tree:r.tree,totals:r.totals??{tracked:r.total}},null,2))}' "$RUNNER_TEMP/myfinhub-source-audit/inventory.json" "$RUNNER_TEMP/myfinhub-source-audit/source-scan.json" "$RUNNER_TEMP/myfinhub-source-audit/config-scan.json" "$RUNNER_TEMP/myfinhub-source-audit/platform-linux.json"

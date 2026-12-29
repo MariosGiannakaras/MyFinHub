@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TextDecoder } from 'node:util';
 import { inventory } from './clean-code-inventory.mjs';
+import { reviewUiTree, uiReviewIdentity } from './ui-ux-review-closure.mjs';
 
 export const closurePath='quality/clean-code-release-closure.json';
 export const criterionIds=Object.freeze([
@@ -80,7 +81,7 @@ function main(args){
   requireCondition(git(cwd,['status','--porcelain=v1','-z','--untracked-files=all','--ignore-submodules=none']).length===0,'Release audit requires a clean committed checkout.');
   const tracked=inventory(cwd);
   if(args.length){
-    console.log(JSON.stringify({commit:tracked.commit,tree:tracked.tree,...sourceIdentity(tracked)},null,2));
+    console.log(JSON.stringify({commit:tracked.commit,tree:tracked.tree,...sourceIdentity(tracked),uiReviewSourceDigest:uiReviewIdentity(tracked)},null,2));
     return;
   }
   sourceIdentity(tracked);
@@ -89,6 +90,8 @@ function main(args){
   requireCondition(bytes.length>0&&bytes.length<=4*1024*1024,'Invalid release audit ledger size.');
   const ledger=JSON.parse(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes));
   const result=verifyReleaseClosure(tracked,ledger);
+  const ui=reviewUiTree(cwd,tracked,{complete:true});
+  console.log('UI review closure verified: '+ui.worklist.length+' explicit review requirements.');
   console.log('Release audit closure verified: '+tracked.commit+'; '+result.trackedFiles+' tracked files, '+result.criterionSurfaceVerdicts+' criterion/surface verdicts.');
 }
 
