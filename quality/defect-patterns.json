@@ -1446,6 +1446,55 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-069",
+      "title": "Accessibility score medians must not conceal concrete ARIA, contrast and visible-name violations",
+      "category": "ui-ux",
+      "severity": "high",
+      "rootCause": "Lighthouse aggregate thresholds admitted individual ARIA, contrast and label-content-name-mismatch violations in the calendar, planning, shell and reports.",
+      "prevention": "Use correct combobox/grid semantics, accessible masked-chart names, semantic contrast tokens, visible text in accessible names and per-run checks of the specific Lighthouse audits, with rendered regression evidence.",
+      "paths": [
+        "src/components/AppDateInput.tsx",
+        "src/styles/owned-entry-popovers.css",
+        "src/components/PlanningApprovedDesktop.tsx",
+        "src/styles/planning-approved-target.css",
+        "src/components/AppShell.tsx",
+        "src/pages/ReportsPage.tsx",
+        "scripts/performance-audit.mjs",
+        "scripts/lighthouse-accessibility-contract.mjs"
+      ],
+      "guards": [
+        "tests/clean-code-guards.test.ts",
+        "tests/owned-controls-source.test.ts",
+        "tests/category-management.test.ts",
+        "tests/completion-ux-contracts.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-070",
+      "title": "Direct build and audit tools require explicit pinned ownership",
+      "category": "ci-tooling",
+      "severity": "medium",
+      "rootCause": "Root code imported esbuild and PostCSS through transitive hoisting, and the Windows syntax scanner imported js-yaml through electron-builder dependencies.",
+      "prevention": "Declare the existing exact tool versions in owning manifests, synchronize root and desktop linked lock snapshots, and reject missing or drifting direct tool records before installation.",
+      "paths": [
+        "package.json",
+        "package-lock.json",
+        "desktop/package.json",
+        "desktop/package-lock.json",
+        "scripts/lockfile-coherence.mjs",
+        "scripts/lockfile-coherence-selftest.mjs"
+      ],
+      "guards": [
+        "tests/clean-code-guards.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

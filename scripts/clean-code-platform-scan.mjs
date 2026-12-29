@@ -8,7 +8,7 @@ import { inventory } from './clean-code-inventory.mjs';
 
 const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
 const maxBytes=8*1024*1024;
-const suites={linux:['.sh','.toml'],windows:['.yaml','.yml','.ps1']};
+const suites={linux:['.sh','.toml','.svg'],windows:['.yaml','.yml','.ps1']};
 const powershellParser=[
   '$ErrorActionPreference = "Stop"',
   '[Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)',
@@ -36,11 +36,12 @@ export function loadPlatformParsers(suite){
     return new Map([
       ['.sh',source=>syntaxOnly('bash',['--noprofile','--norc','-n'],source,env)],
       ['.toml',source=>syntaxOnly('python3',['-I','-c','import sys,tomllib; tomllib.loads(sys.stdin.read())'],source,env)],
+      ['.svg',source=>syntaxOnly('python3',['-I','-c','import sys,xml.etree.ElementTree as ET; source=sys.stdin.read(); assert "<!DOCTYPE" not in source.upper(); root=ET.fromstring(source); assert root.tag=="{http://www.w3.org/2000/svg}svg"'],source,env)],
     ]);
   }
   if(suite==='windows'){
     if(process.platform!=='win32')throw new Error('Windows parser suite requires Windows');
-    // Reuse the installed, locked desktop builder dependency; no new install
+    // Reuse the explicitly declared, locked desktop parser; no new install
     // or Git-independent build requirement. YAML syntax, not Actions semantics.
     const require=createRequire(new URL('../desktop/package.json',import.meta.url));
     const lock=JSON.parse(readFileSync(new URL('../desktop/package-lock.json',import.meta.url),'utf8'));
@@ -80,7 +81,7 @@ export function scanPlatformTree(cwd,ref,suite,parsers=loadPlatformParsers(suite
     files.push(row);
   }
   // Existing suites are mandatory: an accidentally emptied selection is not a pass.
-  const groups=suite==='linux'?[['.sh'],['.toml']]:[['.yaml','.yml'],['.ps1']];
+  const groups=suite==='linux'?[['.sh'],['.toml'],['.svg']]:[['.yaml','.yml'],['.ps1']];
   for(const group of groups){
     if(!files.some(row=>group.includes('.'+row.language)))findings.push({language:group.join('/'),kind:'missing-required-language'});
   }

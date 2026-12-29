@@ -13,6 +13,7 @@ describe('clean-code and security regression guards',()=>{
     'scripts/privacy-artifact-guard-selftest.mjs',
     'scripts/clean-code-config-scan-selftest.mjs',
     'scripts/lockfile-coherence-selftest.mjs',
+    'scripts/lighthouse-accessibility-contract-selftest.mjs',
     'scripts/desktop-dist-provenance-selftest.mjs',
     'scripts/clean-code-css-cascade-selftest.mjs',
     'scripts/local-postgres-smoke-selftest.mjs',

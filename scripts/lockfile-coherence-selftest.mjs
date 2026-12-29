@@ -9,17 +9,18 @@ function fixture(t){
   const root=mkdtempSync(join(tmpdir(),'myfinhub-lock-coherence-'));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   mkdirSync(join(root,'api'));mkdirSync(join(root,'desktop'));
-  const web={name:'web',version:'1.2.3',dependencies:{chart:'^1.0.0',other:'2.0.0'},devDependencies:{tool:'3.0.0'},engines:{node:'24.x'}};
+  const web={name:'web',version:'1.2.3',dependencies:{chart:'^1.0.0',other:'2.0.0'},devDependencies:{tool:'3.0.0',esbuild:'0.28.2',postcss:'8.5.35'},engines:{node:'24.x'}};
   const api={name:'api',devDependencies:{typescript:'5.9.3'}};
-  const desktop={name:'desktop',version:web.version,devDependencies:{web:'file:..',electron:'43.9.2','electron-builder':'26.18.0',esbuild:'0.28.2'}};
+  const desktop={name:'desktop',version:web.version,devDependencies:{web:'file:..',electron:'43.9.2','electron-builder':'26.18.0',esbuild:'0.28.2','js-yaml':'4.3.2'}};
   const write=(path,data)=>writeFileSync(join(root,path),JSON.stringify(data));
   for(const [prefix,manifest] of [['',web],['api/',api],['desktop/',desktop]]){
     write(prefix+'package.json',manifest);
     const lock={name:manifest.name,version:manifest.version,lockfileVersion:3,packages:{'':manifest}};
+    if(prefix==='')for(const name of ['esbuild','postcss'])lock.packages['node_modules/'+name]={version:web.devDependencies[name]};
     if(prefix==='desktop/'){
       lock.packages['..']=web;
       lock.packages['node_modules/web']={link:true,resolved:'..'};
-      for(const name of ['electron','electron-builder','esbuild'])lock.packages['node_modules/'+name]={version:desktop.devDependencies[name]};
+      for(const name of ['electron','electron-builder','esbuild','js-yaml'])lock.packages['node_modules/'+name]={version:desktop.devDependencies[name]};
     }
     write(prefix+'package-lock.json',lock);
   }
@@ -62,4 +63,14 @@ test('fails closed on absent, malformed or unsupported lockfiles',t=>{
   assert.throws(()=>assertLockfileCoherence(root),/Cannot verify api\/package-lock.json/);
   writeFileSync(join(root,'api/package-lock.json'),'{bad');
   assert.throws(()=>assertLockfileCoherence(root),/Cannot verify api\/package-lock.json/);
+});
+
+test('requires direct pinned parser and build tools rather than relying on hoisting',t=>{
+  const {root,change}=fixture(t);
+  change('package.json',pkg=>{delete pkg.devDependencies.postcss;});
+  change('package-lock.json',lock=>{delete lock.packages[''].devDependencies.postcss;});
+  change('desktop/package-lock.json',lock=>{delete lock.packages['..'].devDependencies.postcss;lock.packages['node_modules/js-yaml'].version='4.3.1';});
+  const findings=verifyLockfileCoherence(root).join('\n');
+  assert.match(findings,/Web pinned postcss/);
+  assert.match(findings,/Desktop pinned js-yaml/);
 });

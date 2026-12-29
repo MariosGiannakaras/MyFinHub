@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { accessibilityAuditFailures } from './lighthouse-accessibility-contract.mjs';
 
 const baseUrl=process.env.MYFINHUB_PERF_URL||'http://127.0.0.1:4173/qa.html';
 const evidenceDir=process.env.MYFINHUB_PERF_EVIDENCE_DIR||'/tmp/myfinhub-performance';
@@ -54,6 +55,7 @@ for(const entry of cases){
     const report=JSON.parse(readFileSync(output,'utf8'));
     const categories=report.categories??{};
     const audits=report.audits??{};
+    for(const id of accessibilityAuditFailures(audits))failures.push(`${entry.id} run ${attempt}/${runCount}: accessibility audit ${id} failed or missing`);
     const metrics={
       performance:num(categories.performance?.score),
       accessibility:num(categories.accessibility?.score),
