@@ -49,15 +49,26 @@ try{
   const viewport=(width,height)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<=680});
   const waitFor=async(fn,label,args=[])=>{for(let i=0;i<120;i++){if(await c.call(fn,args))return;await sleep(100)}throw new Error(`Timed out waiting for ${label}`)};
   const clickTab=async tab=>{const ok=await c.call("function(label){const node=[...document.querySelectorAll('.settings-tablist button')].find(item=>(item.textContent||'').trim()===label);if(!node||node.disabled)return false;node.click();node.scrollIntoView({block:'nearest',inline:'center'});return true}",[tab.label]);assert(ok,`tab ${tab.label} is enabled and clickable`);await waitFor("function(id,selector){const selected=[...document.querySelectorAll('.settings-tablist [role=tab]')].filter(node=>node.getAttribute('aria-selected')==='true');const panel=document.querySelector('.settings-tab-panel');const target=document.querySelector(selector);return selected.length===1&&selected[0].getAttribute('aria-controls')===`settings-panel-${id}`&&panel?.id===`settings-panel-${id}`&&Boolean(target&&target.getClientRects().length)}",`${tab.label} selected panel`,[tab.id,tab.selector]);await c.call("function(){document.querySelector('.settings-tab-panel')?.scrollIntoView({block:'start'});window.scrollBy(0,-132);return true}");await sleep(180)};
+  const pressTabKey=async key=>{
+    const codes={ArrowRight:39,ArrowLeft:37,Home:36,End:35};
+    const event={key,code:key,windowsVirtualKeyCode:codes[key],nativeVirtualKeyCode:codes[key]};
+    await c.send('Input.dispatchKeyEvent',{type:'keyDown',...event});
+    await c.send('Input.dispatchKeyEvent',{type:'keyUp',...event});
+  };
+  const verifyPanelReferences=async label=>{
+    const result=await c.call("function(){const tabs=[...document.querySelectorAll('.settings-tablist [role=tab]')],panels=[...document.querySelectorAll('[role=tabpanel][id^=settings-panel-]')];return {count:panels.length,visible:panels.filter(p=>!p.hidden&&p.getClientRects().length>0).length,valid:tabs.every(t=>{const matches=panels.filter(p=>p.id===t.getAttribute('aria-controls'));const active=t.getAttribute('aria-selected')==='true';return matches.length===1&&matches[0].getAttribute('aria-labelledby')===t.id&&matches[0].hidden===!active&&(active?matches[0].getClientRects().length>0:matches[0].childElementCount===0&&matches[0].getClientRects().length===0)})}}");
+    assert(result.count===tabs.length&&result.visible===1&&result.valid,`${label}: all seven tab panel ID references exist, only selected content is mounted and visible: ${JSON.stringify(result)}`);
+  };
   const verifyKeyboardTablist=async()=>{
     await clickTab(tabs[0]);
     const focusFirst=await c.call("function(){const first=document.querySelector('.settings-tablist [role=tab][aria-selected=true]');first?.focus();return document.activeElement===first}");
     assert(focusFirst,'keyboard tablist starts on selected tab');
     const press=async(key,expected)=>{
-      await c.call("function(key){document.activeElement?.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))}",[key]);
+      await pressTabKey(key);
       await waitFor("function(id){const active=document.activeElement;const selected=document.querySelector('.settings-tablist [role=tab][aria-selected=true]');const panel=document.querySelector('.settings-tab-panel');return Boolean(active&&selected&&active===selected&&selected.getAttribute('aria-controls')===`settings-panel-${id}`&&panel?.id===`settings-panel-${id}`)}",`Settings tab keyboard ${key} → ${expected}`,[expected]);
       const oneStop=await c.call("function(){return [...document.querySelectorAll('.settings-tablist [role=tab]')].filter(el=>el.tabIndex===0).length===1}");
       assert(oneStop,`exactly one sequential Tab stop after ${key}`);
+      await verifyPanelReferences(`keyboard ${key}`);
     };
     await press('ArrowRight','profile');
     await press('End','data');
@@ -78,6 +89,30 @@ try{
   assert((await applyTheme('light'))==='light','Settings product baseline uses explicit Light theme');
   const architecture=await c.call("function(){const tabs=[...document.querySelectorAll('.settings-tablist [role=tab]')];return {count:tabs.length,disabled:tabs.filter(tab=>tab.disabled).length,labels:tabs.map(tab=>(tab.textContent||'').trim())}}");assert(architecture.count===tabs.length,`expected ${tabs.length} tabs, got ${architecture.count}`);assert(architecture.disabled===0,'all Settings tabs are enabled');assert(JSON.stringify(architecture.labels)===JSON.stringify(tabs.map(tab=>tab.label)),'Settings tab order changed');assert(!architecture.labels.includes('Προϋπολογισμοί & Στόχοι'),'Budgets & Goals no longer lives in Settings');assert(!(await c.call("function(){return Boolean(document.querySelector('.settings-budgets-only,.settings-legacy-goals'))}")),'legacy budgets/goals UI is absent from Settings');
 
+  await verifyPanelReferences('initial Settings');
+  // Select the last tab while the entire desktop rail fits, then resize
+  // without reloading or calling scrollIntoView on the chosen tab.
+  const railState=async()=>c.call("function(){const rail=document.querySelector('.settings-tablist'),tab=rail?.querySelector('[aria-selected=true]');if(!rail||!tab)return null;const bounds=rail.getBoundingClientRect(),r=tab.getBoundingClientRect(),left=bounds.left+rail.clientLeft,right=left+rail.clientWidth,remaining=rail.scrollWidth-rail.clientWidth-rail.scrollLeft,s=getComputedStyle(rail);return {id:tab.id,visible:r.left>=left-1&&r.right<=right+1,scroll:rail.scrollLeft,remaining,before:s.getPropertyValue('--rail-before').trim(),after:s.getPropertyValue('--rail-after').trim(),focused:document.activeElement===tab,height:r.height,overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}}");
+  const checkRail=async(label,end)=>{
+    let state=null;
+    for(let i=0;i<100;i++){state=await railState();if(state?.visible&&state.focused&&state.height>=40&&state.overflow<=1&&(end?state.scroll>1&&state.remaining<=1&&state.before==='12px'&&state.after==='0px':state.scroll<=1&&state.remaining>1&&state.before==='0px'&&state.after==='12px'))break;await sleep(50)}
+    assert(state?.visible&&state.focused&&state.height>=40&&state.overflow<=1&&(end?state.scroll>1&&state.remaining<=1&&state.before==='12px'&&state.after==='0px':state.scroll<=1&&state.remaining>1&&state.before==='0px'&&state.after==='12px'),`${label}: selected tab fully visible, accurate directional edge cue and focus: ${JSON.stringify(state)}`);
+    await verifyPanelReferences(label);
+    await screenshotCurrentViewport(`settings-rail-${label}`);
+  };
+  for(const [width,theme] of [[320,'light'],[375,'dark']]){
+    await viewport(1440,1000);await applyTheme(theme);
+    await clickTab(tabs[0]);
+    assert(await c.call("function(){const tab=document.querySelector('.settings-tablist [aria-selected=true]');tab?.focus();return document.activeElement===tab}"),'Settings rail starts from selected keyboard focus');
+    await pressTabKey('End');
+    await waitFor("function(){return document.activeElement?.id==='settings-tab-data'&&document.querySelector('.settings-tab-panel')?.id==='settings-panel-data'}",'desktop End selects Data');
+    await viewport(width,812);
+    await c.call("function(){window.scrollTo({top:0,left:0,behavior:'instant'});return true}");
+    await checkRail(`${width}-${theme}-end`,true);
+    await pressTabKey('Home');
+    await checkRail(`${width}-${theme}-start`,false);
+  }
+  await viewport(1440,1000);await applyTheme('light');
   const assertProfileLayout=async label=>{
     const layout=await c.call(`function(){const grid=document.querySelector('.account-security-grid'),email=grid?.querySelector('.account-security-email-card'),password=grid?.querySelector('.account-security-password-card');if(!grid||!email||!password)return null;const g=grid.getBoundingClientRect(),a=email.getBoundingClientRect(),b=password.getBoundingClientRect(),fields=[...password.querySelectorAll('input[type=password]')].map(input=>input.getBoundingClientRect());const [current,next,confirm]=fields;const sideBySide=!!current&&!!next&&next.left>=current.right-1;return {passwordAligned:fields.length===3&&fields.every(r=>r.width>0&&r.height>0)&&(sideBySide?Math.abs(current.top-next.top)<=1&&Math.abs(current.height-next.height)<=1&&confirm.top>=Math.max(current.bottom,next.bottom)-1:next.top>=current.bottom-1&&confirm.top>=next.bottom-1),passwordFields:fields.map(r=>({top:r.top,height:r.height,left:r.left,right:r.right})),width:g.width,paired:Math.abs(a.top-b.top)<=2&&b.left>=a.right-1,stacked:b.top>=a.bottom-1&&Math.abs(a.left-b.left)<=2,contained:[a,b].every(r=>r.left>=g.left-1&&r.right<=g.right+1),fields:[...grid.querySelectorAll('input')].every(input=>input.getBoundingClientRect().width>0&&input.scrollWidth<=input.clientWidth+2)}}`);
     assert(layout&&layout.contained&&layout.fields&&layout.passwordAligned&&(layout.width>=1052?layout.paired:layout.stacked),'independent profile panels reflow with contained controls '+label+' '+JSON.stringify(layout));

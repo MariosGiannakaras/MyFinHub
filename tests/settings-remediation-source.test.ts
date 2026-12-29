@@ -42,6 +42,18 @@ describe('Settings post-v1.4 remediation contracts',()=>{
     expect(settings).toContain('const activeTab=controlledTab??localTab');
   });
 
+  it('keeps stable tab-panel references and an accurate resize-aware scroll cue',()=>{
+    expect(settings).toContain('SETTINGS_TABS.filter(tab=>tab.id!==activeTab).map');
+    expect(settings).toContain('role="tabpanel" aria-labelledby={`settings-tab-${tab.id}`} hidden');
+    expect(settings).toContain('new ResizeObserver(()=>revealSelected())');
+    expect(settings).toContain("rail.addEventListener('scroll',syncEdges,{passive:true})");
+    expect(css).toContain('var(--rail-before,0px)');
+    expect(css).toContain('var(--rail-after,0px)');
+    expect(rendered).toContain('all seven tab panel ID references exist');
+    expect(rendered).toContain("await pressTabKey('End')");
+    expect(rendered).toContain('selected tab fully visible, accurate directional edge cue and focus');
+  });
+
   it('uses a wider bounded Settings workspace without horizontal overflow',()=>{
     expect(css).toContain('.settings-tabs-page{gap:14px}');
     expect(readFileSync(new URL('../src/styles/workspace-heading-metrics.css',import.meta.url),'utf8')).toContain('.settings-tabs-page,[data-skeleton-page=settings]>.skeleton-page-stack{width:min(100%,1800px);margin-inline:auto}');

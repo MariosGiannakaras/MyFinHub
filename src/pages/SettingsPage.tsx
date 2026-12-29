@@ -191,11 +191,35 @@ export function SettingsPage({
   useEffect(() => {
     const rail = tablistRef.current;
     const selected = rail?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    if(!rail||!selected||rail.scrollWidth<=rail.clientWidth+1)return;
-    // Scroll only the Settings tab rail; scrollIntoView would also move
-    // document ancestors and partially hide the selected mobile tab.
-    const bounds=rail.getBoundingClientRect(),tab=selected.getBoundingClientRect();
-    rail.scrollTo({left:rail.scrollLeft+(tab.left-bounds.left)-(bounds.width-tab.width)/2,behavior:'auto'});
+    if(!rail||!selected)return;
+    // Directional edge cues describe actual remaining scroll, never a fixed
+    // right fade over the last tab. Scrolling the rail does not move the page.
+    const syncEdges=()=>{
+      const before=rail.scrollLeft>1;
+      const after=rail.scrollWidth-rail.clientWidth-rail.scrollLeft>1;
+      rail.style.setProperty('--rail-before',before?'12px':'0px');
+      rail.style.setProperty('--rail-after',after?'12px':'0px');
+    };
+    const revealSelected=(center=false)=>{
+      if(rail.scrollWidth>rail.clientWidth+1){
+        const bounds=rail.getBoundingClientRect(),tab=selected.getBoundingClientRect();
+        const left=bounds.left+rail.clientLeft;
+        const right=left+rail.clientWidth;
+        const before=rail.scrollLeft>1?12:0;
+        const after=rail.scrollWidth-rail.clientWidth-rail.scrollLeft>1?12:0;
+        if(center||tab.left<left+before-1||tab.right>right-after+1)
+          rail.scrollTo({left:rail.scrollLeft+(tab.left-left)-(rail.clientWidth-tab.width)/2,behavior:'instant'});
+      }
+      syncEdges();
+    };
+    revealSelected(true);
+    // A window resize, orientation or readability change may hide the selected
+    // tab without changing activeTab. Do not recenter on ordinary user scroll.
+    const observer=new ResizeObserver(()=>revealSelected());
+    observer.observe(rail);
+    for(const tab of rail.querySelectorAll('[role="tab"]'))observer.observe(tab);
+    rail.addEventListener('scroll',syncEdges,{passive:true});
+    return()=>{observer.disconnect();rail.removeEventListener('scroll',syncEdges)};
   }, [activeTab]);
 
   useEffect(() => {
@@ -464,6 +488,11 @@ export function SettingsPage({
           </div>
         ) : null}
       </div>
+      {/* Every tab controls a real panel ID; only the selected panel mounts
+          its data, settings forms and potentially expensive workspaces. */}
+      {SETTINGS_TABS.filter(tab=>tab.id!==activeTab).map(tab=>
+        <div key={tab.id} id={`settings-panel-${tab.id}`} role="tabpanel" aria-labelledby={`settings-tab-${tab.id}`} hidden/>
+      )}
 
       <ConfirmDialog
         open={pendingOwnerTaxonomy}

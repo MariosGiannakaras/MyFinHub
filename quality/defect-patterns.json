@@ -1722,6 +1722,25 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-081",
+      "title": "Settings tabs need stable panel references and scroll cues that match the actual rail",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Inactive Settings tabs reference panel IDs that are not mounted; compact rail permanently masks its right edge and lacks resize-aware selected-tab reveal.",
+      "prevention": "Keep real hidden empty tab panels for inactive IDs while mounting only selected content. Recompute directional edge cues on actual rail scroll and dimensions; reveal the selected tab on selection or resize without moving document ancestors. Test actual keyboard End/Home, all ID references, visible focus, geometry and directional cue at desktop-to-320/375 resize across Light/Dark.",
+      "paths": [
+        "src/pages/SettingsPage.tsx",
+        "src/pages/SettingsPage.css",
+        "scripts/settings-tabs-qa.mjs"
+      ],
+      "guards": [
+        "tests/settings-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
