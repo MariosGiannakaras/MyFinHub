@@ -29,12 +29,13 @@ jobs:
           fs.writeFileSync(p,JSON.stringify(pkg,null,2)+'\n');
           JS
           npm install --prefix desktop --package-lock-only --ignore-scripts --no-audit --no-fund
+          cp desktop/package.json desktop/package-lock.json "$out/"
           node scripts/lockfile-coherence.mjs
           node --input-type=module - <<'JS'
           import fs from 'node:fs';
           import {execFileSync} from 'node:child_process';
           import {isDeepStrictEqual} from 'node:util';
-          const before=JSON.parse(execFileSync('git',['show','HEAD:desktop/package-lock.json'],'utf8')),after=JSON.parse(fs.readFileSync('desktop/package-lock.json','utf8'));
+          const before=JSON.parse(execFileSync('git',['show','HEAD:desktop/package-lock.json'],{encoding:'utf8'})),after=JSON.parse(fs.readFileSync('desktop/package-lock.json','utf8'));
           const keys=[...new Set([...Object.keys(before.packages),...Object.keys(after.packages)])];
           const changed=keys.filter(k=>!isDeepStrictEqual(before.packages[k],after.packages[k]));
           const tars=Object.entries(after.packages).filter(([k])=>/(^|\/)node_modules\/tar$/.test(k));
