@@ -65,6 +65,19 @@ export function calendarMonthRange(month:string){
   return {start:`${month}-01`,end:`${month}-${end}`};
 }
 
+/** Build a monthly cycle in the supported date-only range. Only a valid
+ * requested day may clamp to a short month's end; invalid dates stay unknown.
+ * Integer calendar arithmetic avoids Date.UTC's 1900 offset for years 1–99. */
+export function calendarDateInMonth(value:string,day:number,offset=0):string|null{
+  const parsed=parseDateOnly(value);
+  if(!parsed||!Number.isInteger(day)||day<1||day>31||!Number.isSafeInteger(offset))return null;
+  const absolute=parsed.year*12+parsed.month-1+offset;
+  const year=Math.floor(absolute/12),month=absolute%12+1;
+  const last=daysInCalendarMonth(year,month);
+  if(!last)return null;
+  return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(Math.min(day,last)).padStart(2,'0');
+}
+
 export function addCalendarDays(value:string,days:number){
   const parsed=parseDateOnly(value);
   if(!parsed||!Number.isInteger(days))throw new Error('Μη έγκυρη ημερομηνία.');

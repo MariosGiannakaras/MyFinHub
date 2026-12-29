@@ -1,0 +1,27 @@
+# Temporary focused finance/date compatibility proof; remove before protected PR.
+name: Finance read and calendar preparation
+on:
+  push:
+    branches: [chore/655-finance-read-calendar]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/lockfile-coherence.mjs
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm ci --prefix api --prefer-offline --no-audit --no-fund
+      - run: npm run defects:preflight -- --base HEAD^1
+      - run: npx --no-install vitest run tests/lending-history.test.ts tests/lending-writeoff.test.ts tests/649-repayment-server-chronology.test.ts tests/loan-liability-contract.test.ts tests/temporal-money-boundaries.test.ts tests/recurring-cadence.test.ts tests/recurring-variable.test.ts tests/recurring-forecast-cadence.test.ts tests/time-aware-finance.test.ts tests/forecast-scenarios.test.ts tests/attention.test.ts
+      - run: npm run security:guard
+      - run: npm run build
+      - run: npm run check --prefix api

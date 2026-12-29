@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCalendarDays, calendarMonthRange, isValidDateOnly, isValidMonthOnly } from '../src/lib/dateOnly.js';
+import { addCalendarDays, calendarDateInMonth, calendarMonthRange, isValidDateOnly, isValidMonthOnly } from '../src/lib/dateOnly.js';
 import { createEvent, monthRange } from '../src/lib/domain.js';
 import { addDays } from '../src/lib/forecast.js';
 import { entryDraftError, loanDraftError, recurringDraftError } from '../src/lib/inputSemantics.js';
@@ -26,6 +26,18 @@ describe('strict calendar boundaries',()=>{
     expect(addCalendarDays('2024-02-28',2)).toBe('2024-03-01');
     expect(addCalendarDays('2026-12-31',1)).toBe('2027-01-01');
     expect(addDays('2026-01-31',30)).toBe('2026-03-02');
+  });
+
+  it('builds monthly calendar days without overflowing the supported date range',()=>{
+    expect(calendarDateInMonth('0099-01-31',31,1)).toBe('0099-02-28');
+    expect(calendarDateInMonth('0004-01-31',31,1)).toBe('0004-02-29');
+    expect(calendarDateInMonth('1900-01-31',31,1)).toBe('1900-02-28');
+    expect(calendarDateInMonth('2000-01-31',31,1)).toBe('2000-02-29');
+    expect(calendarDateInMonth('0001-01-01',1,-1)).toBeNull();
+    expect(calendarDateInMonth('9999-12-01',1,1)).toBeNull();
+    expect(calendarDateInMonth('2026-02-30',1)).toBeNull();
+    expect(calendarDateInMonth('2026-01-01',1,Number.MAX_SAFE_INTEGER)).toBeNull();
+    for(const day of [0,32,1.5,NaN,Infinity])expect(calendarDateInMonth('2026-01-01',day)).toBeNull();
   });
 
   it('validates report months and exact month ends',()=>{

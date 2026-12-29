@@ -28,6 +28,16 @@ function baseData(): FinanceData {
 }
 
 describe('time-aware finance model', () => {
+  it('projects loan cycles in the actual calendar year and stops at the last supported month',()=>{
+    const data=baseData();
+    data.seed.snapshots=[{date:'0001-01-01',balances:{bank:1000,savings:500}}];
+    data.state.customLoans=[{id:'early-calendar-loan',name:'Synthetic loan',total:300,installment:100,installments:3,paidCount:0,day:'28',defaultAccountId:'bank'}];
+    const before=JSON.stringify(data);
+    expect(cashFlowForecast(data,'0099-02-01',60).movements.filter(row=>row.source==='loan').map(row=>row.date)).toEqual(['0099-02-28','0099-03-28']);
+    expect(cashFlowForecast(data,'9999-11-30',30).movements.filter(row=>row.source==='loan').map(row=>row.date)).toEqual(['9999-12-28']);
+    expect(JSON.stringify(data)).toBe(before);
+  });
+
   it('uses the same canonical forecast and active Attention count for Dashboard, including a changed snapshot and date',()=>{
     const data=baseData();
     const item=createScheduledTransaction(data,{id:'dashboard-forecast',kind:'expense',dueDate:'2026-08-20',amount:125,accountId:'bank',category:'Άλλο',note:'Planned charge'});
