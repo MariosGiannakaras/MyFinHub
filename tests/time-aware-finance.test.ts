@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { accountBalances } from '../src/lib/domain.js';
 import { allAttentionItems, dashboardAttentionProjection, visibleAttentionItems } from '../src/lib/attention.js';
 import { cashFlowForecast } from '../src/lib/forecast.js';
-import { forecastSourceSummary, completedScheduledDescription } from '../src/lib/forecastPresentation.js';
+import { forecastHorizonLabel, forecastSourceSummary, completedScheduledDescription } from '../src/lib/forecastPresentation.js';
 import { shortDate } from '../src/lib/format.js';
 import { migrateProductData } from '../src/lib/productMigration.js';
 import { assertScheduledWrite, createScheduledTransaction, pendingScheduled, scheduledHistory, scheduledLifecycle, scheduledToEvent, transitionScheduled } from '../src/lib/scheduled.js';
@@ -35,6 +35,27 @@ describe('time-aware finance model', () => {
     const before=JSON.stringify(data);
     expect(cashFlowForecast(data,'0099-02-01',60).movements.filter(row=>row.source==='loan').map(row=>row.date)).toEqual(['0099-02-28','0099-03-28']);
     expect(cashFlowForecast(data,'9999-11-30',30).movements.filter(row=>row.source==='loan').map(row=>row.date)).toEqual(['9999-12-28']);
+    expect(JSON.stringify(data)).toBe(before);
+  });
+
+  it('keeps bounded forecasts explicit and never invents days beyond the supported calendar',()=>{
+    const data=baseData();
+    const item=createScheduledTransaction(data,{id:'last-day',kind:'expense',dueDate:'9999-12-31',amount:125,accountId:'bank',category:'Άλλο',note:'Last supported day'});
+    data.state.scheduled=[item];
+    const before=JSON.stringify(data);
+    const complete=cashFlowForecast(data,'9999-12-01',30);
+    expect(complete).toMatchObject({endDate:'9999-12-31',horizonComplete:true,horizon:30});
+    expect(forecastHorizonLabel(complete)).toBe('Σε 30 ημέρες');
+    for(const horizon of [30,60,90] as const){
+      const partial=cashFlowForecast(data,'9999-12-30',horizon);
+      expect(partial).toMatchObject({endDate:'9999-12-31',horizonComplete:false,horizon,projectedPortfolio:1375});
+      expect(partial.omitted.some(row=>row.includes('Μερικός ορίζοντας'))).toBe(true);
+      expect(partial.points.every(point=>point.date>='9999-12-30'&&point.date<='9999-12-31')).toBe(true);
+      expect(forecastHorizonLabel(partial)).toBe('Έως 31/12/9999');
+    }
+    const last=dashboardAttentionProjection(data,'9999-12-31');
+    expect(last.forecast).toMatchObject({endDate:'9999-12-31',horizonComplete:false});
+    expect(last.forecast.points.map(point=>point.date)).toEqual(['9999-12-31']);
     expect(JSON.stringify(data)).toBe(before);
   });
 

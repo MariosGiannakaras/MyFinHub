@@ -1,0 +1,51 @@
+# Temporary dependent temporal preparation only; omit before protected integration.
+name: Bounded day forecast preparation
+on:
+  push:
+    branches: [chore/655-bounded-day-forecast]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm ci --prefix api --prefer-offline --no-audit --no-fund
+      - run: npm run defects:preflight -- --base HEAD^1
+      - run: npm run hygiene:cycles
+      - run: npx --no-install vitest run tests/temporal-money-boundaries.test.ts tests/time-aware-finance.test.ts tests/forecast-scenarios.test.ts tests/attention.test.ts tests/forecast-calendar-boundary-source.test.ts tests/calendar-control.test.ts tests/dashboard-accounts.test.ts tests/dashboard-performance-source.test.ts tests/planning-remediation-source.test.ts tests/attention-remediation-source.test.ts tests/owned-controls-source.test.ts tests/recurring-cadence.test.ts tests/recurring-forecast-cadence.test.ts tests/649-recurring-attention-forecast-separation.test.ts
+      - run: npm run build
+      - name: Run existing shared-control browser suite and calendar boundary routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run dev:web > "$RUNNER_TEMP/forecast-calendar-vite.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in {1..40}; do
+            if curl --fail --silent http://127.0.0.1:5173/qa.html >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          export MYFINHUB_UX_EVIDENCE_DIR="$RUNNER_TEMP/forecast-calendar-evidence"
+          node --check scripts/owned-controls-qa.mjs
+          node scripts/owned-controls-qa.mjs
+      - name: Upload focused calendar evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: myfinhub-forecast-calendar-boundaries
+          path: |
+            ${{ runner.temp }}/forecast-calendar-evidence/*.png
+            ${{ runner.temp }}/forecast-calendar-vite.log
+          if-no-files-found: warn
+          retention-days: 14

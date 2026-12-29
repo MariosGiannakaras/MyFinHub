@@ -78,18 +78,21 @@ export function calendarDateInMonth(value:string,day:number,offset=0):string|nul
   return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(Math.min(day,last)).padStart(2,'0');
 }
 
-export function addCalendarDays(value:string,days:number){
-  const parsed=parseDateOnly(value);
-  if(!parsed||!Number.isInteger(days))throw new Error('Μη έγκυρη ημερομηνία.');
-  const date=new Date(Date.UTC(2000,parsed.month-1,parsed.day,12));
-  date.setUTCFullYear(parsed.year);
+/** Return a real supported Gregorian day, never a partial or overflowed date. */
+export function availableCalendarDays(value:string,days:number):string|null{
+  const date=dateOnlyToUtcDate(value);
+  if(!date||!Number.isSafeInteger(days))return null;
   date.setUTCDate(date.getUTCDate()+days);
-  const year=String(date.getUTCFullYear()).padStart(4,'0');
-  const month=String(date.getUTCMonth()+1).padStart(2,'0');
-  const day=String(date.getUTCDate()).padStart(2,'0');
-  return `${year}-${month}-${day}`;
+  const year=date.getUTCFullYear();
+  if(!Number.isFinite(date.getTime())||year<1||year>9999)return null;
+  return date.toISOString().slice(0,10);
 }
 
+export function addCalendarDays(value:string,days:number){
+  const next=availableCalendarDays(value,days);
+  if(!next)throw new Error('Μη έγκυρη ημερομηνία ή μετατόπιση εκτός ημερολογιακού εύρους.');
+  return next;
+}
 
 export function dateOnlyToUtcDate(value:string){
   const parsed=parseDateOnly(value);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCalendarDays, calendarDateInMonth, calendarMonthRange, isValidDateOnly, isValidMonthOnly } from '../src/lib/dateOnly.js';
+import { addCalendarDays, availableCalendarDays, calendarDateInMonth, calendarMonthRange, isValidDateOnly, isValidMonthOnly } from '../src/lib/dateOnly.js';
 import { createEvent, monthRange } from '../src/lib/domain.js';
 import { addDays } from '../src/lib/forecast.js';
 import { entryDraftError, loanDraftError, recurringDraftError } from '../src/lib/inputSemantics.js';
@@ -26,6 +26,17 @@ describe('strict calendar boundaries',()=>{
     expect(addCalendarDays('2024-02-28',2)).toBe('2024-03-01');
     expect(addCalendarDays('2026-12-31',1)).toBe('2027-01-01');
     expect(addDays('2026-01-31',30)).toBe('2026-03-02');
+  });
+
+  it('distinguishes an unavailable offset from a valid date without emitting year 0000 or 10000',()=>{
+    expect(availableCalendarDays('0001-01-01',0)).toBe('0001-01-01');
+    expect(availableCalendarDays('0004-02-28',1)).toBe('0004-02-29');
+    expect(availableCalendarDays('0099-12-31',1)).toBe('0100-01-01');
+    expect(availableCalendarDays('9999-12-30',1)).toBe('9999-12-31');
+    for(const [date,days] of [['0001-01-01',-1],['9999-12-31',1],['2026-02-30',1],['2026-01-01',Number.MAX_SAFE_INTEGER],['2026-01-01',NaN],['2026-01-01',.5]] as const){
+      expect(availableCalendarDays(date,days)).toBeNull();
+      expect(()=>addCalendarDays(date,days)).toThrow(/ημερομηνία/);
+    }
   });
 
   it('builds monthly calendar days without overflowing the supported date range',()=>{

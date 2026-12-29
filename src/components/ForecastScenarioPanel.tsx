@@ -5,7 +5,8 @@ import {Button} from './Button';
 import {MoneyInput} from './MoneyInput';
 import {cashFlowScenario,type ForecastScenarioAssumption} from '../lib/forecastScenarios';
 import {allAccounts} from '../lib/domain';
-import {addDays,type ForecastHorizon} from '../lib/forecast';
+import type {ForecastHorizon} from '../lib/forecast';
+import {availableCalendarDays} from '../lib/dateOnly';
 import {money,shortDate} from '../lib/format';
 import {accountDisplayName} from '../lib/ui';
 import type {FinanceData} from '../types';
@@ -25,21 +26,22 @@ export function ForecastScenarioPanel({data,asOf,privacyVisible}:{data:FinanceDa
   const [drafts,setDrafts]=useState<Draft[]>([]);
   const nextId=useRef(0);
   const accountIds=useMemo(()=>allAccounts(data).filter(account=>account.kind!=='credit').map(account=>account.id),[data]);
-  const endDate=addDays(asOf,horizon);
+  const endDate=availableCalendarDays(asOf,horizon);
+  const firstDate=availableCalendarDays(asOf,1);
   const update=(id:string,patch:Partial<Draft>)=>setDrafts(rows=>rows.map(row=>row.id===id?{...row,...patch}:row));
   const add=()=>{
-    if(drafts.length>=16)return;
+    if(!endDate||!firstDate||drafts.length>=16)return;
     nextId.current++;
     setDrafts(rows=>[...rows,{
       id:`scenario-${nextId.current}`,
       accountId:accountIds[0]??'',
-      date:addDays(asOf,1),
+      date:firstDate,
       kind:'extra_expense',
       amountText:''
     }]);
   };
   const evaluated=useMemo(()=>{
-    if(!open||drafts.length===0)return null;
+    if(!open||!endDate||drafts.length===0)return null;
     try{
       const assumptions:ForecastScenarioAssumption[]=drafts.map(row=>({
         id:row.id,accountId:row.accountId,date:row.date,kind:row.kind,
@@ -47,7 +49,7 @@ export function ForecastScenarioPanel({data,asOf,privacyVisible}:{data:FinanceDa
       }));
       return {value:cashFlowScenario(data,asOf,horizon,assumptions),error:''};
     }catch(reason){return {value:null,error:reason instanceof Error?reason.message:'Μη έγκυρες υποθέσεις σεναρίου.'}}
-  },[data,asOf,horizon,drafts,open]);
+  },[data,asOf,horizon,drafts,open,endDate]);
   const scenario=evaluated?.value;
   const next=()=>setOpen(value=>!value);
   return <section className="panel surface-raised forecast-scenario-panel" data-forecast-scenario-panel aria-label="Προαιρετικά σενάρια ρευστότητας">
@@ -77,7 +79,7 @@ export function ForecastScenarioPanel({data,asOf,privacyVisible}:{data:FinanceDa
           {accountIds.map(id=><option key={id} value={id}>{accountDisplayName(data,id)}</option>)}
         </AppSelectInput></label>
         <label><span>Ημερομηνία</span><AppDateInput aria-label={`Ημερομηνία υπόθεσης ${index+1}`}
-          value={row.date} min={addDays(asOf,1)} max={endDate}
+          value={row.date} min={firstDate??undefined} max={endDate??undefined} disabled={!endDate||!firstDate}
           onChange={event=>update(row.id,{date:event.target.value})}/></label>
         <label><span>Ποσό (€)</span><MoneyInput aria-label={`Ποσό υπόθεσης ${index+1}`}
           value={row.amountText} onValueChange={value=>update(row.id,{amountText:value})}/></label>
@@ -85,11 +87,11 @@ export function ForecastScenarioPanel({data,asOf,privacyVisible}:{data:FinanceDa
           aria-label={`Αφαίρεση υπόθεσης ${index+1}`}>Αφαίρεση</Button>
       </div>)}
       <div className="forecast-scenario-actions">
-        <Button type="button" variant="secondary" disabled={!accountIds.length||drafts.length>=16}
+        <Button type="button" variant="secondary" disabled={!endDate||!firstDate||!accountIds.length||drafts.length>=16}
           onClick={add}>+ Προσθήκη υπόθεσης</Button>
         {drafts.length?<Button type="button" variant="ghost" onClick={()=>setDrafts([])}>Καθαρισμός</Button>:null}
       </div>
-      {evaluated?.error?<p className="forecast-scenario-validation" role="alert">{evaluated.error}</p>:null}
+      {!endDate?<p className="forecast-scenario-validation" role="alert">Ο πλήρης ορίζοντας του σεναρίου δεν είναι διαθέσιμος στο ημερολόγιο.</p>:evaluated?.error?<p className="forecast-scenario-validation" role="alert">{evaluated.error}</p>:null}
       {scenario?<div className="forecast-scenario-results" aria-live="polite" data-scenario-results>
         <div><span>Χωρίς υποθέσεις ({horizon} ημέρες)</span><b>{privacyMoney(scenario.baseline.projectedPortfolio)}</b></div>
         <div><span>Με τις υποθέσεις</span><b className={scenario.projectedPortfolio<0?'negative':''}>{privacyMoney(scenario.projectedPortfolio)}</b></div>
@@ -102,7 +104,7 @@ export function ForecastScenarioPanel({data,asOf,privacyVisible}:{data:FinanceDa
           Δικές σου υποθέσεις: {scenario.evidence.hypothetical}.
           Οι προβλέψεις δεν είναι επιβεβαιωμένες εισπράξεις.
         </small></div>
-      </div>:drafts.length===0?<p className="forecast-assumption-note">Πρόσθεσε μία υπόθεση για να συγκρίνεις δύο προβολές. Δεν αλλάζει κανένα πραγματικό υπόλοιπο.</p>:null}
+      </div>:drafts.length===0&&endDate?<p className="forecast-assumption-note">Πρόσθεσε μία υπόθεση για να συγκρίνεις δύο προβολές. Δεν αλλάζει κανένα πραγματικό υπόλοιπο.</p>:null}
     </div>:null}
   </section>;
 }

@@ -62,6 +62,7 @@ export function cashFlowScenario(
   if(![30,60,90].includes(horizon))throw new Error('Επίλεξε ορίζοντα 30, 60 ή 90 ημερών.');
   if(assumptions.length>16)throw new Error('Μέχρι 16 υποθέσεις ανά σενάριο.');
   const baseline=cashFlowForecast(data,asOf,horizon);
+  if(!baseline.horizonComplete)throw new Error('Ο πλήρης ορίζοντας του σεναρίου δεν είναι διαθέσιμος στο ημερολόγιο.');
   const ids=new Set(baseline.accounts.map(account=>account.accountId));
   const seen=new Set<string>();
   const byDate=new Map<string,Map<string,number>>();

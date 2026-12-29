@@ -1,5 +1,5 @@
 import { accountBalances, allAccounts } from './domain.js';
-import { addCalendarDays, calendarDateInMonth } from './dateOnly.js';
+import { addCalendarDays, availableCalendarDays, calendarDateInMonth, isValidDateOnly } from './dateOnly.js';
 import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaidAmount, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { centsToMoney, moneyToCents } from './money.js';
 import { activeRecurringItems, nextRecurringDate, recurringOverdueDates, recurringCycleRemaining, typicalPaymentDay, recurringPayments, recurringCycleDate } from './recurring.js';
@@ -41,6 +41,8 @@ export interface CashFlowForecast {
   asOf: string;
   endDate: string;
   horizon: ForecastHorizon;
+  /** False when the requested horizon extends beyond supported calendar dates. */
+  horizonComplete: boolean;
   currentPortfolio: number;
   projectedPortfolio: number;
   minimumPortfolio: number;
@@ -157,6 +159,10 @@ function loanMovements(data: FinanceData, asOf: string, endDate: string, ids: Se
       omitted.push(`Η δόση «${loan.name}» δεν προβλήθηκε επειδή δεν υπάρχει γνωστή ημέρα πληρωμής.`);
       continue;
     }
+    if(loan.firstExpectedDate&&!isValidDateOnly(loan.firstExpectedDate)){
+      omitted.push(`Η δόση «${loan.name}» δεν προβλήθηκε επειδή η πρώτη ημερομηνία δεν είναι έγκυρη.`);
+      continue;
+    }
     let date = loan.firstExpectedDate && loan.firstExpectedDate >= asOf ? loan.firstExpectedDate : nextMonthlyDate(asOf, day);
     // Do not forecast another installment in a cycle already settled early.
     if(date&&date.slice(0,7)===asOf.slice(0,7)&&loanPaymentEvents(data,loan,asOf).some(e=>loanPaymentInstallmentCount(e)>0&&e.date<=asOf&&e.date.slice(0,7)===asOf.slice(0,7)))date=followingMonthlyDate(date,day);
@@ -239,13 +245,16 @@ function futureDatedEvents(data: FinanceData, asOf: string, endDate: string, ids
 }
 
 export function cashFlowForecast(data: FinanceData, asOf: string, horizon: ForecastHorizon): CashFlowForecast {
-  const endDate = addDays(asOf, horizon);
+  if(!isValidDateOnly(asOf)||![30,60,90].includes(horizon))throw new Error('Μη έγκυρη ημερομηνία ή ορίζοντας πρόβλεψης.');
+  const requestedEnd=availableCalendarDays(asOf,horizon);
+  const endDate=requestedEnd??'9999-12-31';
+  const horizonComplete=requestedEnd!==null;
   const accounts = allAccounts(data).filter((account) => account.kind !== 'credit');
   const ids = new Set(accounts.map((account) => account.id));
   const current = accountBalances(data, asOf);
   const balances = Object.fromEntries(accounts.map((account) => [account.id, Number(current[account.id] || 0)]));
   const currentPortfolio = Object.values(balances).reduce((sum, value) => sum + value, 0);
-  const omitted: string[] = [];
+  const omitted: string[] = horizonComplete?[]:['Μερικός ορίζοντας: η πρόβλεψη σταματά στο τέλος του υποστηριζόμενου ημερολογίου (31/12/9999).'];
   const movements = [
     ...scheduledMovements(data, asOf, endDate, ids, omitted),
     ...recurringMovements(data, asOf, endDate, ids, omitted),
@@ -292,6 +301,7 @@ export function cashFlowForecast(data: FinanceData, asOf: string, horizon: Forec
     asOf,
     endDate,
     horizon,
+    horizonComplete,
     currentPortfolio,
     projectedPortfolio: portfolio,
     minimumPortfolio,
