@@ -31,9 +31,9 @@ try{
   const assertNoNativeSelects=async(label)=>assert(await c.call("function(){return document.querySelectorAll('.workspace select').length===0}"),`${label} has no native select controls`);
   const pressCompositeKey=async(key,shift=false)=>{
     const code=key==='Tab'?'Tab':key;
-    const windowsVirtualKeyCode={Tab:9,ArrowLeft:37,ArrowRight:39,ArrowUp:38,ArrowDown:40,Home:36,End:35}[key];
+    const windowsVirtualKeyCode={Tab:9,ArrowLeft:37,ArrowRight:39,ArrowUp:38,ArrowDown:40,Home:36,End:35,PageUp:33,PageDown:34,Escape:27,Enter:13}[key];
     const modifiers=shift?8:0;
-    await c.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode,modifiers});
+    await c.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode,modifiers,...(key==='Enter'?{text:'\r',unmodifiedText:'\r'}:{})});
     await c.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode,modifiers});
   };
   const exerciseNestedSelect=async(dialogClass,label)=>{
@@ -148,7 +148,7 @@ try{
       const paint=await c.call("function(disabledLabel,moveLabel){const pop=document.querySelector('.owned-date-popover');const button=label=>[...pop.querySelectorAll('header button')].find(item=>item.getAttribute('aria-label')===label);const disabled=button(disabledLabel),enabled=button(moveLabel);const regular=pop.querySelector('.owned-calendar-grid button:not(.outside):not(.selected):not(:disabled)'),outside=pop.querySelector('.owned-calendar-grid button.outside:not(.selected):not(:disabled)');return {disabled:parseFloat(getComputedStyle(disabled).opacity),enabled:parseFloat(getComputedStyle(enabled).opacity),cursor:getComputedStyle(disabled).cursor,regular:regular&&getComputedStyle(regular).fontWeight,outside:outside&&getComputedStyle(outside).fontWeight,regularColor:regular&&getComputedStyle(regular).color,outsideColor:outside&&getComputedStyle(outside).color}}",[disabledLabel,moveLabel]);
       assert(paint.disabled<paint.enabled&&paint.cursor==='not-allowed','disabled calendar navigation has distinct paint '+JSON.stringify(paint));
       assert(!paint.outside||(Number(paint.outside)<Number(paint.regular)&&paint.outsideColor!==paint.regularColor),'enabled adjacent month dates remain visually distinct '+JSON.stringify(paint));
-      await c.call("function(key){document.activeElement?.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))}",[key]);
+      await pressCompositeKey(key);
       assert(await c.call("function(selected){return document.activeElement?.getAttribute('data-date')===selected}",[selected]),'keyboard movement cannot cross supported date range');
       assert(await c.call("function(){const cells=[...document.querySelectorAll('.owned-calendar-grid [role=gridcell]')];const stops=cells.filter(cell=>cell.tabIndex===0);return stops.length===1&&stops[0]===document.activeElement&&!stops[0].disabled}"),'calendar has one enabled Tab stop');
       await pressCompositeKey(edge==='min'?'ArrowRight':'ArrowLeft');
@@ -165,6 +165,53 @@ try{
       await waitFor("function(selected){return document.querySelector('.owned-calendar-grid [aria-selected=true]')?.dataset.date===selected}",'return to boundary month',[selected]);
       assert(await c.call("function(adjacent){const node=[...document.querySelectorAll('.owned-calendar-grid [data-date]')].find(cell=>cell.dataset.date===adjacent);if(!node||node.disabled)return false;node.click();return true}",[adjacent]),'choose supported adjacent date');
       await waitFor("function(adjacent){return !document.querySelector('.owned-date-popover')&&document.querySelector('[data-qa-boundary-date]')?.textContent===adjacent}",'commit valid date and dismiss',[adjacent]);
+    }
+  }
+  console.log('Owned controls QA: actual calendar week/month/year keys and bounded month navigation');
+  for(const [width,height,theme] of [[1440,900,'light'],[375,812,'dark']]){
+    await viewport(width,height);
+    for(const [edge,selected,steps,commit] of [
+      ['keyboard','2024-01-31',[
+        ['PageDown',false,'2024-02-29'],['PageDown',true,'2025-02-28'],
+        ['PageUp',true,'2024-02-28'],['PageUp',false,'2024-01-28'],
+        ['Home',false,'2024-01-22'],['End',false,'2024-01-28']
+      ],true],
+      ['bounded','2024-02-29',[
+        ['PageDown',false,'2024-03-10'],['PageDown',false,'2024-03-10'],
+        ['PageDown',true,'2024-03-10'],['Home',false,'2024-03-04'],
+        ['End',false,'2024-03-10'],['PageUp',false,'2024-02-15'],
+        ['Home',false,'2024-02-15'],['ArrowLeft',false,'2024-02-15'],
+        ['PageUp',false,'2024-02-15']
+      ],false]
+    ]){
+      const url=new URL(baseUrl);url.searchParams.set('screen','calendar-boundary');url.searchParams.set('edge',edge);
+      await c.call("function(theme){localStorage.setItem('myfinhub.theme',theme)}",[theme]);
+      await c.send('Page.navigate',{url:url.href});
+      await waitFor("function(selected,theme){return document.querySelector('[data-qa-boundary-date]')?.textContent===selected&&document.documentElement.dataset.theme===theme}",'calendar keyboard fixture',[selected,theme]);
+      assert(await c.call("function(){const input=document.querySelector('[data-calendar-boundary-probe] input');input.focus();return document.activeElement===input}"),'calendar launcher focus');
+      await pressCompositeKey('Enter');
+      await waitFor("function(selected){return document.activeElement?.dataset.date===selected}",'calendar initial keyboard focus',[selected]);
+      for(const [key,shift,target] of steps){
+        await pressCompositeKey(key,shift);
+        await waitFor("function(target,selected){const focused=document.activeElement,grid=document.querySelector('.owned-calendar-grid');return focused?.dataset.date===target&&focused.tabIndex===0&&!focused.disabled&&grid?.querySelectorAll('[tabindex=\"0\"]').length===1&&document.querySelector('[data-qa-boundary-date]')?.textContent===selected}",'calendar navigation changes focus but not committed value: '+key+' '+target,[target,selected]);
+        if(edge==='bounded'&&(target==='2024-03-10'||target==='2024-02-15')){
+          const label=target==='2024-03-10'?'Επόμενος μήνας':'Προηγούμενος μήνας';
+          assert(await c.call("function(label){return !!document.querySelector('.owned-date-popover header button[aria-label='+CSS.escape(label)+']')?.disabled}",[label]),'calendar month navigation disabled when month has no selectable dates');
+        }
+      }
+      const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+      writeFileSync(evidenceDir+'/calendar-keyboard-'+edge+'-'+width+'-'+theme+'.png',Buffer.from(image.data,'base64'));
+      await pressCompositeKey(commit?'Enter':'Escape');
+      const finalDate=commit?steps.at(-1)[2]:selected;
+      await waitFor("function(finalDate){return !document.querySelector('.owned-date-popover')&&document.querySelector('[data-qa-boundary-date]')?.textContent===finalDate&&document.activeElement===document.querySelector('[data-calendar-boundary-probe] input')}",'calendar keyboard commit or cancel restores launcher',[finalDate]);
+      if(!commit){
+        await pressCompositeKey('Enter');
+        await waitFor("function(selected){return document.activeElement?.dataset.date===selected}",'reopen bounded calendar',[selected]);
+        await clickAria('Επόμενος μήνας');
+        await waitFor("function(){return !!document.querySelector('.owned-date-popover header button[aria-label=\"Επόμενος μήνας\"]')?.disabled&&document.activeElement?.closest('.owned-calendar-grid')&&document.activeElement.tabIndex===0&&!document.activeElement.disabled}",'month button becoming disabled transfers focus to enabled grid');
+        await pressCompositeKey('Escape');
+        await waitFor("function(){return !document.querySelector('.owned-date-popover')&&document.activeElement===document.querySelector('[data-calendar-boundary-probe] input')}",'bounded month button escape restores launcher');
+      }
     }
   }
   console.log('Owned controls QA: earliest reporting month');

@@ -1761,6 +1761,28 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-083",
+      "title": "Calendar keyboard and month navigation must respect the enabled date interval",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Owned date grid supported only arrows; Home/End and PageUp/PageDown with year modifier were unhandled. Header month controls checked only the global calendar range and could move to a month with no enabled dates under input min/max, losing the composite Tab stop.",
+      "prevention": "Use the shared Gregorian date-only helpers for week/month/year movement and interval-intersecting month controls. Preserve selection until native keyboard activation, clamp short/partial months, disable out-of-range moves, and restore enabled grid focus when a header control becomes disabled. Test actual native keys, one Tab stop, leap dates, min/max and cancel/commit focus restoration.",
+      "paths": [
+        "src/lib/calendarControl.ts",
+        "src/components/AppDateInput.tsx",
+        "src/qa.tsx",
+        "scripts/owned-controls-qa.mjs"
+      ],
+      "guards": [
+        "tests/calendar-control.test.ts",
+        "tests/owned-controls-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655",
+        "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/"
+      ]
     }
   ]
 }

@@ -88,7 +88,9 @@ describe('app-owned entry controls',()=>{
   });
   it('does not navigate to or select unsupported calendar dates',()=>{
     expect(dateSource).toContain('calendarGrid(month,safeMin,safeMax)');
-    expect(dateSource).toContain('const next=calendarFocusDate(from,delta);if(!next)return;');
+    expect(dateSource).toContain('calendarFocusDate(from,event.key,{shiftKey:event.shiftKey,min:safeMin,max:safeMax})');
+    expect(dateSource).toContain('calendarAdjacentMonth(month,-1,safeMin,safeMax)');
+    expect(dateSource).toContain('if(!next||next===from)return');
     expect(dateSource).toContain('disabled={!previousMonth}');
     expect(dateSource).toContain('disabled={!nextMonth}');
     expect(dateSource).toContain('data-date={cell.iso??undefined}');
@@ -100,10 +102,20 @@ describe('app-owned entry controls',()=>{
   it('uses local today and refuses keyboard focus outside date bounds',()=>{
     expect(dateSource).toContain("import { localDateString } from '../lib/localDate'");
     expect(dateSource).toContain('const today=localDateString()');
-    expect(dateSource).toContain("if((safeMin&&next<safeMin)||(safeMax&&next>safeMax))return");
+    expect(dateSource).toContain('focusGridAfterRender.current=true');
+    expect(dateSource).toContain('useLayoutEffect(()=>{');
+    const calendar=readFileSync(new URL('../src/lib/calendarControl.ts',import.meta.url),'utf8');
+    expect(calendar).toContain('return next&&next>=min&&next<=max?next:null');
     expect(dateSource).toContain('isValidDateOnly(value)?value:today');
     expect(dateSource).toContain('querySelector<HTMLButtonElement>');
     expect(dateSource).toContain(':not(:disabled)');
+  });
+  it('exercises actual calendar week, month and year keyboard navigation, selection and cancellation',()=>{
+    const rendered=readFileSync(new URL('../scripts/owned-controls-qa.mjs',import.meta.url),'utf8');
+    expect(rendered).toContain('calendar navigation changes focus but not committed value');
+    expect(rendered).toContain('calendar month navigation disabled when month has no selectable dates');
+    expect(rendered).toContain('month button becoming disabled transfers focus to enabled grid');
+    expect(rendered).toContain('calendar keyboard commit or cancel restores launcher');
   });
   it('keeps owned select triggers styled by the common app-control primitive instead of page-local form CSS',()=>{
     expect(selectSource).toContain('className="app-control owned-input"');
