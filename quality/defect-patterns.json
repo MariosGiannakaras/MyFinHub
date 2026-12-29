@@ -1424,6 +1424,28 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-068",
+      "title": "Unused-export review must distinguish declarations from real module consumers and browser QA programs",
+      "category": "ci-tooling",
+      "severity": "medium",
+      "rootCause": "The regex-based unused export check missed multi-declarator and destructured exports and could treat import-looking strings or type queries as consumption of every export. AST comparison uncovered an unnecessarily public internal theme storage constant and two genuine browser QA exports outside ordinary Node AST imports.",
+      "prevention": "Use the pinned parser for declaration and import/reference candidates, preserve type-only references and conservative namespace/dynamic consumption, explicitly review computed imports and the actual bounded browser QA use of the two theme exports, and fail closed on malformed source or unexplained unused candidates. Do not remove exports based solely on a scanner finding; prove the actual consumer boundary and preserve behavior.",
+      "paths": [
+        "scripts/unused-exports.mjs",
+        "scripts/unused-exports-selftest.mjs",
+        "src/lib/theme.ts",
+        "scripts/content-entrance-qa.mjs"
+      ],
+      "guards": [
+        "tests/clean-code-guards.test.ts",
+        "tests/theme-system-source.test.ts",
+        "tests/content-entrance-motion-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
