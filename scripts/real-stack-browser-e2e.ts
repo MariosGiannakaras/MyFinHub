@@ -987,9 +987,9 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
       for(const [page,label] of privacyRoutes){
         console.log('[real-browser] privacy route '+width+' '+page+' '+(visible?'revealed':'masked'));
         if(mobile){
-          const direct=await c.call<boolean>(`function(label){const button=[...document.querySelectorAll('.mobile-nav button')].find(node=>node.getAttribute('aria-label')===label);if(!(button instanceof HTMLButtonElement))return false;button.click();return true}`,[label]);
+          const direct=await c.call<boolean>(`function(page){const button=[...document.querySelectorAll('.mobile-nav button[data-nav-page]')].find(node=>node.getAttribute('data-nav-page')===page);if(!(button instanceof HTMLButtonElement))return false;button.click();return true}`,[page]);
           if(!direct){
-            assert(await c.call<boolean>(`function(){const button=document.querySelector('.mobile-nav button[aria-label="Περισσότερες ενότητες"]');if(!(button instanceof HTMLButtonElement))return false;button.click();return true}`),'Actual mobile additional navigation reachable.');
+            assert(await c.call<boolean>(`function(){const button=document.querySelector('.mobile-nav button[aria-label="Άλλα — Περισσότερες ενότητες"]');if(!(button instanceof HTMLButtonElement))return false;button.click();return true}`),'Actual mobile additional navigation reachable.');
             await waitFor("function(){return !!document.querySelector('.mobile-more-menu')}",'actual mobile route menu');
             await clickText('.mobile-more-menu nav button',label);
           }

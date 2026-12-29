@@ -42,7 +42,11 @@ export function verifyLockfileCoherence(root){
   sameEntry(web,windowsLock.packages['..'],'desktop/package-lock.json linked web snapshot');
   const link=windowsLock.packages['node_modules/'+web.name];
   if(windows.devDependencies?.[web.name]!=='file:..'||link?.link!==true||link.resolved!=='..')findings.push('Desktop linked web package is missing or invalid');
-  for(const name of ['electron','electron-builder','esbuild']){
+  for(const name of ['esbuild','postcss']){
+    const version=web.devDependencies?.[name];
+    if(typeof version!=='string'||!(/^\d+\.\d+\.\d+$/.test(version))||snapshots[''].lock.packages['node_modules/'+name]?.version!==version)findings.push('Web pinned '+name+' differs or is invalid');
+  }
+  for(const name of ['electron','electron-builder','esbuild','js-yaml']){
     const version=windows.devDependencies?.[name];
     if(typeof version!=='string'||!(/^\d+\.\d+\.\d+$/.test(version))||windowsLock.packages['node_modules/'+name]?.version!==version)findings.push('Desktop pinned '+name+' differs or is invalid');
   }

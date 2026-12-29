@@ -30,6 +30,8 @@ describe('completion UX contracts',()=>{
     expect(appShell).toContain("savings:'Στόχοι'");
     expect(appShell).toContain('<span>Άλλα</span>');
     expect(appShell).toContain('aria-label={item.label}');
+    expect(appShell).toContain('aria-label={mobileNavName(item)}');
+    expect(appShell).toContain('data-nav-page={item.id}');
     expect(appShell).not.toContain('className="mobile-quick-action"');
     expect(quick).not.toContain('.mobile-quick-action{');
     expect(coordination).toContain('grid-template-columns:repeat(6,minmax(0,1fr))');

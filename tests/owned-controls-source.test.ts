@@ -75,9 +75,16 @@ describe('app-owned entry controls',()=>{
     expect(selectSource).toContain('role="listbox"');
     expect(selectSource).toContain('role="option"');
     expect(selectSource).toContain('aria-controls={listboxId}');
-    expect(selectSource).toContain('[aria-selected="true"]:not(:disabled), [role="option"]:not(:disabled)');
+    expect(selectSource).toContain('[role="option"][tabindex="0"]');
+    expect(selectSource).toContain('tabIndex={option===tabOption?0:-1}');
+    expect(selectSource).toContain('onFocus={()=>setFocusedValue(option.value)}');
+    expect(dateSource).toContain('.owned-calendar-grid [tabindex="0"]');
+    expect(dateSource).toContain('tabIndex={!cell.disabled&&cell.iso===tabDate?0:-1}');
+    expect(dateSource).toContain('aria-live="polite" aria-atomic="true"');
     expect(dateSource).toContain('role="grid"');
     expect(dateSource).toContain('role="gridcell"');
+    expect(dateSource).toContain('role="row"');
+    expect(dateSource).toContain('role="combobox" aria-haspopup="dialog"');
   });
   it('does not navigate to or select unsupported calendar dates',()=>{
     expect(dateSource).toContain('calendarGrid(month,safeMin,safeMax)');

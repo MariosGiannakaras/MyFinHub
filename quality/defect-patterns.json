@@ -1446,6 +1446,84 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-069",
+      "title": "Accessibility score medians must not conceal concrete ARIA, contrast and visible-name violations",
+      "category": "ui-shared",
+      "severity": "high",
+      "rootCause": "Lighthouse aggregate thresholds admitted individual ARIA, contrast and label-content-name-mismatch violations in the calendar, planning, shell and reports.",
+      "prevention": "Use correct combobox/grid semantics, accessible masked-chart names, semantic contrast tokens, visible text in accessible names and per-run checks of the specific Lighthouse audits, with rendered regression evidence. Validate the actual browser accessibility name at icon-only/zoom breakpoints, where the visual text can be hidden; preserve both product and destination.",
+      "paths": [
+        "src/components/AppDateInput.tsx",
+        "src/styles/owned-entry-popovers.css",
+        "src/components/PlanningApprovedDesktop.tsx",
+        "src/styles/planning-approved-target.css",
+        "src/components/AppShell.tsx",
+        "src/pages/ReportsPage.tsx",
+        "scripts/performance-audit.mjs",
+        "scripts/lighthouse-accessibility-contract.mjs",
+        "scripts/transactions-scanability-qa.mjs"
+      ],
+      "guards": [
+        "tests/clean-code-guards.test.ts",
+        "tests/owned-controls-source.test.ts",
+        "tests/category-management.test.ts",
+        "tests/completion-ux-contracts.test.ts",
+        "tests/transactions-scanability-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-070",
+      "title": "Direct build and audit tools require explicit pinned ownership",
+      "category": "ci-tooling",
+      "severity": "medium",
+      "rootCause": "Root code imported esbuild and PostCSS through transitive hoisting, and the Windows syntax scanner imported js-yaml through electron-builder dependencies.",
+      "prevention": "Declare the existing exact tool versions in owning manifests, synchronize root and desktop linked lock snapshots, and reject missing or drifting direct tool records before installation. When strengthening the common guard, update every caller's isolated fixture and execute the portable preflight wrapper as well as the direct lockfile wrapper before protected CI.",
+      "paths": [
+        "package.json",
+        "package-lock.json",
+        "desktop/package.json",
+        "desktop/package-lock.json",
+        "scripts/lockfile-coherence.mjs",
+        "scripts/lockfile-coherence-selftest.mjs",
+        "scripts/source-quality-preflight-selftest.mjs"
+      ],
+      "guards": [
+        "tests/clean-code-guards.test.ts",
+        "tests/source-quality-preflight.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655",
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/760"
+      ]
+    },
+    {
+      "id": "FP-071",
+      "title": "Composite controls need one sequential keyboard stop independent of selection",
+      "category": "ui-shared",
+      "severity": "high",
+      "rootCause": "The shared calendar and listbox rendered every enabled gridcell/option as an ordinary sequentially focusable button. The common modal trap collected each one, so keyboard users had to traverse the whole collection to leave it despite working arrow keys and green accessibility scores.",
+      "prevention": "Apply the appropriate APG composite pattern with one enabled roving Tab stop, preserve separate focus and committed selection, initialize and restore focus predictably, announce changed calendar month, and regression-test actual arrow/Home/End/Tab/Shift-Tab, disabled boundaries, focus restoration and unchanged selection on representative shared-control consumers. When a control acquires a shared semantic role, identify every consumer of that role and narrow account/listbox selectors by the control's owning shell, not document order.",
+      "paths": [
+        "src/components/AppDateInput.tsx",
+        "src/components/AppSelectInput.tsx",
+        "scripts/owned-controls-qa.mjs",
+        "src/hooks/useModalFocus.ts",
+        "scripts/action-center-context-qa.mjs"
+      ],
+      "guards": [
+        "tests/owned-controls-source.test.ts",
+        "tests/keyboard-semantic-accessibility-source.test.ts",
+        "tests/calendar-control.test.ts",
+        "tests/action-center-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

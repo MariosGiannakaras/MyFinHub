@@ -387,6 +387,13 @@ try{
   // 640px, but the brand grid track becomes narrower than the brand lockup.
   const sharedHeader=()=>c.call("function(){const topbar=document.querySelector('.topbar');const brand=document.querySelector('.mobile-brand .brand-home-button');const mark=document.querySelector('.mobile-brand .brand-mark-icon');const copy=document.querySelector('.mobile-brand .brand-mark-copy');const search=document.querySelector('.top-actions .top-action-command');const actions=[...document.querySelectorAll('.top-actions button')].filter(node=>node.getClientRects().length>0);const r=node=>node?.getBoundingClientRect();const bar=r(topbar),b=r(brand),m=r(mark),s=r(search),brandBox=r(document.querySelector('.mobile-brand'));const actionBounds=actions.map(r);return {brandContainer:document.querySelector('.mobile-brand')?{width:brandBox?.width,type:getComputedStyle(document.querySelector('.mobile-brand')).containerType}:null,bar:bar?{left:bar.left,right:bar.right}:null,brand: b?{left:b.left,right:b.right}:null,mark:m?{left:m.left,right:m.right,width:m.width,height:m.height}:null,search:s?{left:s.left,right:s.right}:null,copyVisible:Boolean(copy&&copy.getClientRects().length&&getComputedStyle(copy).display!=='none'),actions:actionBounds.length,actionContained:Boolean(bar&&actionBounds.every(box=>box.left>=bar.left-1&&box.right<=bar.right+1)),buttonOrder:actionBounds.every((box,index)=>index===0||actionBounds[index-1].right<=box.left+1),separate:Boolean(b&&s&&b.right<=s.left-3),label:brand?.getAttribute('aria-label')||'',overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}}");
   const zoomHeader=await sharedHeader();
+  // Query the browser's real accessibility name, not merely the DOM attribute.
+  const brandRoot=await c.send('DOM.getDocument');
+  const brandNode=await c.send('DOM.querySelector',{nodeId:brandRoot.root.nodeId,selector:'.mobile-brand .brand-home-button'});
+  assert(brandNode.nodeId>0,'mobile brand exists in accessibility query');
+  const brandAx=await c.send('Accessibility.getPartialAXTree',{nodeId:brandNode.nodeId,fetchRelatives:false});
+  const brandName=brandAx.nodes.find(node=>node.role?.value==='button')?.name?.value||'';
+  assert(brandName.includes('MyFinHub')&&brandName.includes('Dashboard'),'200% zoom brand accessible name retains product and destination: '+brandName);
   assert(zoomHeader.actions>=3&&!zoomHeader.copyVisible&&zoomHeader.actionContained&&zoomHeader.buttonOrder
     &&zoomHeader.separate&&zoomHeader.mark?.width>=25&&zoomHeader.label.includes('Dashboard')&&zoomHeader.overflow<=1,
     '200% zoom AppShell brand/search/history controls must remain distinct and actionable: '+JSON.stringify(zoomHeader));

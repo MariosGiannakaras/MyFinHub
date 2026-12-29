@@ -153,7 +153,7 @@ try{
      const navLabel={dashboard:'Dashboard',transactions:'Συναλλαγές',savings:'Αποταμίευση',cards:'Κάρτες',credit:'Πιστωτική',loans:'Δόσεις & Δάνεια',lending:'Δανεικά / Οφειλές',recurring:'Πάγια',planning:'Προγραμματισμός',attention:'Έλεγχος',reports:'Αναφορές',settings:'Ρυθμίσεις'}[page];
      const primaryRoute=['dashboard','transactions','savings','cards'].includes(page);
      assert(navigation.page===page&&navigation.desktop.length===1&&navigation.desktop[0]===navLabel,`${mode}/${page}: canonical sidebar route and current label agree`);
-     assert(primaryRoute?navigation.primary.length===1&&navigation.primary[0]===navLabel&&!navigation.more:navigation.primary.length===0&&navigation.more,`${mode}/${page}: mobile primary/More current route agrees`);
+     assert(primaryRoute?navigation.primary.length===1&&navigation.primary[0]===({Dashboard:'Αρχική — Dashboard','Συναλλαγές':'Κινήσεις — Συναλλαγές','Αποταμίευση':'Στόχοι — Αποταμίευση'}[navLabel]??navLabel)&&!navigation.more:navigation.primary.length===0&&navigation.more,`${mode}/${page}: mobile primary/More current route agrees`);
      const audit=await semanticAudit();
      assert(audit.main===1,`${mode}/${page}: expected one main landmark, got ${audit.main}`);
      assert(audit.h1===1,`${mode}/${page}: expected one visible H1, got ${audit.h1}`);
@@ -349,12 +349,12 @@ try{
  assert(await c.call("function(){return document.activeElement===document.querySelector('.top-actions button[aria-label=\"Αναζήτηση και εντολές\"]')}"),'Command Palette restores focus to opener');
 
  await navigate('dashboard',pages.dashboard,375,812,true);
- const more=await c.call("function(){const button=document.querySelector('button[aria-label=\"Περισσότερες ενότητες\"]');button?.focus();button?.click();return Boolean(button)}");
+ const more=await c.call("function(){const button=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');button?.focus();button?.click();return Boolean(button)}");
  assert(more,'mobile More opener exists');await waitFor("function(){return Boolean(document.querySelector('.mobile-more-menu[role=dialog]'))}",'mobile More dialog');
- assert(await c.call("function(){const opener=document.querySelector('button[aria-label=\"Περισσότερες ενότητες\"]');opener?.focus();return Boolean(opener?.closest('[inert]')&&document.activeElement?.closest('.mobile-more-menu[role=dialog]'))}"),'inline mobile More background is inert');
+ assert(await c.call("function(){const opener=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');opener?.focus();return Boolean(opener?.closest('[inert]')&&document.activeElement?.closest('.mobile-more-menu[role=dialog]'))}"),'inline mobile More background is inert');
  for(let i=0;i<12;i++){await pressTab();assert(await c.call("function(){return Boolean(document.activeElement?.closest('.mobile-more-menu[role=dialog]'))}"),`mobile More focus trap step ${i+1}`)}
  await pressEscape();await waitFor("function(){return !document.querySelector('.mobile-more-menu[role=dialog]')}",'mobile More Escape close');
- assert(await c.call("function(){return document.activeElement===document.querySelector('button[aria-label=\"Περισσότερες ενότητες\"]')}"),'mobile More restores focus to opener');
+ assert(await c.call("function(){return document.activeElement===document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]')}"),'mobile More restores focus to opener');
  await shot('keyboard-semantic-mobile-dashboard');
 
  // Actual shared period and topbar tooltip geometry with fine-pointer
@@ -384,10 +384,10 @@ try{
  for(const [width,height,textSize,theme] of [[375,812,'normal','light'],[390,700,'large','dark'],[640,480,'large','light']]){
    await navigate('dashboard',pages.dashboard,width,height,true);
    await c.call("async function(size,theme){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);document.documentElement.dataset.textSize=size}",[textSize,theme]);
-   assert(await c.call("function(){const b=document.querySelector('button[aria-label=\"Περισσότερες ενότητες\"]');b?.focus();b?.click();return Boolean(b)}"),'readable More opener');
+   assert(await c.call("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');b?.focus();b?.click();return Boolean(b)}"),'readable More opener');
    await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=m?.closest('.mobile-more-backdrop');return Boolean(m&&b&&Number(getComputedStyle(m).opacity)>=.99&&Number(getComputedStyle(b).opacity)>=.99&&m.contains(document.activeElement))}",'readable More settles');
    await pressEscape(); // Existing modal Escape contract must not be consumed by a tooltip.
-   await waitFor("function(){return !document.querySelector('.mobile-more-menu')&&document.activeElement?.getAttribute('aria-label')==='Περισσότερες ενότητες'}",'readable More Escape restores opener');
+   await waitFor("function(){return !document.querySelector('.mobile-more-menu')&&document.activeElement?.getAttribute('aria-label')==='Άλλα — Περισσότερες ενότητες'}",'readable More Escape restores opener');
    assert(await c.call("function(){const b=document.activeElement;b.click();return Boolean(b)}"),'reopen readable More');
    await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=m?.closest('.mobile-more-backdrop');return Boolean(m&&b&&Number(getComputedStyle(m).opacity)>=.99&&Number(getComputedStyle(b).opacity)>=.99&&m.contains(document.activeElement))}",'readable More reopens settled');
    const geometry=await c.call(`function(){const m=document.querySelector('.mobile-more-menu'),n=m.querySelector('nav'),r=m.getBoundingClientRect(),nr=n.getBoundingClientRect(),buttons=[...n.querySelectorAll('button')];return {contained:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1&&m.scrollWidth<=m.clientWidth+1,subtitle:parseFloat(getComputedStyle(m.querySelector('header small')).fontSize),rows:buttons.length,labels:buttons.every(b=>{const label=b.querySelector('span'),a=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(label);return parseFloat(getComputedStyle(label).fontSize)>=13&&a.height>=44&&Math.abs(a.left-nr.left)<=1&&Math.abs(a.right-nr.right)<=1&&[...range.getClientRects()].every(x=>x.left>=a.left-1&&x.right<=a.right+1&&x.top>=a.top-1&&x.bottom<=a.bottom+1)})}}`);
@@ -396,11 +396,11 @@ try{
    for(let i=0;i<8;i++)await pressTab();
    await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=document.activeElement;if(!m||b!==m.querySelector('nav button:last-child'))return false;const a=b.getBoundingClientRect(),r=m.getBoundingClientRect();return a.top>=r.top-1&&a.bottom<=r.bottom+1}",'readable More last destination visible '+width);
    await shot('keyboard-more-readable-end-'+width+'-'+theme+'-'+textSize);
-   await pressEscape();await waitFor("function(){return !document.querySelector('.mobile-more-menu')&&document.activeElement?.getAttribute('aria-label')==='Περισσότερες ενότητες'}",'readable More closes');
+   await pressEscape();await waitFor("function(){return !document.querySelector('.mobile-more-menu')&&document.activeElement?.getAttribute('aria-label')==='Άλλα — Περισσότερες ενότητες'}",'readable More closes');
  }
  await navigate('dashboard',pages.dashboard,320,420,false);
  await c.call("async function(){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference('light');document.documentElement.dataset.textSize='normal'}");
- assert(await c.call("function(){const button=document.querySelector('button[aria-label=\"Περισσότερες ενότητες\"]');button?.focus();button?.click();return Boolean(button)}"),'short viewport More opener exists');
+ assert(await c.call("function(){const button=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');button?.focus();button?.click();return Boolean(button)}"),'short viewport More opener exists');
  await waitFor("function(){const menu=document.querySelector('.mobile-more-menu');const r=menu?.getBoundingClientRect();return Boolean(r&&r.width>0&&r.top>=0&&r.bottom<=innerHeight&&menu.scrollHeight>menu.clientHeight)}",'short More sheet contained and scrollable');
  for(let index=0;index<8;index++)await pressTab();
  await waitFor("function(){const menu=document.querySelector('.mobile-more-menu'),button=document.activeElement;const r=menu.getBoundingClientRect(),b=button.getBoundingClientRect();return button===menu.querySelector('nav button:last-child')&&b.top>=r.top-1&&b.bottom<=r.bottom+1&&b.left>=r.left-1&&b.right<=r.right+1}",'last More destination scrolls into visible sheet');
@@ -409,7 +409,7 @@ try{
  assert(await c.call("function(){const nav=document.querySelector('.mobile-more-menu nav');if(!nav)return false;const r=nav.getBoundingClientRect(),buttons=[...nav.querySelectorAll('button')];return buttons.length>0&&buttons.every(button=>{const b=button.getBoundingClientRect();return Math.abs(b.left-r.left)<=1&&Math.abs(b.right-r.right)<=1&&b.height>=44})}"),'short narrow More uses complete destination rows');
  await shot('keyboard-more-short-last-destination');
  await pressEscape();await waitFor("function(){return !document.querySelector('.mobile-more-menu[role=dialog]')}",'short More Escape close');
- assert(await c.call("function(){return document.activeElement===document.querySelector('button[aria-label=\"Περισσότερες ενότητες\"]')}"),'short More restores focus');
+ assert(await c.call("function(){return document.activeElement===document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]')}"),'short More restores focus');
 
  // Mandatory Ready-matrix ownership: do not leave the short History
  // regression solely inside the separate Draft-only History workflow.

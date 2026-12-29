@@ -165,7 +165,7 @@ try{
     await inspect('.planning-editor',`${viewport.name} planning editor`);
 
     await navigate('dashboard');
-    await click('[aria-label="Περισσότερες ενότητες"]','mobile More navigation');
+    await click('[aria-label="Άλλα — Περισσότερες ενότητες"]','mobile More navigation');
     await waitFor("function(){return Boolean(document.querySelector('.mobile-more-menu'))}",'mobile more menu');
     const more=await inspect('.mobile-more-menu',`${viewport.name} mobile more menu`);
     assert(Math.abs(more.scrollLeft)<=1,`${viewport.name} More opens without horizontal scroll`);

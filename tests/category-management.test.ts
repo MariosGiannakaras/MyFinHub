@@ -70,7 +70,8 @@ describe('category management',()=>{
   it('makes both desktop and mobile MyFinHub branding explicit Dashboard controls',()=>{
     expect(shell.match(/className="brand-home-button"/g)).toHaveLength(2);
     expect(shell.match(/onClick=\{\(\)=>selectPage\('dashboard'\)\}/g)).toHaveLength(2);
-    expect(shell).toContain('aria-label="MyFinHub Smart. Clear. In Control. — Μετάβαση στην Αρχική / Dashboard"');
+    expect(shell).toContain('subtitle="Smart. Clear. In Control."');
+    expect(shell).toContain('<span className="sr-only"> — Μετάβαση στην Αρχική / Dashboard</span>');
     expect(shell).toContain('aria-label="MyFinHub — Μετάβαση στην Αρχική / Dashboard"');
   });
 
