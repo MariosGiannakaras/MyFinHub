@@ -29,11 +29,29 @@ try{
   const clickVisibleText=async(selector,text)=>assert(await c.call("function(selector,text){const visible=item=>{const style=getComputedStyle(item),rect=item.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0};const node=[...document.querySelectorAll(selector)].find(item=>visible(item)&&(item.textContent||'').includes(text));if(!node)return false;node.click();return true}",[selector,text]),`missing visible ${text}`);
   const assertOwned=async(dialogClass,label)=>assert(await c.call("function(dialogClass){const dialog=document.querySelector('.'+dialogClass);if(!dialog)return false;const shells=[...dialog.querySelectorAll('.owned-input-shell')];return dialog.querySelectorAll('select,input[type=\"date\"]').length===0&&shells.length>0&&shells.every(shell=>{const input=shell.querySelector('input');return input&&parseFloat(getComputedStyle(input).fontSize)>=15.9&&((shell.classList.contains('owned-select-shell')&&input.getAttribute('role')==='combobox'&&input.getAttribute('aria-haspopup')==='listbox')||(shell.classList.contains('owned-date-shell')&&input.getAttribute('aria-haspopup')==='dialog'))})}",[dialogClass]),`${label} uses rendered app-owned controls`);
   const assertNoNativeSelects=async(label)=>assert(await c.call("function(){return document.querySelectorAll('.workspace select').length===0}"),`${label} has no native select controls`);
+  const pressCompositeKey=async(key,shift=false)=>{
+    const code=key==='Tab'?'Tab':key;
+    const windowsVirtualKeyCode={Tab:9,ArrowLeft:37,ArrowRight:39,ArrowUp:38,ArrowDown:40,Home:36,End:35}[key];
+    const modifiers=shift?8:0;
+    await c.send('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode,modifiers});
+    await c.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode,modifiers});
+  };
   const exerciseNestedSelect=async(dialogClass,label)=>{
     const listboxId=await c.call("function(dialogClass){const dialog=document.querySelector('.'+dialogClass);const trigger=dialog?.querySelector('.owned-select-shell input[role=\"combobox\"]');if(!trigger)return '';trigger.focus();trigger.click();return trigger.getAttribute('aria-controls')||''}",[dialogClass]);
     if(!listboxId)return;
     await waitFor("function(id){const listbox=document.getElementById(id);const popover=listbox?.closest('.owned-select-popover');return Boolean(popover&&popover.contains(document.activeElement)&&!(document.activeElement instanceof HTMLButtonElement&&document.activeElement.disabled))}",`${label} nested select focus`,[listboxId]);
     assert(await c.call("function(id){const listbox=document.getElementById(id);const trigger=[...document.querySelectorAll('.owned-select-shell input[role=\"combobox\"]')].find(input=>input.getAttribute('aria-controls')===id);return Boolean(listbox&&listbox.getAttribute('role')==='listbox'&&trigger&&trigger.getAttribute('aria-expanded')==='true')}",[listboxId]),`${label} combobox controls the rendered listbox`);
+    const composite=await c.call("function(id){const list=document.getElementById(id);const options=[...list.querySelectorAll('[role=option]')];const enabled=options.filter(option=>!option.disabled);const stops=options.filter(option=>option.tabIndex===0);return {count:enabled.length,one:stops.length===Math.min(enabled.length,1)&&(!enabled.length||stops[0]===document.activeElement),selected:options.filter(option=>option.getAttribute('aria-selected')==='true').map(option=>option.id)}}",[listboxId]);
+    assert(composite.one,`${label} one listbox Tab stop, disabled options excluded`);
+    if(composite.count){
+      await pressCompositeKey('End');
+      await waitFor("function(id){const options=[...document.getElementById(id).querySelectorAll('[role=option]:not(:disabled)')];return options.at(-1)===document.activeElement&&options.filter(option=>option.tabIndex===0).length===1&&document.activeElement.tabIndex===0}",`${label} End moves the one roving stop`,[listboxId]);
+      assert(await c.call("function(id,selected){return JSON.stringify([...document.getElementById(id).querySelectorAll('[aria-selected=true]')].map(option=>option.id))===JSON.stringify(selected)}",[listboxId,composite.selected]),`${label} navigation does not commit a selection`);
+      await pressCompositeKey('Tab');
+      await waitFor("function(){return document.activeElement?.getAttribute('aria-label')==='Κλείσιμο επιλογών'}",`${label} Tab leaves listbox for close control`);
+      await pressCompositeKey('Tab',true);
+      await waitFor("function(id){return document.getElementById(id).contains(document.activeElement)&&document.activeElement.tabIndex===0}",`${label} reverse Tab returns to roving option`,[listboxId]);
+    }
     assert(await c.call("function(){const button=document.querySelector('.owned-select-popover button[aria-label=\"Κλείσιμο επιλογών\"]');if(!button)return false;button.click();return true}"),`${label} nested select close button`);
     await waitFor("function(id){return !document.getElementById(id)}",`${label} nested select close`,[listboxId]);
     await waitFor("function(id){const trigger=[...document.querySelectorAll('.owned-select-shell input[role=\"combobox\"]')].find(input=>input.getAttribute('aria-controls')===id);return Boolean(trigger&&document.activeElement===trigger&&trigger.getAttribute('aria-expanded')==='false')}",`${label} nested select focus restore`,[listboxId]);
@@ -129,6 +147,13 @@ try{
       assert(state.count===42&&state.valid&&state.blocked&&state.contained,'calendar edge geometry and disabled boundary '+JSON.stringify(state));
       await c.call("function(key){document.activeElement?.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}))}",[key]);
       assert(await c.call("function(selected){return document.activeElement?.getAttribute('data-date')===selected}",[selected]),'keyboard movement cannot cross supported date range');
+      assert(await c.call("function(){const cells=[...document.querySelectorAll('.owned-calendar-grid [role=gridcell]')];const stops=cells.filter(cell=>cell.tabIndex===0);return stops.length===1&&stops[0]===document.activeElement&&!stops[0].disabled}"),'calendar has one enabled Tab stop');
+      await pressCompositeKey(edge==='min'?'ArrowRight':'ArrowLeft');
+      await waitFor("function(adjacent,selected){return document.activeElement?.dataset.date===adjacent&&document.activeElement.tabIndex===0&&document.querySelector('.owned-calendar-grid [aria-selected=true]')?.dataset.date===selected&&document.querySelectorAll('.owned-calendar-grid [tabindex=\"0\"]').length===1}",'arrow moves focus without changing selected date',[adjacent,selected]);
+      await pressCompositeKey('Tab');
+      await waitFor("function(){return !!document.activeElement?.closest('.owned-date-popover header')}",'Tab leaves calendar grid');
+      await pressCompositeKey('Tab',true);
+      await waitFor("function(adjacent){return document.activeElement?.dataset.date===adjacent&&document.activeElement.tabIndex===0}",'reverse Tab returns to focused date',[adjacent]);
       const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
       writeFileSync(evidenceDir+'/calendar-boundary-'+edge+'-'+width+'-'+theme+'.png',Buffer.from(image.data,'base64'));
       await clickAria(moveLabel);
