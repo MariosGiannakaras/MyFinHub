@@ -122,7 +122,7 @@
   .prototype-payment-card .card-nickname{max-width:112px;font-size:var(--ux-dense-label-size)}
   /* One row preserves the three original management slots and their touch targets. */
   .prototype-payment-card .card-toolbar{display:grid;grid-template-columns:repeat(3,40px);gap:2px}
-  .prototype-payment-card .card-icon-btn{width:40px;height:40px;min-width:40px;border-radius:10px}
+  .prototype-payment-card .card-icon-btn{width:40px;height:40px;min-width:40px;margin:0;border-radius:10px}
   .prototype-payment-card .card-icon-btn svg{width:16px;height:16px}
   .prototype-payment-card .card-body{gap:14px}
   .prototype-payment-card .card-number{font-size:.94rem;letter-spacing:.065em}
