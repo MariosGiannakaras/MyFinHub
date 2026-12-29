@@ -98,6 +98,11 @@ describe('keyboard and semantic accessibility verification contract',()=>{
     expect(qa).toContain("['.top-actions .app-tooltip button','topbar']");
     expect(qa).toContain('Tooltip geometry failure');
     expect(qa).toContain('contained and clear of trigger');
+    expect(placement).toContain("shortcutMatches(event,'dismiss')");
+    expect(placement).toContain("bubble.dataset.positioned!=='true'");
+    expect(placement).toContain("event.stopPropagation()");
+    expect(qa).toContain('first Escape dismisses nested tooltip without closing modal');
+    expect(qa).toContain('second Escape restores More opener');
   });
 
   it('covers the 404 recovery surface at a 200%-equivalent viewport with reduced motion',()=>{

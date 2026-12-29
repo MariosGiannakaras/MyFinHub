@@ -353,6 +353,8 @@ try{
  assert(more,'mobile More opener exists');await waitFor("function(){return Boolean(document.querySelector('.mobile-more-menu[role=dialog]'))}",'mobile More dialog');
  assert(await c.call("function(){const opener=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');opener?.focus();return Boolean(opener?.closest('[inert]')&&document.activeElement?.closest('.mobile-more-menu[role=dialog]'))}"),'inline mobile More background is inert');
  for(let i=0;i<12;i++){await pressTab();assert(await c.call("function(){return Boolean(document.activeElement?.closest('.mobile-more-menu[role=dialog]'))}"),`mobile More focus trap step ${i+1}`)}
+ // A visible tooltip may own the first Escape; a hidden one never does.
+ if(await c.call("function(){return [...document.querySelectorAll('.mobile-more-menu .app-tooltip-bubble[data-positioned=true]')].some(t=>t.getClientRects().length&&getComputedStyle(t).visibility==='visible')}"))await pressEscape();
  await pressEscape();await waitFor("function(){return !document.querySelector('.mobile-more-menu[role=dialog]')}",'mobile More Escape close');
  assert(await c.call("function(){return document.activeElement===document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]')}"),'mobile More restores focus to opener');
  await shot('keyboard-semantic-mobile-dashboard');
@@ -386,8 +388,14 @@ try{
    await c.call("async function(size,theme){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);document.documentElement.dataset.textSize=size}",[textSize,theme]);
    assert(await c.call("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');b?.focus();b?.click();return Boolean(b)}"),'readable More opener');
    await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=m?.closest('.mobile-more-backdrop');return Boolean(m&&b&&Number(getComputedStyle(m).opacity)>=.99&&Number(getComputedStyle(b).opacity)>=.99&&m.contains(document.activeElement))}",'readable More settles');
-   await pressEscape(); // Existing modal Escape contract must not be consumed by a tooltip.
-   await waitFor("function(){return !document.querySelector('.mobile-more-menu')&&document.activeElement?.getAttribute('aria-label')==='Άλλα — Περισσότερες ενότητες'}",'readable More Escape restores opener');
+   // The focused close control has a supplementary tooltip over meaningful
+   // header text. Escape must dismiss that overlay without moving focus.
+   await waitFor("function(){const b=document.activeElement,t=b?.closest('.app-tooltip')?.querySelector('.app-tooltip-bubble');return b?.getAttribute('aria-label')==='Κλείσιμο μενού'&&t?.dataset.positioned==='true'&&getComputedStyle(t).visibility==='visible'}",'nested More tooltip visible '+width);
+   await pressEscape();
+   await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=document.activeElement,t=b?.closest('.app-tooltip')?.querySelector('.app-tooltip-bubble');return m?.contains(b)&&b?.getAttribute('aria-label')==='Κλείσιμο μενού'&&t&&getComputedStyle(t).display==='none'}",'first Escape dismisses nested tooltip without closing modal '+width);
+   await shot('keyboard-more-tooltip-dismissed-'+width+'-'+theme);
+   await pressEscape();
+   await waitFor("function(){return !document.querySelector('.mobile-more-menu')&&document.activeElement?.getAttribute('aria-label')==='Άλλα — Περισσότερες ενότητες'}",'second Escape restores More opener');
    assert(await c.call("function(){const b=document.activeElement;b.click();return Boolean(b)}"),'reopen readable More');
    await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=m?.closest('.mobile-more-backdrop');return Boolean(m&&b&&Number(getComputedStyle(m).opacity)>=.99&&Number(getComputedStyle(b).opacity)>=.99&&m.contains(document.activeElement))}",'readable More reopens settled');
    const geometry=await c.call(`function(){const m=document.querySelector('.mobile-more-menu'),n=m.querySelector('nav'),r=m.getBoundingClientRect(),nr=n.getBoundingClientRect(),buttons=[...n.querySelectorAll('button')];return {contained:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1&&m.scrollWidth<=m.clientWidth+1,subtitle:parseFloat(getComputedStyle(m.querySelector('header small')).fontSize),rows:buttons.length,labels:buttons.every(b=>{const label=b.querySelector('span'),a=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(label);return parseFloat(getComputedStyle(label).fontSize)>=13&&a.height>=44&&Math.abs(a.left-nr.left)<=1&&Math.abs(a.right-nr.right)<=1&&[...range.getClientRects()].every(x=>x.left>=a.left-1&&x.right<=a.right+1&&x.top>=a.top-1&&x.bottom<=a.bottom+1)})}}`);
@@ -464,6 +472,7 @@ try{
    await waitFor("function(page,title){return document.querySelector('.app-shell')?.dataset.page===page&&!document.querySelector('.mobile-more-menu')&&document.activeElement?.matches('#main-workspace')&&document.activeElement.getClientRects().length>0&&!document.activeElement.closest('[inert]')&&Boolean(document.getElementById(document.activeElement.getAttribute('aria-labelledby'))?.textContent.includes(title))&&!document.activeElement.querySelector('h1')?.hasAttribute('tabindex')}",'actual More route workspace receives focus '+page,[page,pages[page]]);
    await c.call("function(){const b=document.querySelector('.mobile-nav button[aria-haspopup=dialog]');b.focus();b.click();return true}");
    await waitFor("function(label){return document.querySelector('.mobile-more-menu nav button[aria-current=page]')?.textContent.trim()===label}",'More current destination '+page,[label]);
+   if(await c.call("function(){return [...document.querySelectorAll('.mobile-more-menu .app-tooltip-bubble[data-positioned=true]')].some(t=>t.getClientRects().length&&getComputedStyle(t).visibility==='visible')}"))await pressEscape();
    await pressEscape();await waitFor("function(){return !document.querySelector('.mobile-more-menu')}",'More closes after route verification');
  }
  await shot('keyboard-mobile-more-actual-route');

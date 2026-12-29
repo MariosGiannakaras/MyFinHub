@@ -1,3 +1,5 @@
+import { shortcutMatches } from './shortcuts';
+
 export type TooltipSide='top'|'right'|'bottom'|'left';
 
 export function observeTooltip(node:HTMLSpanElement,side:TooltipSide){
@@ -31,14 +33,17 @@ export function observeTooltip(node:HTMLSpanElement,side:TooltipSide){
     bubble.dataset.placedSide=chosen;
     bubble.dataset.positioned='true';
   };
-  // Supplementary content stays dismissible without moving focus or
-  // intercepting the enclosing dialog's own Escape handling. Keep this
-  // lifecycle in the already lazy placement chunk, not the eager shell.
+  // Only an actually visible, interactive tooltip owns Escape. A hidden,
+  // clipped or inert background tooltip must not intercept its dialog.
   const dismiss=(event:KeyboardEvent)=>{
-    if(event.key!=='Escape')return;
+    if(!shortcutMatches(event,'dismiss')||node.closest('[inert],[aria-hidden="true"]')||
+      bubble.dataset.positioned!=='true'||!bubble.getClientRects().length||
+      getComputedStyle(bubble).visibility!=='visible')return;
     node.dataset.tooltipDismissed='true';
     delete bubble.dataset.positioned;
     delete bubble.dataset.placedSide;
+    event.preventDefault();
+    event.stopPropagation();
   };
   const activate=()=>{delete node.dataset.tooltipDismissed;place()};
   const pointerEnter=(event:PointerEvent)=>{if(event.pointerType!=='touch'&&event.buttons===0)activate()};
