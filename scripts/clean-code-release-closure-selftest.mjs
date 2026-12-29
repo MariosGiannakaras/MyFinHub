@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { inventory } from './clean-code-inventory.mjs';
 import { closurePath, criterionIds, sourceIdentity, verifyReleaseClosure } from './clean-code-release-closure.mjs';
+import { uiLedgerPath,runtimeManifestPath,uiReviewIdentity,uiReviewWorklist } from './ui-ux-review-closure.mjs';
 
 const script=fileURLToPath(new URL('./clean-code-release-closure.mjs',import.meta.url));
 function fixture(t){
@@ -18,7 +19,10 @@ function fixture(t){
   function commit(){git('add','--all');git('commit','-qm','fixture');}
   write('src/lib/money.ts','export const fixture=1;\n');
   write('docs/contract.md','synthetic contract\n');
-  write(closurePath,'{}');commit();
+  const manifest={schema:'myfinhub-649-rendered-state-coverage-v1',routeIds:['fixture'],settingsTabIds:['fixture'],routeMatrix:{requiredViewports:[{id:'mobile',width:320,height:740}],themes:['light'],baselineRunner:'scripts/fixture.mjs'},namedSurfaces:[{id:'fixture',runner:'scripts/fixture.mjs'}],requiredStates:[{id:'fixture',runner:'scripts/fixture.mjs'}]};
+  write(runtimeManifestPath,JSON.stringify(manifest));write(closurePath,'{}');write(uiLedgerPath,'{}');commit();
+  const before=inventory(root);
+  write(uiLedgerPath,JSON.stringify({schemaVersion:1,reviewedSourceDigest:uiReviewIdentity(before),reviews:[{ids:uiReviewWorklist(before,manifest).map(item=>item.id),verdict:'REVIEWED',evidence:'Synthetic UI fixture only.',rationale:'Synthetic verifier fixture only.',findingIds:[]}],findings:[]}));commit();
   const tracked=inventory(root), identity=sourceIdentity(tracked);
   const complete={schemaVersion:1,reviewedSourceDigest:identity.sourceDigest,
     coverage:identity.surfaces.map(surface=>({surface,disposition:'REVIEWED',
