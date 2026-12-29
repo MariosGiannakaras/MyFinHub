@@ -18,6 +18,7 @@
     "electron": "43.10.1",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
+    "js-yaml": "4.3.2",
     "rheomiq": "file:.."
   },
   "build": {

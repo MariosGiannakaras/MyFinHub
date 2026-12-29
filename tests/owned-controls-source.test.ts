@@ -78,6 +78,8 @@ describe('app-owned entry controls',()=>{
     expect(selectSource).toContain('[aria-selected="true"]:not(:disabled), [role="option"]:not(:disabled)');
     expect(dateSource).toContain('role="grid"');
     expect(dateSource).toContain('role="gridcell"');
+    expect(dateSource).toContain('role="row"');
+    expect(dateSource).toContain('role="combobox" aria-haspopup="dialog"');
   });
   it('does not navigate to or select unsupported calendar dates',()=>{
     expect(dateSource).toContain('calendarGrid(month,safeMin,safeMax)');
