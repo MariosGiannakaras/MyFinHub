@@ -353,6 +353,8 @@ try{
  assert(more,'mobile More opener exists');await waitFor("function(){return Boolean(document.querySelector('.mobile-more-menu[role=dialog]'))}",'mobile More dialog');
  assert(await c.call("function(){const opener=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');opener?.focus();return Boolean(opener?.closest('[inert]')&&document.activeElement?.closest('.mobile-more-menu[role=dialog]'))}"),'inline mobile More background is inert');
  for(let i=0;i<12;i++){await pressTab();assert(await c.call("function(){return Boolean(document.activeElement?.closest('.mobile-more-menu[role=dialog]'))}"),`mobile More focus trap step ${i+1}`)}
+ // A visible tooltip may own the first Escape; a hidden one never does.
+ if(await c.call("function(){return [...document.querySelectorAll('.mobile-more-menu .app-tooltip-bubble[data-positioned=true]')].some(t=>t.getClientRects().length&&getComputedStyle(t).visibility==='visible')}"))await pressEscape();
  await pressEscape();await waitFor("function(){return !document.querySelector('.mobile-more-menu[role=dialog]')}",'mobile More Escape close');
  assert(await c.call("function(){return document.activeElement===document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]')}"),'mobile More restores focus to opener');
  await shot('keyboard-semantic-mobile-dashboard');
@@ -379,15 +381,37 @@ try{
      await waitFor('function(){return ('+tipGeometry+')().ok}',name+' tooltip reopens on new keyboard focus '+width);
    }
  }
+ // Real fine-pointer traversal of the supplementary tooltip's anchor gap.
+ await navigate('dashboard',pages.dashboard,1440,1000,false);
+ await c.call("function(){document.activeElement?.blur()}");
+ const hoverAnchor=await c.call("function(){const b=[...document.querySelectorAll('.top-actions .app-tooltip button')].find(n=>!n.disabled&&n.getClientRects().length);const r=b?.getBoundingClientRect();return r?{x:(r.left+r.right)/2,y:(r.top+r.bottom)/2}:null}");
+ assert(hoverAnchor,'fine-pointer tooltip anchor exists');
+ await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
+ await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',...hoverAnchor});
+ await waitFor("function(){return !!document.querySelector('.top-actions .app-tooltip:hover .app-tooltip-bubble[data-positioned=true]')}",'pointer hover opens tooltip');
+ const hoverPath=await c.call("function(){const t=document.querySelector('.top-actions .app-tooltip:hover .app-tooltip-bubble[data-positioned=true]');const a=t.parentElement.getBoundingClientRect(),b=t.getBoundingClientRect(),s=t.dataset.placedSide;const x=(Math.max(a.left,b.left)+Math.min(a.right,b.right))/2,y=(Math.max(a.top,b.top)+Math.min(a.bottom,b.bottom))/2;return {gap:s==='top'?{x,y:(a.top+b.bottom)/2}:s==='bottom'?{x,y:(a.bottom+b.top)/2}:s==='left'?{x:(a.left+b.right)/2,y}:{x:(a.right+b.left)/2,y},tip:{x:(b.left+b.right)/2,y:(b.top+b.bottom)/2}}}");
+ for(const point of [hoverPath.gap,hoverPath.tip]){
+   await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
+   await waitFor("function(){const t=document.querySelector('.top-actions .app-tooltip:hover .app-tooltip-bubble[data-positioned=true]');return !!t&&getComputedStyle(t).visibility==='visible'}",'tooltip remains hoverable across anchor gap');
+ }
+ await c.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
+ await waitFor("function(){return !document.querySelector('.top-actions .app-tooltip-bubble[data-positioned=true]')}",'tooltip closes after leaving anchor and bubble');
  // Actual mobile More typography, labels and scroll containment at the
  // former awkward wrapping width and the user's larger-text preference.
  for(const [width,height,textSize,theme] of [[375,812,'normal','light'],[390,700,'large','dark'],[640,480,'large','light']]){
    await navigate('dashboard',pages.dashboard,width,height,true);
    await c.call("async function(size,theme){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);document.documentElement.dataset.textSize=size}",[textSize,theme]);
+   await pressTab();
    assert(await c.call("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');b?.focus();b?.click();return Boolean(b)}"),'readable More opener');
    await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=m?.closest('.mobile-more-backdrop');return Boolean(m&&b&&Number(getComputedStyle(m).opacity)>=.99&&Number(getComputedStyle(b).opacity)>=.99&&m.contains(document.activeElement))}",'readable More settles');
-   await pressEscape(); // Existing modal Escape contract must not be consumed by a tooltip.
-   await waitFor("function(){return !document.querySelector('.mobile-more-menu')&&document.activeElement?.getAttribute('aria-label')==='Άλλα — Περισσότερες ενότητες'}",'readable More Escape restores opener');
+   // The focused close control has a supplementary tooltip over meaningful
+   // header text. Escape must dismiss that overlay without moving focus.
+   await waitFor("function(){const b=document.activeElement,t=b?.closest('.app-tooltip')?.querySelector('.app-tooltip-bubble');return b?.getAttribute('aria-label')==='Κλείσιμο μενού'&&t?.dataset.positioned==='true'&&getComputedStyle(t).visibility==='visible'}",'nested More tooltip visible '+width);
+   await pressEscape();
+   await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=document.activeElement,t=b?.closest('.app-tooltip')?.querySelector('.app-tooltip-bubble');return m?.contains(b)&&b?.getAttribute('aria-label')==='Κλείσιμο μενού'&&t&&getComputedStyle(t).display==='none'}",'first Escape dismisses nested tooltip without closing modal '+width);
+   await shot('keyboard-more-tooltip-dismissed-'+width+'-'+theme);
+   await pressEscape();
+   await waitFor("function(){return !document.querySelector('.mobile-more-menu')&&document.activeElement?.getAttribute('aria-label')==='Άλλα — Περισσότερες ενότητες'}",'second Escape restores More opener');
    assert(await c.call("function(){const b=document.activeElement;b.click();return Boolean(b)}"),'reopen readable More');
    await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=m?.closest('.mobile-more-backdrop');return Boolean(m&&b&&Number(getComputedStyle(m).opacity)>=.99&&Number(getComputedStyle(b).opacity)>=.99&&m.contains(document.activeElement))}",'readable More reopens settled');
    const geometry=await c.call(`function(){const m=document.querySelector('.mobile-more-menu'),n=m.querySelector('nav'),r=m.getBoundingClientRect(),nr=n.getBoundingClientRect(),buttons=[...n.querySelectorAll('button')];return {contained:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1&&m.scrollWidth<=m.clientWidth+1,subtitle:parseFloat(getComputedStyle(m.querySelector('header small')).fontSize),rows:buttons.length,labels:buttons.every(b=>{const label=b.querySelector('span'),a=b.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(label);return parseFloat(getComputedStyle(label).fontSize)>=13&&a.height>=44&&Math.abs(a.left-nr.left)<=1&&Math.abs(a.right-nr.right)<=1&&[...range.getClientRects()].every(x=>x.left>=a.left-1&&x.right<=a.right+1&&x.top>=a.top-1&&x.bottom<=a.bottom+1)})}}`);
@@ -398,6 +422,35 @@ try{
    await shot('keyboard-more-readable-end-'+width+'-'+theme+'-'+textSize);
    await pressEscape();await waitFor("function(){return !document.querySelector('.mobile-more-menu')&&document.activeElement?.getAttribute('aria-label')==='Άλλα — Περισσότερες ενότητες'}",'readable More closes');
  }
+ // Natural overlay transitions: real keyboard events, no animation seeking,
+ // pausing or style overrides. Record whether the exiting node was still
+ // present at the reopen input; do not infer interruption from a settled shot.
+ const motionEvidence=[];
+ const pressSpace=async()=>{const key={key:' ',code:'Space',windowsVirtualKeyCode:32,nativeVirtualKeyCode:32};await c.send('Input.dispatchKeyEvent',{type:'keyDown',...key,text:' ',unmodifiedText:' '});await c.send('Input.dispatchKeyEvent',{type:'keyUp',...key})};
+ for(const preference of ['no-preference','reduce']){
+   await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:preference}]});
+   await navigate('dashboard',pages.dashboard,375,812,true);
+   await pressTab();
+   assert(await c.call("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');b?.focus();return document.activeElement===b}"),'natural motion More opener focus');
+   await pressSpace();
+   await waitFor("function(){const m=document.querySelector('.mobile-more-menu');return !!m&&m.contains(document.activeElement)}",'natural motion opening acquires focus');
+   await pressTab();
+   await waitFor("function(){return !!document.activeElement?.closest('.mobile-more-menu nav')}",'natural motion keyboard navigation before closing');
+   await pressEscape();
+   await waitFor("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');return b?.getAttribute('aria-expanded')==='false'&&document.activeElement===b&&!b.closest('[inert]')}",'natural motion closing restores opener');
+   const exitState=await c.call("function(){const m=document.querySelector('.mobile-more-menu');return {at:performance.now(),exitPresent:!!m,opacity:m?Number(getComputedStyle(m).opacity):null}}");
+   await pressSpace();
+   await waitFor("function(){const m=document.querySelector('.mobile-more-menu'),b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');return b?.getAttribute('aria-expanded')==='true'&&!!m&&m.contains(document.activeElement)}",'natural motion immediate reopen reacquires focus');
+   await waitFor("function(){const m=document.querySelector('.mobile-more-menu');return !!m&&document.querySelectorAll('.mobile-more-menu').length===1&&Number(getComputedStyle(m).opacity)>=.99}",'natural motion reopened overlay settles once');
+   await pressTab();
+   await waitFor("function(){return !!document.activeElement?.closest('.mobile-more-menu nav')}",'natural motion reopened keyboard navigation');
+   await pressEscape();
+   await waitFor("function(){const b=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');return !document.querySelector('.mobile-more-menu')&&document.activeElement===b&&!b.closest('[inert]')&&document.body.style.position!=='fixed'}",'natural motion final close releases focus and scroll isolation');
+   motionEvidence.push({preference,...exitState,settled:true});
+   await shot('keyboard-more-natural-motion-'+preference);
+ }
+ writeFileSync(`${evidenceDir}/natural-overlay-motion.json`,JSON.stringify(motionEvidence,null,2));
+ await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  await navigate('dashboard',pages.dashboard,320,420,false);
  await c.call("async function(){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference('light');document.documentElement.dataset.textSize='normal'}");
  assert(await c.call("function(){const button=document.querySelector('button[aria-label=\"Άλλα — Περισσότερες ενότητες\"]');button?.focus();button?.click();return Boolean(button)}"),'short viewport More opener exists');
@@ -464,6 +517,7 @@ try{
    await waitFor("function(page,title){return document.querySelector('.app-shell')?.dataset.page===page&&!document.querySelector('.mobile-more-menu')&&document.activeElement?.matches('#main-workspace')&&document.activeElement.getClientRects().length>0&&!document.activeElement.closest('[inert]')&&Boolean(document.getElementById(document.activeElement.getAttribute('aria-labelledby'))?.textContent.includes(title))&&!document.activeElement.querySelector('h1')?.hasAttribute('tabindex')}",'actual More route workspace receives focus '+page,[page,pages[page]]);
    await c.call("function(){const b=document.querySelector('.mobile-nav button[aria-haspopup=dialog]');b.focus();b.click();return true}");
    await waitFor("function(label){return document.querySelector('.mobile-more-menu nav button[aria-current=page]')?.textContent.trim()===label}",'More current destination '+page,[label]);
+   if(await c.call("function(){return [...document.querySelectorAll('.mobile-more-menu .app-tooltip-bubble[data-positioned=true]')].some(t=>t.getClientRects().length&&getComputedStyle(t).visibility==='visible')}"))await pressEscape();
    await pressEscape();await waitFor("function(){return !document.querySelector('.mobile-more-menu')}",'More closes after route verification');
  }
  await shot('keyboard-mobile-more-actual-route');
@@ -506,6 +560,29 @@ try{
  assert(await c.call("function(){return (document.activeElement?.textContent||'').trim()==='Πίσω'}"),'404 second Tab reaches Back recovery');
  await shot('keyboard-semantic-404-zoom-reduced');
 
+ // The deployed static fallback is independent from the React 404 fixture.
+ // Measure actual foreground/background colors on both themes and verify
+ // keyboard reachability at narrow and zoom-equivalent viewports.
+ for(const [scheme,width,height] of [['light',320,640],['dark',320,640],['light',720,500],['dark',720,500]]){
+   await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:scheme},{name:'prefers-reduced-motion',value:'reduce'}]});
+   await viewport(width,height,false);
+   await c.send('Page.navigate',{url:new URL('/404.html',baseUrl).href});
+   await waitFor("function(){return document.title==='404 · MyFinHub'&&!!document.querySelector('main .copy a.action')}",'static fallback '+scheme+' '+width);
+   const staticFallback=await c.call(`function(){
+     const main=document.querySelector('main'),action=main.querySelector('a.action');
+     const color=node=>getComputedStyle(node).color;
+     const background=node=>getComputedStyle(node).backgroundColor;
+     const luminance=value=>{const parts=value.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return parts[0]*.2126+parts[1]*.7152+parts[2]*.0722};
+     const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+     const r=main.getBoundingClientRect(),ar=action.getBoundingClientRect();
+     const bg=background(main);
+     return {scheme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',description:ratio(color(main.querySelector('.copy p')),bg),eyebrow:ratio(color(main.querySelector('.eyebrow')),bg),action:ratio(color(action),background(action)),link:action.getAttribute('href'),height:ar.height,contained:r.left>=-1&&r.right<=innerWidth+1&&ar.left>=r.left-1&&ar.right<=r.right+1,overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth};
+   }`);
+   assert(staticFallback.scheme===scheme&&staticFallback.description>=4.5&&staticFallback.eyebrow>=4.5&&staticFallback.action>=4.5&&staticFallback.height>=44&&staticFallback.contained&&staticFallback.overflow<=1&&staticFallback.link==='/#/dashboard','static fallback contrast and recovery action '+JSON.stringify(staticFallback));
+   await pressTab();
+   await waitFor("function(){const a=document.querySelector('main a.action'),s=getComputedStyle(a);return document.activeElement===a&&a.matches(':focus-visible')&&s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=2}",'static fallback visible keyboard focus '+scheme+' '+width);
+   await shot('keyboard-static-404-'+scheme+'-'+width);
+ }
  await c.send('Emulation.setEmulatedMedia',{features:[]});
  writeFileSync(`${evidenceDir}/summary.json`,JSON.stringify(summary,null,2));
  console.log('Keyboard and semantic accessibility QA passed across all primary routes on desktop/mobile, shared modal focus contracts and the 404 recovery surface.');

@@ -98,6 +98,15 @@ describe('keyboard and semantic accessibility verification contract',()=>{
     expect(qa).toContain("['.top-actions .app-tooltip button','topbar']");
     expect(qa).toContain('Tooltip geometry failure');
     expect(qa).toContain('contained and clear of trigger');
+    expect(placement).toContain("shortcutMatches(event,'dismiss')");
+    expect(placement).toContain("bubble.dataset.positioned!=='true'");
+    expect(placement).toContain("event.stopPropagation()");
+    expect(qa).toContain('first Escape dismisses nested tooltip without closing modal');
+    expect(qa).toContain('second Escape restores More opener');
+    expect(qa).toContain('tooltip remains hoverable across anchor gap');
+    expect(qa).toContain('natural motion immediate reopen reacquires focus');
+    expect(qa).toContain('natural motion final close releases focus and scroll isolation');
+    expect(qa).toContain('natural-overlay-motion.json');
   });
 
   it('covers the 404 recovery surface at a 200%-equivalent viewport with reduced motion',()=>{
@@ -107,6 +116,8 @@ describe('keyboard and semantic accessibility verification contract',()=>{
     expect(qa).toContain("404 main focus");
     expect(qa).toContain("404 first Tab reaches Dashboard recovery");
     expect(qa).toContain("404 second Tab reaches Back recovery");
+    expect(qa).toContain("static fallback contrast and recovery action");
+    expect(qa).toContain("static fallback visible keyboard focus");
   });
 
   it('keeps a shared visible keyboard focus treatment and runs in rendered QA',()=>{
