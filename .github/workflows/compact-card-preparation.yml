@@ -1,0 +1,61 @@
+name: Compact card geometry preparation
+on:
+  push:
+    branches: [fix/655-compact-card-toolbar]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix api --no-audit --no-fund
+      - run: npm run defects:preflight -- --base a74a81fac5ed2aa51b1e9bb7f9082e6ebf5001ee
+      - run: npm run check
+  rendered:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [cards-remediation, owned-controls]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - name: Verify compact card geometry and existing interactions
+        env:
+          SUITE: ${{ matrix.suite }}
+          MYFINHUB_UX_EVIDENCE_DIR: /tmp/myfinhub-card-geometry
+        run: |
+          npm run dev:web > /tmp/myfinhub-vite.log 2>&1 &
+          VITE_PID=$!
+          trap 'kill $VITE_PID || true' EXIT
+          ready=0
+          for attempt in {1..30}; do
+            if curl --fail --silent --show-error http://127.0.0.1:5173/qa.html > /dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then cat /tmp/myfinhub-vite.log; exit 1; fi
+          export MYFINHUB_QA_PRIMARY_BROWSER="$(command -v chromium || command -v chromium-browser)"
+          test -n "$MYFINHUB_QA_PRIMARY_BROWSER"
+          mkdir -p /tmp/myfinhub-qa-browser-bin
+          printf '#!/usr/bin/env bash\nexec "$MYFINHUB_QA_PRIMARY_BROWSER" --disable-dev-shm-usage "$@"\n' > /tmp/myfinhub-qa-browser-bin/google-chrome
+          chmod +x /tmp/myfinhub-qa-browser-bin/google-chrome
+          export PATH="/tmp/myfinhub-qa-browser-bin:$PATH"
+          node "scripts/$SUITE-qa.mjs"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: compact-card-${{ matrix.suite }}
+          path: /tmp/myfinhub-card-geometry/
+          if-no-files-found: warn

@@ -1699,6 +1699,26 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-080",
+      "title": "Card management targets must keep the original toolbar row and complete provider artwork",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "At375px the debit/prepaid card's mobile two-column toolbar placed Archive on a second row. At320px the existing three-column correction still allowed the provider wordmark image to exceed the shrunken brand container and clip.",
+      "prevention": "Use the existing card-owner three-slot40px toolbar across compact widths, constrain the authentic wordmark to available inline space, preserve physical card and inline editor semantics. Verify actual three action rectangles, nonoverlap, contained artwork and long PAN/edit/archive behavior, not just individual target sizes.",
+      "paths": [
+        "src/components/InteractivePaymentCard.css",
+        "src/components/InteractivePaymentCard.tsx",
+        "src/components/CardDetailsDialog.tsx",
+        "scripts/cards-remediation-qa.mjs"
+      ],
+      "guards": [
+        "tests/cards-workspace-domain-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
