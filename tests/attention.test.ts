@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { qaFinanceData } from '../src/qaFixture.js';
-import { allAttentionItems, attentionDismissDecision, attentionSnoozeDecision, restoreAttentionDecision, suppressedAttentionItems, withAttentionDecision, visibleAttentionItems } from '../src/lib/attention.js';
+import { allAttentionItems, attentionDismissDecision, attentionSnoozeDate, attentionSnoozeDecision, restoreAttentionDecision, suppressedAttentionItems, withAttentionDecision, visibleAttentionItems } from '../src/lib/attention.js';
 import { accountBalances, createEvent } from '../src/lib/domain.js';
 import { migrateProductData } from '../src/lib/productMigration.js';
 
@@ -195,6 +195,20 @@ describe('Needs Attention deterministic engine',()=>{
     const inside=allAttentionItems(data,'2026-09-25').find(item=>item.id==='recurring-expiry:rec-2');
     expect(inside).toMatchObject({kind:'recurring_expiry',action:'open_recurring',dueDate:'2026-10-20'});
     expect(inside?.action).not.toBe('pay_recurring');
+  });
+
+  it('rejects unavailable snooze dates and does not hide a legacy malformed snooze',()=>{
+    const data=clone();
+    const item=allAttentionItems(data,'2026-08-17').find(row=>row.severity==='danger')!;
+    expect(attentionSnoozeDate(item,'9999-12-30')).toBe('9999-12-31');
+    expect(attentionSnoozeDate(item,'9999-12-31')).toBeNull();
+    expect(()=>attentionSnoozeDecision(item,'9999-12-31')).toThrow(/αναβολής/);
+    const reviewed=visibleAttentionItems(data,'9999-12-31').find(row=>row.severity==='danger')!;
+    expect(reviewed).toBeDefined();
+    const invalid={...attentionSnoozeDecision(item,'2026-08-17'),fingerprint:reviewed.fingerprint,snoozedUntil:'10000-01-01'};
+    expect(()=>withAttentionDecision(data,'9999-12-31',reviewed,invalid,undefined)).toThrow(/αναβολής/);
+    data.state.attentionDecisions={[reviewed.id]:invalid};
+    expect(visibleAttentionItems(data,'9999-12-31').some(row=>row.id===reviewed.id)).toBe(true);
   });
 
   it('snoozes danger temporarily but does not allow permanent dismissal',()=>{

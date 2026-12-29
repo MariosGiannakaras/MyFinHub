@@ -1,4 +1,4 @@
-import { addCalendarDays, isValidDateOnly, monthOnlyToUtcDate } from './dateOnly.js';
+import { availableCalendarDays, isValidDateOnly, monthOnlyToUtcDate } from './dateOnly.js';
 
 // Keep 42 positions, including unavailable days outside the supported years,
 // without inventing selectable dates or changing weekday alignment.
@@ -9,9 +9,7 @@ function supportedUtcDate(date:Date):string|null{
 }
 
 export function calendarFocusDate(from:string,delta:number):string|null{
-  if(!isValidDateOnly(from)||!Number.isSafeInteger(delta))return null;
-  const next=addCalendarDays(from,delta);
-  return isValidDateOnly(next)?next:null;
+  return availableCalendarDays(from,delta);
 }
 
 export function calendarGrid(month:string,min?:string,max?:string){

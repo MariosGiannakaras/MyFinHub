@@ -3,7 +3,8 @@ import { categoryPath } from './categories.js';
 import { creditCards, creditDebtForCard, creditLimitForCard, cardLabel } from './cards.js';
 import { creditStatementViews } from './creditStatements.js';
 import { accountBalances, allAccounts, effectiveLegacyTransactions } from './domain.js';
-import { addDays, cashFlowForecast, LOW_BALANCE_THRESHOLD, type CashFlowForecast } from './forecast.js';
+import { cashFlowForecast, LOW_BALANCE_THRESHOLD, type CashFlowForecast } from './forecast.js';
+import { availableCalendarDays, calendarDateInMonth, isValidDateOnly } from './dateOnly.js';
 import { lendingOutstandingFor } from './lending.js';
 import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { activeRecurringItems, recurringCycleRemaining, recurringDueCycle } from './recurring.js';
@@ -55,10 +56,6 @@ const MAX_DUPLICATE_GROUPS = 20;
 
 function utc(value:string){return new Date(`${value}T12:00:00Z`)}
 function daysBetween(from:string,to:string){return Math.round((utc(to).getTime()-utc(from).getTime())/86400000)}
-function monthDate(asOf:string,day:number,monthOffset=0){
-  const base=utc(asOf);const month=base.getUTCMonth()+monthOffset;const last=new Date(Date.UTC(base.getUTCFullYear(),month+1,0)).getUTCDate();
-  return new Date(Date.UTC(base.getUTCFullYear(),month,Math.min(Math.max(1,day),last),12)).toISOString().slice(0,10);
-}
 function monthStart(value:string){return `${value.slice(0,7)}-01`}
 function fingerprint(parts:Array<string|number|undefined|null>){return parts.map(value=>String(value??'')).join('|')}
 function make(item:Omit<AttentionItem,'fingerprint'>):AttentionItem{return {...item,fingerprint:fingerprint([item.kind,item.id,item.severity,item.dueDate,item.amount,item.accountId,item.cardId,item.statementId,item.person,item.recurringId,item.transactionId,item.transactionSource,item.action,item.title,item.reason])}}
@@ -79,17 +76,19 @@ export function recurringDue(data:FinanceData,item:RecurringItem,asOf:string){
 function loanDue(data:FinanceData,loan:Loan,asOf:string){
   if(isSelfLoan(loan)||loanRemainingInstallments(data,loan,asOf)<=0||Number(loan.installment||0)<=0||(isExternalLoanLiability(loan)&&loanOutstanding(data,loan,asOf)<=.005))return null;
   const first=loan.firstExpectedDate;
+  if(first&&!isValidDateOnly(first))return null;
   // The forecast respects a future first installment; Attention must not
   // invent overdue monthly payments before that financing obligation begins.
   if(first&&first>asOf){
     return daysBetween(asOf,first)<=UPCOMING_DAYS?{date:first,severity:'warning' as const,overdue:false}:null;
   }
   const day=typicalLoanPaymentDay(data,loan,asOf);if(!day)return null;
-  const current=first&&first.slice(0,7)===asOf.slice(0,7)?first:monthDate(asOf,day);
+  const current=first&&first.slice(0,7)===asOf.slice(0,7)?first:calendarDateInMonth(asOf,day);
+  if(!current)return null;
   const paidThisMonth=loanPaymentEvents(data,loan,asOf).some(event=>loanPaymentInstallmentCount(event)>0&&event.date>=monthStart(asOf)&&event.date<=asOf);
   if(current<=asOf&&!paidThisMonth)return {date:current,severity:'danger' as const,overdue:true};
   if(current>asOf&&!paidThisMonth&&daysBetween(asOf,current)<=UPCOMING_DAYS)return {date:current,severity:'warning' as const,overdue:false};
-  if(paidThisMonth){const next=monthDate(asOf,day,1);if(daysBetween(asOf,next)<=UPCOMING_DAYS)return {date:next,severity:'warning' as const,overdue:false}}
+  if(paidThisMonth){const next=calendarDateInMonth(asOf,day,1);if(next&&daysBetween(asOf,next)<=UPCOMING_DAYS)return {date:next,severity:'warning' as const,overdue:false}}
   return null;
 }
 
@@ -109,7 +108,7 @@ function recurringAttention(data:FinanceData,asOf:string):AttentionItem[]{
 function recurringExpiryAttention(data:FinanceData,asOf:string):AttentionItem[]{
   return activeRecurringItems(data).flatMap(item=>{
     const endDate=item.endDate;
-    if(!endDate||!/^\d{4}-\d{2}-\d{2}$/.test(endDate))return [];
+    if(!isValidDateOnly(endDate))return [];
     const distance=daysBetween(asOf,endDate);if(distance>EXPIRY_LOOKAHEAD_DAYS)return [];
     const severity:AttentionSeverity=distance<0?'danger':distance<=UPCOMING_DAYS?'warning':'info';
     const reason=distance<0?'Η δηλωμένη ημερομηνία λήξης/ανανέωσης έχει περάσει και το πάγιο παραμένει ενεργό.':distance===0?'Η δηλωμένη ημερομηνία λήξης/ανανέωσης είναι σήμερα.':`Η δηλωμένη ημερομηνία λήξης/ανανέωσης είναι σε ${distance} ημέρες.`;
@@ -167,13 +166,14 @@ function lendingAttention(data:FinanceData,asOf:string):AttentionItem[]{
 }
 
 function forecastAttention(data:FinanceData,asOf:string,forecast:CashFlowForecast):AttentionItem[]{
+  const range=forecast.horizonComplete?'30 ημερών':`έως ${forecast.endDate.split('-').reverse().join('/')}`;
   return forecast.accounts.flatMap(account=>{
     const name=accountName(data,account.accountId);
     const worsening=forecast.points.find(point=>point.balances[account.accountId]<account.current-.005);
     const negativeDate=account.firstNegativeDate===asOf&&account.current<0&&worsening?worsening.date:account.firstNegativeDate;
     const lowDate=account.firstLowDate===asOf&&account.current<LOW_BALANCE_THRESHOLD&&worsening?worsening.date:account.firstLowDate;
-    if(negativeDate)return [make({id:`forecast:${account.accountId}`,kind:'forecast',severity:'danger',title:`Προβλεπόμενο αρνητικό υπόλοιπο · ${name}`,reason:account.current<0&&worsening?`Η ντετερμινιστική προβολή 30 ημερών επιδεινώνει το ήδη αρνητικό υπόλοιπο στις ${negativeDate.split('-').reverse().join('/')}.`:`Η ντετερμινιστική προβολή 30 ημερών δείχνει αρνητικό υπόλοιπο από ${negativeDate.split('-').reverse().join('/')}.`,dueDate:negativeDate,amount:account.minimum,accountId:account.accountId,action:'open_forecast'})];
-    if(lowDate&&account.minimum<LOW_BALANCE_THRESHOLD)return [make({id:`forecast:${account.accountId}`,kind:'forecast',severity:'warning',title:`Προβλεπόμενο χαμηλό υπόλοιπο · ${name}`,reason:account.current<LOW_BALANCE_THRESHOLD&&worsening?`Η ντετερμινιστική προβολή 30 ημερών επιδεινώνει το ήδη χαμηλό υπόλοιπο στις ${lowDate.split('-').reverse().join('/')}.`:`Η ντετερμινιστική προβολή 30 ημερών δείχνει υπόλοιπο κάτω από ${LOW_BALANCE_THRESHOLD}€ από ${lowDate.split('-').reverse().join('/')}.`,dueDate:lowDate,amount:account.minimum,accountId:account.accountId,action:'open_forecast'})];
+    if(negativeDate)return [make({id:`forecast:${account.accountId}`,kind:'forecast',severity:'danger',title:`Προβλεπόμενο αρνητικό υπόλοιπο · ${name}`,reason:account.current<0&&worsening?`Η ντετερμινιστική προβολή ${range} επιδεινώνει το ήδη αρνητικό υπόλοιπο στις ${negativeDate.split('-').reverse().join('/')}.`:`Η ντετερμινιστική προβολή ${range} δείχνει αρνητικό υπόλοιπο από ${negativeDate.split('-').reverse().join('/')}.`,dueDate:negativeDate,amount:account.minimum,accountId:account.accountId,action:'open_forecast'})];
+    if(lowDate&&account.minimum<LOW_BALANCE_THRESHOLD)return [make({id:`forecast:${account.accountId}`,kind:'forecast',severity:'warning',title:`Προβλεπόμενο χαμηλό υπόλοιπο · ${name}`,reason:account.current<LOW_BALANCE_THRESHOLD&&worsening?`Η ντετερμινιστική προβολή ${range} επιδεινώνει το ήδη χαμηλό υπόλοιπο στις ${lowDate.split('-').reverse().join('/')}.`:`Η ντετερμινιστική προβολή ${range} δείχνει υπόλοιπο κάτω από ${LOW_BALANCE_THRESHOLD}€ από ${lowDate.split('-').reverse().join('/')}.`,dueDate:lowDate,amount:account.minimum,accountId:account.accountId,action:'open_forecast'})];
     return [];
   });
 }
@@ -233,7 +233,7 @@ export function allAttentionItems(data:FinanceData,asOf:string):AttentionItem[]{
 
 function attentionDecisionVisible(item:AttentionItem,decision:AttentionDecision|undefined,asOf:string){
   if(!decision||decision.fingerprint!==item.fingerprint)return true;
-  if(decision.status==='snoozed')return !decision.snoozedUntil||decision.snoozedUntil<=asOf;
+  if(decision.status==='snoozed')return !isValidDateOnly(decision.snoozedUntil)||decision.snoozedUntil<=asOf;
   if(decision.status==='dismissed')return item.severity==='danger';
   return true;
 }
@@ -259,8 +259,14 @@ export function suppressedAttentionItems(data:FinanceData,asOf:string){
     .filter((entry):entry is {item:AttentionItem;decision:AttentionDecision}=>Boolean(entry.decision)&&!attentionDecisionVisible(entry.item,entry.decision,asOf));
 }
 
+export function attentionSnoozeDate(item:AttentionItem,asOf:string){
+  return availableCalendarDays(asOf,item.severity==='danger'?1:3);
+}
+
 export function attentionSnoozeDecision(item:AttentionItem,asOf:string):AttentionDecision{
-  return {status:'snoozed',fingerprint:item.fingerprint,decidedAt:new Date().toISOString(),snoozedUntil:addDays(asOf,item.severity==='danger'?1:3)};
+  const snoozedUntil=attentionSnoozeDate(item,asOf);
+  if(!snoozedUntil)throw new Error('Μη διαθέσιμη ημερομηνία αναβολής.');
+  return {status:'snoozed',fingerprint:item.fingerprint,decidedAt:new Date().toISOString(),snoozedUntil};
 }
 
 export function attentionDismissDecision(item:AttentionItem):AttentionDecision{
@@ -282,6 +288,9 @@ export function withAttentionDecision(data:FinanceData,asOf:string,item:Attentio
   const reviewed=visibleAttentionItems(data,asOf).find(row=>row.id===item.id);
   if(!reviewed||reviewed.fingerprint!==item.fingerprint||decision.fingerprint!==reviewed.fingerprint)throw new Error('Η ειδοποίηση έχει αλλάξει. Έλεγξε ξανά την εκκρεμότητα.');
   if(decision.status==='dismissed'&&(reviewed.severity==='danger'||decision.snoozedUntil!==undefined))throw new Error('Η ειδοποίηση δεν μπορεί να αποκρυφτεί.');
-  if(decision.status==='snoozed'&&decision.snoozedUntil!==addDays(asOf,reviewed.severity==='danger'?1:3))throw new Error('Μη έγκυρη διάρκεια αναβολής.');
+  if(decision.status==='snoozed'){
+    const until=attentionSnoozeDate(reviewed,asOf);
+    if(!until||decision.snoozedUntil!==until)throw new Error('Μη έγκυρη διάρκεια αναβολής.');
+  }
   return {...data,state:{...data.state,attentionDecisions:{...(data.state.attentionDecisions??{}),[item.id]:decision}}};
 }

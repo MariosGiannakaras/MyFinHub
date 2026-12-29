@@ -9,6 +9,10 @@ export const forecastSourceLabel:Record<keyof CashFlowForecast['sourceCounts'],s
   dated_event:'Καταχωρισμένο · μελλοντική ημερομηνία',
 };
 
+export function forecastHorizonLabel(forecast:CashFlowForecast,fullLabel=`Σε ${forecast.horizon} ημέρες`){
+  return forecast.horizonComplete?fullLabel:`Έως ${forecast.endDate.split('-').reverse().join('/')}`;
+}
+
 export function forecastSourceSummary(counts:CashFlowForecast['sourceCounts']){
   return `${counts.scheduled} προγραμματισμένες · ${counts.recurring} εκτιμήσεις παγίων · ${counts.loan} προβλεπόμενες δόσεις · ${counts.dated_event} καταχωρισμένες με μελλοντική ημερομηνία`;
 }
