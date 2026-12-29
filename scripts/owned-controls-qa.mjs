@@ -27,7 +27,7 @@ try{
   const clickText=async(selector,text)=>assert(await c.call("function(selector,text){const node=[...document.querySelectorAll(selector)].find(item=>(item.textContent||'').includes(text));if(!node)return false;node.click();return true}",[selector,text]),`missing ${text}`);
   const clickAria=async label=>assert(await c.call("function(label){const node=[...document.querySelectorAll('button')].find(item=>item.getAttribute('aria-label')===label);if(!node)return false;node.click();return true}",[label]),`missing ${label}`);
   const clickVisibleText=async(selector,text)=>assert(await c.call("function(selector,text){const visible=item=>{const style=getComputedStyle(item),rect=item.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0};const node=[...document.querySelectorAll(selector)].find(item=>visible(item)&&(item.textContent||'').includes(text));if(!node)return false;node.click();return true}",[selector,text]),`missing visible ${text}`);
-  const assertOwned=async(dialogClass,label)=>assert(await c.call("function(dialogClass){const dialog=document.querySelector('.'+dialogClass);if(!dialog)return false;const shells=[...dialog.querySelectorAll('.owned-input-shell')];return dialog.querySelectorAll('select,input[type=\"date\"]').length===0&&shells.length>0&&shells.every(shell=>{const input=shell.querySelector('input');return input&&parseFloat(getComputedStyle(input).fontSize)>=15.9&&((shell.classList.contains('owned-select-shell')&&input.getAttribute('role')==='combobox'&&input.getAttribute('aria-haspopup')==='listbox')||(shell.classList.contains('owned-date-shell')&&input.getAttribute('aria-haspopup')==='dialog'))})}",[dialogClass]),`${label} uses rendered app-owned controls`);
+  const assertOwned=async(dialogClass,label)=>assert(await c.call("function(dialogClass){const dialog=document.querySelector('.'+dialogClass);if(!dialog)return false;const shells=[...dialog.querySelectorAll('.owned-input-shell')];return dialog.querySelectorAll('select,input[type=\"date\"]').length===0&&shells.length>0&&shells.every(shell=>{const input=shell.querySelector('input');return input&&parseFloat(getComputedStyle(input).fontSize)>=15.9&&((shell.classList.contains('owned-select-shell')&&input.getAttribute('role')==='combobox'&&input.getAttribute('aria-haspopup')==='dialog')||(shell.classList.contains('owned-date-shell')&&input.getAttribute('aria-haspopup')==='dialog'))})}",[dialogClass]),`${label} uses rendered app-owned controls`);
   const assertNoNativeSelects=async(label)=>assert(await c.call("function(){return document.querySelectorAll('.workspace select').length===0}"),`${label} has no native select controls`);
   const pressCompositeKey=async(key,shift=false)=>{
     const code=key==='Tab'?'Tab':key;
@@ -37,24 +37,42 @@ try{
     await c.send('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode,modifiers});
   };
   const exerciseNestedSelect=async(dialogClass,label)=>{
-    const listboxId=await c.call("function(dialogClass){const dialog=document.querySelector('.'+dialogClass);const trigger=dialog?.querySelector('.owned-select-shell input[role=\"combobox\"]');if(!trigger)return '';trigger.focus();trigger.click();return trigger.getAttribute('aria-controls')||''}",[dialogClass]);
-    if(!listboxId)return;
-    await waitFor("function(id){const listbox=document.getElementById(id);const popover=listbox?.closest('.owned-select-popover');return Boolean(popover&&popover.contains(document.activeElement)&&!(document.activeElement instanceof HTMLButtonElement&&document.activeElement.disabled))}",`${label} nested select focus`,[listboxId]);
-    assert(await c.call("function(id){const listbox=document.getElementById(id);const trigger=[...document.querySelectorAll('.owned-select-shell input[role=\"combobox\"]')].find(input=>input.getAttribute('aria-controls')===id);return Boolean(listbox&&listbox.getAttribute('role')==='listbox'&&trigger&&trigger.getAttribute('aria-expanded')==='true')}",[listboxId]),`${label} combobox controls the rendered listbox`);
-    const composite=await c.call("function(id){const list=document.getElementById(id);const options=[...list.querySelectorAll('[role=option]')];const enabled=options.filter(option=>!option.disabled);const stops=options.filter(option=>option.tabIndex===0);return {count:enabled.length,one:stops.length===Math.min(enabled.length,1)&&(!enabled.length||stops[0]===document.activeElement),selected:options.filter(option=>option.getAttribute('aria-selected')==='true').map(option=>option.id)}}",[listboxId]);
-    assert(composite.one,`${label} one listbox Tab stop, disabled options excluded`);
+    const selector='.'+dialogClass+' .owned-select-shell input[role="combobox"]';
+    const triggerId=await c.call("function(selector){const input=document.querySelector(selector);return input?.id||''}",[selector]);
+    if(!triggerId){assert(!await c.call("function(selector){return Boolean(document.querySelector(selector))}",[selector]),label+' existing selector has a stable trigger ID');return}
+    const axNode=async(selector)=>{
+      const {root}=await c.send('DOM.getDocument');
+      const {nodeId}=await c.send('DOM.querySelector',{nodeId:root.nodeId,selector});
+      assert(nodeId,label+' AX selector exists: '+selector);
+      const {nodes}=await c.send('Accessibility.getPartialAXTree',{nodeId,fetchRelatives:false});
+      return nodes[0];
+    };
+    const closed=await axNode(selector);
+    assert(closed.role?.value==='combobox'&&closed.properties?.some(p=>p.name==='hasPopup'&&p.value.value==='dialog')&&closed.properties?.some(p=>p.name==='expanded'&&p.value.value===false),label+' closed AX combobox advertises dialog');
+    assert(await c.call("function(id){const trigger=document.getElementById(id);if(!trigger||trigger.hasAttribute('aria-controls')||trigger.disabled)return false;trigger.focus();trigger.click();return true}",[triggerId]),label+' opens exact trigger without stale popup reference');
+    await waitFor("function(id){const trigger=document.getElementById(id);const pop=document.getElementById(trigger?.getAttribute('aria-controls')||'');return Boolean(trigger?.getAttribute('aria-expanded')==='true'&&pop?.matches('[role=dialog][aria-modal=true]')&&pop.querySelector('[role=listbox]')&&pop.contains(document.activeElement)&&!(document.activeElement instanceof HTMLButtonElement&&document.activeElement.disabled))}",label+' nested select dialog and focus',[triggerId]);
+    const popupId=await c.call("function(id){return document.getElementById(id)?.getAttribute('aria-controls')||''}",[triggerId]);
+    const popupSelector='.owned-select-popover[role=dialog]';
+    const popup=await axNode(popupSelector);
+    const list=await axNode(popupSelector+' [role=listbox]');
+    assert(popup.role?.value==='dialog'&&popup.properties?.some(p=>p.name==='modal'&&p.value.value===true)&&list.role?.value==='listbox',label+' AX modal dialog contains listbox');
+    const composite=await c.call("function(id){const list=document.getElementById(id).querySelector('[role=listbox]');const options=[...list.querySelectorAll('[role=option]')];const enabled=options.filter(option=>!option.disabled);const stops=options.filter(option=>option.tabIndex===0);return {count:enabled.length,one:stops.length===Math.min(enabled.length,1)&&(!enabled.length||stops[0]===document.activeElement),selected:options.filter(option=>option.getAttribute('aria-selected')==='true').map(option=>option.id)}}",[popupId]);
+    assert(composite.one,label+' one listbox Tab stop, disabled options excluded');
     if(composite.count){
       await pressCompositeKey('End');
-      await waitFor("function(id){const options=[...document.getElementById(id).querySelectorAll('[role=option]:not(:disabled)')];return options.at(-1)===document.activeElement&&options.filter(option=>option.tabIndex===0).length===1&&document.activeElement.tabIndex===0}",`${label} End moves the one roving stop`,[listboxId]);
-      assert(await c.call("function(id,selected){return JSON.stringify([...document.getElementById(id).querySelectorAll('[aria-selected=true]')].map(option=>option.id))===JSON.stringify(selected)}",[listboxId,composite.selected]),`${label} navigation does not commit a selection`);
+      await waitFor("function(id){const options=[...document.getElementById(id).querySelectorAll('[role=option]:not(:disabled)')];return options.at(-1)===document.activeElement&&options.filter(option=>option.tabIndex===0).length===1&&document.activeElement.tabIndex===0}",label+' End moves the one roving stop',[popupId]);
+      assert(await c.call("function(id,selected){return JSON.stringify([...document.getElementById(id).querySelectorAll('[aria-selected=true]')].map(option=>option.id))===JSON.stringify(selected)}",[popupId,composite.selected]),label+' navigation does not commit a selection');
       await pressCompositeKey('Tab');
-      await waitFor("function(){return document.activeElement?.getAttribute('aria-label')==='Κλείσιμο επιλογών'}",`${label} Tab leaves listbox for close control`);
+      const closeFocused="function(id){return document.getElementById(id)?.contains(document.activeElement)&&document.activeElement?.getAttribute('aria-label')==='Κλείσιμο επιλογών'}";
+      await waitFor(closeFocused,label+' Tab leaves listbox for close control',[popupId]);
+      await pressCompositeKey('Home');
+      await pressCompositeKey('ArrowDown');
+      assert(await c.call(closeFocused,[popupId]),label+' listbox keys do not hijack close control');
       await pressCompositeKey('Tab',true);
-      await waitFor("function(id){return document.getElementById(id).contains(document.activeElement)&&document.activeElement.tabIndex===0}",`${label} reverse Tab returns to roving option`,[listboxId]);
+      await waitFor("function(id){const list=document.getElementById(id)?.querySelector('[role=listbox]');return list?.contains(document.activeElement)&&document.activeElement.tabIndex===0}",label+' reverse Tab returns to roving option',[popupId]);
     }
-    assert(await c.call("function(){const button=document.querySelector('.owned-select-popover button[aria-label=\"Κλείσιμο επιλογών\"]');if(!button)return false;button.click();return true}"),`${label} nested select close button`);
-    await waitFor("function(id){return !document.getElementById(id)}",`${label} nested select close`,[listboxId]);
-    await waitFor("function(id){const trigger=[...document.querySelectorAll('.owned-select-shell input[role=\"combobox\"]')].find(input=>input.getAttribute('aria-controls')===id);return Boolean(trigger&&document.activeElement===trigger&&trigger.getAttribute('aria-expanded')==='false')}",`${label} nested select focus restore`,[listboxId]);
+    assert(await c.call("function(id){const button=document.getElementById(id)?.querySelector('button[aria-label=\"Κλείσιμο επιλογών\"]');if(!button)return false;button.click();return true}",[popupId]),label+' nested select close button');
+    await waitFor("function(id,popupId){const trigger=document.getElementById(id);return Boolean(trigger&&document.activeElement===trigger&&trigger.getAttribute('aria-expanded')==='false'&&!trigger.hasAttribute('aria-controls')&&!document.getElementById(popupId))}",label+' nested select focus restore and cleared popup reference',[triggerId,popupId]);
   };
   const exerciseLendingSuggestions=async()=>{
     assert(await c.call("function(){const dialog=document.querySelector('.lending-dialog');return Boolean(dialog&&!dialog.querySelector('datalist'))}"),'Lending has no native datalist at runtime');

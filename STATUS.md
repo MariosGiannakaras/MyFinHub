@@ -11,6 +11,9 @@
 
 
 
+### 2026-12-30 — FP-084 owned selector popup semantics (independent preparation)
+- Based on frozen calendar checkpoint 7334da7cbe7855b132727ab34301d41bc2a4937a. Actual AppSelectInput opens a modal dialog with a nested listbox, but advertised listbox popup, referenced its unmounted ID when closed, and intercepted Home/End/arrows on the Close control. Correct to active dialog IDREF and dialog haspopup per [APG combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/); preserve provided trigger IDs, generate stable fallback, scope keyboard handler to listbox. No visual or selection/finance change. Extend existing source and Chromium AX/keyboard QA; adapt real-stack helper to exact stable trigger/current modal and closed focus/reference assertions. Register FP-084. Calendar acceptance remains historical at frozen checkpoint; rerun focused source/build and combined rendered tests on new candidate; applicable real-stack gate after integration. Temporary push workflow only, remove after validation; do not merge stale branch wholesale or modify #767 while its protected CI runs. Central counters 4/7,10/20; M7c/f partial; no production/Android changes.
+
 ### 2026-12-30 — frozen calendar preparation; pending integration
 - Focused source 52621691833 SUCCESS,3016/3016 Vitest,19/19 focused, source/build/privacy/budgets. Actual rendered52620025976 SUCCESS; verified unchanged product/browser QA blobs, artifact18185898108 SHA256 and direct four desktop/mobile Light/Dark keyboard/bounded screenshots. Remove temporary workflow only. Preserve seven validated source/test blobs and FP-083 registry delta for reconciliation onto protected accepted #767; do not overwrite newer tracking. Central counters now4/7,10/20 (M1d source complete, protected acceptance pending; central #767 plan authoritative), calendar M7c/f partial; no production changes.
 

@@ -74,7 +74,17 @@ describe('app-owned entry controls',()=>{
   it('keeps accessible listbox and calendar roles',()=>{
     expect(selectSource).toContain('role="listbox"');
     expect(selectSource).toContain('role="option"');
-    expect(selectSource).toContain('aria-controls={listboxId}');
+    expect(selectSource).toContain('role="combobox" aria-haspopup="dialog" aria-expanded={active} aria-controls={active?dialogId:undefined}');
+    expect(selectSource).toContain('id={inputProps.id||');
+    expect(selectSource).toContain("role=\"listbox\" aria-label={ariaLabel||'Επιλογές'} onKeyDown={move}");
+    expect(selectSource).not.toContain('onMouseDown={event=>event.stopPropagation()} onKeyDown={move}');
+    const popupQA=readFileSync(new URL('../scripts/owned-controls-qa.mjs',import.meta.url),'utf8');
+    expect(popupQA).toContain('Accessibility.getPartialAXTree');
+    expect(popupQA).toContain('listbox keys do not hijack close control');
+    expect(popupQA).toContain('nested select focus restore and cleared popup reference');
+    const realStack=readFileSync(new URL('../scripts/real-stack-browser-e2e.ts',import.meta.url),'utf8');
+    expect(realStack).toContain("popup?.matches('[role=dialog][aria-modal=true]')");
+    expect(realStack).toContain("!input.hasAttribute('aria-controls')&&!document.getElementById(popupId)&&document.activeElement===input");
     expect(selectSource).toContain('[role="option"][tabindex="0"]');
     expect(selectSource).toContain('tabIndex={option===tabOption?0:-1}');
     expect(selectSource).toContain('onFocus={()=>setFocusedValue(option.value)}');

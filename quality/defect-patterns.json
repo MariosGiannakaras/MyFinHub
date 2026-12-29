@@ -1782,6 +1782,25 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-084",
+      "title": "Combobox popup references must identify the actual dialog and scope listbox keys",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Owned select advertised a listbox popup despite portalling a modal dialog containing the listbox. The closed trigger retained a nonexistent popup reference, and the dialog-wide key handler intercepted option-navigation keys on its close button.",
+      "prevention": "Use the dialog popup type and active dialog IDREF, preserve stable trigger identity and limit roving option keys to the nested listbox. Exercise actual Chromium accessibility roles, closed reference removal, scoped keys, selection and focus restoration; bind real-stack actions to the exact trigger and its current modal.",
+      "paths": [
+        "src/components/AppSelectInput.tsx",
+        "scripts/owned-controls-qa.mjs",
+        "scripts/real-stack-browser-e2e.ts"
+      ],
+      "guards": [
+        "tests/owned-controls-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
