@@ -96,6 +96,25 @@ describe('app-owned entry controls',()=>{
     expect(dateSource).toContain('role="row"');
     expect(dateSource).toContain('role="combobox" aria-haspopup="dialog"');
   });
+  it('keeps sibling QA bound to visible owned dialog controls and real disclosure state (#655 FP-084)',()=>{
+    const recovered=readFileSync(new URL('../scripts/recovered-surface-qa.mjs',import.meta.url),'utf8');
+    const taxonomy=readFileSync(new URL('../scripts/taxonomy-management-qa.mjs',import.meta.url),'utf8');
+    const budget=readFileSync(new URL('../scripts/budget-rules-qa.mjs',import.meta.url),'utf8');
+    const realStack=readFileSync(new URL('../scripts/real-stack-browser-e2e.ts',import.meta.url),'utf8');
+    expect(recovered).toContain("input.getAttribute('aria-expanded')==='false'&&!input.hasAttribute('aria-controls')");
+    expect(taxonomy).toContain("comboboxOwned.popup==='dialog'&&comboboxOwned.expanded==='false'&&!comboboxOwned.controls");
+    expect(taxonomy).toContain('move target selection and focus restoration');
+    expect(realStack).toContain("details:not([open])");
+    expect(realStack).toContain("if(document.activeElement!==input)return ''");
+    expect(realStack).toContain('Budget management disclosure must open before interacting with its controls.');
+    expect(realStack.indexOf("'visible budget editor'")).toBeLessThan(realStack.indexOf("await selectOwnedOption('Τύπος ορίου'"));
+    expect(budget).toContain("await openBudgetEditor();\n  await screenshot('reports-budget-category-desktop')");
+    expect(budget).toContain("await openBudgetEditor();\n  await screenshot('reports-budget-category-mobile')");
+    expect(budget).toContain('budget scope selection and focus restoration');
+    for(const script of ['recovered-surface-qa.mjs','taxonomy-management-qa.mjs','budget-rules-qa.mjs']){
+      expect(()=>execFileSync(process.execPath,['--check',fileURLToPath(new URL('../scripts/'+script,import.meta.url))],{stdio:'pipe'})).not.toThrow();
+    }
+  });
   it('does not navigate to or select unsupported calendar dates',()=>{
     expect(dateSource).toContain('calendarGrid(month,safeMin,safeMax)');
     expect(dateSource).toContain('calendarFocusDate(from,event.key,{shiftKey:event.shiftKey,min:safeMin,max:safeMax})');
