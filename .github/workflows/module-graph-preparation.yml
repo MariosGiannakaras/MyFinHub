@@ -1,0 +1,40 @@
+# Temporary focused graph coverage proof; exclude before protected integration.
+name: Exact tracked module graph preparation
+on:
+  push:
+    branches: [chore/655-module-graph-coverage]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm ci --prefix api --prefer-offline --no-audit --no-fund
+      - run: npm run defects:preflight -- --base HEAD^1
+      - run: npm run audit:source:test
+      - run: npm run hygiene:cycles
+      - run: npm run security:guard
+      - name: Scan exact committed graph
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/myfinhub-module-graph"
+          node scripts/clean-code-inventory.mjs > "$RUNNER_TEMP/myfinhub-module-graph/inventory.json"
+          node scripts/clean-code-source-scan.mjs > "$RUNNER_TEMP/myfinhub-module-graph/source-scan.json"
+          node -e 'const r=require(process.argv[1]);console.log(JSON.stringify({commit:r.commit,tree:r.tree,totals:r.totals},null,2))' "$RUNNER_TEMP/myfinhub-module-graph/source-scan.json"
+      - name: Upload graph evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: myfinhub-module-graph
+          path: ${{ runner.temp }}/myfinhub-module-graph/*.json
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { moduleSpecifiers } from './runtime-module-specifiers.mjs';
+import { findDirectedCycles } from './runtime-module-graph.mjs';
 
 const root=process.cwd();
 const sourceRoots=['src','server','api'];
@@ -63,34 +64,13 @@ for(const file of files){
   graph.set(file,[...deps].sort());
 }
 
-const state=new Map(),stack=[],cycles=[],seen=new Set();
-function display(file){return path.relative(root,file).replaceAll(path.sep,'/');}
-function canonicalCycle(nodes){
-  const cycle=nodes.slice(0,-1).map(display);
-  const forward=cycle.map((_,i)=>[...cycle.slice(i),...cycle.slice(0,i)]);
-  const reversed=[...cycle].reverse();
-  const backward=reversed.map((_,i)=>[...reversed.slice(i),...reversed.slice(0,i)]);
-  const canonical=[...forward,...backward].map(items=>items.join(' -> ')).sort()[0];
-  return canonical+' -> '+canonical.split(' -> ')[0];
-}
-function dfs(file){
-  state.set(file,1);stack.push(file);
-  for(const dep of graph.get(file)??[]){
-    const s=state.get(dep)??0;
-    if(s===0)dfs(dep);
-    else if(s===1){
-      const start=stack.lastIndexOf(dep);
-      const key=canonicalCycle([...stack.slice(start),dep]);
-      if(!seen.has(key)){seen.add(key);cycles.push(key);}
-    }
-  }
-  stack.pop();state.set(file,2);
-}
-for(const file of [...files].sort())if((state.get(file)??0)===0)dfs(file);
+const display=file=>path.relative(root,file).replaceAll(path.sep,'/');
+const relativeGraph=new Map([...graph].map(([file,deps])=>[display(file),deps.map(display)]));
+const cycles=findDirectedCycles(relativeGraph);
 
 if(cycles.length){
   console.error('Runtime dependency cycles detected ('+cycles.length+'):');
-  for(const cycle of cycles.sort())console.error(' - '+cycle);
+  for(const cycle of cycles)console.error(' - '+cycle.join(' -> '));
   process.exit(1);
 }
 console.log('Runtime dependency-cycle check passed: '+files.length+' TypeScript modules across '+sourceRoots.join(', ')+'. Type-only edges excluded.');
