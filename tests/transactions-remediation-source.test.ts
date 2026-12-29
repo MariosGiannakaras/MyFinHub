@@ -211,7 +211,11 @@ describe('Transactions post-v1.4 remediation contracts',()=>{
   });
 
   it('keeps transaction-count month-over-month movement neutral',()=>{
-    expect(page).toContain('<span className="neutral">{countDelta===0?');
+    expect(page).toContain('const previousMonth=availableReportingMonth(month,-1)');
+    expect(page).toContain('const previousCount=previousMonth?transactionCountFor(previousMonth):null');
+    expect(page).toContain('const countDelta=previousCount===null?null:monthCount-previousCount');
+    expect(page).toContain(`<span className="neutral">{countDelta===null?'— χωρίς προηγούμενη περίοδο':countDelta===0?'→ ίδιο με προηγ. μήνα':`);
+    expect(page).toContain("${countDelta>0?'↑':'↓'} ${Math.abs(countDelta)} από προηγ. μήνα");
     expect(page).not.toContain("countDelta<=0?'positive':'negative'");
     expect(css).toContain('.transactions-summary-copy span.neutral{color:var(--text-secondary)}');
   });
