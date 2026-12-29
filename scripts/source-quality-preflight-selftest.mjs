@@ -11,16 +11,17 @@ function fixture(t){
   function write(path,content){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),content);}
   const json=(path,data)=>write(path,JSON.stringify(data));
   for(const file of ['index.html','src/main.tsx','server/index.ts','api/tsconfig.json','desktop/prepare-build.mjs','tsconfig.json','tsconfig.app.json','tsconfig.node.json','scripts/fixture.mjs','tests/fixture.test.ts'])write(file,'{}\n');
-  const web={name:'web',version:'1.2.3',engines:{node:'24.x'},dependencies:{fixture:'1.0.0'}};
+  const web={name:'web',version:'1.2.3',engines:{node:'24.x'},dependencies:{fixture:'1.0.0'},devDependencies:{esbuild:'0.28.2',postcss:'8.5.35'}};
   const api={name:'api',devDependencies:{typescript:'5.9.3'}};
-  const desktop={name:'desktop',version:web.version,devDependencies:{web:'file:..',electron:'43.9.2','electron-builder':'26.18.0',esbuild:'0.28.2'}};
+  const desktop={name:'desktop',version:web.version,devDependencies:{web:'file:..',electron:'43.9.2','electron-builder':'26.18.0',esbuild:'0.28.2','js-yaml':'4.3.2'}};
   for(const [prefix,manifest] of [['',web],['api/',api],['desktop/',desktop]]){
     json(prefix+'package.json',manifest);
     const lock={name:manifest.name,version:manifest.version,lockfileVersion:3,packages:{'':manifest}};
+    if(prefix==='')for(const name of ['esbuild','postcss'])lock.packages['node_modules/'+name]={version:web.devDependencies[name]};
     if(prefix==='desktop/'){
       lock.packages['..']=web;
       lock.packages['node_modules/web']={link:true,resolved:'..'};
-      for(const name of ['electron','electron-builder','esbuild'])lock.packages['node_modules/'+name]={version:desktop.devDependencies[name]};
+      for(const name of ['electron','electron-builder','esbuild','js-yaml'])lock.packages['node_modules/'+name]={version:desktop.devDependencies[name]};
     }
     json(prefix+'package-lock.json',lock);
   }

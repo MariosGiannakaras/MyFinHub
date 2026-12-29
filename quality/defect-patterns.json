@@ -1480,20 +1480,23 @@
       "category": "ci-tooling",
       "severity": "medium",
       "rootCause": "Root code imported esbuild and PostCSS through transitive hoisting, and the Windows syntax scanner imported js-yaml through electron-builder dependencies.",
-      "prevention": "Declare the existing exact tool versions in owning manifests, synchronize root and desktop linked lock snapshots, and reject missing or drifting direct tool records before installation.",
+      "prevention": "Declare the existing exact tool versions in owning manifests, synchronize root and desktop linked lock snapshots, and reject missing or drifting direct tool records before installation. When strengthening the common guard, update every caller's isolated fixture and execute the portable preflight wrapper as well as the direct lockfile wrapper before protected CI.",
       "paths": [
         "package.json",
         "package-lock.json",
         "desktop/package.json",
         "desktop/package-lock.json",
         "scripts/lockfile-coherence.mjs",
-        "scripts/lockfile-coherence-selftest.mjs"
+        "scripts/lockfile-coherence-selftest.mjs",
+        "scripts/source-quality-preflight-selftest.mjs"
       ],
       "guards": [
-        "tests/clean-code-guards.test.ts"
+        "tests/clean-code-guards.test.ts",
+        "tests/source-quality-preflight.test.ts"
       ],
       "evidence": [
-        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655",
+        "https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52528296769"
       ]
     },
     {
