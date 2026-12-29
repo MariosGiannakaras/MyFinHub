@@ -432,23 +432,29 @@ try{
   // Window capture dismisses the tooltip synchronously. Hiding the hovered
   // descendant can then trigger pointer exit and observer cleanup before
   // CDP returns, legitimately removing the transient dismissal marker.
-  // Observe the real Escape at document capture, after window capture and
-  // before that cleanup; also require the settled tooltip to stay hidden.
+  // Observe real Escape in a later listener on the SAME window capture
+  // target, before pointer-exit cleanup. stopPropagation intentionally
+  // prevents reaching document capture; verify that separately.
   assert(await c.call(`function(){
     const anchor=document.querySelector('.top-actions button[aria-label="Ανανέωση δεδομένων"]')?.closest('.app-tooltip');
     const bubble=anchor?.querySelector('.app-tooltip-bubble');
     if(!anchor||!bubble||!bubble.matches(':hover[data-positioned]')||anchor.matches(':focus-within')||anchor.hasAttribute('data-tooltip-dismissed')||getComputedStyle(bubble).visibility!=='visible')return false;
     delete globalThis.__qaTooltipEscapeWitness;
-    document.addEventListener('keydown',event=>{
-      globalThis.__qaTooltipEscapeWitness={trusted:event.isTrusted,key:event.key,dismissed:anchor.hasAttribute('data-tooltip-dismissed'),positioned:bubble.hasAttribute('data-positioned'),display:getComputedStyle(bubble).display,focused:anchor.matches(':focus-within')};
+    const documentWitness=event=>{if(event.key==='Escape')globalThis.__qaTooltipReachedDocument=true};
+    delete globalThis.__qaTooltipReachedDocument;
+    document.addEventListener('keydown',documentWitness,true);
+    window.addEventListener('keydown',event=>{
+      globalThis.__qaTooltipEscapeWitness={trusted:event.isTrusted,key:event.key,prevented:event.defaultPrevented,dismissed:anchor.hasAttribute('data-tooltip-dismissed'),positioned:bubble.hasAttribute('data-positioned'),display:getComputedStyle(bubble).display,focused:anchor.matches(':focus-within')};
+      setTimeout(()=>document.removeEventListener('keydown',documentWitness,true),0);
     },{capture:true,once:true});
     return true;
   }`),'hover-only tooltip visible before real Escape');
   await pressEscape();
   const escapeWitness=await c.eval('globalThis.__qaTooltipEscapeWitness');
-  assert(escapeWitness?.trusted&&escapeWitness.key==='Escape'&&escapeWitness.dismissed&&!escapeWitness.positioned&&escapeWitness.display==='none'&&!escapeWitness.focused,'hover tooltip Escape dismisses synchronously before observer cleanup');
+  assert(escapeWitness?.trusted&&escapeWitness.key==='Escape'&&escapeWitness.prevented&&escapeWitness.dismissed&&!escapeWitness.positioned&&escapeWitness.display==='none'&&!escapeWitness.focused,'hover tooltip Escape dismisses synchronously before observer cleanup');
+  assert(!await c.eval('Boolean(globalThis.__qaTooltipReachedDocument)'),'visible hover tooltip Escape does not reach document capture');
   await waitFor("function(){const b=document.querySelector('.top-actions button[aria-label=\\\"Ανανέωση δεδομένων\\\"]')?.closest('.app-tooltip'),t=b?.querySelector('.app-tooltip-bubble');return Boolean(b&&t&&!t.hasAttribute('data-positioned')&&getComputedStyle(t).display==='none'&&(b.hasAttribute('data-tooltip-dismissed')||!b.matches(':hover,:focus-within')))}",'hover tooltip Escape dismisses and stays hidden after cleanup');
-  await c.eval('delete globalThis.__qaTooltipEscapeWitness');
+  await c.eval('delete globalThis.__qaTooltipEscapeWitness;delete globalThis.__qaTooltipReachedDocument');
   // Hiding the hovered descendant can queue mouseleave after the Escape
   // event. Moving directly back to its ancestor is not a proven new entry.
   // Establish a real pointer exit and observer cleanup before re-entering.

@@ -1531,12 +1531,13 @@
       "category": "ui-shared",
       "severity": "high",
       "rootCause": "The focused mobile More close tooltip obscured meaningful header text; its capture-phase Escape listener hid the tooltip but let the enclosing dialog close in the same event.",
-      "prevention": "Let a currently visible positioned non-inert tooltip consume the first unmodified Escape without moving focus; hidden or inert tooltips must not intercept modal dismissal. Exercise real focus and pointer traversal, dismiss then close the containing dialog and verify return focus.",
+      "prevention": "Let a currently visible positioned non-inert tooltip consume the first unmodified Escape without moving focus; hidden or inert tooltips must not intercept modal dismissal. Exercise real focus and pointer traversal, dismiss then close the containing dialog and verify return focus. Observe synchronous dismissal on the same window capture target after the owning listener, and assert the consumed Escape does not propagate to document. Do not retain obsolete document-capture witnesses when changing propagation semantics.",
       "paths": [
         "src/lib/tooltipPlacement.ts",
         "src/components/Tooltip.tsx",
         "src/hooks/useModalFocus.ts",
-        "scripts/keyboard-semantic-accessibility-qa.mjs"
+        "scripts/keyboard-semantic-accessibility-qa.mjs",
+        "scripts/ui-ux-hardening-qa.mjs"
       ],
       "guards": [
         "tests/keyboard-semantic-accessibility-source.test.ts"

@@ -103,6 +103,9 @@ describe('keyboard and semantic accessibility verification contract',()=>{
     expect(placement).toContain("event.stopPropagation()");
     expect(qa).toContain('first Escape dismisses nested tooltip without closing modal');
     expect(qa).toContain('second Escape restores More opener');
+    const hardeningQa=readFileSync(new URL('../scripts/ui-ux-hardening-qa.mjs',import.meta.url),'utf8');
+    expect(hardeningQa).toContain('escapeWitness.prevented');
+    expect(hardeningQa).toContain('visible hover tooltip Escape does not reach document capture');
     expect(qa).toContain('tooltip remains hoverable across anchor gap');
     expect(qa).toContain('natural motion immediate reopen reacquires focus');
     expect(qa).toContain('natural motion final close releases focus and scroll isolation');
