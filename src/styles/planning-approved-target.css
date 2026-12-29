@@ -126,7 +126,7 @@
   .planning-approved-note{min-height:42px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--border-strong);border-radius:10px;background:var(--info-bg);color:var(--text-secondary)}
   .planning-approved-note>svg{color:var(--blue)}
   .planning-approved-note>span{line-height:1.35}
-  .planning-approved-note>button{min-height:30px;display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--blue);font-weight:780;box-shadow:none;white-space:nowrap}
+  .planning-approved-note>button{min-height:30px;display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--info);font-weight:780;box-shadow:none;white-space:nowrap}
   .planning-approved-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;border:1px solid var(--border-subtle);border-radius:13px;background:var(--surface)}
   .planning-approved-details[hidden]{display:none!important}
   .planning-approved-details>div{min-width:0;padding:9px;border-radius:10px;background:var(--surface-2)}
