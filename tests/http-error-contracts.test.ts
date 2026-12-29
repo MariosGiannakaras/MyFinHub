@@ -1,12 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError, handleApi, methodNotAllowed, readJsonBody, sendJson, strictQueryValue } from '../server/http.js';
 import { readFileSync } from 'node:fs';
+import login from '../api/auth/login.js';
+import verify from '../api/auth/mfa/verify.js';
+import { parseLoginInput, parseMfaInput } from '../server/authInput.js';
+import { readBinaryBody } from '../server/http.js';
 
 function response(){
   const headers=new Map<string,unknown>();
   return {
     statusCode:0,
-    payload:null as any,
+    payload:null as unknown,
     setHeader(name:string,value:unknown){headers.set(name.toLowerCase(),value)},
     getHeader(name:string){return headers.get(name.toLowerCase())},
     end(raw:string){this.payload=JSON.parse(raw)},
@@ -85,7 +89,7 @@ describe('JSON request body boundaries',()=>{
   it('rejects invalid or unserializable JSON payloads as 400 rather than accidental 500',async()=>{
     await expect(readJsonBody({headers:{'content-type':'application/json'},body:'{"a":'},64))
       .rejects.toMatchObject({status:400,code:'INVALID_JSON'});
-    const circular:any={};circular.self=circular;
+    const circular:Record<string,unknown>={};circular.self=circular;
     await expect(readJsonBody({headers:{'content-type':'application/json'},body:circular},64))
       .rejects.toMatchObject({status:400,code:'INVALID_JSON'});
   });
@@ -118,5 +122,35 @@ describe('Vercel API 404 routing contract',()=>{
     expect(webIndex).toBeGreaterThan(apiIndex);
     expect(health).toContain("strictQueryValue(req,'__myfinhub_route') === 'api-not-found'");
     expect(health).toContain("new ApiError(404,'API_NOT_FOUND','API route not found.')");
+  });
+});
+
+
+describe('typed transport and credential shape boundaries',()=>{
+  it('rejects absent body streams and non-serializable direct JSON values with stable 400 codes',async()=>{
+    for(const body of [Symbol('synthetic'),()=>null])await expect(readJsonBody({headers:{},body},64)).rejects.toMatchObject({status:400,code:'INVALID_JSON'});
+    await expect(readJsonBody({headers:{}},64)).rejects.toMatchObject({status:400,code:'INVALID_JSON'});
+    await expect(readBinaryBody({headers:{}},64)).rejects.toMatchObject({status:400,code:'INVALID_BINARY_BODY'});
+  });
+  it('retains existing credential normalization and explicit MFA factor selection',()=>{
+    expect(parseLoginInput({email:' OWNER@EXAMPLE.INVALID ',password:' abcdefgh '})).toEqual({email:'owner@example.invalid',password:' abcdefgh '});
+    expect(parseMfaInput({code:' 123456 ',factorId:' fixture-factor '})).toEqual({code:'123456',requestedFactorId:'fixture-factor'});
+    expect(parseMfaInput({code:'123456'})).toEqual({code:'123456',requestedFactorId:''});
+  });
+  it('Vercel login and MFA reject null, scalar, array and invalid fields before contacting Auth or writing cookies',async()=>{
+    const upstream=vi.fn().mockRejectedValue(new Error('Unexpected upstream request in invalid-input fixture'));
+    vi.stubGlobal('fetch',upstream);
+    try{
+      for(const [handler,code] of [[login,'INVALID_CREDENTIALS'],[verify,'INVALID_MFA_CODE']] as const){
+        for(const body of [null,'null','true','42','"text"',[],{}, {email:['owner@example.invalid'],password:{value:'not-a-string'},code:123456}]){
+          const res=response();
+          await handler({method:'POST',headers:{'sec-fetch-site':'same-origin','content-type':'application/json'},body},res);
+          expect(res.statusCode).toBe(401);
+          expect(res.payload).toMatchObject({code,requestId:res.getHeader('x-request-id')});
+          expect(res.getHeader('set-cookie')).toBeUndefined();
+        }
+      }
+      expect(upstream).not.toHaveBeenCalled();
+    }finally{vi.unstubAllGlobals()}
   });
 });

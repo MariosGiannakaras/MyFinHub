@@ -1659,6 +1659,29 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-080",
+      "title": "Untrusted JSON must not acquire a trusted object shape through a generic cast",
+      "category": "api-security",
+      "severity": "medium",
+      "rootCause": "Vercel login and MFA verify use readJsonBody<T> to assert an unvalidated credential object. Valid JSON null reaches direct property access and causes unexpected 500; the Express adapter duplicates field checks. The shared body helpers also accept undefined serialization or missing async iterable until an incidental runtime failure.",
+      "prevention": "Return unknown from the bounded JSON parser, type the minimal transport surface, validate credential fields once before any upstream/session work, and use stable existing client error codes. Check direct Vercel null/scalar/array and local strict-parser/array paths, no cookie mutation/upstream, exact normalization, malformed and absent body streams. Preserve mandatory owner/AAL2, origin, cookie/bearer and RLS boundaries.",
+      "paths": [
+        "server/http.ts",
+        "server/authInput.ts",
+        "server/index.ts",
+        "api/auth/login.ts",
+        "api/auth/mfa/verify.ts"
+      ],
+      "guards": [
+        "tests/http-error-contracts.test.ts",
+        "tests/desktop-loopback-auth-integration.test.ts",
+        "tests/mfa-auto-verify-contracts.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

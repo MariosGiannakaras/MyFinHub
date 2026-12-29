@@ -1,0 +1,24 @@
+name: Typed HTTP boundary preparation
+on:
+  push:
+    branches: [chore/655-http-boundary-review]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix api --no-audit --no-fund
+      - run: npm run defects:preflight -- --base fa26649ee81f6145b7e665b1fcb1862e0e958957
+      - run: npm run defects:check
+      - run: npm --prefix api run check
+      - run: npx vitest run tests/http-error-contracts.test.ts tests/http-binary-body.test.ts tests/auth-resilience.test.ts tests/desktop-loopback-auth-integration.test.ts tests/mfa-auto-verify-contracts.test.ts tests/native-bearer-api.test.ts
+      - run: npm run check
