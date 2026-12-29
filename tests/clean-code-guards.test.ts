@@ -7,6 +7,7 @@ describe('clean-code and security regression guards',()=>{
   const suites=[
     'scripts/clean-code-inventory-selftest.mjs',
     'scripts/clean-code-source-scan-selftest.mjs',
+    'scripts/unused-exports-selftest.mjs',
     'scripts/security-guard-selftest.mjs',
     'scripts/desktop-update-selftest.mjs',
     'scripts/privacy-artifact-guard-selftest.mjs',

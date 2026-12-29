@@ -3,7 +3,7 @@
 export type ThemePreference='system'|'light'|'dark';
 export type ResolvedTheme='light'|'dark';
 
-export const THEME_STORAGE_KEY='myfinhub.theme';
+const THEME_STORAGE_KEY='myfinhub.theme';
 export const THEME_EVENT='myfinhub-theme-change';
 
 type ThemeTokens=Record<`--${string}`,string>;
