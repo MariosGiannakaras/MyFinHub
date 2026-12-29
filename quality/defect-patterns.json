@@ -1531,7 +1531,7 @@
       "category": "ui-shared",
       "severity": "high",
       "rootCause": "The focused mobile More close tooltip obscured meaningful header text; its capture-phase Escape listener hid the tooltip but let the enclosing dialog close in the same event.",
-      "prevention": "Let a currently visible positioned non-inert tooltip consume the first unmodified Escape without moving focus; hidden or inert tooltips must not intercept modal dismissal. Exercise real focus and pointer traversal, dismiss then close the containing dialog and verify return focus. Observe synchronous dismissal on the same window capture target after the owning listener, and assert the consumed Escape does not propagate to document. Do not retain obsolete document-capture witnesses when changing propagation semantics.",
+      "prevention": "Let a currently visible positioned non-inert tooltip consume the first unmodified Escape without moving focus; hidden or inert tooltips must not intercept modal dismissal. Exercise real focus and pointer traversal, dismiss then close the containing dialog and verify return focus. Observe synchronous dismissal on the same window capture target after the owning listener, and assert the consumed Escape does not propagate to document. Do not retain obsolete document-capture witnesses when changing propagation semantics. Keep every existing downstream source-contract consumer aligned with the actual shared behavior; run the full source-only suite before the next protected matrix.",
       "paths": [
         "src/lib/tooltipPlacement.ts",
         "src/components/Tooltip.tsx",
@@ -1540,7 +1540,8 @@
         "scripts/ui-ux-hardening-qa.mjs"
       ],
       "guards": [
-        "tests/keyboard-semantic-accessibility-source.test.ts"
+        "tests/keyboard-semantic-accessibility-source.test.ts",
+        "tests/shared-ui-adoption-source.test.ts"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
@@ -1552,7 +1553,7 @@
       "category": "ui-shared",
       "severity": "medium",
       "rootCause": "The universal themed calendar button foreground overrode adjacent-month paint; disabled navigation icons had the same normal paint as enabled icons and disabled rows could receive hover paint.",
-      "prevention": "Keep enabled adjacent-month dates distinguishable with semantic text color and weight in both themes; disabled calendar navigation and dates must look unavailable and avoid enabled hover paint. Measure computed styles and inspect rendered boundaries.",
+      "prevention": "Keep enabled adjacent-month dates distinguishable with semantic text color and weight in both themes; disabled calendar navigation and dates must look unavailable and avoid enabled hover paint. Measure computed styles and inspect rendered boundaries. Keep every existing downstream source-contract consumer aligned with the actual shared behavior; run the full source-only suite before the next protected matrix.",
       "paths": [
         "src/styles/owned-entry-popovers.css",
         "src/lib/theme.ts",
@@ -1560,7 +1561,9 @@
       ],
       "guards": [
         "tests/owned-controls-source.test.ts",
-        "tests/calendar-control.test.ts"
+        "tests/calendar-control.test.ts",
+        "tests/cards-approved-surrounding-source.test.ts",
+        "tests/cross-page-ui-consistency-source.test.ts"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"

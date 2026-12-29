@@ -23,7 +23,7 @@ jobs:
       - run: npm run defects:preflight -- --base 3858bf44b008c1d0f81bc36b3003db20ea9e49aa
       - run: npm run defects:check
       - run: node --test scripts/source-quality-preflight-selftest.mjs scripts/lockfile-coherence-selftest.mjs scripts/ui-ux-inventory-selftest.mjs
-      - run: npx vitest run tests/source-quality-preflight.test.ts tests/clean-code-guards.test.ts tests/keyboard-semantic-accessibility-source.test.ts tests/desktop-first-run-source.test.ts tests/shared-app-lock.test.ts tests/card-archive-motion-source.test.ts tests/routing-not-found.test.ts tests/649-pin-device-timing.test.ts
+      - run: npm run check:source
       - name: Inventory exact committed UI candidates
         run: |
           node scripts/ui-ux-inventory.mjs > "$RUNNER_TEMP/ui-ux-inventory.json"
@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [ui-ux-hardening]
+        suite: [cards-remediation]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce

@@ -224,7 +224,9 @@ describe('shared finance UI adoption contracts',()=>{
     expect(hardening).toContain('.app-tooltip-bubble[data-positioned]::before');
     for(const side of ['top','bottom','left','right'])expect(hardening).toContain('data-placed-side="'+side+'"');
     const owner=read('src/components/Tooltip.tsx');
-    expect(tooltip).toContain("if(event.key!=='Escape')return;");
+    expect(tooltip).toContain("if(!shortcutMatches(event,'dismiss')||node.closest('[inert],[aria-hidden=\"true\"]')||");
+    expect(tooltip).toContain("bubble.dataset.positioned!=='true'||!bubble.getClientRects().length");
+    expect(tooltip).toContain("getComputedStyle(bubble).visibility!=='visible')return;");
     expect(tooltip).toContain("node.dataset.tooltipDismissed='true'");
     expect(tooltip).toContain('if(node.dataset.tooltipDismissed||!bubble.getClientRects().length)return;');
     expect(tooltip).toContain("const activate=()=>{delete node.dataset.tooltipDismissed;place()}");
@@ -238,7 +240,7 @@ describe('shared finance UI adoption contracts',()=>{
     expect(tooltip).toContain("window.addEventListener('keydown',dismiss,true)");
     expect(tooltip).toContain("window.removeEventListener('keydown',dismiss,true)");
     expect(tooltip).toContain("bubble.removeEventListener('click',stopClick)");
-    expect(tooltip).not.toContain('preventDefault');
+    expect(tooltip).toContain('event.preventDefault();\n    event.stopPropagation();');
     expect(owner).not.toContain('tooltipDismissed');
     expect(owner).toContain("querySelector(':focus-visible')");
     expect(owner).toContain("data-tooltip-active={active?'true':undefined}");
