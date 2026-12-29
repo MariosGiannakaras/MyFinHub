@@ -10,6 +10,7 @@ const focusedQa=readFileSync(new URL('../scripts/transactions-scanability-qa.mjs
 const coordinator=readFileSync(new URL('../scripts/run-rendered-qa.mjs',import.meta.url),'utf8');
 
 describe('Transactions scanability source contracts',()=>{
+  it('checks the actual mobile brand accessibility name at zoom',()=>{expect(focusedQa).toContain('Accessibility.getPartialAXTree');expect(focusedQa).toContain("brandName.includes('MyFinHub')&&brandName.includes('Dashboard')")});
   it('shares the optional-note title projection across desktop, semantic and mobile rows, details, search and action labels (#649 M2a)',()=>{
     expect(page).not.toContain('Χωρίς περιγραφή');
     expect(page.match(/const note=transactionNoteParts\(r\)/g)).toHaveLength(3);

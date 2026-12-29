@@ -72,6 +72,7 @@ describe('category management',()=>{
     expect(shell.match(/onClick=\{\(\)=>selectPage\('dashboard'\)\}/g)).toHaveLength(2);
     expect(shell).toContain('subtitle="Smart. Clear. In Control."');
     expect(shell).toContain('<span className="sr-only"> — Μετάβαση στην Αρχική / Dashboard</span>');
+    expect(shell).toContain('aria-label="MyFinHub — Μετάβαση στην Αρχική / Dashboard"');
   });
 
   it('uses one direct Categories & Icons workspace with safe retirement instead of destructive delete',()=>{

@@ -156,7 +156,7 @@ try{
   const creditAttentionId=await c.call("function(){const row=[...document.querySelectorAll('.attention-row')].find(node=>{const id=node.getAttribute('data-attention-id')||'';return id.startsWith('credit-statement:')&&(node.textContent||'').includes('Δήλωση')});return row?.getAttribute('data-attention-id')||''}");
   assert(Boolean(creditAttentionId),'statement-aware credit attention item exists');
   await clickAttention(creditAttentionId);await waitModal('Πληρωμή δήλωσης πιστωτικής');
-  assert(await c.call("function(){return Boolean(document.querySelector('.contextual-quick-modal input[role=combobox]'))}"),'credit payment exposes constrained source account');
+  assert(await c.call("function(){return Boolean(document.querySelector('.contextual-quick-modal .owned-select-shell input[role=combobox]'))}"),'credit payment exposes constrained source account');
   assert(await c.call("function(){return Boolean(document.querySelector('[data-credit-statement-payment-preview]'))}"),'credit attention opens statement-aware payment preview');
   await closeModal();
 
@@ -199,7 +199,7 @@ try{
   await navigate('dashboard');
   const payrollOpened=await c.call("function(){const node=document.querySelector('[data-account-id=\"piraeus-payroll\"] [data-account-quick-entry=\"piraeus-payroll\"]');node?.click();return Boolean(node)}");assert(payrollOpened,'dashboard payroll quick action');
   await waitFor("function(){return Boolean(document.querySelector('.quick-modal:not(.contextual-quick-modal)'))}",'payroll account-context generic quick add');
-  assert(await c.call("function(){return [...document.querySelectorAll('.quick-modal:not(.contextual-quick-modal) input[role=combobox]')].some(input=>(input.value||'').includes('Μισθοδοσία'))}"),'payroll context preselects originating payroll account');
+  assert(await c.call("function(){return [...document.querySelectorAll('.quick-modal:not(.contextual-quick-modal) .owned-select-shell input[role=combobox]')].some(input=>(input.value||'').includes('Μισθοδοσία'))}"),'payroll context preselects originating payroll account');
   const baselineWrites=await c.call("function(){return Number(document.documentElement.dataset.qaFinanceWrites||0)}");
   const genericNonDecimal=await c.call("function(){const input=document.querySelector('.generic-quick-modal input[data-autofocus=true]');if(!(input instanceof HTMLInputElement))return false;const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;setter?.call(input,'1e3');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return true}");
   assert(genericNonDecimal,'generic Quick Entry accepts synthetic text for validation');
@@ -326,7 +326,7 @@ try{
   await closeGenericModal();
   const cashOpened=await c.call("function(){const node=document.querySelector('[data-account-id=\"cash\"] [data-account-quick-entry=\"cash\"]');node?.click();return Boolean(node)}");assert(cashOpened,'dashboard cash quick action');
   await waitFor("function(){return Boolean(document.querySelector('.quick-modal:not(.contextual-quick-modal)'))}",'cash account-context generic quick add');
-  assert(await c.call("function(){return [...document.querySelectorAll('.quick-modal:not(.contextual-quick-modal) input[role=combobox]')].some(input=>(input.value||'').includes('Μετρητά'))}"),'cash context preselects originating cash account');
+  assert(await c.call("function(){return [...document.querySelectorAll('.quick-modal:not(.contextual-quick-modal) .owned-select-shell input[role=combobox]')].some(input=>(input.value||'').includes('Μετρητά'))}"),'cash context preselects originating cash account');
   await closeGenericModal();
 
   await navigate('savings');await clickText('.savings-action','Μεταφορά στην άκρη');await waitModal('Μεταφορά στην αποταμίευση');
@@ -338,19 +338,19 @@ try{
   assert(await c.call("function(expected){return Number(document.documentElement.dataset.qaFinanceWrites||0)===expected&&Boolean(document.querySelector('.contextual-quick-modal'))}",[contextualBeforeWrites]),'contextual hex notation never posts a savings event');
   await assertErrorFocus('context-quick-error','contextual validation focus and alert are actually onscreen','contextual-entry-hex-rejected-desktop');
   await screenshot('contextual-entry-hex-rejected-desktop');
-  const before=await c.call("function(){return document.querySelector('.contextual-quick-modal input[role=combobox]')?.value||''}");
-  const openedSelect=await c.call("function(){const input=document.querySelector('.contextual-quick-modal input[role=combobox]');input?.click();return Boolean(input)}");assert(openedSelect,'savings source selector opens');
+  const before=await c.call("function(){return document.querySelector('.contextual-quick-modal .owned-select-shell input[role=combobox]')?.value||''}");
+  const openedSelect=await c.call("function(){const input=document.querySelector('.contextual-quick-modal .owned-select-shell input[role=combobox]');input?.click();return Boolean(input)}");assert(openedSelect,'savings source selector opens');
   await waitFor("function(){return Boolean(document.querySelector('.owned-select-popover [role=listbox]'))}",'savings owned select');
   const changed=await c.call("function(before){const options=[...document.querySelectorAll('.owned-select-popover [role=option]')];const option=options.find(node=>(node.textContent||'').trim()!==before&&!node.disabled);option?.click();return Boolean(option)}",[before]);assert(changed,'user can change contextual account selection');
-  await waitFor("function(before){const value=document.querySelector('.contextual-quick-modal input[role=combobox]')?.value||'';return Boolean(value&&value!==before)}",'savings selection update',[before]);
-  const after=await c.call("function(){return document.querySelector('.contextual-quick-modal input[role=combobox]')?.value||''}");await sleep(160);assert(await c.call("function(expected){return document.querySelector('.contextual-quick-modal input[role=combobox]')?.value===expected}",[after]),'user-changed selection is not overwritten after open');
+  await waitFor("function(before){const value=document.querySelector('.contextual-quick-modal .owned-select-shell input[role=combobox]')?.value||'';return Boolean(value&&value!==before)}",'savings selection update',[before]);
+  const after=await c.call("function(){return document.querySelector('.contextual-quick-modal .owned-select-shell input[role=combobox]')?.value||''}");await sleep(160);assert(await c.call("function(expected){return document.querySelector('.contextual-quick-modal .owned-select-shell input[role=combobox]')?.value===expected}",[after]),'user-changed selection is not overwritten after open');
   const requestedDiscard=await c.call("function(){const button=document.querySelector('.contextual-quick-modal header button');button?.click();return Boolean(button)}");
   assert(requestedDiscard,'edited savings context close control');
   await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'unsaved contextual edits confirmation');
   const canceledDiscard=await c.call("function(){const dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]');const button=[...dialog?.querySelectorAll('button')||[]].find(node=>(node.textContent||'').includes('Ακύρωση'));button?.click();return Boolean(button)}");
   assert(canceledDiscard,'discard cancellation remains available');
   await waitFor("function(){return !document.querySelector('.app-confirm-dialog[role=alertdialog]')}",'cancelled contextual discard');
-  assert(await c.call("function(expected){return document.querySelector('.contextual-quick-modal input[role=combobox]')?.value===expected}",[after]),'cancelling discard preserves actual edited savings account');
+  assert(await c.call("function(expected){return document.querySelector('.contextual-quick-modal .owned-select-shell input[role=combobox]')?.value===expected}",[after]),'cancelling discard preserves actual edited savings account');
   await closeModal();
 
   await navigate('lending');await clickText('.receivable-person-actions button','Επιστροφή');await waitModal('Επιστροφή δανεικών');
@@ -489,7 +489,7 @@ try{
   const openedSaveNew=await c.call("function(){const button=[...document.querySelectorAll('[data-global-quick-entry]')].find(el=>el.getBoundingClientRect().width>0);button?.click();return Boolean(button)}");
   assert(openedSaveNew,'global ordinary Quick Entry opened');
   await waitFor("function(){return Boolean(document.querySelector('.generic-quick-modal input[data-autofocus=true]'))}",'ordinary save-new draft');
-  const saveNewBefore=await c.call("function(){return {attempts:Number(document.documentElement.dataset.qaQuickEventAttempts||0),writes:Number(document.documentElement.dataset.qaFinanceWrites||0),fields:[...document.querySelectorAll('.generic-quick-modal input[role=combobox]')].map(el=>el.value)}}");
+  const saveNewBefore=await c.call("function(){return {attempts:Number(document.documentElement.dataset.qaQuickEventAttempts||0),writes:Number(document.documentElement.dataset.qaFinanceWrites||0),fields:[...document.querySelectorAll('.generic-quick-modal .owned-select-shell input[role=combobox]')].map(el=>el.value)}}");
   const saveNewFilled=await c.call("function(){const modal=document.querySelector('.generic-quick-modal'),amount=modal?.querySelector('input[data-autofocus=true]'),note=modal?.querySelector('input[placeholder=\\\"Σύντομη περιγραφή μόνο αν χρειάζεται\\\"]');if(!amount||!note)return false;const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;for(const [el,value] of [[amount,'12.34'],[note,'QA save and new draft']]){setter?.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}return true}");
   assert(saveNewFilled,'ordinary draft populated before save-new');
   const saveNewDouble=await c.call("function(){const button=[...document.querySelectorAll('.generic-quick-modal footer button')].find(el=>el.textContent.includes('Αποθήκευση & Νέα'));if(!button||button.disabled)return false;button.click();button.click();return true}");
@@ -498,7 +498,7 @@ try{
   assert(await c.call("function(before){const modal=document.querySelector('.generic-quick-modal');return Number(document.documentElement.dataset.qaQuickEventAttempts||0)===before.attempts+1&&Number(document.documentElement.dataset.qaFinanceWrites||0)===before.writes&&modal?.querySelector('input[placeholder=\\\"Σύντομη περιγραφή μόνο αν χρειάζεται\\\"]')?.value==='QA save and new draft'&&Boolean(modal.querySelector('footer button:disabled'))}",[saveNewBefore]),'save-new retains dirty draft and prevents duplicate before receipt');
   await screenshot('quick-entry-save-new-pending');
   await c.call("function(){globalThis.__myfinhubQaCompleteQuickEventReceipt?.()}");
-  await waitFor("function(before){const modal=document.querySelector('.generic-quick-modal');return Number(document.documentElement.dataset.qaFinanceWrites||0)===before.writes+1&&Boolean(modal)&&modal.querySelector('input[data-autofocus=true]')?.value===''&&modal.querySelector('input[placeholder=\\\"Σύντομη περιγραφή μόνο αν χρειάζεται\\\"]')?.value===''&&JSON.stringify([...modal.querySelectorAll('input[role=combobox]')].map(el=>el.value))===JSON.stringify(before.fields)&&!modal.querySelector('footer .save-button')?.disabled}",'save-new clears only after confirmed receipt',[saveNewBefore]);
+  await waitFor("function(before){const modal=document.querySelector('.generic-quick-modal');return Number(document.documentElement.dataset.qaFinanceWrites||0)===before.writes+1&&Boolean(modal)&&modal.querySelector('input[data-autofocus=true]')?.value===''&&modal.querySelector('input[placeholder=\\\"Σύντομη περιγραφή μόνο αν χρειάζεται\\\"]')?.value===''&&JSON.stringify([...modal.querySelectorAll('.owned-select-shell input[role=combobox]')].map(el=>el.value))===JSON.stringify(before.fields)&&!modal.querySelector('footer .save-button')?.disabled}",'save-new clears only after confirmed receipt',[saveNewBefore]);
   await screenshot('quick-entry-save-new-confirmed');
   await navigate('attention','empty');assert(await c.call("function(){return (document.querySelector('.attention-empty')?.textContent||'').includes('Δεν υπάρχει κάτι που χρειάζεται άμεση ενέργεια')}") ,'empty attention state');const emptyApproved=await approvedAttentionState();assert(emptyApproved.total===0&&emptyApproved.allClearText.includes('Όλα υπό έλεγχο!'),'empty desktop Attention reserves true all-clear language for zero actionable items');assert(emptyApproved.groups.every(group=>group.emptyClass&&!group.hasTableHead&&!group.hasLink),'empty desktop Attention keeps all four categories compact and discoverable');await screenshot('action-center-empty-desktop');
   await navigate('attention','extreme',375,812);await noOverflow('attention mobile extreme');await noUnnamed('attention mobile extreme');await touchTargets('attention mobile extreme');await screenshot('action-center-mobile');
