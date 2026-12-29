@@ -18,7 +18,8 @@ describe('approved Cards surrounding desktop target source contract',()=>{
     // Insertion of semantic theme !important rules must not supersede the
     // specialized bank-add color; :where keeps unrelated icon specificity.
     expect(semanticTheme).not.toContain('.icon-button:where(:not(.bank-add-btn))');
-    expect(semanticTheme).toContain('.icon-button:hover');
+    expect(semanticTheme).toContain('.icon-button:where(:not(:disabled)):hover');
+    expect(semanticTheme).not.toContain('.icon-button:hover,');
     expect(semanticTheme).not.toContain('.text-size-picker button,.bank-add-btn,.inline-icon-action');
     expect(finalScreenshots).toContain("if(page==='cards')");
     expect(finalScreenshots).toContain('Cards bank-add icon contrast regression');
