@@ -1327,7 +1327,7 @@
       "category": "ci-tooling",
       "severity": "high",
       "rootCause": "The Real Stack workflow paths filter omitted the finance projection and validation files changed in #755, preventing the applicable actual browser and persistence proof from starting even on a Ready PR.",
-      "prevention": "Explicitly cover canonical finance input, projection and shared numeric/calendar owners in the existing workflow path filter. Preserve trusted Draft opt-in, automatic Ready execution, isolated synthetic data and every existing assertion. Guard the path contract in source tests; check actual workflow head and outcome before accepting relevant changes.",
+      "prevention": "Explicitly cover canonical finance input, projection and shared numeric/calendar owners in the existing workflow path filter. Preserve trusted Draft opt-in, automatic Ready execution, isolated synthetic data and every existing assertion. Guard the path contract in source tests; check actual workflow head and outcome before accepting relevant changes. Cover budget, reporting, dashboard history and shared local calendar owners as part of the same relevant finance proof; inspect actual cumulative path filter before freezing each candidate.",
       "paths": [
         ".github/workflows/real-stack-e2e.yml"
       ],

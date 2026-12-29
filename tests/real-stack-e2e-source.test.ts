@@ -45,7 +45,7 @@ describe('zero-cost real-stack E2E source contract',()=>{
 
   it('triggers actual-stack proof for canonical finance input and projection changes',()=>{
     const paths=workflow.slice(workflow.indexOf('    paths:'),workflow.indexOf('\npermissions:'));
-    for(const path of ["src/lib/dateOnly.ts","src/lib/domain.ts","src/lib/lending.ts","src/lib/legacyLendingSnapshot.ts","src/lib/recurring.ts","src/lib/recurringCadence.ts","src/lib/forecast.ts","src/lib/loanLiabilityContract.ts","src/lib/money.ts","src/lib/financeProjections.ts","src/lib/accountRunningBalances.ts","server/validation.ts"])expect(paths).toContain("      - '"+path+"'");
+    for(const path of ["src/lib/dateOnly.ts","src/lib/domain.ts","src/lib/lending.ts","src/lib/legacyLendingSnapshot.ts","src/lib/recurring.ts","src/lib/recurringCadence.ts","src/lib/forecast.ts","src/lib/loanLiabilityContract.ts","src/lib/money.ts","src/lib/financeProjections.ts","src/lib/accountRunningBalances.ts","src/lib/budgets.ts","src/lib/calendarControl.ts","src/lib/localDate.ts","src/lib/reportingPeriod.ts","src/lib/dashboardAccounts.ts","src/lib/reports.ts","server/validation.ts"])expect(paths).toContain("      - '"+path+"'");
     expect(workflow).toContain('github.event.pull_request.draft == false');
     expect(workflow).toContain('<!-- run-real-stack-e2e -->');
   });
