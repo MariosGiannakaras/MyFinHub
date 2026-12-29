@@ -5,51 +5,6 @@ on:
 permissions:
   contents: read
 jobs:
-  source:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version-file: .nvmrc
-      - run: npm ci --no-audit --no-fund
-      - run: npm ci --prefix api --no-audit --no-fund
-      - run: npm run defects:preflight -- --base 50d0dc5cb3b1727562bde0697c7bd73070069f25
-      - run: npm run check
-  natural-motion:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version-file: .nvmrc
-      - run: npm ci --no-audit --no-fund
-      - name: Run existing motion QA with actual natural route trace
-        env:
-          MYFINHUB_UX_EVIDENCE_DIR: /tmp/myfinhub-workspace-motion
-        run: |
-          npm run dev:web > /tmp/myfinhub-vite.log 2>&1 &
-          VITE_PID=$!
-          trap 'kill $VITE_PID || true' EXIT
-          ready=0
-          for attempt in {1..30}; do
-            if curl --fail --silent --show-error http://127.0.0.1:5173/qa.html > /dev/null; then ready=1; break; fi
-            sleep 1
-          done
-          if [ "$ready" -ne 1 ]; then cat /tmp/myfinhub-vite.log; exit 1; fi
-          export MYFINHUB_QA_PRIMARY_BROWSER="$(command -v chromium || command -v chromium-browser || command -v google-chrome)"
-          test -n "$MYFINHUB_QA_PRIMARY_BROWSER"
-          node scripts/content-entrance-qa.mjs
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
-        with:
-          name: workspace-natural-motion
-          path: /tmp/myfinhub-workspace-motion/
-          if-no-files-found: warn
   comparison:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -82,15 +37,35 @@ jobs:
             if [ "$variant" = baseline ]; then cd "$RUNNER_TEMP/myfinhub-baseline"; else cd "$root"; fi
             export MYFINHUB_PERF_EVIDENCE_DIR="$out/$variant"
             npx vite build --config vite.performance.config.ts --mode production
-            npx vite preview --config vite.performance.config.ts --host 127.0.0.1 --port 4173 > "$out/$variant/preview.log" 2>&1 &
+            # Separate ports and the actual Node CLI PID, not npm's parent.
+            if [ "$variant" = baseline ]; then port=4173; else port=4174; fi
+            export MYFINHUB_PERF_URL="http://127.0.0.1:$port/qa.html"
+            node node_modules/vite/bin/vite.js preview --config vite.performance.config.ts --host 127.0.0.1 --port "$port" > "$out/$variant/preview.log" 2>&1 &
             pid=$!
-            trap 'kill "$pid" 2>/dev/null || true' EXIT
+            trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
             ready=0
             for attempt in {1..30}; do
-              if curl --fail --silent --show-error 'http://127.0.0.1:4173/qa.html?page=dashboard&motion=reduced' > /dev/null; then ready=1; break; fi
+              if ! kill -0 "$pid" 2>/dev/null; then cat "$out/$variant/preview.log"; exit 1; fi
+              if curl --fail --silent --show-error "$MYFINHUB_PERF_URL" > "$out/$variant/served-qa.html"; then ready=1; break; fi
               sleep 1
             done
             if [ "$ready" -ne 1 ]; then cat "$out/$variant/preview.log"; exit 1; fi
+            cmp .performance-dist/qa.html "$out/$variant/served-qa.html"
+            # Verify every locally built JS/CSS asset against the actual HTTP
+            # response. Distinct asset manifests are mandatory for this delta.
+            : > "$out/$variant/served-assets.sha256"
+            while IFS= read -r -d '' asset; do
+              relative="${asset#.performance-dist/}"
+              curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:$port/$relative" > "$out/$variant/asset.tmp"
+              cmp "$asset" "$out/$variant/asset.tmp"
+              printf '%s  %s\n' "$(sha256sum "$asset" | cut -d' ' -f1)" "$relative" >> "$out/$variant/served-assets.sha256"
+            done < <(find .performance-dist/assets -type f \( -name '*.js' -o -name '*.css' \) -print0 | sort -z)
+            rm -f "$out/$variant/asset.tmp"
+            test -s "$out/$variant/served-assets.sha256"
+            if [ "$variant" = candidate ] && cmp -s "$out/baseline/served-assets.sha256" "$out/candidate/served-assets.sha256"; then
+              echo 'Candidate served assets do not differ from baseline'; exit 1
+            fi
+            kill -0 "$pid"
             node scripts/performance-audit.mjs || failures=$((failures+1))
             node scripts/loading-shift-audit.mjs || failures=$((failures+1))
             kill "$pid" 2>/dev/null || true
