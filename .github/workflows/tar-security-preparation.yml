@@ -1,0 +1,57 @@
+name: Desktop tar security lock preparation
+on:
+  push:
+    branches: [fix/655-desktop-tar-security]
+permissions:
+  contents: read
+jobs:
+  generate-lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - name: Generate and inspect same-major patched tar lock
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/tar-security"
+          mkdir -p "$out"
+          npm view tar@8.1.6 version dist engines dependencies --json > "$out/registry-metadata.json"
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          const p='desktop/package.json',pkg=JSON.parse(fs.readFileSync(p,'utf8'));
+          if(pkg.overrides['tar@<8.0.2']!=='8.0.5')throw new Error('Unexpected baseline tar override');
+          pkg.overrides=Object.fromEntries(Object.entries(pkg.overrides).map(([k,v])=>k==='tar@<8.0.2'?['tar@<8.1.6','8.1.6']:[k,v]));
+          fs.writeFileSync(p,JSON.stringify(pkg,null,2)+'\n');
+          JS
+          npm install --prefix desktop --package-lock-only --ignore-scripts --no-audit --no-fund
+          node scripts/lockfile-coherence.mjs
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {isDeepStrictEqual} from 'node:util';
+          const before=JSON.parse(execFileSync('git',['show','HEAD:desktop/package-lock.json'],'utf8')),after=JSON.parse(fs.readFileSync('desktop/package-lock.json','utf8'));
+          const keys=[...new Set([...Object.keys(before.packages),...Object.keys(after.packages)])];
+          const changed=keys.filter(k=>!isDeepStrictEqual(before.packages[k],after.packages[k]));
+          const tars=Object.entries(after.packages).filter(([k])=>/(^|\/)node_modules\/tar$/.test(k));
+          if(!tars.length||tars.some(([,v])=>v.version!=='8.1.6'||v.dev!==true))throw new Error('Unpatched or non-development tar remains');
+          console.log(JSON.stringify({changed,tars},null,2));
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/tar-security/lock-delta.json',JSON.stringify({changed,tars},null,2)+'\n');
+          JS
+          cp desktop/package.json desktop/package-lock.json "$out/"
+          git diff --stat
+      - name: Validate generated desktop dependency audit without changing policy
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix desktop --no-audit --no-fund
+          npm --prefix desktop run audit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: desktop-tar-patched-lock
+          path: ${{ runner.temp }}/tar-security/
+          if-no-files-found: error
