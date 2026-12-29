@@ -3,6 +3,7 @@ import { extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TextDecoder } from 'node:util';
 import { inventory } from './clean-code-inventory.mjs';
+import { inspectTrackedModuleGraph } from './runtime-module-graph.mjs';
 import { loadAuditCompiler, parseModuleSource, runtimeModuleEdge } from './runtime-module-specifiers.mjs';
 export { loadAuditCompiler } from './runtime-module-specifiers.mjs';
 
@@ -70,7 +71,15 @@ export function scanTree(cwd,ref,ts){
   const signals={};
   for(const file of files)for(const item of file.signals)signals[item.kind]=(signals[item.kind]??0)+1;
   const totals={tracked:tracked.total,scanned:files.length,other:tracked.total-files.length,parseDiagnostics:files.reduce((sum,file)=>sum+file.parseDiagnostics.length,0),functions:files.reduce((sum,file)=>sum+file.functions.length,0),signals};
-  return {schemaVersion:1,commit:tracked.commit,tree:tracked.tree,compiler:ts.version,totals,otherExtensions,files};
+  const runtimeGraph=inspectTrackedModuleGraph(files,tracked.entries);
+  Object.assign(totals,{
+    resolvedModuleEdges:runtimeGraph.resolvedModuleEdges,
+    trackedNonModuleReferences:runtimeGraph.trackedNonModuleReferences,
+    unresolvedRelativeReferences:runtimeGraph.unresolvedRelativeReferences,
+    ambiguousRelativeReferences:runtimeGraph.ambiguousRelativeReferences,
+    cycleWitnesses:runtimeGraph.cycleWitnesses,
+  });
+  return {schemaVersion:1,commit:tracked.commit,tree:tracked.tree,compiler:ts.version,totals,otherExtensions,files,runtimeGraph};
 }
 
 function main(args){
@@ -78,7 +87,7 @@ function main(args){
   // Complexity and style signals remain advisory; syntax errors are not.
   const report=scanTree(process.cwd(),args[1]??'HEAD',loadAuditCompiler());
   process.stdout.write(JSON.stringify(report,null,2)+'\n');
-  if(report.totals.parseDiagnostics!==0)process.exitCode=1;
+  if(report.totals.parseDiagnostics||report.runtimeGraph.unresolvedRelativeReferences||report.runtimeGraph.ambiguousRelativeReferences||report.runtimeGraph.cycleWitnesses)process.exitCode=1;
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   try{main(process.argv.slice(2));}catch(error){
