@@ -370,7 +370,9 @@ try{
 
   console.log('UI/UX QA: PIN verification invalidated by a newer lock');
   await navigate({screen:'desktop-lock'},null);
+  await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   await waitFor("function(){return Boolean(document.querySelector('.desktop-app-lock-screen[data-phase=locked] input'))}",'initial locked PIN probe');
+  assert(await c.eval("getComputedStyle(document.querySelector('.desktop-app-lock-icon')).animationName==='none'"),'idle PIN icon does not move continuously');
   const enterPin=()=>c.call("function(){const input=document.querySelector('input[aria-label=\"4ψήφιο PIN εφαρμογής\"]');if(!input||input.disabled)return false;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'2468');input.dispatchEvent(new Event('input',{bubbles:true}));return true}");
   await c.eval('globalThis.__qaPinRace.hold()');
   assert(await enterPin(),'PIN input accepts synthetic correct PIN');

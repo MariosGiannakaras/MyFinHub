@@ -1507,19 +1507,23 @@
       "category": "ui-shared",
       "severity": "high",
       "rootCause": "The shared calendar and listbox rendered every enabled gridcell/option as an ordinary sequentially focusable button. The common modal trap collected each one, so keyboard users had to traverse the whole collection to leave it despite working arrow keys and green accessibility scores.",
-      "prevention": "Apply the appropriate APG composite pattern with one enabled roving Tab stop, preserve separate focus and committed selection, initialize and restore focus predictably, announce changed calendar month, and regression-test actual arrow/Home/End/Tab/Shift-Tab, disabled boundaries, focus restoration and unchanged selection on representative shared-control consumers. When a control acquires a shared semantic role, identify every consumer of that role and narrow account/listbox selectors by the control's owning shell, not document order.",
+      "prevention": "Apply the appropriate APG composite pattern with one enabled roving Tab stop, preserve separate focus and committed selection, initialize and restore focus predictably, announce changed calendar month, and regression-test actual arrow/Home/End/Tab/Shift-Tab, disabled boundaries, focus restoration and unchanged selection on representative shared-control consumers. When a control acquires a shared semantic role, identify every consumer of that role and narrow account/listbox selectors by the control's owning shell, not document order. Radio groups with no initial choice expose the first enabled option as their single Tab stop without committing a choice; Arrow/Home/End moves and selects per radio pattern. Sequential modal focus must reveal the focused control instead of trapping offscreen items; preserve opener restoration and test nested scrollports and sticky regions. If sticky dialog chrome obscures sequential focus, separate header/footer from the actual scrolling body instead of relying on viewport-specific scroll offsets; preserve geometry and hit-test the focused radio.",
       "paths": [
         "src/components/AppDateInput.tsx",
         "src/components/AppSelectInput.tsx",
         "scripts/owned-controls-qa.mjs",
         "src/hooks/useModalFocus.ts",
-        "scripts/action-center-context-qa.mjs"
+        "scripts/action-center-context-qa.mjs",
+        "src/components/CardCreateDialog.tsx",
+        "scripts/cards-remediation-qa.mjs",
+        "src/components/CardCreateDialog.css"
       ],
       "guards": [
         "tests/owned-controls-source.test.ts",
         "tests/keyboard-semantic-accessibility-source.test.ts",
         "tests/calendar-control.test.ts",
-        "tests/action-center-source.test.ts"
+        "tests/action-center-source.test.ts",
+        "tests/card-archive-motion-source.test.ts"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
@@ -1584,6 +1588,53 @@
       ],
       "guards": [
         "tests/keyboard-semantic-accessibility-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-075",
+      "title": "Decorative motion must not loop indefinitely alongside interactive content",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "The normal-motion card editor preview, idle PIN icon and missing-route decoration ran infinite CSS animations while users were reading or entering data; no pause mechanism was provided for these nonessential loops.",
+      "prevention": "Keep idle decorative content static; preserve necessary progress/busy feedback, confirmed action animation, interruption safety and reduced-motion behavior. Inspect actual computed animation in normal mode, not only OS reduced motion.",
+      "paths": [
+        "src/styles/cards-v15-presentation.css",
+        "src/components/DesktopAppLockGate.css",
+        "src/styles/not-found-page.css",
+        "scripts/cards-remediation-qa.mjs",
+        "scripts/ui-ux-hardening-qa.mjs",
+        "scripts/not-found-accessibility-qa.mjs"
+      ],
+      "guards": [
+        "tests/card-archive-motion-source.test.ts",
+        "tests/shared-app-lock.test.ts",
+        "tests/routing-not-found.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-076",
+      "title": "Recovery surfaces prioritize the actionable path and retain accessible async feedback",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "At 320 CSS px the standalone 404 placed a large decorative illustration before its recovery action; the native startup recovery renderer wrote duplicate live messages, used unstyled disabled buttons, and did not explicitly restore focus after asynchronous retry/copy.",
+      "prevention": "Keep the recovery action visible before scrolling on compact normal-size layouts; do not hide meaningful content or constrain text zoom. Use one live status, keyboard-scrollable diagnostic details, distinguish disabled/busy state, and restore trigger focus only if the user has not deliberately moved elsewhere. Verify with synthetic local recovery states; preserve fail-closed native bridge and redaction.",
+      "paths": [
+        "public/404.html",
+        "src/styles/not-found-page.css",
+        "desktop/setup.html",
+        "desktop/setup-renderer.js",
+        "scripts/keyboard-semantic-accessibility-qa.mjs",
+        "scripts/not-found-accessibility-qa.mjs"
+      ],
+      "guards": [
+        "tests/desktop-first-run-source.test.ts",
+        "tests/routing-not-found.test.ts"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"

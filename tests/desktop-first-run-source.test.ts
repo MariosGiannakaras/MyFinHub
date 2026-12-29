@@ -83,6 +83,19 @@ describe('Windows no-setup startup/recovery contract', () => {
     expect(renderer).not.toContain("require('electron')");
   });
 
+  it('provides one live recovery status, visible action states and safe keyboard focus restoration',()=>{
+    const qa=read('scripts/keyboard-semantic-accessibility-qa.mjs');
+    expect(recovery.match(/role="status"/g)).toHaveLength(1);
+    expect(recovery).not.toContain('aria-live=');
+    expect(recovery).toContain('tabindex="0" role="region"');
+    expect(recovery).toContain('button:disabled,button.secondary:disabled');
+    expect(renderer).toContain("button.setAttribute('aria-busy', 'true')");
+    expect(renderer).toContain("document.activeElement === document.body || document.activeElement === button");
+    expect(qa).toContain('native failed retry restores focus and diagnostics');
+    expect(qa).toContain('native copy receipt preserves deliberate focus move');
+    expect(qa).toContain('native unavailable bridge fails closed with disabled actions');
+  });
+
   it('binds isolated clean-launch packaging to a local-only committed fixture', () => {
     const start = cleanLaunchWorkflow.indexOf('- name: Isolate CI from production Supabase config');
     const build = cleanLaunchWorkflow.indexOf('run: npm run desktop:dist');

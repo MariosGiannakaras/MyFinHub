@@ -25,7 +25,7 @@ try{
   for(let i=0;i<120;i+=1){if(await c.call("function(){return document.readyState==='complete'&&Boolean(document.querySelector('#not-found-title'))}"))break;await sleep(100)}
   assert(await c.call("function(){return document.activeElement?.matches('.not-found-screen[aria-labelledby=not-found-title]')}"),'route main receives programmatic focus');
   assert(await c.call("function(){const title=document.querySelector('#not-found-title');title.focus();return !title.hasAttribute('tabindex')&&document.activeElement!==title}"),'route title cannot receive programmatic focus');
-  assert(await c.call("function(){const n=document.querySelector('.not-found-route-node.is-missing');return n&&getComputedStyle(n).animationName==='none'}"),'reduced-motion disables the missing-route pulse');
+  assert(await c.call("function(){const n=document.querySelector('.not-found-route-node.is-missing');return n&&getComputedStyle(n).animationName==='none'}"),'recovery illustration remains static under reduced motion');
 
   await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
   await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
@@ -47,6 +47,15 @@ try{
   assert(darkTheme.theme==='dark'&&darkTheme.pref==='dark'&&darkTheme.stored==='dark'&&darkTheme.colorScheme==='dark'&&darkTheme.canvas!==lightTheme.canvas&&darkTheme.ink!==lightTheme.ink,'dark 404 applies distinct semantic theme tokens');
   assert(await c.call("function(){const d=document.documentElement;return d.scrollWidth<=d.clientWidth+1&&document.querySelector('.not-found-safety')&&document.querySelectorAll('.not-found-actions button').length===2}"),'dark 200%-equivalent 404 remains contained and complete');
   const dark=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});writeFileSync(`${evidenceDir}/not-found-dark-200pct.png`,Buffer.from(dark.data,'base64'));
+
+  await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  await c.send('Emulation.setDeviceMetricsOverride',{width:320,height:640,deviceScaleFactor:1,mobile:false});
+  for(const theme of ['light','dark']){
+    await applyTheme(theme);
+    const recovery=await c.call("function(){window.scrollTo(0,0);const visual=document.querySelector('.not-found-visual'),node=document.querySelector('.not-found-route-node.is-missing'),a=document.querySelector('.not-found-actions button'),r=a.getBoundingClientRect();return {static:getComputedStyle(node).animationName==='none',hidden:getComputedStyle(visual).display==='none',actionVisible:r.top>=0&&r.bottom<=innerHeight+1,overflow:document.documentElement.scrollWidth>innerWidth+1}}");
+    assert(recovery.static&&recovery.hidden&&recovery.actionVisible&&!recovery.overflow,'compact 404 prioritizes recovery without continuous decorative motion '+theme+' '+JSON.stringify(recovery));
+    const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/not-found-task-first-320-${theme}.png`,Buffer.from(image.data,'base64'));
+  }
 
   console.log('404 accessibility QA passed: focus order, visible keyboard focus, reduced motion and 200%-equivalent responsive reflow.');
 }finally{try{c?.close()}catch{}await stopBrowser(child);await sleep(250);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100})}
