@@ -1,5 +1,5 @@
 import { accountBalances, allAccounts } from './domain.js';
-import { addCalendarDays } from './dateOnly.js';
+import { addCalendarDays, calendarDateInMonth } from './dateOnly.js';
 import { isExternalLoanLiability, isSelfLoan, loanOutstanding, loanPaidAmount, loanPaymentEvents, loanPaymentInstallmentCount, loanRemainingInstallments, typicalLoanPaymentDay } from './loans.js';
 import { centsToMoney, moneyToCents } from './money.js';
 import { activeRecurringItems, nextRecurringDate, recurringOverdueDates, recurringCycleRemaining, typicalPaymentDay, recurringPayments, recurringCycleDate } from './recurring.js';
@@ -55,29 +55,17 @@ export interface CashFlowForecast {
 
 export const LOW_BALANCE_THRESHOLD = 100;
 
-function utcDate(value: string) {
-  return new Date(`${value}T12:00:00Z`);
-}
-
 export function addDays(value: string, days: number) {
   return addCalendarDays(value, days);
 }
 
-function buildMonthlyDate(year: number, monthIndex: number, day: number) {
-  const last = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(year, monthIndex, Math.min(day, last), 12)).toISOString().slice(0, 10);
-}
-
-function nextMonthlyDate(from: string, day: number, allowSameDay = true) {
-  const date = utcDate(from);
-  let candidate = buildMonthlyDate(date.getUTCFullYear(), date.getUTCMonth(), day);
-  if (candidate < from || (!allowSameDay && candidate === from)) candidate = buildMonthlyDate(date.getUTCFullYear(), date.getUTCMonth() + 1, day);
-  return candidate;
+function nextMonthlyDate(from: string, day: number) {
+  const candidate=calendarDateInMonth(from,day);
+  return candidate&&candidate<from?calendarDateInMonth(from,day,1):candidate;
 }
 
 function followingMonthlyDate(value: string, day: number) {
-  const date = utcDate(value);
-  return buildMonthlyDate(date.getUTCFullYear(), date.getUTCMonth() + 1, day);
+  return calendarDateInMonth(value,day,1);
 }
 
 function effectiveLoans(data: FinanceData): Loan[] {
@@ -169,14 +157,14 @@ function loanMovements(data: FinanceData, asOf: string, endDate: string, ids: Se
       omitted.push(`Η δόση «${loan.name}» δεν προβλήθηκε επειδή δεν υπάρχει γνωστή ημέρα πληρωμής.`);
       continue;
     }
-    let date = loan.firstExpectedDate && loan.firstExpectedDate >= asOf ? loan.firstExpectedDate : nextMonthlyDate(asOf, day, true);
+    let date = loan.firstExpectedDate && loan.firstExpectedDate >= asOf ? loan.firstExpectedDate : nextMonthlyDate(asOf, day);
     // Do not forecast another installment in a cycle already settled early.
-    if(date.slice(0,7)===asOf.slice(0,7)&&loanPaymentEvents(data,loan,asOf).some(e=>loanPaymentInstallmentCount(e)>0&&e.date<=asOf&&e.date.slice(0,7)===asOf.slice(0,7)))date=followingMonthlyDate(date,day);
+    if(date&&date.slice(0,7)===asOf.slice(0,7)&&loanPaymentEvents(data,loan,asOf).some(e=>loanPaymentInstallmentCount(e)>0&&e.date<=asOf&&e.date.slice(0,7)===asOf.slice(0,7)))date=followingMonthlyDate(date,day);
     const bookedMonths = external ? new Set(loanPaymentEvents(data,loan,endDate)
       .filter(event=>loanPaymentInstallmentCount(event)>0)
       .map(event=>event.date.slice(0,7))) : new Set<string>();
     let count = 0;
-    while (date <= endDate && count < remaining && gross > 0) {
+    while (date && date <= endDate && count < remaining && gross > 0) {
       if (bookedMonths.has(date.slice(0,7))) { date = followingMonthlyDate(date,day); continue; }
       const amount = external ? centsToMoney(Math.min(gross,moneyToCents(loan.installment))) : Math.abs(Number(loan.installment || 0));
       if (!Number.isFinite(amount) || amount<=0) break;

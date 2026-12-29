@@ -1280,6 +1280,64 @@
         "https://github.com/MariosGiannakaras/MyFinHub/pull/754",
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-062",
+      "title": "Legacy lending read projections must verify record and calendar boundaries",
+      "category": "domain-data",
+      "severity": "high",
+      "rootCause": "Typed arrays were trusted at runtime despite the existing malformed legacy read tolerance. Null members could throw and regex-only date handling accepted impossible dates in Lending views.",
+      "prevention": "Validate record shape before accessing fields and use canonical calendar validation. Preserve incomplete legacy summary fallback, original indices and historical values; keep authoritative write validation strict. Exercise malformed records/dates through reconstruction, history and repayment checkpoint projections.",
+      "paths": [
+        "src/lib/legacyLendingSnapshot.ts",
+        "src/lib/lending.ts"
+      ],
+      "guards": [
+        "tests/lending-history.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-063",
+      "title": "Monthly cycle projection must preserve the supported Gregorian calendar",
+      "category": "domain-data",
+      "severity": "high",
+      "rootCause": "Monthly recurring and forecast loan date construction used Date.UTC, which shifts years 1–99 to 1901–1999, and could emit out-of-range dates. Recurrence day arguments lacked validation and paid-cycle iteration guards could return an already settled cycle.",
+      "prevention": "Share a bounded date-only monthly constructor, reject invalid days and dates, return unknown for out-of-range month, clamp only legitimate end-of-month days, stop projected cycles at range limits and refuse settled cycle after iteration guard. Keep amount and settlement policy intact. Exercise early-year/month-end/range, settled search exhaustion and loan/recurrence projection regressions.",
+      "paths": [
+        "src/lib/dateOnly.ts",
+        "src/lib/recurringCadence.ts",
+        "src/lib/recurring.ts",
+        "src/lib/forecast.ts"
+      ],
+      "guards": [
+        "tests/recurring-cadence.test.ts",
+        "tests/temporal-money-boundaries.test.ts",
+        "tests/time-aware-finance.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-064",
+      "title": "Real Stack path coverage must include canonical finance input and projection owners",
+      "category": "ci-tooling",
+      "severity": "high",
+      "rootCause": "The Real Stack workflow paths filter omitted the finance projection and validation files changed in #755, preventing the applicable actual browser and persistence proof from starting even on a Ready PR.",
+      "prevention": "Explicitly cover canonical finance input, projection and shared numeric/calendar owners in the existing workflow path filter. Preserve trusted Draft opt-in, automatic Ready execution, isolated synthetic data and every existing assertion. Guard the path contract in source tests; check actual workflow head and outcome before accepting relevant changes.",
+      "paths": [
+        ".github/workflows/real-stack-e2e.yml"
+      ],
+      "guards": [
+        "tests/real-stack-e2e-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/755",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

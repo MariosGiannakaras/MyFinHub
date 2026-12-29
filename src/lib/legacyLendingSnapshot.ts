@@ -1,9 +1,12 @@
 import { isValidDateOnly } from './dateOnly.js';
 import { centsToMoney, moneyToCents } from './money.js';
 
-const asArray=<T>(value:unknown):T[]=>Array.isArray(value)?value as T[]:[];
+// Historical/imported arrays can contain malformed values. A typed array
+// assertion is not a runtime record check.
+export function isLendingRecord(value:unknown):value is Record<string,unknown>{
+  return value!==null&&typeof value==='object'&&!Array.isArray(value);
+}
 const cleanString=(value:unknown)=>typeof value==='string'?value.trim():'';
-const cleanDate=(value:unknown)=>{const date=cleanString(value);return /^\d{4}-\d{2}-\d{2}$/.test(date)?date:''};
 const finiteNumber=(value:unknown)=>{const number=Number(value);return Number.isFinite(number)?number:0};
 
 type LegacyLendingSnapshot={outstanding:number;events:number;reconstructed:boolean};
@@ -15,15 +18,15 @@ type LegacyLendingSnapshot={outstanding:number;events:number;reconstructed:boole
 export function legacyLendingSnapshot(
   legacy:unknown,asOf?:string
 ):LegacyLendingSnapshot{
-  const record:{outstanding?:unknown;entries?:unknown}=legacy&&typeof legacy==='object'
-    ?legacy as {outstanding?:unknown;entries?:unknown}:{};
+  const record:Record<string,unknown>=isLendingRecord(legacy)?legacy:{};
   const fallback=finiteNumber(record.outstanding);
-  const entries=asArray<Record<string,unknown>>(record.entries);
+  const entries:unknown[]=Array.isArray(record.entries)?record.entries:[];
   const preserved={outstanding:fallback,events:entries.length,reconstructed:false};
   if(!asOf||!isValidDateOnly(asOf)||entries.length===0)return preserved;
   const parsed:Array<{date:string;delta:number}>=[];
   for(const entry of entries){
-    const date=cleanDate(entry.date);
+    if(!isLendingRecord(entry))return preserved;
+    const date=cleanString(entry.date);
     if(!isValidDateOnly(date))return preserved;
     let delta=0;
     for(const [kind,sign] of [['lent',1],['repaid',-1],['haircut',-1]] as const){

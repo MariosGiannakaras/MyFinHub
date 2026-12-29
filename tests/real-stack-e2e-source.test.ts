@@ -43,6 +43,13 @@ describe('zero-cost real-stack E2E source contract',()=>{
     expect(workflow).toContain('myfinhub-real-stack-browser-');
   });
 
+  it('triggers actual-stack proof for canonical finance input and projection changes',()=>{
+    const paths=workflow.slice(workflow.indexOf('    paths:'),workflow.indexOf('\npermissions:'));
+    for(const path of ["src/lib/dateOnly.ts","src/lib/domain.ts","src/lib/lending.ts","src/lib/legacyLendingSnapshot.ts","src/lib/recurring.ts","src/lib/recurringCadence.ts","src/lib/forecast.ts","src/lib/loanLiabilityContract.ts","src/lib/money.ts","src/lib/financeProjections.ts","src/lib/accountRunningBalances.ts","server/validation.ts"])expect(paths).toContain("      - '"+path+"'");
+    expect(workflow).toContain('github.event.pull_request.draft == false');
+    expect(workflow).toContain('<!-- run-real-stack-e2e -->');
+  });
+
   it('explicitly enables mandatory local TOTP parity',()=>{
     expect(supabaseConfig).toContain('[auth.mfa.totp]');
     expect(supabaseConfig).toMatch(/enroll_enabled\s*=\s*true/);

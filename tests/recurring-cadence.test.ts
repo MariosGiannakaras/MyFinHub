@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { nextRecurringDate, recurringMonthlyTotal } from '../src/lib/recurring.js';
+import { nextRecurringDate, recurringMonthlyTotal, recurringOverdueDates } from '../src/lib/recurring.js';
+import { createEvent } from '../src/lib/domain.js';
+import { calendarDateInMonth } from '../src/lib/dateOnly.js';
 import { addRecurringInterval, advanceRecurringDate, recurringCadenceLabel } from '../src/lib/recurringCadence.js';
 import type { FinanceData, RecurringItem } from '../src/types.js';
 
@@ -49,6 +51,38 @@ describe('recurring cadence', () => {
     expect(addRecurringInterval('9999-12-01',monthly)).toBeNull();
     expect(addRecurringInterval('2026-02-30',monthly)).toBeNull();
     expect(advanceRecurringDate('1900-01-01',monthly,'2026-01-01')).toBeNull();
+  });
+
+  it('uses the same valid calendar boundaries in monthly next and overdue cycle projections',()=>{
+    const item=recurring({firstExpectedDate:null,day:31});
+    const data=dataWith([item]);
+    expect(nextRecurringDate(data,item,'0099-02-01')).toBe('0099-02-28');
+    expect(nextRecurringDate(data,item,'0001-01-01')).toBe('0001-01-31');
+    expect(recurringOverdueDates(data,item,'0001-01-15')).toEqual([]);
+    expect(recurringOverdueDates(data,{...item,firstExpectedDate:'0099-01-31'},'0099-02-28')).toEqual(['0099-01-31']);
+    expect(nextRecurringDate(data,{...item,day:1},'9999-12-02')).toBeNull();
+    expect(nextRecurringDate(data,item,'2026-02-30')).toBeNull();
+    for(const day of [0,-1,1.5,32,NaN,Infinity]){
+      expect(addRecurringInterval('2026-01-01',item,day)).toBeNull();
+      expect(nextRecurringDate(data,{...item,day},'2026-01-01')).toBeNull();
+    }
+  });
+
+  it('never exposes a settled cycle after the bounded paid-cycle search',()=>{
+    const asOf='2026-01-01';
+    for(const [item,count,step] of [
+      [recurring({firstExpectedDate:null,day:1}),122,1],
+      [recurring({firstExpectedDate:'2026-02-01',day:1}),241,1],
+      [recurring({firstExpectedDate:'2026-02-01',day:1,recurrenceUnit:'year'}),242,12],
+    ] as const){
+      const data=dataWith([item]);
+      const first=item.firstExpectedDate??asOf;
+      data.state.events=Array.from({length:count},(_,index)=>createEvent({
+        kind:'expense',date:asOf,amount:12,note:'Synthetic prepaid cycle',accountId:'bank',
+        recurringId:item.id,recurringCycle:{dueDate:calendarDateInMonth(first,1,index*step)!,settled:true},
+      }));
+      expect(nextRecurringDate(data,item,asOf)).toBeNull();
+    }
   });
 
   it('restores the original anchor day after short months and non-leap years',()=>{

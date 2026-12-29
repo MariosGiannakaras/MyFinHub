@@ -1,5 +1,5 @@
 import type { RecurrenceUnit, RecurringItem } from '../types.js';
-import { calendarMonthRange, isValidDateOnly } from './dateOnly.js';
+import { calendarDateInMonth, isValidDateOnly } from './dateOnly.js';
 
 function normalizedInterval(value: unknown) {
   const parsed = Number(value ?? 1);
@@ -29,13 +29,7 @@ export function recurringMonthlyEquivalent(item: RecurringItem) {
 }
 
 export function addRecurringInterval(date: string, item: RecurringItem, day=Number(date.slice(8))) {
-  if (!isValidDateOnly(date)) return null;
-  const absolute=Number(date.slice(0,4))*12+Number(date.slice(5,7))-1+recurringCadence(item).months;
-  const year=Math.floor(absolute/12);
-  if(year<1||year>9999)return null;
-  const month=String(year).padStart(4,'0')+'-'+String(absolute%12+1).padStart(2,'0');
-  const last=Number(calendarMonthRange(month).end.slice(8));
-  return month+'-'+String(Math.min(day,last)).padStart(2,'0');
+  return calendarDateInMonth(date,day,recurringCadence(item).months);
 }
 
 export function advanceRecurringDate(anchor: string, item: RecurringItem, asOf: string) {
