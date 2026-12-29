@@ -128,6 +128,8 @@ describe('keyboard and semantic accessibility verification contract',()=>{
     expect(css).toContain('grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) repeat(4,minmax(0,1fr))');
     expect(qa).toContain('compact mobile navigation labels remain whole and targets reachable');
     expect(qa).toContain('row.lines===1&&row.font>=minimum&&row.width>=43.5&&row.height>=44');
+    expect(qa).toContain("url.searchParams.set('text',textSize)");
+    expect(qa).toContain('compact navigation actual fixture preferences');
   });
 
   it('keeps a shared visible keyboard focus treatment and runs in rendered QA',()=>{

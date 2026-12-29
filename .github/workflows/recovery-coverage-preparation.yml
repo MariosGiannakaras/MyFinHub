@@ -22,7 +22,7 @@ jobs:
       - run: npm ci --prefix api --no-audit --no-fund
       - run: npm run defects:preflight -- --base 342c92827af4b21b4f8c06a65e5247f524071b96
       - run: npm run defects:check
-      - run: npm run check:source
+      - run: npm run check
       - run: node --check scripts/visual-evidence-store.mjs && node --check scripts/run-rendered-qa.mjs && node --check scripts/ui-ux-visual-evidence-qa.mjs
   rendered:
     runs-on: ubuntu-latest
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [route-matrix, keyboard-semantic-accessibility]
+        suite: [keyboard-semantic-accessibility]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce

@@ -68,7 +68,7 @@ try{
    await c.call("function(){return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}");
  };
  const viewport=(width,height,mobile=false)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
- const navigate=async(page,heading,width,height,mobile)=>{await viewport(width,height,mobile);const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('motion','reduced');await c.send('Page.navigate',{url:url.href});await waitFor("function(text){return (document.querySelector('#main-workspace h1')?.textContent||'').includes(text)}",`${page} heading`,[heading]);await sleep(80)};
+ const navigate=async(page,heading,width,height,mobile,textSize)=>{await viewport(width,height,mobile);const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('motion','reduced');if(textSize)url.searchParams.set('text',textSize);await c.send('Page.navigate',{url:url.href});await waitFor("function(text){return (document.querySelector('#main-workspace h1')?.textContent||'').includes(text)}",`${page} heading`,[heading]);await sleep(80)};
  const shot=async name=>{const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/${name}.png`,Buffer.from(image.data,'base64'))};
  const semanticAudit=()=>c.call(`function(){
    const visible=el=>{const closedDetails=el.closest?.('details:not([open])');if(closedDetails&&!(el.matches('summary')&&el.parentElement===closedDetails))return false;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'};
@@ -406,17 +406,34 @@ try{
        const label=button.querySelector('span'),r=button.getBoundingClientRect(),range=document.createRange();
        range.selectNodeContents(label);
        const rects=[...range.getClientRects()],center=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);
-       return {label:label.textContent,lines:rects.length,font:parseFloat(getComputedStyle(label).fontSize),width:r.width,height:r.height,contained:rects.every(t=>t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1),reachable:button.contains(center)};
+       return {label:label.textContent,lines:rects.length,font:parseFloat(getComputedStyle(label).fontSize),buttonFont:getComputedStyle(button).fontSize,token:getComputedStyle(button).getPropertyValue('--ux-tiny-size').trim(),width:r.width,height:r.height,contained:rects.every(t=>t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1),reachable:button.contains(center)};
      });
-     return {labels,contained:nr.left>=0&&nr.right<=innerWidth+1&&nr.bottom<=innerHeight+1,theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize};
+     return {labels,contained:nr.left>=0&&nr.right<=innerWidth+1&&nr.bottom<=innerHeight+1,theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize,rootToken:getComputedStyle(document.documentElement).getPropertyValue('--ux-tiny-size').trim()};
    }`);
    const minimum=textSize==='large'?12:11;
-   assert(geometry.contained&&geometry.theme===theme&&geometry.textSize===textSize&&geometry.labels.length===6&&geometry.labels.every(row=>row.lines===1&&row.font>=minimum&&row.width>=43.5&&row.height>=44&&row.contained&&row.reachable),'compact mobile navigation labels remain whole and targets reachable '+width+'/'+textSize+'/'+theme+'/'+page+' '+JSON.stringify(geometry));
+   const valid=geometry.contained&&geometry.theme===theme&&geometry.textSize===textSize&&geometry.labels.length===6&&geometry.labels.every(row=>row.lines===1&&row.font>=minimum&&row.width>=43.5&&row.height>=44&&row.contained&&row.reachable);
+   if(!valid){
+     await shot('keyboard-mobile-nav-failure-'+width+'-'+textSize+'-'+theme+'-'+page);
+     await c.send('DOM.enable');await c.send('CSS.enable');
+     const root=await c.send('DOM.getDocument');
+     const node=await c.send('DOM.querySelector',{nodeId:root.root.nodeId,selector:'.mobile-nav button[data-nav-page=transactions] span'});
+     const rules=await c.send('CSS.getMatchedStylesForNode',{nodeId:node.nodeId});
+     const fontRules=matches=>(matches??[]).flatMap(({rule})=>{
+       const properties=rule.style.cssProperties.filter(property=>['font','font-size','--ux-tiny-size'].includes(property.name)).map(({name,value,important})=>({name,value,important}));
+       return properties.length?[{selector:rule.selectorList.text,properties}]:[];
+     });
+     console.error('Compact navigation font cascade witness '+JSON.stringify({direct:fontRules(rules.matchedCSSRules),inherited:(rules.inherited??[]).map(item=>fontRules(item.matchedCSSRules))}));
+   }
+   assert(valid,'compact mobile navigation labels remain whole and targets reachable '+width+'/'+textSize+'/'+theme+'/'+page+' '+JSON.stringify(geometry));
  };
  for(const width of [320,375])for(const textSize of ['normal','large'])for(const theme of ['light','dark']){
    const height=width===320?740:812;
-   await navigate('dashboard',pages.dashboard,width,height,true);
-   await c.call("async function(size,theme){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);document.documentElement.dataset.textSize=size;await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}",[textSize,theme]);
+   // Use the fixture's real finance-backed text preference, rather than
+   // mutating the DOM attribute independently of React's preference state.
+   await navigate('dashboard',pages.dashboard,width,height,true,textSize);
+   await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme)}",[theme]);
+   await waitFor("function(size,theme){return document.documentElement.dataset.textSize===size&&document.documentElement.dataset.theme===theme}",'compact navigation actual fixture preferences',[textSize,theme]);
+   await c.call("async function(){await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}");
    await assertCompactNavigation(width,height,textSize,theme,'dashboard');
    assert(await c.call("function(){const b=document.querySelector('.mobile-nav button[data-nav-page=transactions]');b?.click();return Boolean(b)}"),'compact navigation actual Transactions route');
    await waitFor("function(){return document.querySelector('.app-shell')?.dataset.page==='transactions'&&!!document.querySelector('.mobile-nav button[data-nav-page=transactions][aria-current=page]')}",'compact Transactions current navigation');
