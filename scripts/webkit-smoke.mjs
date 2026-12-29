@@ -123,7 +123,7 @@ async function mobileSmoke(){
     assert(await page.locator('.mobile-nav').isVisible(),'mobile navigation is visible');
     await noOverflow(page,'mobile dashboard');
 
-    await page.getByRole('button',{name:'Άνοιγμα γρήγορης καταχώρισης'}).click();
+    await page.getByRole('button',{name:'Νέα — Άνοιγμα γρήγορης καταχώρισης'}).click();
     const quick=page.locator('[aria-labelledby="quick-add-title"]');
     await quick.waitFor();
     assert(await quick.locator('input[data-autofocus="true"]').evaluate(node=>node===document.activeElement),'mobile Quick Add focuses amount');
@@ -131,7 +131,7 @@ async function mobileSmoke(){
     await page.keyboard.press('Escape');
     await quick.waitFor({state:'detached'});
 
-    await page.getByRole('button',{name:'Περισσότερες ενότητες'}).click();
+    await page.getByRole('button',{name:'Άλλα — Περισσότερες ενότητες'}).click();
     const more=page.locator('[aria-labelledby="mobile-more-title"]');
     await more.waitFor();
     await more.getByRole('button',{name:'Αναφορές'}).click();
