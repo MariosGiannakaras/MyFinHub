@@ -123,6 +123,14 @@ describe('Dashboard first-paint performance contract',()=>{
     expect(dashboard).toContain('if(!privacyVisible){setRenderDeferredCharts(false);return}');
   });
 
+  it('reuses canonical account selection and one resolved name per visible Dashboard account',()=>{
+    expect(dashboard).toContain('const accountChoices=useMemo(()=>financeAccountChoices(data),[data])');
+    expect(dashboard).toContain('accountDisplayName(data,account.id,account)');
+    expect(dashboard.match(/compactAccountLabel\(account,data\)/g)?.length).toBe(2);
+    expect(dashboard).not.toContain('name={compactAccountLabel(account,data)}');
+    expect(dashboard).toContain('aria-label={`Συναλλαγές για ${accountLabel}`}');
+    expect(shellDashboard).toContain('secondary account names match their transaction action labels');
+  });
   it('defers below-the-fold analytics until after the first paint without removing their fixed wrappers',()=>{
     expect(dashboard).toContain('requestAnimationFrame(()=>{secondFrame=requestAnimationFrame(reveal)})');
     expect(dashboard).toContain('window.setTimeout(reveal,700)');

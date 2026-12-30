@@ -5,7 +5,7 @@ import { formatIban, maskIban } from '../lib/iban';
 import { copyTextWithFallback } from '../lib/copyTextWithFallback';
 import { IconButton } from './IconButton';
 
-export function AccountIban({accountId,variant='default',fallback}:{accountId:string;variant?:'default'|'dashboard';fallback?:string}){
+export function AccountIban({accountId,variant='default',fallback,accountLabel}:{accountId:string;variant?:'default'|'dashboard';fallback?:string;accountLabel?:string}){
   const metadata=useAccountMetadata();
   const [copied,setCopied]=useState(false);
   const [copyError,setCopyError]=useState(false);
@@ -17,7 +17,11 @@ export function AccountIban({accountId,variant='default',fallback}:{accountId:st
   const formattedIban=iban?formatIban(iban):'';
   const compact=variant==='dashboard';
   const visibleIban=iban?(compact?maskIban(iban):formattedIban):'';
-  const copyLabel=formattedIban?(compact?'Αντιγραφή IBAN':`Αντιγραφή IBAN ${formattedIban}`):'';
+  // Context identifies the intended account without exposing the masked IBAN.
+  const copyContext=compact&&accountLabel?` για ${accountLabel}`:'';
+  const copyLabel=formattedIban?(compact?`Αντιγραφή IBAN${copyContext}`:`Αντιγραφή IBAN ${formattedIban}`):'';
+  const copyErrorLabel=`Η αντιγραφή IBAN${copyContext} απέτυχε. Δοκίμασε ξανά.`;
+  const copySuccessLabel=`Το IBAN${copyContext} αντιγράφηκε.`;
   const copy=async()=>{
     if(!iban||copyInFlight.current)return;
     // Lock before any clipboard promise. A second click must not race the
@@ -40,8 +44,8 @@ export function AccountIban({accountId,variant='default',fallback}:{accountId:st
   return <div className={`account-iban${compact?' account-iban-dashboard':''}`} data-account-iban={accountId}>
     {!compact?<span className="account-iban-label">IBAN</span>:null}
     {metadata.loading&&!metadata.loaded?<span className="account-iban-value">Φόρτωση…</span>:iban?<span className="account-iban-value" title={visibleIban}>{visibleIban}</span>:<span className="account-iban-value muted">{fallback??'Δεν έχει οριστεί'}</span>}
-    {iban?<IconButton type="button" variant={compact?'quiet':'default'} className="inline-icon-action account-iban-copy" data-copy-error={copyError||undefined} aria-label={copyError?'Η αντιγραφή IBAN απέτυχε. Δοκίμασε ξανά.':copyLabel} title={copyError?'Η αντιγραφή IBAN απέτυχε. Δοκίμασε ξανά.':copyLabel} onClick={()=>void copy()}>{copied?<Check size={14} aria-hidden="true"/>:copyError?<X size={14} aria-hidden="true"/>:<Copy size={14} aria-hidden="true"/>}</IconButton>:null}
-    {copied?<span className="sr-only" role="status" aria-live="polite">Το IBAN αντιγράφηκε.</span> : null}
-    {copyError?<span className="sr-only" role="alert" aria-live="assertive">Η αντιγραφή IBAN απέτυχε. Δοκίμασε ξανά.</span> : null}
+    {iban?<IconButton type="button" variant={compact?'quiet':'default'} className="inline-icon-action account-iban-copy" data-copy-error={copyError||undefined} aria-label={copyError?copyErrorLabel:copyLabel} title={copyError?copyErrorLabel:copyLabel} onClick={()=>void copy()}>{copied?<Check size={14} aria-hidden="true"/>:copyError?<X size={14} aria-hidden="true"/>:<Copy size={14} aria-hidden="true"/>}</IconButton>:null}
+    {copied?<span className="sr-only" role="status" aria-live="polite">{copySuccessLabel}</span> : null}
+    {copyError?<span className="sr-only" role="alert" aria-live="assertive">{copyErrorLabel}</span> : null}
   </div>;
 }
