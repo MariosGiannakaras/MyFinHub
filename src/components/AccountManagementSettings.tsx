@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useAccountMetadata } from '../hooks/useAccountMetadata';
 import { useFinancialProviders } from '../hooks/useFinancialProviders';
 import { useModalFocus } from '../hooks/useModalFocus';
-import { accountMetadataReviewMessage, accountMetadataWriteNeedsReview, saveAccountMetadata, UnverifiedAccountMetadataWrite } from '../lib/accountMetadataClient';
+import { accountMetadataReviewMessage, accountMetadataWriteNeedsReview, getAccountMetadataSnapshot, saveAccountMetadata, UnverifiedAccountMetadataWrite } from '../lib/accountMetadataClient';
 import {
   BANK_ACCOUNT_CATEGORIES,
   CASH_ACCOUNT_TYPES,
@@ -42,6 +42,8 @@ type EditorDraft={
   providerId:string;
   bankAccountCategory:BankAccountCategory;
   iban:string;
+  initialIban:string|null;
+  ibanRevision:number|null;
   cashType:CashAccountType;
   defaultExpense:boolean;
   defaultIncome:boolean;
@@ -173,11 +175,16 @@ export function AccountManagementSettings({data,settings,onChange,onChangeDurabl
   };
   const openNew=()=>{
     notify('');setEditorError('');
-    setEditor({id:'',source:'new',mode:'bank',originalKind:'bank',name:'',providerId:'',bankAccountCategory:'current',iban:'',cashType:'cash',defaultExpense:false,defaultIncome:false,defaultLoan:false});
+    setEditor({id:'',source:'new',mode:'bank',originalKind:'bank',name:'',providerId:'',bankAccountCategory:'current',iban:'',initialIban:null,ibanRevision:0,cashType:'cash',defaultExpense:false,defaultIncome:false,defaultLoan:false});
   };
   const openEdit=(account:ProviderAccount)=>{
     notify('');setEditorError('');
     const custom=Boolean((settings.customAccounts??[]).some(item=>item.id===account.id));
+    const catalog=getAccountMetadataSnapshot();
+    // An empty field is not evidence that an unverified IBAN is absent.
+    // Bind edits to the verified catalog revision at the time the editor opens.
+    const verified=catalog.loaded&&!catalog.loading&&!catalog.error;
+    const record=verified?catalog.records[account.id]:undefined;
     setEditor({
       id:account.id,
       source:custom?'custom':'seed',
@@ -186,7 +193,9 @@ export function AccountManagementSettings({data,settings,onChange,onChangeDurabl
       name:displayName(settings,account),
       providerId:account.kind==='cash'?'':accountProviderId(account),
       bankAccountCategory:inferBankCategory(account),
-      iban:formatIban(metadata.records[account.id]?.iban??''),
+      iban:formatIban(record?.iban??''),
+      initialIban:normalizeIban(record?.iban),
+      ibanRevision:verified?(record?.revision??0):null,
       cashType:inferCashType(account),
       defaultExpense:settings.defaultExpenseAccount===account.id,
       defaultIncome:settings.defaultIncomeAccount===account.id,
@@ -258,8 +267,12 @@ export function AccountManagementSettings({data,settings,onChange,onChangeDurabl
       // the finance write fails. A later metadata error is a partial success.
       let ibanWarning='';
       try{
-        if(editor.mode==='bank')await saveAccountMetadata(id,editor.iban.trim()?normalizeIban(editor.iban):'');
-        else if(metadata.records[id]?.iban)await saveAccountMetadata(id,'');
+        // A finance-only edit must not erase a previously unknown IBAN or
+        // replay a stale unchanged value after a later catalog refresh.
+        if(editor.mode==='bank'&&editor.ibanRevision!==null&&(editor.source==='new'||normalizeIban(editor.iban)!==editor.initialIban))
+          await saveAccountMetadata(id,normalizeIban(editor.iban),editor.ibanRevision);
+        else if(editor.mode==='cash'&&editor.ibanRevision!==null&&editor.initialIban)
+          await saveAccountMetadata(id,'',editor.ibanRevision);
       }catch(error){
         ibanWarning=error instanceof UnverifiedAccountMetadataWrite
           ?' '+accountMetadataReviewMessage
@@ -298,6 +311,11 @@ export function AccountManagementSettings({data,settings,onChange,onChangeDurabl
       if(accountMetadataWriteNeedsReview(id)){
         notify(accountMetadataReviewMessage,'warning');setPendingDelete(null);return;
       }
+      const catalog=getAccountMetadataSnapshot();
+      if(!catalog.loaded||catalog.loading||catalog.error){
+        notify('Τα στοιχεία IBAN δεν έχουν επιβεβαιωθεί. Επαναφόρτωσε την εφαρμογή πριν από τη διαγραφή.','warning');
+        setPendingDelete(null);return;
+      }
       const remaining=(settings.customAccounts??[]).filter(item=>item.id!==id);
       const names={...settings.accountNames};delete names[id];
       const overrides={...(settings.accountOverrides??{})};delete overrides[id];
@@ -306,7 +324,7 @@ export function AccountManagementSettings({data,settings,onChange,onChangeDurabl
       const next:FinanceSettings={...settings,customAccounts:remaining,accountNames:names,accountOverrides:overrides,excludedFromAvailable:(settings.excludedFromAvailable??[]).filter(item=>item!==id),defaultExpenseAccount:settings.defaultExpenseAccount===id?fallback:settings.defaultExpenseAccount,defaultIncomeAccount:settings.defaultIncomeAccount===id?fallback:settings.defaultIncomeAccount,defaultLoanAccount:settings.defaultLoanAccount===id?fallback:settings.defaultLoanAccount};
       await onChangeDurably(next);
       let metadataWarning='';
-      if(metadata.records[id]?.iban){
+      if(catalog.records[id]?.iban){
         try{await saveAccountMetadata(id,'')}
         catch(error){metadataWarning=error instanceof UnverifiedAccountMetadataWrite
           ?' '+accountMetadataReviewMessage
@@ -369,7 +387,8 @@ export function AccountManagementSettings({data,settings,onChange,onChangeDurabl
             <fieldset className="account-management-provider-picker"><legend>{editor.source==='new'?'2. Τράπεζα / πάροχος':'Τράπεζα / πάροχος'}</legend><div role="radiogroup" aria-label="Τράπεζα ή πάροχος">{providers.map((provider,index)=><button type="button" role="radio" aria-checked={editor.providerId===provider.id} tabIndex={provider.id===providerTabStop?0:-1} disabled={busy} onKeyDown={event=>onProviderKeyDown(event,index)} className={editor.providerId===provider.id?'active':''} key={provider.id} onClick={()=>setEditor({...editor,providerId:provider.id})}><BankBrandMark id={provider.id} name={provider.displayName}/><span><b>{provider.displayName}</b><small>{provider.kindLabel}</small></span></button>)}</div>{providerCatalog.error?<small className="account-management-provider-fallback" role="status">{providerCatalog.error}</small>:null}</fieldset>
             <label className="account-management-field"><span>{editor.source==='new'?'3. ':''}Κατηγορία λογαριασμού</span><AppSelectInput className="account-management-select" aria-label="Κατηγορία λογαριασμού" disabled={busy} value={editor.bankAccountCategory} onChange={event=>setEditor({...editor,bankAccountCategory:event.target.value as BankAccountCategory})}>{BANK_ACCOUNT_CATEGORIES.map(category=><option key={category.id} value={category.id}>{category.label}</option>)}</AppSelectInput></label>
             <label className="account-management-field"><span>Όνομα λογαριασμού</span><AppTextInput disabled={busy} data-autofocus={editor.source==='new'?undefined:'true'} value={editor.name} onChange={event=>setEditor({...editor,name:event.target.value})} placeholder="π.χ. Μισθοδοσία"/></label>
-            <label className="account-management-field"><span>IBAN</span><AppTextInput disabled={busy} inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={editor.iban} onChange={event=>setEditor({...editor,iban:event.target.value.toUpperCase()})} placeholder="GR16 0110 …"/></label>
+            <label className="account-management-field"><span>IBAN</span><AppTextInput disabled={busy||editor.ibanRevision===null} aria-describedby={editor.ibanRevision===null?'account-editor-iban-unavailable':undefined} inputMode="text" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={editor.iban} onChange={event=>setEditor({...editor,iban:event.target.value.toUpperCase()})} placeholder="GR16 0110 …"/></label>
+            {editor.ibanRevision===null?<div className="logic-note compact" id="account-editor-iban-unavailable" role="status">Το IBAN δεν επιβεβαιώθηκε. Οι υπόλοιπες αλλαγές αποθηκεύονται χωρίς ενημέρωση IBAN. Για αλλαγή IBAN, επαναφόρτωσε τα στοιχεία και άνοιξε ξανά την επεξεργασία.</div>:null}
           </>:<>
             <fieldset className="account-management-segment compact account-management-cash-types"><legend>{editor.source==='new'?'2. Τύπος μετρητών':'Τύπος μετρητών'}</legend><div>{VISIBLE_CASH_ACCOUNT_TYPES.map(type=><button key={type.id} type="button" disabled={busy} className={editor.cashType===type.id?'active is-cash':''} aria-pressed={editor.cashType===type.id} onClick={()=>setEditor({...editor,cashType:type.id})}>{type.label}</button>)}</div></fieldset>
             <label className="account-management-field"><span>Όνομα λογαριασμού</span><AppTextInput disabled={busy} data-autofocus={editor.source==='new'?undefined:'true'} value={editor.name} onChange={event=>setEditor({...editor,name:event.target.value})} placeholder={editor.cashType==='reserve'?'π.χ. Καβάτζα':'π.χ. Πορτοφόλι'}/></label>

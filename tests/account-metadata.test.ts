@@ -21,7 +21,14 @@ describe('account IBAN metadata',()=>{
     expect(isValidIban('GR1601101250000000012300695')).toBe(true);
     expect(isValidIban('GR1601101250000000012300694')).toBe(false);
     expect(isValidIban('GB82 WEST 1234 5698 7654 32')).toBe(true);
-    expect(formatIban('GR1601101250000000012300695')).toBe('GR16 0110 1250 0000 0001 2300 695');
+    const formattedPayrollIban=formatIban('GR1601101250000000012300695');
+    expect(formattedPayrollIban).toBe('GR16 0110 1250 0000 0001 2300 695');
+    const qa=readFileSync(new URL('../scripts/account-metadata-qa.mjs',import.meta.url),'utf8');
+    // Masked suffixes and full formatted fields have different grouping.
+    // Bind the browser's exact reopened-field assertion to the same fixture.
+    expect(qa).toContain("assert((await currentEditIban())==='"+formattedPayrollIban+"','reopened verified editor exposes current formatted IBAN')");
+    expect(qa).toContain("record.iban==='GR1601101250000000012300695'");
+    expect(qa).not.toContain("currentEditIban()).includes('0695')");
     expect(assertValidIban('')).toBeNull();
     expect(()=>assertValidIban('GR1601101250000000012300694')).toThrow('INVALID_IBAN');
   });
@@ -92,6 +99,10 @@ describe('account IBAN metadata',()=>{
     expect(accountManagerSource).toContain('useAccountMetadata');
     expect(accountManagerSource).toContain('saveAccountMetadata');
     expect(accountManagerSource).toContain('metadata.records[account.id]?.iban');
+    expect(accountIbanSource).toContain('!metadata.loaded?');
+    expect(accountIbanSource).toContain("metadata.error?'IBAN μη διαθέσιμο':'Δεν έχει οριστεί'");
+    expect(accountIbanSource).toContain("fallback??(metadata.error?");
+    expect(readFileSync(new URL('../scripts/account-metadata-qa.mjs',import.meta.url),'utf8')).toContain('failed catalog must not imply a missing IBAN');
   });
 });
 
