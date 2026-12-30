@@ -233,7 +233,9 @@ describe('rendered browser QA reliability contract', () => {
     expect(read('scripts/provider-brand-management-qa.mjs')).toContain("new URL(mark.url).pathname==='/storage/v1/object/public/financial-provider-assets/providers/revolut/revolut-logo-light.svg'");
     const split=read('src/components/TransactionSplitDetails.tsx');
     expect(split).toContain('renderRow(disclosure,details)');
-    expect(split).toContain('aria-controls={contentId}');
+    expect(split).toContain('aria-controls={open?contentId:undefined}');
+    expect(read('src/components/SharedPurchaseDetails.tsx')).toContain('aria-controls={open?id:undefined}');
+    expect(read('scripts/transactions-scanability-qa.mjs')).toContain('disclosure reference matches mounted detail');
     expect(read('src/pages/TransactionsPage.tsx')).toContain('<tr className="transaction-split-expanded-row"><td colSpan={8}>{details}</td></tr>');
     const splitQa=read('scripts/transactions-scanability-qa.mjs');
     expect(splitQa).toContain("!expansion.hasAttribute('data-transaction-id')");

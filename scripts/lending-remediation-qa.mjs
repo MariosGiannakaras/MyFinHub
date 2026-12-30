@@ -26,12 +26,26 @@ try{
   const togglePrivacy=async()=>{const ok=await c.call("function(){const button=[...document.querySelectorAll('.lending-selected-toolbar button')].find(node=>(node.textContent||'').includes('Εμφάνιση στοιχείων')||(node.textContent||'').includes('Απόκρυψη'));button?.click();return Boolean(button)}");assert(ok,'privacy toggle is reachable');await sleep(80)};
   const setTheme=async theme=>{await c.call("async function(theme){localStorage.setItem('myfinhub.theme',theme);const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return document.documentElement.dataset.theme}",[theme])};
 
+  const assertHistoryLabel=async(label,expected)=>{
+    await waitFor("function(expected){const input=document.querySelector('.lending-history-head input[aria-label=\"Φίλτρο κινήσεων\"]');return input?.value===expected&&!document.querySelector('.owned-select-popover')}",'history selected value '+label,[expected]);
+    const proof=await c.call("function(){const shell=document.querySelector('.lending-history-head .owned-select-shell[data-wrap-selected=true]'),input=shell?.querySelector('input'),paint=shell?.querySelector('.owned-select-wrapped-label');if(!input||!paint)return null;const rect=paint.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(paint);const rows=[...range.getClientRects()];return {value:input.value,paint:paint.textContent,visible:rect.width>0&&rect.height>0&&rows.length>0,contained:rows.every(r=>r.left>=rect.left-1&&r.right<=rect.right-28&&r.top>=rect.top-1&&r.bottom<=rect.bottom+1),overflow:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth}}");
+    assert(proof?.value===expected&&proof.paint===expected&&proof.visible&&proof.contained&&proof.overflow<=1,'full history selected label is painted '+label+': '+JSON.stringify(proof));
+  };
+  const chooseHistory=async(optionText,expected)=>{
+    assert(await c.call("function(){const input=document.querySelector('.lending-history-head input[aria-label=\"Φίλτρο κινήσεων\"]');input?.click();return Boolean(input)}"),'history filter is reachable');
+    await waitFor("function(){return !!document.querySelector('.owned-select-popover[aria-label=\"Φίλτρο κινήσεων\"]')}",'history options mounted');
+    assert(await c.call("function(text){const option=[...document.querySelectorAll('.owned-select-popover[aria-label=\"Φίλτρο κινήσεων\"] [role=option]')].find(node=>node.textContent.trim()===text);option?.click();return Boolean(option)}",[optionText]),'history option selected '+optionText);
+    await assertHistoryLabel(optionText,expected);
+  };
+
   console.log('Lending remediation QA: sparse hidden state');
   await viewport(1440,1000);await navigate('');
   let current=await state();
   if(current.personCount<=2)assert(current.sparse,'low-person-count desktop state receives the deliberate sparse treatment');
   assert(current.rowAvatarText.every(text=>text==='')&&current.selectedAvatarText===''&&current.hiddenNames>=2,'privacy-hidden state masks avatar initials together with identity text');
   assert(current.layout.width<=1501&&current.people.width<=381&&current.overflow<=1,'1440 master/detail remains bounded and overflow-safe');
+  await assertHistoryLabel('1440 default','Όλες οι κινήσεις');
+  for(const [option,label] of [['Δανεικά προς άλλον','Δανεικά προς άλλον'],['Επιστροφές','Επιστροφές'],['Διαγραφές','Διαγραφές'],['Πλήρες ιστορικό όλων των προσώπων','Όλα τα πρόσωπα'],['Όλες οι κινήσεις','Όλες οι κινήσεις']])await chooseHistory(option,label);
   await shot('lending-hidden-light-1440');
 
   console.log('Lending remediation QA: visible identity and direction semantics');
@@ -46,10 +60,12 @@ try{
   // Retain full history when the intermediate workspace selects master/detail.
   await viewport(1099,1000);await navigate('lending-rich');
   await waitFor("function(){const layout=document.querySelector('.lending-approved-layout');return layout?.getBoundingClientRect().width>=920}",'actual available-width master/detail');
+  await assertHistoryLabel('1099 default','Όλες οι κινήσεις');
   assert(await c.call("function(){const input=document.querySelector('.lending-selected-history input[aria-label=\"Φίλτρο κινήσεων\"]');input?.click();return Boolean(input)}"), 'all-person history filter is reachable');
   await waitFor("function(){return !!document.querySelector('.owned-select-popover[aria-label=\"Φίλτρο κινήσεων\"]')}",'history scope options');
   assert(await c.call("function(){const option=[...document.querySelectorAll('.owned-select-popover [role=option]')].find(el=>el.textContent.includes('Πλήρες ιστορικό όλων των προσώπων'));option?.click();return !!option}"), 'all-person history selectable');
   await waitFor("function(){const rows=[...document.querySelectorAll('.lending-approved-table tbody tr')];return rows.length===8&&rows.every(row=>row.querySelector('td[data-column=description]>b.private-text'))}",'eight all-person records with masked identities');
+  await assertHistoryLabel('1099 all-person','Όλα τα πρόσωπα');
   await shot('lending-intermediate-all-history');
   assert(await c.call("function(){const row=[...document.querySelectorAll('.lending-person-row')].find(el=>el.getClientRects().length);row?.click();return !!row}"), 'select person returns to scoped history');
   await waitFor("function(){return document.querySelector('.lending-approved-table tbody tr')&&!document.querySelector('.lending-approved-table td[data-column=description]>b')}",'selected-person history restored');

@@ -288,6 +288,18 @@ try{
   await viewport(375,812);await sleep(180);assert(await visibleScopes()===1,'one visible ledger scope per responsive layout (mobile)');
   await viewport(1280,900);await sleep(180);
 
+  // A collapsed disclosure unmounts its panel. A present aria-controls must
+  // resolve to the one actual detail node, including after reactivation.
+  const assertDisclosureReference=async(selector,expanded,label)=>{
+    await waitFor("function(selector,expanded){const toggle=document.querySelector(selector);return Boolean(toggle&&toggle.getAttribute('aria-expanded')===String(expanded))}",label+' disclosure settles',[selector,expanded]);
+    const result=await c.call("function(selector){const toggle=document.querySelector(selector),id=toggle?.getAttribute('aria-controls'),target=id?document.getElementById(id):null;return {id,valid:!!target&&target.matches('.transaction-split-details')&&[...document.querySelectorAll('[id]')].filter(node=>node.id===id).length===1}}",[selector]);
+    assert(expanded?Boolean(result.id&&result.valid):result.id===null,label+' disclosure reference matches mounted detail');
+  };
+  const setDisclosure=async(selector,expanded,label)=>{
+    assert(await c.call("function(selector,expanded){const toggle=document.querySelector(selector);if(!toggle)return false;if(toggle.getAttribute('aria-expanded')!==String(expanded))toggle.click();return true}",[selector,expanded]),label+' disclosure reachable');
+    await assertDisclosureReference(selector,expanded,label);
+  };
+
   console.log('Transactions QA: large split disclosure');
   await clickAria('Γρήγορη κίνηση');await waitFor("function(){return Boolean(document.querySelector('.quick-modal'))}",'Quick Entry');await clickText('.generic-kind-grid button','Σύνθετη αγορά');
   await setAriaInput('Περιγραφή μέρους 1','Τρόφιμα εβδομάδας');await setAriaInput('Ποσό μέρους 1','40');await setAriaInput('Περιγραφή μέρους 2','Είδη σπιτιού');await setAriaInput('Ποσό μέρους 2','25');
@@ -295,6 +307,8 @@ try{
   await setAriaInput('Περιγραφή μέρους 3','Φροντίδα');await setAriaInput('Ποσό μέρους 3','15');await setAriaInput('Περιγραφή μέρους 4','Μετακίνηση');await setAriaInput('Ποσό μέρους 4','10');await setAriaInput('Περιγραφή μέρους 5','Λοιπά');await setAriaInput('Ποσό μέρους 5','5');
   await clickText('.quick-modal footer button','Καταχώριση');await waitFor("function(){return !document.querySelector('.quick-modal')}",'large split save');await setInput('.transaction-searchbar input','Τρόφιμα εβδομάδας');await waitFor("function(){return Boolean(document.querySelector('[data-transaction-kind=split]'))}",'large split search result');
   let split=await c.call("function(){const row=document.querySelector('.transactions-approved-table [data-transaction-kind=split]');const toggle=row?.querySelector('.transaction-split-toggle');const details=document.getElementById(toggle?.getAttribute('aria-controls')||'');return {expanded:toggle?.getAttribute('aria-expanded'),label:(toggle?.textContent||'').trim(),parts:details?.querySelectorAll('.transaction-split-part').length||0,amount:row?.querySelector('td.amount')?.textContent||''}}");assert(split.expanded==='false'&&split.parts===0&&split.label.includes('5 μέρη'),'five-part split is compact by default');assert(split.amount.includes('95,00'),'split parent shows the derived total');
+  const desktopSplitToggle='.transactions-approved-table [data-transaction-kind=split] .transaction-split-toggle';
+  await assertDisclosureReference(desktopSplitToggle,false,'initial desktop split');
   assert(await c.call("function(){const button=document.querySelector('[data-transaction-kind=split] .transaction-split-toggle');if(!button)return false;button.click();return true}"),'split toggle is actionable');await waitFor("function(){const toggle=document.querySelector('.transactions-approved-table [data-transaction-kind=split] .transaction-split-toggle');return document.getElementById(toggle?.getAttribute('aria-controls')||'')?.querySelectorAll('.transaction-split-part').length===5}",'five split parts');split=await c.call("function(){const row=document.querySelector('.transactions-approved-table [data-transaction-kind=split]'),toggle=row?.querySelector('.transaction-split-toggle'),details=document.getElementById(toggle?.getAttribute('aria-controls')||'');return {expanded:toggle?.getAttribute('aria-expanded'),parts:details?.querySelectorAll('.transaction-split-part').length||0,text:details?.textContent||''}}");assert(split.expanded==='true'&&split.parts===5&&split.text.includes('Τρόφιμα εβδομάδας')&&split.text.includes('Λοιπά'),'expanded split exposes all authoritative parts');
   const inspectExpandedSplit=()=>c.call(`function(){const row=document.querySelector('.transactions-approved-table [data-transaction-kind=split]'),toggle=row?.querySelector('.transaction-split-toggle'),details=document.getElementById(toggle?.getAttribute('aria-controls')||'');if(!row||!details)return {ok:false};const expansion=details.closest('tr'),cell=details.closest('td'),parts=[...details.querySelectorAll('.transaction-split-part')];return {ok:expansion===row.nextElementSibling&&cell?.colSpan===8&&!expansion.hasAttribute('data-transaction-id')&&parts.length===5&&parts.every(part=>{const r=part.getBoundingClientRect();return [...part.children].every(node=>{const b=node.getBoundingClientRect();return b.width>0&&b.left>=r.left-1&&b.right<=r.right+1&&node.scrollWidth<=node.clientWidth+1&&node.scrollHeight<=node.clientHeight+1&&getComputedStyle(node).textOverflow!=='ellipsis'})}),width:details.getBoundingClientRect().width,descriptionWidth:row.cells[2].getBoundingClientRect().width,amounts:parts.map(part=>part.querySelector('b')?.textContent)}}`);
   let expanded=await inspectExpandedSplit();
@@ -318,6 +332,8 @@ try{
     await shotElement('transactions-large-split-desktop','[data-transaction-kind=split]');
     await shotElement('transactions-large-split-desktop-details','.transactions-approved-table .transaction-split-expanded-row');
   }finally{await c.call(releaseTransactionCapture.toString())}
+  await setDisclosure(desktopSplitToggle,false,'collapsed desktop split');
+  await setDisclosure(desktopSplitToggle,true,'reopened desktop split');
   const splitTheme=async theme=>{
     const actual=await c.call("async function(theme){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference(theme);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return document.documentElement.dataset.theme}",[theme]);
     assert(actual===theme,'split target uses requested theme '+theme);
@@ -338,7 +354,12 @@ try{
   const mobile=await c.call("function(){const list=document.querySelector('.mobile-transaction-list');const rows=[...document.querySelectorAll('.mobile-transaction-row')];const splitRow=document.querySelector('[data-mobile-transaction-kind=split]');const toggle=splitRow?.querySelector('.transaction-split-toggle');const actions=[...document.querySelectorAll('.mobile-row-actions button')].filter(item=>item.getClientRects().length>0);const filter=document.querySelector('.mobile-transaction-filters');const labels=[...(filter?.querySelectorAll(':scope > .filter-label')||[])];const widths=labels.map(label=>label.getBoundingClientRect().width);const tops=labels.map(label=>label.getBoundingClientRect().top);const scope=filter?.querySelector('.mobile-transaction-scope-row'),scopeControl=scope?.querySelector('.owned-select-shell'),reset=scope?.querySelector('button');const sr=scope?.getBoundingClientRect(),cr=scopeControl?.getBoundingClientRect(),rr=reset?.getBoundingClientRect();return {scopeFits:Boolean(sr&&cr&&rr&&cr.width>0&&cr.height>=40&&rr.height>=40&&cr.left>=sr.left-1&&rr.right<=sr.right+1&&cr.right<=rr.left+1),listVisible:list?getComputedStyle(list).display!=='none':false,desktopVisible:[...document.querySelectorAll('.desktop-finance-table:not(.transaction-filter-controls)')].some(item=>item.getClientRects().length>0),rows:rows.length,hasDescriptions:rows.every(row=>Boolean(row.querySelector('.mobile-transaction-identity b'))),hasAmounts:rows.every(row=>Boolean(row.querySelector('.mobile-transaction-main>strong'))),actionHeights:actions.map(button=>button.getBoundingClientRect().height),toggleHeight:toggle?.getBoundingClientRect().height||0,filterLabels:labels.length,filterStacked:tops.length===3&&tops.every((top,index)=>index===0||top>tops[index-1]+20),dateShells:[...(filter?.querySelectorAll('.mobile-transaction-date .owned-date-shell')||[])].map(node=>node.getBoundingClientRect().width),filterWidths:widths,filterHeight:filter?.getBoundingClientRect().height||0,rawKind:(document.querySelector('.transactions-workspace')?.textContent||'').includes('saving_cash_offset'),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");
   console.log('Transactions QA mobile filter geometry: '+JSON.stringify(mobile));await shot('transactions-mobile-filters-geometry-375');
   assert(mobile.listVisible&&!mobile.desktopVisible&&mobile.rows>0,'mobile uses the dedicated transaction list');assert(mobile.hasDescriptions&&mobile.hasAmounts,'mobile preserves description and amount hierarchy');assert(mobile.actionHeights.length>0&&mobile.actionHeights.every(height=>height>=43.5),'mobile edit/delete controls preserve touch targets');assert(mobile.toggleHeight>=43.5,'mobile split disclosure preserves a touch target');assert(mobile.filterLabels===3&&mobile.filterStacked&&mobile.scopeFits&&mobile.filterWidths.every(width=>width>260)&&mobile.dateShells.length===2&&mobile.dateShells.every(width=>width>=110)&&mobile.filterHeight<390,'mobile filters include 3 full-width selects, date range and reset within 390px without overflow: '+JSON.stringify(mobile));assert(!mobile.rawKind,'mobile hides raw internal event-kind labels');assert(!mobile.overflow,'mobile transaction page has no horizontal overflow');
+  const mobileSplitToggle='[data-mobile-transaction-kind=split] .transaction-split-toggle';
+  await assertDisclosureReference(mobileSplitToggle,false,'initial mobile split');
   await scrollTo('[data-mobile-transaction-kind=split]');assert(await c.call("function(){const button=document.querySelector('[data-mobile-transaction-kind=split] .transaction-split-toggle');if(!button)return false;if(button.getAttribute('aria-expanded')!=='true')button.click();return true}"),'mobile split toggle is actionable');await waitFor("function(){return document.querySelectorAll('[data-mobile-transaction-kind=split] .transaction-split-part').length===5}",'mobile five split parts');await shotElement('transactions-large-split-mobile','[data-mobile-transaction-kind=split]');
+  await assertDisclosureReference(mobileSplitToggle,true,'expanded mobile split');
+  await setDisclosure(mobileSplitToggle,false,'collapsed mobile split');
+  await setDisclosure(mobileSplitToggle,true,'reopened mobile split');
 
   console.log('Transactions QA: mobile category/date parity and explicit reset');
   await navigate(baseUrl+'?page=transactions',375,812);
@@ -546,12 +567,21 @@ try{
   assert(firstGroup.text.includes('Δικό μου:')&&firstGroup.parts===0,'desktop ledger remains compact with personal share');
   await selectGroup();
   await inspectGroupLayout(desktopDetails,'desktop');
+  const desktopGroupToggle=desktopDetails+' .transaction-split-toggle';
+  await assertDisclosureReference(desktopGroupToggle,true,'initial desktop group');
+  await setDisclosure(desktopGroupToggle,false,'collapsed desktop group');
+  await setDisclosure(desktopGroupToggle,true,'reopened desktop group');
+  await inspectGroupLayout(desktopDetails,'desktop reopened');
   await shotElement('transactions-shared-purchase-desktop',desktopDetails);
   await viewport(834,1112);await sleep(180);
   await inspectGroupLayout(desktopDetails,'tablet');
   await shotElement('transactions-shared-purchase-tablet',desktopDetails);
   await viewport(375,812);await sleep(180);
-  assert(await c.call("function(){const toggle=document.querySelector('[data-mobile-transaction-kind=shared_settlement] .transaction-split-toggle');if(!toggle)return false;if(toggle.getAttribute('aria-expanded')!=='true')toggle.click();return true}"),'mobile group disclosure reachable');
+  const mobileGroupToggle='[data-mobile-transaction-kind=shared_settlement] .transaction-split-toggle';
+  await assertDisclosureReference(mobileGroupToggle,false,'initial mobile group');
+  await setDisclosure(mobileGroupToggle,true,'expanded mobile group');
+  await setDisclosure(mobileGroupToggle,false,'collapsed mobile group');
+  await setDisclosure(mobileGroupToggle,true,'reopened mobile group');
   const mobileGroup='[data-mobile-transaction-kind=shared_settlement]';
   await inspectGroupLayout(mobileGroup,'375px mobile');
   await shotElement('transactions-shared-purchase-mobile',mobileGroup);
