@@ -1,0 +1,102 @@
+name: Consolidated #655 focused validation
+on:
+  push:
+    branches: [fix/655-legacy-css-pruning-candidate]
+    paths: ['.github/workflows/655-batch-validation.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            api/package-lock.json
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm ci --prefix api --prefer-offline --no-audit --no-fund
+      - name: Verify exact accumulated source and audit fixtures
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/655-batch-source"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$out/tree.txt"
+          git diff --check 542b6bdc49814f81153e72c0d4b5ef29c4d83d9c HEAD
+          npm run defects:preflight -- --base 542b6bdc49814f81153e72c0d4b5ef29c4d83d9c
+          node --test scripts/clean-code-config-scan-selftest.mjs scripts/clean-code-source-scan-selftest.mjs scripts/clean-code-inventory-selftest.mjs
+          node scripts/clean-code-inventory.mjs > "$out/inventory.json"
+          node scripts/clean-code-source-scan.mjs > "$out/source-scan.json"
+          node scripts/clean-code-config-scan.mjs > "$out/config-scan.json"
+          node scripts/ui-ux-inventory.mjs > "$out/ui-inventory.json"
+          node scripts/ui-ux-review-closure.mjs > "$out/ui-review-worklist.json"
+          node --input-type=module -e 'import fs from "node:fs";const r=JSON.parse(fs.readFileSync(process.argv[1]));console.log(JSON.stringify({commit:r.commit,tree:r.tree,totals:r.totals,cssImports:{stylesheets:r.cssImports.stylesheets,resolvedReferences:r.cssImports.resolvedReferences,unclassified:r.cssImports.unclassified.length,cycles:r.cssImports.cycles}},null,2))' "$out/config-scan.json"
+      - name: Check hygiene and normal source/build budgets
+        run: |
+          npm run hygiene
+          npm run check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: myfinhub-655-batch-source
+          path: ${{ runner.temp }}/655-batch-source/
+          if-no-files-found: warn
+  rendered:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Run existing affected browser suites once, preserving independent failures
+        shell: bash
+        env:
+          RHEOMIQ_QA_URL: http://127.0.0.1:5173/qa.html
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/655-batch-rendered"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$out/tree.txt"
+          export MYFINHUB_QA_PRIMARY_BROWSER="$(command -v chromium || command -v chromium-browser)"
+          test -n "$MYFINHUB_QA_PRIMARY_BROWSER"
+          "$MYFINHUB_QA_PRIMARY_BROWSER" --version
+          npm run dev:web > "$out/vite.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in {1..40}; do
+            if curl --fail --silent http://127.0.0.1:5173/qa.html >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then cat "$out/vite.log"; exit 1; fi
+          failures=0
+          for suite in content-entrance loans-remediation lending-remediation reports-visual shell-dashboard-hierarchy; do
+            export MYFINHUB_UX_EVIDENCE_DIR="$out/$suite"
+            mkdir -p "$MYFINHUB_UX_EVIDENCE_DIR"
+            if node scripts/qa-script-runner.mjs "scripts/$suite-qa.mjs" 2>&1 | tee "$out/$suite.log"; then
+              echo "$suite PASS" | tee -a "$out/results.txt"
+            else
+              echo "$suite FAIL" | tee -a "$out/results.txt"
+              failures=$((failures+1))
+            fi
+          done
+          test "$failures" -eq 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: myfinhub-655-batch-rendered
+          path: ${{ runner.temp }}/655-batch-rendered/
+          if-no-files-found: warn
