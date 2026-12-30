@@ -1848,7 +1848,7 @@
       "category": "ui-shared",
       "severity": "medium",
       "rootCause": "At compact desktop widths the Reports analytics grid stretches three chart cards to the height of the stacked category list while the two flow plots remain fixed at 250px. Actual 1440 evidence shows narrow plots with excessive empty space before their text equivalents.",
-      "prevention": "For populated category analytics at compact desktop, place the category card across two rows and the two wider flow cards in the adjacent column in unchanged DOM order. Retain the existing tablet/mobile and ultra-wide layouts. Verify plot width and gap before collapsed text disclosure, containment, responsive modes and actual keyboard-opened six-month text alternative without changing finance data.",
+      "prevention": "For populated category analytics at compact desktop, place the category card across two rows and the two wider flow cards in the adjacent column in unchanged DOM order. Retain the existing tablet/mobile and ultra-wide layouts. Verify plot width and gap before collapsed text disclosure, containment, responsive modes and actual keyboard-opened six-month text alternative without changing finance data. For native details/summary keyboard QA send the Enter character text/unmodifiedText via CDP, verify initially closed, actual open with six visible rows, then native close and retained focus. Capture after natural chart animations.",
       "paths": [
         "src/pages/ReportsPage.css",
         "scripts/reports-visual-qa.mjs"

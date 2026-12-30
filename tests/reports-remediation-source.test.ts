@@ -66,6 +66,9 @@ describe('Reports post-v1.4 remediation contracts',()=>{
     expect(visual).toContain('composition.charts.every(chart=>chart.plot.width>=450&&chart.gap<=64)');
     expect(visual).toContain("composition.ordered.join('|')==='category|6μηνη οικονομική ροή|Ταμειακή ροή (σωρευτικά)'");
     expect(visual).toContain('textAlternative.open&&textAlternative.focused&&textAlternative.rows===6');
+    expect(visual).toContain("windowsVirtualKeyCode:13,text:'\\r',unmodifiedText:'\\r'");
+    expect(visual).toContain('native Enter closes first chart text disclosure and retains focus');
+    expect(visual).toContain('row.checkVisibility({checkVisibilityCSS:true})');
     expect(visual).toContain('reports-analytics-composition-');
   });
 
