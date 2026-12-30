@@ -1,6 +1,59 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": null,
-  "reviews": [],
-  "findings": []
+  "reviewedSourceDigest": "c7d02078d69783eddc80fa08a0b63673363cd6b84034502c1f3c007ed6918a06",
+  "reviews": [
+    {
+      "ids": [
+        "file:src/components/AnimatedAmount.tsx"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact blob c1b964e0cb858e60247379437fe2a96b6257fb1a; full component source reviewed; FP-088; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52733710818 content-entrance logs and https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52733710818/artifacts/18233373129.",
+      "rationale": "Reviewed source ownership of display samples, active inputs, cancellation, reduced-motion listener/unsubscription, privacy/reveal and duration guards, shared StaticAmount markup. Actual Chromium immediate and eight subsequent reversal samples monotonically decrease from 123.2 to 90.94; reduced preference, privacy, zero duration and static history probes pass. This is the component-level disposition; other motion consumers, profiles and route/task obligations remain pending.",
+      "findingIds": [
+        "FP-088"
+      ]
+    },
+    {
+      "ids": [
+        "file:src/lib/format.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact blob e93e99e7ca6bb6e66a8ff19f7799e39dfc6c3c08; full source and tests/dashboard-performance-source.test.ts reviewed; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52733710818 source success; earlier exact-blob five-zone civil-date probe recorded in STATUS.md.",
+      "rationale": "Greek EUR labels use shared Intl.NumberFormat, date-only labels use lazy fixed Greek UTC Intl.DateTimeFormat instances, no finance objects cached; timestamp formatting remains separate. Source inspection of cleanNote confirms existing marker-based threaded-note presentation behavior is unchanged; no new claim of end-to-end note/import coverage. Global readability/locale task obligations are separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/styles.css",
+        "file:src/styles/root-compat.css",
+        "file:src/styles/workspace-compat.css",
+        "file:src/styles/approved-workspace-targets.css",
+        "file:src/styles/canonical-credit-card-stack.css"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source of all five import-only owners and exact blobs src/styles.css@4efab7b49c56fc6fd219ad56f01aaad5a603bfb4; src/styles/root-compat.css@09010d062c8b41f84a17c9dc77d7a3009db31579; src/styles/workspace-compat.css@41d544820e9e51b47a16f7d14f5d6b0bfeeb335c; src/styles/approved-workspace-targets.css@9e04e77de5e0cb6c8ab771a3f37b9ffb6619e69a; src/styles/canonical-credit-card-stack.css@491561b65fa86f7bec65ee283513feb61fdb3525; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52733710818/artifacts/18234226635 config-scan/inventory; corrected UI_UX_SYSTEM_AUDIT.md and workspace-style-boundary-source guard.",
+      "rationale": "These files contain explicit ordered relative imports rather than independent presentation rules. Reviewed all five import lists: 1/80/5/14/4 references respectively; parsed graph resolves all 104 imports, zero unclassified or cycle witnesses, and prior ordered entry boundary is retained. The documentation/source-order comparison passes in the local equivalent check; exact protected test still required. This review concerns entry ownership only, not the contents of the imported stylesheets, visual cascade equivalence across every state or global contrast.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/CardNetworkMark.tsx",
+        "file:src/components/CardNetworkMark.css",
+        "file:src/lib/cardNetworks.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full exact source src/components/CardNetworkMark.tsx@fc68ad7ef6407345d223a23ee49eb39c56f3dfe3; src/components/CardNetworkMark.css@1bdc028e26a202b64d6d0b1d7607f9afbc70207f; src/lib/cardNetworks.ts@cbd252c7755235ce4f6bf31a9464e88bf201c3c2; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52733710818/artifacts/18233373129 directly inspected cards-remediation-mobile-unboxed-320, credit-face-before-edit-320 and credit-greek-nickname-credit-greek-nickname-payzy-320; Cards/Credit actual suites PASS.",
+      "rationale": "Reviewed shared mapping to existing local network assets, meaningful logo alt label and fallback text, stable network data attribute, bounded responsive dimensions and dark Visa treatment. The selected narrow screenshots show visible provider/network identity without obvious clipping; prior approved artwork provenance unchanged. File-level source review only, not universal artwork authenticity, contrast, all card states or full route/task coverage.",
+      "findingIds": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "FP-088",
+      "severity": "medium",
+      "verdict": "FIXED",
+      "evidence": "Previously interrupted amount reversal jumped 108.3→133.68 in run 52731659242; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52733710818 records 123.2→90.94 monotonic observed frames plus reduced/hidden/reveal/duration/static history checks.",
+      "resolution": "Guard committed origin by current inputs, cancel stale frames and rebase display; shared StaticAmount for historical rows. Exact tested component and guards preserved."
+    }
+  ]
 }

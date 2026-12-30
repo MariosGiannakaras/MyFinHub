@@ -46,6 +46,22 @@ describe('lazy workspace CSS boundary',()=>{
     expect(lazy.at(-1)).toBe('./dark-theme-surfaces.css');
   });
 
+  it('keeps the documented CSS entry order synchronized with actual imports',()=>{
+    const audit=fs.readFileSync(path.join(root,'docs/UI_UX_SYSTEM_AUDIT.md'),'utf8');
+    const groups=[
+      ['Eager root','src/styles/root-compat.css'],
+      ['Lazy workspace',entry],
+      ['Approved targets','src/styles/approved-workspace-targets.css'],
+    ] as const;
+    for(const [label,file] of groups){
+      const row=audit.split('\n').find(line=>line.startsWith('| '+label+' |'));
+      expect(row, label).toBeDefined();
+      const documented=[...(row??'').matchAll(/`([^`]+)`/g)].map(match=>match[1]);
+      const actual=[...fs.readFileSync(path.join(root,file),'utf8').matchAll(/@import\s+['"]([^'"]+)['"]\s*;/g)].map(match=>match[1].replace(/^\.\//,''));
+      expect(documented,label).toEqual(actual);
+    }
+  });
+
   it('binds semantic width, amount and color rules to actual component roles',()=>{
     const read=(file:string)=>fs.readFileSync(path.join(root,file),'utf8');
     for(const [page,css,columns] of [
