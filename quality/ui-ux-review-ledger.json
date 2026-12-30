@@ -852,6 +852,94 @@
       "evidence": "Actual native desktop dark image directly inspected in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52801868690/artifacts/18261824844; exact checkout87e62161f3183aa2b3bbec94bdeccaff6677d318/tree2f11cd8e1a236c55eae194886981587e2dcf1692; all96 CRC/SHA/dimensions/observed viewport/theme/fixture verified. Review checkpoint8229460388; no product runtime delta in this branch.",
       "rationale": "Seven tabs visible, general appearance options fully bounded with selected preference, explicit Web-only update limitation, complete keyboard shortcut list and footnote, no visible clipping/overlap in reviewed desktop pair. Tablet rail and mobile scrolled evidence, other tabs/tasks and measured contrast separate.",
       "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/accountRunningBalances.ts",
+        "file:src/lib/eventDeletionImpact.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/lib/accountRunningBalances.ts@5b2a7869c68ba90f0cc506b4781cfaed092bf6a9; src/lib/eventDeletionImpact.ts@2c6a5cb8b486bef57cec2e43657d60df0ba391ee. Complete files directly read on abb3986d32f3b08b15107ca24204826b6398b760; same OIDs in protected source18263885752, actual #776 validate52804147067 3034 tests, focused transaction/Lending evidence. Scoped source disposition only.",
+      "rationale": "Canonical closing-day anchor, all same-day legs and grouped own-share legs, stable ID order without invented time, unknown on incomplete day; reviewed deletion fingerprint includes exact related event/schedule records, impact describes linked scope. Existing protected ledger and reviewed-deletion tests and actual transaction suite; complete deletion/history server behavior separately.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/expenseAnalysis.ts",
+        "file:src/lib/financialPosition.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/lib/expenseAnalysis.ts@293f81e303dcd646e74dc329052f942e3989f66c; src/lib/financialPosition.ts@0d148073f036f80ae0008605ec45fb9e5b479176. Complete files directly read on abb3986d32f3b08b15107ca24204826b6398b760; same OIDs in protected source18263885752, actual #776 validate52804147067 3034 tests, focused transaction/Lending evidence. Scoped source disposition only.",
+      "rationale": "Analytical classification uses canonical allocations, explicit direction-scoped refund overrides, ambiguous IDs remain unclassified, aliases and stale locator/prior-choice guard; separate net worth subtotal, no duplicate card liability, self-loans excluded, unknown principal and positive credit residual explicitly incomplete. Protected actual financial-position4 and expense-analysis source tests, reports/financial-position rendered evidence; every projection and consumer remains separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/goalProjections.ts",
+        "file:src/lib/savingsGoals.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/lib/goalProjections.ts@c7036f36b28213f59348125bf06b722b6cd97377; src/lib/savingsGoals.ts@3b33a5ab85b7953b441bdde8b026f1cb6ba900e6. Complete files directly read on abb3986d32f3b08b15107ca24204826b6398b760; same OIDs in protected source18263885752, actual #776 validate52804147067 3034 tests, focused transaction/Lending evidence. Scoped source disposition only.",
+      "rationale": "Strict cent-safe target and custom scenarios, shared savings pool, bounded known 90-day operating liquidity warning, no posting; date-only deadline validation preserves unchanged past target. Protected goal-projections5 and savings-goals5 tests; UI correction path separately open FP096.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/savings.ts",
+        "file:src/lib/forecastScenarios.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/lib/savings.ts@aeaea6fa941a499665ef8951f1bd4eed30f42572; src/lib/forecastScenarios.ts@8ac564ac99a6ad38527da807c20f8f51ebd9f9d1. Complete files directly read on abb3986d32f3b08b15107ca24204826b6398b760; same OIDs in protected source18263885752, actual #776 validate52804147067 3034 tests, focused transaction/Lending evidence. Scoped source disposition only.",
+      "rationale": "Savings uses canonical confirmed semantics and distinguishes legacy Pay & Save mechanism label from user notes, current period cutoff; scenarios overlay only hypothetical cent movements on existing forecast, explicit horizon/account/date/id limits and source counts, no booking. Protected savings10 and forecast-scenarios10 tests; lexical draft boundary separately open FP096, historical inference and each consumer separately.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:cards:desktop:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/fixture/viewport/paint counts verified, directly inspected individual full native image. Changed product runtime only Savings/Planning advisory panels, no owner dependency of these cells.",
+      "rationale": "Direct full settled dark desktop native image: all five recent account-history rows painted, separate card/account semantics, masked card credentials and amounts, complete three card actions and page controls; no visible clipping in reviewed layout, contrast/task obligations separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:lending:desktop:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/fixture/viewport/paint counts verified, directly inspected individual full native image. Changed product runtime only Savings/Planning advisory panels, no owner dependency of these cells.",
+      "rationale": "Direct full settled dark desktop native image: person selection, masked identity, independent balance/advance/repayment metrics, four explicit actions, whole default history selected label and one complete row plus footer; no visible overlap; all-person and scrolled states separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:attention:desktop:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/fixture/viewport/paint counts verified, directly inspected individual full native image. Changed product runtime only Savings/Planning advisory panels, no owner dependency of these cells.",
+      "rationale": "Direct complete full-page light desktop image: 4 urgent,1 soon,4 pending,0 information, counts agree with visibly painted rows, contextual actions and advisory review separated, amounts masked; no apparent clipping/overlap. Task, native target, contrast and focus acceptance separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:attention:desktop:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/fixture/viewport/paint counts verified, directly inspected individual full native image. Changed product runtime only Savings/Planning advisory panels, no owner dependency of these cells.",
+      "rationale": "Direct complete full-page dark desktop image: same 4/1/4/0 status groups and actual rows, date/status/icon and contextual action distinctions, visible guidance and separate advisory review; no apparent clipping/overlap. No universal contrast or task certification.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/SavingsGoalProjectionPanel.tsx",
+        "file:src/components/ForecastScenarioPanel.tsx"
+      ],
+      "verdict": "PENDING",
+      "evidence": "FP096 code-confirmed and corrected in staged candidate; actual Savings/Planning validation pending.",
+      "rationale": "Complete source read but known monetary draft correction failure class requires acceptance before disposition.",
+      "findingIds": [
+        "FP-096"
+      ]
     }
   ],
   "findings": [
@@ -903,6 +991,13 @@
       "verdict": "FIXED",
       "evidence": "Protected visual18256138800 direct Lending desktop light baseline and settled lending-hidden-light-1440 show default Greek history label cropped beside arrow. Exact LendingPage and CSS d50822a17cb069be001e15652b239dbd4e8a3a22 confirm fixed 158px label and single-line select. Candidate3d77e00b723e680a077bb99f15efcce8d76c1d01 uses existing wrapped label; actual measured paint pending. Exact candidate 4c6eaddacce4c94b0be240069ace3874ec00b677 focused52794300640 source94/94 and Lending remediation PASS. Directly inspected lending-hidden-light-1440 and lending-intermediate-all-history from18259790957: full wrapped default/all-people label and arrow clearance, bounded controls; actual measurements and all five options pass.",
       "resolution": "Shared wrapSelectedLabel; actual 1440/1099 measured text range and prior filter result assertions pass. Desktop light baseline directly reviewed in full matrix52801868690; whole-file Lending remains pending."
+    },
+    {
+      "id": "FP-096",
+      "severity": "medium",
+      "verdict": "OPEN",
+      "evidence": "Exact SavingsGoalProjectionPanel b9aecbbdf3c4d5b801f5b93e61dcb3836aa9f3ac accepts arbitrarily large lexical digits via Number and conditionally renders input only when projection succeeded; exact ForecastScenarioPanel 15cb8969dfbcce804384cfa8452067cb432bd39b directly coerces arbitrary MoneyInput text via Number. Shared MoneyInput only normalizes comma. Code-confirmed failure class; stage8bfd9a5f0b70d6235573e6ae1d65da3c90738a36 corrects both and extends existing actual browser tests; validation pending.",
+      "resolution": "Use existing safe lexical parser, keep savings input available independent of result; actual unsafe amount and lexical rejection, correctable draft and unchanged realized values desktop/mobile. No posting or finance engine changes."
     }
   ]
 }
