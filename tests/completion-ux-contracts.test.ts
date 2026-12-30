@@ -14,6 +14,10 @@ describe('completion UX contracts',()=>{
     expect(attention).toContain("original hardcoded dark note color rejected by actual contrast guard");
     expect(attention).toContain("semantic note contrast restored after negative control");
     expect(attention).toContain("Attention explanation is unobscured");
+    expect(attention).toContain('Attention explanation follows the actual responsive composition');
+    expect(attention).toContain("desktop?'.attention-approved-tip b,.attention-approved-tip small':'section.forecast-assumption-note,section.forecast-assumption-note b'");
+    expect(attention).toContain('[[1440,1000],[900,1000],[899,1000],[768,1024],[320,740]]');
+    expect(attention).toContain('ranges.length>0&&blocked.length===0');
     expect(planning).toContain("actual empty scenario explanatory text contrast >=4.5:1");
     expect(planning).toContain("scenario explanation does not change actual liquidity");
   });

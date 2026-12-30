@@ -1,4 +1,4 @@
-name: Grouped semantic note contrast validation
+name: Grouped semantic note contrast responsive validation
 on:
   push:
     branches: [fix/655-semantic-note-contrast]
@@ -36,7 +36,7 @@ jobs:
           node --check scripts/ui-ux-hardening-qa.mjs
           node --check scripts/planning-forecast-qa.mjs
           npm test -- tests/completion-ux-contracts.test.ts tests/planning-scenarios-source.test.ts tests/rendered-qa-source.test.ts tests/649-bulk-ui-remediation-source.test.ts tests/shared-ui-adoption-source.test.ts tests/content-entrance-motion-source.test.ts
-          npm run build
+          # Runtime build and Planning already accepted on the unchanged product tree.
           node scripts/clean-code-inventory.mjs > "$out/inventory.json"
           node scripts/clean-code-source-scan.mjs > "$out/source-scan.json"
           node scripts/clean-code-config-scan.mjs > "$out/config-scan.json"
@@ -58,7 +58,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --prefer-offline --no-audit --no-fund
-      - name: Complete affected UI hardening and Planning suites
+      - name: Repeat affected UI hardening after responsive-selector correction
         env:
           RHEOMIQ_QA_URL: http://127.0.0.1:5173/qa.html
         run: |
@@ -79,7 +79,7 @@ jobs:
           done
           if [ "$ready" != 1 ]; then cat "$out/vite.log"; exit 1; fi
           failures=0
-          for suite in ui-ux-hardening planning-forecast; do
+          for suite in ui-ux-hardening; do
             export MYFINHUB_UX_EVIDENCE_DIR="$out/$suite"
             mkdir -p "$MYFINHUB_UX_EVIDENCE_DIR"
             if node scripts/qa-script-runner.mjs "scripts/$suite-qa.mjs" 2>&1 | tee "$out/$suite.log"; then
