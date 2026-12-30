@@ -50,6 +50,10 @@ describe('Reports post-v1.4 remediation contracts',()=>{
     expect(css).toContain('.report-donut-total{display:flex;flex-wrap:wrap');
     expect(css).not.toContain('.report-donut-total{pointer-events:none;position:absolute');
     expect(visual).toContain('Accessibility.getFullAXTree');
+    expect(visual).toContain('item.backendDOMNodeId===target.backendId&&!item.ignored');
+    expect(visual).toContain('categoryTotalAX(maskedTotal.value,true)');
+    expect(visual).toContain('target.names.length===0');
+    expect(visual).not.toContain('item.backendDOMNodeId===node.backendNodeId&&!item.ignored');
     expect(visual).toContain('revealedTotal.cents===revealedTotal.sum');
     expect(visual).toContain('categoryTotalAX(maskedTotal.value)');
     expect(visual).toContain('categoryTotalAX(revealedTotal.value)');

@@ -1829,7 +1829,7 @@
       "category": "ui-shared",
       "severity": "medium",
       "rootCause": "The Reports CSS donut centers a fixed-font amount in a 40%-diameter hole, without a responsive text constraint. Actual captures show the amount touching colored segments even for a normal value; large amounts and text enlargement risk crossing the chart. The entire chart container including its textual total was hidden from the accessibility tree.",
-      "prevention": "Keep the canonical privacy-masked total as labeled readable text in normal flow outside chart segments and hide only the decorative graphic. Retain the category list with native accessible list semantics. Exercise large actual synthetic amounts, privacy and exact cents reconciliation, text enlargement and Chromium AX subtree evidence in the existing Reports suite.",
+      "prevention": "Keep the canonical privacy-masked total as labeled readable text in normal flow outside chart segments and hide only the decorative graphic. Retain the category list with native accessible list semantics. Exercise large actual synthetic amounts, privacy and exact cents reconciliation, text enlargement and Chromium AX subtree evidence in the existing Reports suite. In flex layouts do not require an uninteresting structural AX container to be exposed: resolve exact DOM text-node backend IDs and assert exposed StaticText values, with an aria-hidden ancestor negative control and restored positive check.",
       "paths": [
         "src/pages/ReportsPage.tsx",
         "src/pages/ReportsPage.css",

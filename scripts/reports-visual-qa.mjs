@@ -147,19 +147,29 @@ try{
  }
  console.log('Reports visual QA: readable and accessible category expense total outside chart segments');
  const categoryTotalState=()=>c.call("function(){const panel=document.querySelector('.report-category-panel'),chart=panel?.querySelector('.report-css-donut'),total=panel?.querySelector('.report-donut-total'),value=total?.querySelector('b'),list=panel?.querySelector('.report-category-list');if(!panel||!chart||!total||!value||!list)return null;const p=panel.getBoundingClientRect(),t=total.getBoundingClientRect(),c=chart.getBoundingClientRect(),r=value.getBoundingClientRect();const cents=text=>Math.round(Number(text.replace(/[\\s€.]/g,'').replace(',','.'))*100);const rows=[...list.querySelectorAll(':scope > [role=listitem]')];const amounts=rows.map(row=>[...row.querySelector(':scope > b').childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join('').trim());return {theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize,value:value.textContent.trim(),label:total.querySelector('span')?.textContent,masked:!chart.style.background&&value.textContent.includes('••••••')&&amounts.every(a=>a.includes('••••••')),sum:amounts.map(cents).reduce((a,b)=>a+b,0),cents:cents(value.textContent),separate:t.bottom<=c.top+1,contained:t.left>=p.left-1&&t.right<=p.right+1&&r.left>=t.left-1&&r.right<=t.right+1&&value.scrollWidth<=value.clientWidth+1&&t.width>0&&c.width>0&&t.height>0,chartHidden:chart.getAttribute('aria-hidden')==='true',totalHidden:Boolean(total.closest('[aria-hidden=true]')),rows:rows.length}}");
- const categoryTotalAX=async(value)=>{
+ const categoryTotalAX=async(value,expectedHidden=false)=>{
+   // A flex paragraph can be an ignored/uninteresting AX container while its
+   // real text descendants remain exposed. Match exact DOM text-node identities,
+   // not the structural container's role or a coincidental label elsewhere.
    await c.send('Accessibility.enable');
-   const {root}=await c.send('DOM.getDocument');
-   const {nodeId}=await c.send('DOM.querySelector',{nodeId:root.nodeId,selector:'.report-donut-total'});
-   assert(nodeId,'category total exists for AX inspection');
-   const {node}=await c.send('DOM.describeNode',{nodeId});
-   const {nodes}=await c.send('Accessibility.getFullAXTree');
-   const parent=nodes.find(item=>item.backendDOMNodeId===node.backendNodeId&&!item.ignored);
-   const byId=new Map(nodes.map(item=>[item.nodeId,item]));
-   const belongs=item=>{let current=item;while(current?.parentId){if(current.parentId===parent?.nodeId)return true;current=byId.get(current.parentId)}return false};
-   const names=nodes.filter(item=>!item.ignored&&item.role?.value==='StaticText'&&belongs(item)).map(item=>String(item.name?.value||'').trim().replace(/\s+/g,' '));
-   assert(parent&&names.includes('Σύνολο εξόδων')&&names.includes(value.trim().replace(/\s+/g,' ')),'category total label and exact masked or revealed value are accessible: '+JSON.stringify(names));
-   await c.send('Accessibility.disable');
+   try{
+     const {root}=await c.send('DOM.getDocument');
+     const {nodeId}=await c.send('DOM.querySelector',{nodeId:root.nodeId,selector:'.report-donut-total'});
+     assert(nodeId,'category total exists for AX inspection');
+     const {node}=await c.send('DOM.describeNode',{nodeId,depth:2});
+     const normalize=text=>String(text??'').trim().replace(/\s+/g,' ');
+     const targets=[['SPAN','Σύνολο εξόδων'],['B',value]].map(([tag,expected])=>{
+       const element=node.children?.find(child=>child.nodeName===tag);
+       const text=element?.children?.filter(child=>child.nodeType===3);
+       assert(text?.length===1&&normalize(text[0].nodeValue)===normalize(expected),'category total DOM text identity: '+tag);
+       return {backendId:text[0].backendNodeId,expected:normalize(expected)};
+     });
+     const {nodes}=await c.send('Accessibility.getFullAXTree');
+     const exposed=targets.map(target=>({expected:target.expected,names:nodes.filter(item=>item.backendDOMNodeId===target.backendId&&!item.ignored&&item.role?.value==='StaticText').map(item=>normalize(item.name?.value))}));
+     const correct=expectedHidden?exposed.every(target=>target.names.length===0):exposed.every(target=>target.names.includes(target.expected));
+     assert(correct,'category total exact DOM text nodes '+(expectedHidden?'must be hidden in negative fixture':'must expose label and masked or revealed value')+': '+JSON.stringify(exposed));
+     console.log('Reports category total AX '+(expectedHidden?'negative fixture':'exposed')+': '+JSON.stringify(exposed));
+   }finally{await c.send('Accessibility.disable')}
  };
  for(const [width,height,mobile,theme,textSize] of [[320,812,true,'dark','large'],[820,1180,false,'dark','large'],[1440,1000,false,'light','normal']]){
    await navigate('extreme',width,height,mobile,true,textSize);
@@ -169,6 +179,15 @@ try{
    const maskedTotal=await categoryTotalState();
    assert(maskedTotal&&maskedTotal.theme===theme&&maskedTotal.textSize===textSize&&maskedTotal.masked&&maskedTotal.separate&&maskedTotal.contained&&maskedTotal.chartHidden&&!maskedTotal.totalHidden&&maskedTotal.rows>0,'category total masks data and stays accessible outside segments: '+JSON.stringify(maskedTotal));
    await categoryTotalAX(maskedTotal.value);
+   // One negative control reproduces the previous hidden ancestor without
+   // changing data, privacy state or the production render contract.
+   if(width===320){
+     const hidden=await c.call("function(){const chart=document.querySelector('.report-category-chart');if(!chart||chart.hasAttribute('aria-hidden'))return false;chart.setAttribute('aria-hidden','true');return true}");
+     assert(hidden,'category total negative fixture hides its actual ancestor');
+     try{await categoryTotalAX(maskedTotal.value,true)}
+     finally{await c.call("function(){document.querySelector('.report-category-chart')?.removeAttribute('aria-hidden');return true}")}
+     await categoryTotalAX(maskedTotal.value);
+   }
    assert(await c.call("function(){const button=document.querySelector('#main-workspace .privacy-toggle');if(button?.getAttribute('aria-pressed')!=='false')return false;button.click();return true}"),'reveal category total via shared privacy control');
    await sleep(450);
    const revealedTotal=await categoryTotalState();
