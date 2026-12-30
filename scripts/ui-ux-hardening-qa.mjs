@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import {launchQaBrowser} from './qa-browser-cdp-startup.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { inspectSettledPresentation } from './icon-presentation-check.mjs';
+import { inspectIconPresentation, inspectSettledPresentation } from './icon-presentation-check.mjs';
 
 const baseUrl=process.env.RHEOMIQ_QA_URL||'http://127.0.0.1:5173/qa.html';
 const evidenceDir=process.env.MYFINHUB_UX_EVIDENCE_DIR||'visual-qa/runtime-evidence';
@@ -528,6 +528,40 @@ try{
 
   console.log('UI/UX QA: analytics deterministic insight states');
   await navigate({page:'reports'},PAGE_HEADINGS.reports);await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');assert(await c.eval("document.querySelectorAll('.report-insight').length>=3"),'reports show deterministic insight callouts');assert(await c.eval("Boolean(document.querySelector('.credit-report-drilldown'))"),'reports expose credit drill-down');assert(await c.eval("Boolean(document.querySelector('.category-momentum-list'))"),'reports expose category momentum');await navigate({page:'reports',state:'empty'},PAGE_HEADINGS.reports);await waitFor("function(){return !![...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length)}",'shared privacy control');assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(node=>node.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'explicit reveal for financial assertions');await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(node=>node.getClientRects().length&&node.getAttribute('aria-pressed')==='true')}",'revealed financial assertions');assert(await c.eval("document.body.textContent.includes('Δεν υπάρχει ακόμη αρκετό ιστορικό εξόδων')"),'reports show insufficient-history state');
+
+  console.log('UI/UX QA: semantic explanatory note contrast in real Attention surfaces');
+  for(const [width,height] of [[1440,1000],[768,1024],[320,740]]){
+    await viewport(width,height);
+    await navigate({page:'attention'},PAGE_HEADINGS.attention);
+    for(const theme of ['light','dark']){
+      const applied=await c.call("async function(theme){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference(theme);await document.fonts.ready;return document.documentElement.dataset.theme}",[theme]);
+      assert(applied===theme,'Attention explanation theme applied');
+      assert(await c.call("function(){const note=document.querySelector('section.forecast-assumption-note');if(!note)return false;note.scrollIntoView({block:'center',behavior:'instant'});return true}"),'real Attention explanation is reachable');
+      await waitFor("function(){const note=document.querySelector('section.forecast-assumption-note'),r=note?.getBoundingClientRect();if(!r||r.width<=0||r.height<=0||r.top<0||r.bottom>innerHeight+1)return false;const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return Boolean(hit&&note.contains(hit))}",'Attention explanation is unobscured');
+      const selector='section.forecast-assumption-note,section.forecast-assumption-note b';
+      const proof=await c.call(inspectIconPresentation.toString(),[selector,'text']);
+      assert(proof.theme===theme&&proof.count===2&&proof.failures.length===0,'actual Attention explanatory text contrast >=4.5:1 '+width+'/'+theme+': '+JSON.stringify(proof));
+      if(width===768&&theme==='dark'){
+        const old=await c.call("function(){const note=document.querySelector('section.forecast-assumption-note');const value=note.style.getPropertyValue('color'),priority=note.style.getPropertyPriority('color');note.style.setProperty('color','#52627d','important');return {value,priority}}");
+        try{
+          const rejected=await c.call(inspectIconPresentation.toString(),['section.forecast-assumption-note','text']);
+          assert(rejected.count===1&&rejected.failures.some(item=>item.reason==='contrast'&&item.ratio<4.5),'original hardcoded dark note color rejected by actual contrast guard');
+        }finally{
+          await c.call("function(old){const note=document.querySelector('section.forecast-assumption-note');if(old.value)note.style.setProperty('color',old.value,old.priority);else note.style.removeProperty('color')}",[old]);
+        }
+        const restored=await c.call(inspectIconPresentation.toString(),[selector,'text']);
+        assert(restored.count===2&&restored.failures.length===0,'semantic note contrast restored after negative control');
+      }
+      let settled=null;
+      for(let attempt=0;attempt<80;attempt++){
+        settled=await c.call(inspectSettledPresentation.toString(),[theme]);
+        if(settled.ready)break;
+        await sleep(50);
+      }
+      assert(settled?.ready,'settled Attention note capture');
+      await screenshot('attention-explanation-'+width+'-'+theme);
+    }
+  }
 
   c.close();console.log(`UI/UX browser QA passed. Evidence: ${evidenceDir}`);
   }
