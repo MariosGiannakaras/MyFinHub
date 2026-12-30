@@ -924,10 +924,12 @@
       "ids": [
         "route:attention:desktop:dark"
       ],
-      "verdict": "REVIEWED",
-      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/fixture/viewport/paint counts verified, directly inspected individual full native image. Changed product runtime only Savings/Planning advisory panels, no owner dependency of these cells.",
-      "rationale": "Direct complete full-page dark desktop image: same 4/1/4/0 status groups and actual rows, date/status/icon and contextual action distinctions, visible guidance and separate advisory review; no apparent clipping/overlap. No universal contrast or task certification.",
-      "findingIds": []
+      "verdict": "PENDING",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/fixture/viewport/paint counts verified, directly inspected individual full native image. Changed product runtime only Savings/Planning advisory panels, no owner dependency of these cells. Subsequent actual tablet dark capture exposes the shared hardcoded note foreground; desktop dark is affected by the identical selector. Reopened pending measured corrected contrast and settled direct capture.",
+      "rationale": "Earlier composition review remains historical; newly confirmed shared explanatory-note contrast prevents acceptance until regression evidence passes.",
+      "findingIds": [
+        "FP-069"
+      ]
     },
     {
       "ids": [
@@ -994,6 +996,75 @@
       "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; verified original full PNG CRC/SHA/dimensions/observed desktop viewport and theme, zero pending/faded/image counts, workspace painted. Directly inspected each of six full original route images. Subsequent product delta only Savings/Planning advisory panels; these three routes unaffected.",
       "rationale": "Settled dark desktop baseline: Two recurring obligations grouped into overdue and upcoming, separate dated cycle labels, linked loan row and payment action, actual payments empty state and paused/inactive count0, monetary masking. No obvious clipping/overlap in reviewed full page; actual payment enablement, edit dialogs, focus and contrast separate.",
       "findingIds": []
+    },
+    {
+      "ids": [
+        "route:credit:tablet:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/observed viewport/theme and live paint counts independently reverified. Actual native 753px-wide tablet full-page light/dark images directly inspected. #777 changed only Savings and Planning advisory presentation panels (exact graph consumers); no Credit or Recurring runtime owner change. Current note correction only affects .forecast-assumption-note.",
+      "rationale": "Bounded collapsed sidebar and main column; card details/expiry/CVV remain masked, limit and next-payment separate; two purchase rows and two repayment rows fully painted, action and sort groups readable, statement and unknown-interest caveat visible. Scoped baseline composition only, not all controls, states or contrast.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:recurring:tablet:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/observed viewport/theme and live paint counts independently reverified. Actual native 753px-wide tablet full-page light/dark images directly inspected. #777 changed only Savings and Planning advisory presentation panels (exact graph consumers); no Credit or Recurring runtime owner change. Current note correction only affects .forecast-assumption-note.",
+      "rationale": "Monthly estimate separated from actual payment, overdue and upcoming cycles have distinct labels, date and account, visible payment and context actions, known next loan and actual-payment empty state distinct; amounts masked. Scoped baseline composition only, not all task states, contrast or focus.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:credit:tablet:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/observed viewport/theme and live paint counts independently reverified. Actual native 753px-wide tablet full-page light/dark images directly inspected. #777 changed only Savings and Planning advisory presentation panels (exact graph consumers); no Credit or Recurring runtime owner change. Current note correction only affects .forecast-assumption-note.",
+      "rationale": "Bounded collapsed sidebar and main column; card details/expiry/CVV remain masked, limit and next-payment separate; two purchase rows and two repayment rows fully painted, action and sort groups readable, statement and unknown-interest caveat visible. Scoped baseline composition only, not all controls, states or contrast.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:recurring:tablet:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/observed viewport/theme and live paint counts independently reverified. Actual native 753px-wide tablet full-page light/dark images directly inspected. #777 changed only Savings and Planning advisory presentation panels (exact graph consumers); no Credit or Recurring runtime owner change. Current note correction only affects .forecast-assumption-note.",
+      "rationale": "Monthly estimate separated from actual payment, overdue and upcoming cycles have distinct labels, date and account, visible payment and context actions, known next loan and actual-payment empty state distinct; amounts masked. Scoped baseline composition only, not all task states, contrast or focus.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:attention:tablet:light"
+      ],
+      "verdict": "PENDING",
+      "evidence": "FP-069 new shared note contrast witness; candidate ceb5bd2b81a45832020e513d52a8049802a15a28 uses semantic surface and text tokens. Exact affected source and actual matrix screenshot reviewed; focused browser validation pending.",
+      "rationale": "Do not accept affected surface before actual computed contrast, negative control restoration and direct corrected screenshot inspection.",
+      "findingIds": [
+        "FP-069"
+      ]
+    },
+    {
+      "ids": [
+        "route:attention:tablet:dark"
+      ],
+      "verdict": "PENDING",
+      "evidence": "FP-069 new shared note contrast witness; candidate ceb5bd2b81a45832020e513d52a8049802a15a28 uses semantic surface and text tokens. Exact affected source and actual matrix screenshot reviewed; focused browser validation pending.",
+      "rationale": "Do not accept affected surface before actual computed contrast, negative control restoration and direct corrected screenshot inspection.",
+      "findingIds": [
+        "FP-069"
+      ]
+    },
+    {
+      "ids": [
+        "file:src/styles/planning-forecast-workspace.css"
+      ],
+      "verdict": "PENDING",
+      "evidence": "FP-069 new shared note contrast witness; candidate ceb5bd2b81a45832020e513d52a8049802a15a28 uses semantic surface and text tokens. Exact affected source and actual matrix screenshot reviewed; focused browser validation pending.",
+      "rationale": "Do not accept affected surface before actual computed contrast, negative control restoration and direct corrected screenshot inspection.",
+      "findingIds": [
+        "FP-069"
+      ]
     }
   ],
   "findings": [
@@ -1052,6 +1123,13 @@
       "verdict": "FIXED",
       "evidence": "Exact SavingsGoalProjectionPanel b9aecbbdf3c4d5b801f5b93e61dcb3836aa9f3ac accepts arbitrarily large lexical digits via Number and conditionally renders input only when projection succeeded; exact ForecastScenarioPanel 15cb8969dfbcce804384cfa8452067cb432bd39b directly coerces arbitrary MoneyInput text via Number. Shared MoneyInput only normalizes comma. Code-confirmed failure class; stage8bfd9a5f0b70d6235573e6ae1d65da3c90738a36 corrects both and extends existing actual browser tests; validation pending. Exact candidate69637522959ee0cd275ff342d9d1ee5445b97a55/tree d8d610f42ad4be67488e892c54d6657728d1e320 focused52811047020 both jobs SUCCESS;95/95 tests across8,96 patterns/104 guards,guarded production build hard budgets pass. Source18264869068 exact OID verification; rendered18266192542 CRC/all65 PNGs decoded. Actual Savings/Planning desktop/mobile unsafe and exponent/hex/overprecision lexical rejection, associated editable input error, corrected projection recovery and unchanged actual balances pass. Direct valid-state desktop/mobile images inspected.",
       "resolution": "Both panels reuse canonical safe lexical amount parser; savings editor remains present independently of projection, associated error and excluded invalid custom scenario; Planning invalid amount flagged and no invalid projection. No posting or finance engine change. Existing Credit payoff already uses same parser; no duplicate correction."
+    },
+    {
+      "id": "FP-069",
+      "severity": "high",
+      "verdict": "OPEN",
+      "evidence": "Actual settled matrix18265422991 Attention tablet dark shows dim explanatory note; exact base src/styles/planning-forecast-workspace.css@72b7a1e612f8cfb7c9c3bdcd9f21ad160e88156d sets .forecast-assumption-note color #52627d on translucent dark surface. Theme tokens from src/lib/theme.ts@371ed54ec91933009a31cf041564b8a2960ceee3. Source-color contrast estimate ~2.8:1 against representative dark backdrop, below 4.5:1; actual measured browser contrast pending. Prior desktop dark composition review reopened. Same class also used in Planning and the empty hypothetical scenario. Candidate ceb5bd2b81a45832020e513d52a8049802a15a28 corrects the shared rule and strengthens existing actual browser suites; not yet accepted.",
+      "resolution": "Use --surface-inset and --text-secondary for consistent measurable semantic contrast; actual light/dark Attention desktop/tablet/320 and empty-scenario desktop/375 checks with unobscured content; original dark fixed color negative control and restore; screenshots and unchanged actual liquidity. Extend existing FP069 rather than duplicate pattern."
     }
   ]
 }
