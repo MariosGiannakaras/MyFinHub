@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "0e5c7914b5884c0ddf05c32b14377f9717ccdcfb2c946ebfbcd8e7acb2fdc5c7",
+  "reviewedSourceDigest": "678455721a7afac37696a45ece6d9ef968e1896f059a7760ac172b0b9c3350a0",
   "reviews": [
     {
       "ids": [
@@ -778,6 +778,141 @@
       "findingIds": [
         "FP-095"
       ]
+    },
+    {
+      "ids": [
+        "file:src/lib/categoryFinanceIcon.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 1199abdc857b9ae80406aa5159baf702ad0fb8c4 matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Canonical category and child identity/alias lookup preserves kind and current parent; explicit preference precedes automatic pack mapping, with null for missing category and separately resolved color. This is presentation resolution, not category migration or contrast acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/categoryIconPackSupport.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob deaa0eb5e135e13d780fc9c8bc7a96f5c390888d matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Reviewed pack-specific supported legacy key sets, distinct curated preview selections and catalog-count delegation; no invented duplicate choices for the reduced local subsets. Actual picker focus, glyph rendering and full catalog mapping remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/entryIntents.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob d2bd02f794cd66a01df55813b4fb17df3ce5094f matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Explicit Greek intent definitions and draft shortcuts keep bank/cash exchange neutral, lending and repayment distinct, gifts and refunds correctly described; frequent suggestion presets transfer only structured amount/category/account fields, not fabricated note text. Posting validation and full Quick Entry task remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/csvExport.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 0502e9b4cc96c5ef0ce3555faef3bc41d0c4710d matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Reviewed ordered Greek headers, escaped text cells and spreadsheet formula-prefix defense, numeric finite amounts, BOM/CRLF and local blob download cleanup. No additional network or ledger write. Caller visibility guard and spreadsheet interoperability remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/transactionExport.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 3529d1fec72171819036b5e36a270e84376afc03 matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Reviewed complete TXT escaping, formula-like text neutralization, fixed OOXML package members, inline text rather than formulas, numeric amount cells, XML control escaping, ZIP stored CRC/header construction, row/size bounds and local download dispatch. This is source-level disposition, not an actual Excel-open or export privacy end-to-end pass.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/localCvvFormat.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 96271a0bd983573bd5fb2cf7d2128f1133192ab8 matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Scoped legacy local-format helper trims then rejects anything other than 3–4 digits, returns no fallback or logged secret. Permissive legacy read compatibility is distinct from strict new server writes. The local vault lifecycle, persistence/key use and consumer authorization remain pending.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/loanLegacyBaseline.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 7b6b2cb8965a59195831eb4f42d914f5b403e379 matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Reviewed canonical prior loan precedence (override/custom/seed), preservation of already recorded legacy paid amount and bounded count-derived legacy baseline only when absent. Existing history is not recomputed from newly edited installment values. Broader loan arithmetic and malformed-input validation remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/productMigration.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 1f28d2170adad64164663f288815afe4f2fd4a1c matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Reviewed additive wrapper over canonical historical migrator: preserves category tree/identities/icon preferences, cards, statements, scheduled events, decisions, budgets/goals and rules; supplies compatibility boundary default only where missing. No production import executed, no blanket migration validation.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/receiptQr.worker.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 9d4ded4db2172526894ff71e3605503a4ef37135 matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Reader WASM URL explicitly bound to build asset before decode; bounded formats/count and plain-text results pass through classifier; errors return unavailable. Never navigate to scanned QR URL. Worker input lifecycle and actual receipt workflow separately reviewed.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/receiptQrImage.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob a8781165e3513cd2e61ecc4a24626dcd6b64070b matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Reviewed one-in-flight bounded image decoder, 2400-side/pixel limits, transfer ownership, timeout/abort/worker error handling and finally cleanup of worker, bitmap and listener. Local canvas path returns unavailable without publishing image data. Actual OCR/task acceptance remains separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/reviewedMerchantSignals.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob db0d8a25310b030318739f8433f02ee9f53fdf78 matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Local normalized exact merchant-note matches, unique event IDs, purchase-only votes, minimum count and 60% threshold, current configured category lookup rather than suggesting retired history; advisory return does not mutate events or use external search. No correctness claim for merchant identity inference.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/transactionRuleEditor.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 6d473e8e82c36abf820deca9a6c3720935a6ab5e matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified.",
+      "rationale": "Scope choice round-trips nonempty combinations; duplicate/limit rejection, sparse integer priority placement and bounded deterministic compaction retain ordered first-match semantics within revisioned mutation. Actual rule execution, editor UI and server validation remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:settings:desktop:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Direct full-page synthetic screenshot inspection from https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52801868690/artifacts/18261824844; exact earlier matrix checkout 87e62161f3183aa2b3bbec94bdeccaff6677d318/tree2f11cd8e1a236c55eae194886981587e2dcf1692, visual-qa/settings/v1.7.10__2026-12-30_192450__full-page__desktop-1440x1000-light.png, SHA256 394334ea505dc97b324dca7df7f6336072497a0bf5f80256070086885c52d68c; ZIP CRC verified. Prior integrated #776 checkpoint retains unchanged runtime matrix evidence; no new capture claimed.",
+      "rationale": "Directly inspected full-page screenshot: all seven tabs visible; appearance and update cards aligned; current choices differentiated by outlines; shortcut rows have readable labels, aligned keycaps, complete note. Baseline General view only, not all tabs, keyboard behavior or measured contrast.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:settings:desktop:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Direct full-page synthetic screenshot inspection from https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52801868690/artifacts/18261824844; exact earlier matrix checkout 87e62161f3183aa2b3bbec94bdeccaff6677d318/tree2f11cd8e1a236c55eae194886981587e2dcf1692, visual-qa/settings/v1.7.10__2026-12-30_192450__full-page__desktop-1440x1000-dark.png, SHA256 28aecbff0484e8c5c02aba11c99f4fc64d5b8c2f609ef72edfec97f8d00e3a2d; ZIP CRC verified. Prior integrated #776 checkpoint retains unchanged runtime matrix evidence; no new capture claimed.",
+      "rationale": "Directly inspected full-page dark General view: complete seven-tab bar, clear selected theme/readability controls, update information and shortcut rows bounded in their panels; active navigation and amount reveal action visible. Other tabs and measured contrast remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:attention:tablet:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Direct full-page synthetic screenshot inspection from https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52801868690/artifacts/18261824844; exact earlier matrix checkout 87e62161f3183aa2b3bbec94bdeccaff6677d318/tree2f11cd8e1a236c55eae194886981587e2dcf1692, visual-qa/attention/v1.7.10__2026-12-30_192450__full-page__tablet-768x1024-light.png, SHA256 9db60016cb7fbaeaed9157541b70884fb791bb1b522d0b48cbc78a9ac5b9f96c; ZIP CRC verified. Prior integrated #776 checkpoint retains unchanged runtime matrix evidence; no new capture claimed.",
+      "rationale": "Directly inspected full-page light tablet cell: three severity summary groups, six visible prioritized rows with textual severity, wrapped long labels, masked amounts, bounded primary and secondary actions and explicit show-all/confirmation controls. Baseline first visible list only; task activation, contrast and remaining alerts separately pending.",
+      "findingIds": []
     }
   ],
   "findings": [
