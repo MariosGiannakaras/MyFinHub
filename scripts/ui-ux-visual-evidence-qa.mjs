@@ -158,6 +158,10 @@ try{
       if(!collectionReady(after)||after.nodes!==painted.nodes||JSON.stringify(after.geometry)!==JSON.stringify(painted.geometry))
         throw new Error('Route collection capture override changed live paint or geometry');
     }
+      if(page==='savings'){
+        const separated=await c.call("function(){const nodes=[...document.querySelectorAll('.savings-goals-empty')].filter(node=>node.getClientRects().length);return nodes.length===1&&nodes.every(node=>(node.textContent||'').includes('Δεν έχεις προσωπικό στόχο. Το κοινό υπόλοιπο αποταμίευσης'))}");
+        if(!separated)throw new Error('Savings no-goal explanation must retain its visible sentence boundary');
+      }
       const retired=await c.call("function(names){return names.filter(name=>document.getElementsByClassName(name).length>0)}",[retiredWorkspaceClasses]);
       if(retired.length)throw new Error('Retired workspace composition class mounted in '+page+'/'+mode+': '+retired.join(', '));
       const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;

@@ -219,6 +219,8 @@ describe('Savings page action hierarchy',()=>{
   it('renders a real no-goal empty state and makes shared-pool semantics explicit',()=>{
     expect(source).toContain('className="empty-state empty-state--compact savings-goals-empty"');
     expect(source).toContain('Το κοινό υπόλοιπο αποταμίευσης είναι {privacyMoney(savingsBalance)}');
+    expect(source).toContain("<b>Δεν έχεις προσωπικό στόχο.</b>{' '}<span>Το κοινό υπόλοιπο");
+    expect(readFileSync(new URL('../scripts/ui-ux-visual-evidence-qa.mjs',import.meta.url),'utf8')).toContain('Savings no-goal explanation must retain its visible sentence boundary');
     expect(source).toContain('<span>Κοινό υπόλοιπο</span>');
     expect(source).not.toContain('className="savings-goal-row placeholder"');
     expect(composition).toContain('.savings-goals-mobile .savings-goals-empty{margin-top:8px}');

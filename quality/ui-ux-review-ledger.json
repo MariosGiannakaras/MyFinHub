@@ -1200,6 +1200,27 @@
       "evidence": "Complete exact blob src/styles/not-found-page.css@a82a1d33007623c019e4160e23e1ee5af2079408 directly read on integrated develop f1c4c0a8f0ee6c25102814f48b5df2a65d5e2dda; OID matches independently verified protected source18276865383; protected52836440770 source/actual rendered suites passed; directly inspected relevant current screenshot from18275949196 when stated.",
       "rationale": "Responsive static recovery illustration and semantic surfaces, explicit dark variant, hide decorative block below440, 44px actions and readable layout. Direct current 320 dark screenshot shows complete recovery heading, message, Dashboard and focused Back action, no visible clipping; actual 320 both themes and 200%-equivalent reflow tests. Universal contrast and recovery task remain separate.",
       "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/pages/RecurringCompletion.css"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact blob src/pages/RecurringCompletion.css@f3d195ed29426e40939292ed79447a52cbf1394f directly read at 363fea33769ee2c8f99f977a8ca539bb25af71b3; same protected source18276865383. Actual original settled matrix18265422991 tablet light and existing protected Recurring desktop/narrow responsive suite inspected; actual failing raster count0 at tablet confirms different visible composition, not missing finance data.",
+      "rationale": "Container-width history lanes and explicit table/list handoff at649px preserve readable due/payment rows and actions. Mobile 44px action floor, responsive history track and complete alternate list ownership. Scoped stylesheet review; raster correction, task, contrast and focus profiles remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:savings:tablet:light",
+        "route:savings:tablet:dark"
+      ],
+      "verdict": "PENDING",
+      "evidence": "Direct full settled original matrix18265422991 Savings tablet light/dark images reviewed: no-goal text concatenation FP097. Candidate markup corrected, rendered proof pending.",
+      "rationale": "Actual existing layout and masked values preserved; accept only after corrected actual screenshots and receipt.",
+      "findingIds": [
+        "FP-097"
+      ]
     }
   ],
   "findings": [
@@ -1265,6 +1286,13 @@
       "verdict": "FIXED",
       "evidence": "Actual settled matrix18265422991 Attention tablet dark shows dim explanatory note; exact base src/styles/planning-forecast-workspace.css@72b7a1e612f8cfb7c9c3bdcd9f21ad160e88156d sets .forecast-assumption-note color #52627d on translucent dark surface. Theme tokens from src/lib/theme.ts@371ed54ec91933009a31cf041564b8a2960ceee3. Source-color contrast estimate ~2.8:1 against representative dark backdrop, below 4.5:1; actual measured browser contrast pending. Prior desktop dark composition review reopened. Same class also used in Planning and the empty hypothetical scenario. Candidate ceb5bd2b81a45832020e513d52a8049802a15a28 corrects the shared rule and strengthens existing actual browser suites; not yet accepted. Focused52828337315 source101/101/build SUCCESS, Planning actual light/dark desktop/375 PASS; UI-hardening stopped on incorrect desktop selector for hidden mobile-only note. Attention has intentional 900px breakpoint, desktop tip already uses semantic ink/muted/surface tokens. Correct rendered harness to choose visible composition, verify both sides of breakpoint, unobscured text ranges and 4.5:1 on actual visible content. No runtime/style change after focused build. Exact candidate0b5b1c8ded47e4a7329dcc78e513848329ce6608/treeefc5f43e2e2a0deaae036a6baaedc4739eff300e focused52832327637 both jobs SUCCESS,101/101 across6. Rendered18274247220 CRC and164 PNGs verified, actual UI-hardening PASS, visible desktop tip versus tablet/mobile note at1440/900/899/768/320 both themes; unobscured text ranges, actual minimum4.5:1 and original dark color negative control/restore passed. Direct corrected1440 dark,768 light/dark and320 dark screenshots inspected. Prior Planning actual desktop/375 both themes and unchanged liquidity PASS on identical product runtime.",
       "resolution": "Use existing semantic surface-inset and text-secondary for mobile/tablet and empty-scenario note; existing desktop Attention tip retains semantic tokens. Test actual visible responsive variant and both sides of breakpoint. No finance/motion changes, no universal contrast claim."
+    },
+    {
+      "id": "FP-097",
+      "severity": "low",
+      "verdict": "OPEN",
+      "evidence": "Actual settled matrix18265422991 original full Savings tablet light/dark images directly inspected and all96 source PNG hashes/paint receipts reverified; no-goal title touches next sentence as 'στόχοΤο'. Exact SavingsPage.tsx@f1c164daf6e9f3666dc24e35561d1f5d9da51ffb confirms adjacent b/span with no whitespace or punctuation. Desktop block styling in savings-desktop-composition.css masks issue. Candidate adds sentence punctuation and explicit whitespace in same shared JSX; source and visible canonical matrix guard prepared.",
+      "resolution": "Actual full matrix must pass visible sentence boundary, inspect corrected tablet pair before accepting either route. No changes to shared-pool semantics, values, controls or CSS."
     }
   ]
 }

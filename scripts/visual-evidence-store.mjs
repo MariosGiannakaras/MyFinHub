@@ -151,7 +151,8 @@ export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=
     if(requiresRoutineTablePixelProof(row.page,width)){
       const proof=row.rowPixelProof;
       requireEvidence(Number.isInteger(proof?.count)&&proof.count>=2&&Array.isArray(proof.failures)&&
-        proof.failures.length===0,'missing or failed routine table pixel proof');
+        proof.failures.length===0&&(proof.representation==='table'||row.page==='recurring'&&proof.representation==='cards'),
+        'missing or failed routine table pixel proof');
     }
     addCapture(root,seen,resolve(root,row.file.slice('visual-qa/'.length)),row.sha256,row.capture);
     cells.add(cell);
@@ -196,7 +197,19 @@ export function verifyRoutineEvidence({context,suites,coverage,matrix='baseline'
 // full-document Chromium capture can otherwise contain blank table rows
 // even though the same exact-head settled viewport evidence is readable.
 export async function assertRowsInPng(surface,encoded){
-  const selector=surface==='transactions'?'.transactions-approved-table tbody tr[data-transaction-id]':'.recurring-workspace-table tr[data-recurring-status=active]';
+  // Recurring uses a container query, not a viewport-only breakpoint.
+  // Both representations are mounted; inspect the actually displayed owner.
+  if(surface!=='transactions'&&surface!=='recurring')throw new Error('Unsupported raster proof surface '+surface);
+  const visible=node=>Boolean(node?.getClientRects().length&&getComputedStyle(node).visibility==='visible');
+  let representation='table';
+  let selector='.transactions-approved-table tbody tr[data-transaction-id]';
+  if(surface==='recurring'){
+    const tableVisible=visible(document.querySelector('.recurring-workspace-table'));
+    const cardsVisible=visible(document.querySelector('.mobile-recurring-list'));
+    if(tableVisible===cardsVisible)throw new Error('Expected exactly one visible Recurring composition: '+JSON.stringify({tableVisible,cardsVisible}));
+    representation=tableVisible?'table':'cards';
+    selector=tableVisible?'.recurring-workspace-table tr[data-recurring-status=active]':'.mobile-recurring-list .mobile-recurring-row[data-recurring-status=active]';
+  }
   const labelSelector=surface==='transactions'?'.transactions-description-main':'.semantic-list-title b';
   const rows=[...document.querySelectorAll(selector)].filter(row=>row.getClientRects().length);
   const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(encoded),char=>char.charCodeAt(0))],{type:'image/png'}));
@@ -224,5 +237,5 @@ export async function assertRowsInPng(surface,encoded){
     }
     if(matched<3)failures.push(index+1);
   }
-  return {count:rows.length,failures};
+  return {count:rows.length,failures,representation};
 }

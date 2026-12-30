@@ -55,6 +55,9 @@ describe('visual evidence provenance',()=>{
 describe('routine visual evidence integrity',()=>{
   it('shares the final raster probe and rejects missing or failed routine table pixel receipts',()=>{
     expect(store).toContain('export async function assertRowsInPng');
+    expect(store).toContain('Expected exactly one visible Recurring composition');
+    expect(store).toContain("representation=tableVisible?'table':'cards'");
+    expect(store).toContain('.mobile-recurring-list .mobile-recurring-row[data-recurring-status=active]');
     expect(finalCapture).not.toContain('async function assertRowsInPng');
     expect(finalCapture).toContain('await c.call(assertRowsInPng.toString(),[surface,shot.data])');
     expect(routineCapture).toContain('await c.call(assertRowsInPng.toString(),[page,shot.data])');
@@ -68,14 +71,18 @@ describe('routine visual evidence integrity',()=>{
       const views=[{id:'desktop',width:1440,height:1000},{id:'mobile',width:375,height:812}];
       for(const page of ['transactions','recurring']){
         mkdirSync(join(evidenceRoot,page),{recursive:true});
-        const screenshots=views.map(({id,width,height})=>({file:'visual-qa/'+page+'/'+id+'.png',page,viewport:{mode:id,width,height},observedViewport:{width,height},fixture:{path:'/qa.html',page,visual:true},truncated:false,capture:{width:1,height:1},theme:'light',motionPreference:'no-preference',privacyControls:[],collectionPaint:settledPaint,sha256:sha,rowPixelProof:id==='desktop'?{count:2,failures:[]}:undefined}));
+        const screenshots=views.map(({id,width,height})=>({file:'visual-qa/'+page+'/'+id+'.png',page,viewport:{mode:id,width,height},observedViewport:{width,height},fixture:{path:'/qa.html',page,visual:true},truncated:false,capture:{width:1,height:1},theme:'light',motionPreference:'no-preference',privacyControls:[],collectionPaint:settledPaint,sha256:sha,rowPixelProof:id==='desktop'?{count:2,failures:[],representation:'table'}:undefined}));
         for(const row of screenshots)writeFileSync(join(evidenceRoot,row.file.slice('visual-qa/'.length)),bytes);
         const manifest={schemaVersion:2,matrix:'baseline',source,screenshots};
         const path=join(evidenceRoot,'manifest.json'),input={context:{repositoryRoot:root,evidenceRoot,source},coverage:{routeIds:[page],routeMatrix:{requiredViewports:views}}};
         const write=(desktop:object)=>writeFileSync(path,JSON.stringify({...manifest,screenshots:[{...screenshots[0],...desktop},screenshots[1]]}));
         write({});expect(verifyFullPageEvidence(input)).toMatchObject({captures:2});
         // Metadata fixture validates fail-closed receipt handling, not pixels.
-        for(const bad of [undefined,{count:1,failures:[]},{count:2,failures:[1]},{count:2,failures:null}]){
+        const cardsProof={count:2,failures:[],representation:'cards'};
+        write({rowPixelProof:cardsProof});
+        if(page==='recurring')expect(verifyFullPageEvidence(input)).toMatchObject({captures:2});
+        else expect(()=>verifyFullPageEvidence(input)).toThrow(/routine table pixel proof/);
+        for(const bad of [undefined,{count:1,failures:[],representation:'table'},{count:2,failures:[1],representation:'table'},{count:2,failures:null,representation:'table'},{count:2,failures:[]},{count:2,failures:[],representation:'mixed'}]){
           write({rowPixelProof:bad});expect(()=>verifyFullPageEvidence(input)).toThrow(/routine table pixel proof/);
         }
       }

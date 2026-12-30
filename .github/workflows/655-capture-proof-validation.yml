@@ -1,4 +1,4 @@
-name: Shared route raster and settled evidence integrity
+name: Responsive raster and Savings explanation integrity
 on:
   push:
     branches: [fix/655-capture-proof-integrity]
@@ -42,7 +42,7 @@ jobs:
           node --check scripts/ui-ux-visual-evidence-qa.mjs
           npm run defects:preflight -- --base f1c4c0a8f0ee6c25102814f48b5df2a65d5e2dda
           npm run defects:check
-          npm test -- tests/visual-evidence-provenance.test.ts tests/rendered-qa-source.test.ts tests/649-bulk-ui-remediation-source.test.ts tests/transactions-remediation-source.test.ts tests/content-entrance-motion-source.test.ts
+          npm test -- tests/visual-evidence-provenance.test.ts tests/rendered-qa-source.test.ts tests/649-bulk-ui-remediation-source.test.ts tests/transactions-remediation-source.test.ts tests/content-entrance-motion-source.test.ts tests/savings-page-source.test.ts tests/recurring-remediation-source.test.ts
           node scripts/ui-ux-visual-evidence-qa.mjs 2>&1 | tee "$out/matrix.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
