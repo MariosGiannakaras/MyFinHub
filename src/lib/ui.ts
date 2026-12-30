@@ -1,16 +1,19 @@
 import { allAccounts } from './domain.js';
 import { money } from './format.js';
-import type { EventKind, FinanceData, RecurringItem, ReviewSuggestion } from '../types.js';
+import type { Account, EventKind, FinanceData, RecurringItem, ReviewSuggestion } from '../types.js';
 
 export function effectiveRecurringItems(data: FinanceData): RecurringItem[] {
   const seeded = (data.seed.recurring ?? []).map((item) => data.state.recurringOverrides?.[item.id] ?? item);
   return [...seeded, ...(data.state.recurringCustom ?? [])].filter((item) => item.active && (item.status ?? 'active') === 'active');
 }
 
-export function accountDisplayName(data: FinanceData, accountId?: string | null) {
+/** Reuse an already resolved canonical account from the same data snapshot.
+ * Explicit account aliases retain precedence; an unrelated ID still uses the canonical lookup.
+ */
+export function accountDisplayName(data: FinanceData, accountId?: string | null, resolvedAccount?: Pick<Account,'id'|'name'>) {
   if (!accountId) return '—';
   const configured=data.state.settings.accountNames?.[accountId]?.trim();
-  return configured || allAccounts(data).find((account) => account.id === accountId)?.name || accountId;
+  return configured || (resolvedAccount?.id===accountId ? resolvedAccount.name : allAccounts(data).find((account) => account.id === accountId)?.name) || accountId;
 }
 
 const EVENT_LABELS: Record<EventKind, string> = {

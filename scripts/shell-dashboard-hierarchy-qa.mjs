@@ -41,6 +41,8 @@ try{
   };
   await viewport(1440,1000,false);await navigateDashboard({page:'dashboard',motion:'reduced'});let state=await c.eval(dashboardState);
   assert(JSON.stringify(state.globals)===JSON.stringify(['desktop']),'desktop exposes exactly one visible global Quick Entry');
+  const secondaryLabels=await c.eval(`(()=>[...document.querySelectorAll('.approved-secondary-account:not(.approved-secondary-more)')].map(card=>({name:card.querySelector('small')?.textContent,action:card.querySelector('button')?.getAttribute('aria-label')})))()`);
+  assert(secondaryLabels.length===4&&secondaryLabels.every(row=>row.name&&row.action==='Συναλλαγές για '+row.name),'secondary account names match their transaction action labels');
   const footer=await c.eval("document.querySelector('.approved-data-footer')?.textContent?.trim()");
   assert(footer==="Πρόσβαση με έλεγχο ταυτότητας δύο παραγόντων.",'Dashboard security copy describes the verified two-factor access boundary');
   const duplicates=await c.eval(`(()=>[...document.querySelectorAll('.upcoming-row>div')].filter(row=>{const group=row.querySelector('small')?.textContent?.trim().toLocaleLowerCase('el-GR'),name=row.querySelector('b')?.textContent?.trim().toLocaleLowerCase('el-GR');return Boolean(group&&group===name)}).length)()`);
