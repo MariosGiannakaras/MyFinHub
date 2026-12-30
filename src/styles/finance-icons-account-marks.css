@@ -34,7 +34,6 @@ html[data-theme=dark] .finance-icon.tone-gold{--icon-tone:#efca7b}
 .frequent-strip button>small{grid-column:2;margin-top:0}
 .legend-category{display:inline-flex!important;align-items:center;gap:6px;min-width:0}
 .legend-category .finance-icon{--icon-size:22px;border-radius:7px}
-.category-icon-list .semantic-list-title .finance-icon{--icon-size:25px}
 
 /* Bank identity marks are local text treatments so account surfaces never depend on third-party logo hosts. */
 .bank-brand-mark{width:58px;height:38px;flex:0 0 58px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;position:relative;background:linear-gradient(145deg,#fff,#edf2f8);box-shadow:none;overflow:hidden;color:#45617f}

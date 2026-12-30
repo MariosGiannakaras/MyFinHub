@@ -134,18 +134,12 @@
   .flow-metric-grid .metric-card strong{font-size:16px;line-height:1.15;letter-spacing:-.025em;margin-top:8px}
   .flow-metric-grid .metric-card small{display:none}
   .flow-metric-grid .mini-progress{margin-top:auto;height:3px}
-
-
-  .quick-panel{padding:0;background:transparent;border:0;box-shadow:none}
-  .quick-panel .panel-head{padding:0 2px 8px}
-  .quick-panel .panel-head>svg{display:none}
   .frequent-grid{display:flex!important;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 1px 8px;scrollbar-width:none;overscroll-behavior-inline:contain}
   .frequent-grid::-webkit-scrollbar{display:none}
   .frequent-grid>button{flex:0 0 146px;min-height:76px;scroll-snap-align:start;border-radius:16px;padding:10px;background:rgba(249,252,255,.86);border:1px solid var(--mobile-border);box-shadow:var(--mobile-shadow-soft)}
   .frequent-grid>button b{font-size:var(--ux-dense-label-size)}
   .frequent-grid>button span:not(.frequent-icon){font-size:var(--ux-dense-label-size)}
   .frequent-grid>button strong{font-size:var(--ux-dense-label-size)}
-  .quick-panel>.wide-action{display:none}
 
   .panel-head{gap:8px}
   .panel-head>div>span{font-size:var(--ux-dense-data-size)}

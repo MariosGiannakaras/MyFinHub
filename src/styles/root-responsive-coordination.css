@@ -1,10 +1,5 @@
 @media(max-width:1350px){.metric-grid{grid-template-columns:repeat(3,1fr)}
 .account-grid{grid-template-columns:repeat(3,1fr)}
-.dashboard-grid{grid-template-columns:1fr 1fr}
-.quick-panel{grid-row:1}
-.chart-panel:last-child{grid-column:1/-1}
-.lower-grid{grid-template-columns:1fr 1fr}
-.lower-grid>.panel:last-child{grid-column:1/-1}
 .kind-grid{grid-template-columns:repeat(4,1fr)}
 }
 
@@ -20,8 +15,7 @@
 .topbar-primary [data-global-quick-entry="desktop"]{font-size:0;width:40px;height:40px;padding:0}
 .topbar-primary [data-global-quick-entry="desktop"] span{display:none}
 .metric-grid{grid-template-columns:repeat(2,1fr)}
-.dashboard-grid,.lower-grid,.settings-grid{grid-template-columns:1fr}
-.chart-panel:last-child,.lower-grid>.panel:last-child{grid-column:auto}
+.settings-grid{grid-template-columns:1fr}
 .loan-cards{grid-template-columns:repeat(2,1fr)}
 .savings-hero{grid-template-columns:210px 1fr}
 .kind-grid{grid-template-columns:repeat(3,1fr)}
@@ -47,8 +41,6 @@
 .metric-card{padding:13px;min-height:112px}
 .metric-card strong{font-size:18px}
 .account-grid{grid-template-columns:1fr 1fr}
-.dashboard-grid,.lower-grid{display:grid;grid-template-columns:1fr}
-.pie-layout{grid-template-columns:1fr}
 .legend{grid-template-columns:1fr 1fr}
 .loan-cards{grid-template-columns:1fr}
 .savings-hero{grid-template-columns:1fr;padding:18px}
