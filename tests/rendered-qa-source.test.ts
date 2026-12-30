@@ -76,8 +76,12 @@ describe('rendered browser QA reliability contract', () => {
 
   it('isolates sibling remediation browser launches and honors the configured executable (#655 FP-089)',()=>{
     const helper=readFileSync('scripts/remediation-browser-bootstrap.mjs','utf8');
-    for(const label of ['loans','lending','cards','credit-stack']){
-      const suite=readFileSync('scripts/'+label+'-remediation-qa.mjs','utf8');
+    for(const [label,file] of [
+      ...['loans','lending','cards','credit-stack'].map(label=>[label,label+'-remediation-qa.mjs']),
+      ['shell-dashboard-hierarchy','shell-dashboard-hierarchy-qa.mjs'],
+      ['account-metadata','account-metadata-qa.mjs'],
+    ]){
+      const suite=readFileSync('scripts/'+file,'utf8');
       expect(suite).toContain("await startRemediationBrowser('"+label+"')");
       expect(suite).not.toMatch(/const port=\d+|--user-data-dir=\/tmp/);
       expect(suite).toContain("child.kill('SIGTERM')");

@@ -1887,13 +1887,15 @@
       "category": "ci-tooling",
       "severity": "medium",
       "rootCause": "Loans remediation timed out before CDP readiness in the grouped run. Loans and Credit ignored the configured Chromium executable; Loans, Lending, Cards and Credit reused fixed ports/profiles and discarded browser diagnostics. The exact process startup failure remains unknown because the previous launcher discarded stderr.",
-      "prevention": "Use one bounded shared launcher for the four sibling suites, honoring primary/fallback configuration, unique profile and ephemeral local CDP port, consistent headless flags and bounded stderr/exit diagnostics. Preserve the existing suite assertions, explicit child termination and coordinator retry rules. Re-run the affected browser suites; startup failure is never a PASS.",
+      "prevention": "Use one bounded shared launcher for the four sibling suites, honoring primary/fallback configuration, unique profile and ephemeral local CDP port, consistent headless flags and bounded stderr/exit diagnostics. Preserve the existing suite assertions, explicit child termination and coordinator retry rules. Re-run the affected browser suites; startup failure is never a PASS. Apply the same existing launcher to the two changed Dashboard/account-metadata suites that still used fixed ports/profiles and discarded diagnostics; preserve their assertions and shell's bounded termination escalation.",
       "paths": [
         "scripts/remediation-browser-bootstrap.mjs",
         "scripts/loans-remediation-qa.mjs",
         "scripts/lending-remediation-qa.mjs",
         "scripts/cards-remediation-qa.mjs",
-        "scripts/credit-stack-remediation-qa.mjs"
+        "scripts/credit-stack-remediation-qa.mjs",
+        "scripts/shell-dashboard-hierarchy-qa.mjs",
+        "scripts/account-metadata-qa.mjs"
       ],
       "guards": [
         "tests/rendered-qa-source.test.ts"
