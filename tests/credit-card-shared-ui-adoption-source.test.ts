@@ -48,6 +48,19 @@ describe('Credit Card shared Button ownership',()=>{
     expect(source).toContain('useModalFocus<HTMLElement>(statementSetupOpen');
   });
 
+  it('freezes the exact rate draft until its durable receipt and prevents same-turn duplicate submission',()=>{
+    const save=source.slice(source.indexOf('const saveRate=async()=>{'),source.indexOf('const reset=()=>{'));
+    expect(save).toContain('if(!card||rateMutation.current)return;');
+    expect(save.indexOf('rateMutation.current=true;')).toBeLessThan(save.indexOf('await onUpsertCardDurably'));
+    expect(save).toContain('finally{rateMutation.current=false;setRateBusy(false)}');
+    expect(source).toContain('const closeRate=()=>{if(!rateMutation.current)setRateOpen(false)};');
+    expect(source).toContain('aria-busy={rateBusy||undefined}');
+    expect(source).toContain('<AppTextInput data-autofocus="true" disabled={rateBusy} inputMode="decimal" type="number"');
+    expect(source).toContain('<AppDateInput disabled={rateBusy} min={asOf} value={rateDate}');
+    const qa=fs.readFileSync(path.join(process.cwd(),'scripts/credit-statements-qa.mjs'),'utf8');
+    for(const evidence of ['one pending rate receipt and all draft/close controls locked','pending rate cannot be changed or dismissed and no duplicate write','acknowledged rate exactly matches the new submitted draft'])expect(qa).toContain(evidence);
+  });
+
   it('keeps only genuine Credit domain/composite controls raw and removes dormant host deck controls',()=>{
     expect(source).not.toContain('cardDeckMode');
     expect(source).not.toContain('credit-card-view-controls');

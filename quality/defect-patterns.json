@@ -1960,7 +1960,27 @@
         "tests/shared-ui-adoption-source.test.ts"
       ],
       "evidence": [
-        "https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8224002749"
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-093",
+      "title": "A pending effective-dated rate save must freeze the submitted draft",
+      "category": "ui-shared",
+      "severity": "high",
+      "rootCause": "Credit rate editor awaited durable card update but disabled only close/submit buttons; nominal rate and effective date remained editable while the earlier submitted version could commit. React busy state alone did not synchronously guard repeated same-turn submit or dismiss.",
+      "prevention": "Lock the rate submission synchronously before dispatch; disable both draft inputs and every action, expose aria-busy, and guard close and draft callbacks while receipt pending. Preserve existing effective-dated addCreditRate validation, canonical durable save and revision gate. Existing credit statements browser suite must exercise deferred synthetic failure and success, same-turn double activation, disabled inputs, Escape/backdrop/close, unchanged draft after rejection, exact single rate version and no purchase-event mutation. Do not equate synthetic receipt tests with production DB validation.",
+      "paths": [
+        "src/pages/CreditCardPage.tsx",
+        "src/qa.tsx",
+        "scripts/credit-statements-qa.mjs"
+      ],
+      "guards": [
+        "tests/credit-card-shared-ui-adoption-source.test.ts",
+        "tests/credit-rates.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
     }
   ]

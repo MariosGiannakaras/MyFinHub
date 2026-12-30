@@ -1,4 +1,4 @@
-name: Grouped truthful recovery validation
+name: Grouped recovery and rate draft integrity validation
 on:
   push:
     branches: [fix/655-truthful-recovery]
@@ -34,8 +34,8 @@ jobs:
           npm run security:guard
           npm run maintenance:check
           node --check scripts/recovered-surface-qa.mjs
-          node --check scripts/keyboard-semantic-accessibility-qa.mjs
-          npm test -- tests/shared-ui-adoption-source.test.ts tests/keyboard-semantic-accessibility-source.test.ts tests/save-progress-source.test.ts tests/save-progress-model.test.ts tests/account-management-durable-source.test.ts tests/rendered-qa-source.test.ts tests/owned-controls-source.test.ts tests/workspace-style-boundary-source.test.ts
+          node --check scripts/credit-statements-qa.mjs
+          npm test -- tests/shared-ui-adoption-source.test.ts tests/keyboard-semantic-accessibility-source.test.ts tests/save-progress-source.test.ts tests/save-progress-model.test.ts tests/account-management-durable-source.test.ts tests/rendered-qa-source.test.ts tests/owned-controls-source.test.ts tests/workspace-style-boundary-source.test.ts tests/credit-card-shared-ui-adoption-source.test.ts tests/credit-rates.test.ts tests/primitives-adoption-source.test.ts
           npm run build
           node scripts/clean-code-inventory.mjs > "$out/inventory.json"
           node scripts/clean-code-source-scan.mjs > "$out/source-scan.json"
@@ -58,7 +58,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --prefer-offline --no-audit --no-fund
-      - name: Existing affected recovery and keyboard suites
+      - name: Complete credit statement and interest-rate lifecycle suite
         env:
           RHEOMIQ_QA_URL: http://127.0.0.1:5173/qa.html
         run: |
@@ -79,7 +79,7 @@ jobs:
           done
           if [ "$ready" != 1 ]; then cat "$out/vite.log"; exit 1; fi
           failures=0
-          for suite in recovered-surface ui-ux-hardening keyboard-semantic-accessibility; do
+          for suite in credit-statements; do
             export MYFINHUB_UX_EVIDENCE_DIR="$out/$suite"
             mkdir -p "$MYFINHUB_UX_EVIDENCE_DIR"
             if node scripts/qa-script-runner.mjs "scripts/$suite-qa.mjs" 2>&1 | tee "$out/$suite.log"; then

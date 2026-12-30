@@ -196,6 +196,35 @@ try{
   assert(mobilePaint&&mobilePaint.panelOpacity>=.999&&mobilePaint.backdropOpacity>=.999&&mobilePaint.alpha>=.999,`mobile failure modal must be fully opaque after entrance, not a translucent view of the bank card: ${JSON.stringify(mobilePaint)}`);
   await shot(c,'credit-rate-save-failure-mobile');
 
+  console.log('Credit rate QA: same-turn submission and pending draft remain single-flight until receipt');
+  const pendingUrl=new URL(baseUrl);pendingUrl.searchParams.set('page','credit');pendingUrl.searchParams.set('card-profile-save-pending','1');
+  for(const [width,height,label] of [[1440,1000,'desktop'],[375,812,'mobile']]){
+    await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<=680});
+    await c.send('Page.navigate',{url:pendingUrl.href});
+    await waitFor("function(){return Boolean(document.querySelector('[data-credit-rates]'))&&location.search.includes('card-profile-save-pending=1')}",'pending rate fixture');
+    await revealCredit();
+    const beforeRows=await c.call("function(){return document.querySelectorAll('.credit-purchases-table tbody tr').length}");
+    await openRate();await setRate('16.5');
+    const originalDate=await c.call("function(){return document.querySelector('.credit-dialog input[role=combobox]')?.value}");
+    assert(typeof originalDate==='string'&&originalDate.length>0,'rate effective date is populated');
+    assert(await c.call("function(){const b=[...document.querySelectorAll('.credit-dialog button')].find(x=>x.textContent.includes('Καταχώριση επιτοκίου'));if(!b)return false;b.click();b.click();return true}"),'same-turn double activation dispatched');
+    await waitFor("function(){const dialog=document.querySelector('.credit-dialog[aria-busy=true]');return !!dialog&&typeof globalThis.__myfinhubQaCompleteCardProfileReceipt==='function'&&Number(document.documentElement.dataset.qaCardProfileWriteAttempts||0)===1&&[...dialog.querySelectorAll('input,button')].every(node=>node.disabled)}",'one pending rate receipt and all draft/close controls locked');
+    // Escape, backdrop and disabled date activations cannot dismiss or mutate
+    // the in-flight form. Verify the actual rendered state, not only props.
+    await c.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await c.call("function(){document.querySelector('.credit-dialog input[role=combobox]')?.click();document.querySelector('.credit-dialog button[aria-label=\"Κλείσιμο επιτοκίου\"]')?.click();document.querySelector('.credit-dialog')?.closest('.editor-backdrop')?.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));return true}");
+    assert(await c.call("function(date){const dialog=document.querySelector('.credit-dialog[aria-busy=true]');return !!dialog&&dialog.querySelector('input[data-autofocus=true]')?.value==='16.5'&&dialog.querySelector('input[role=combobox]')?.value===date&&!document.querySelector('.owned-date-popover')&&Number(document.documentElement.dataset.qaCardProfileWriteAttempts||0)===1}",[originalDate]),'pending rate cannot be changed or dismissed and no duplicate write');
+    await shot(c,'credit-rate-pending-'+label);
+    await c.call("function(){globalThis.__myfinhubQaCompleteCardProfileReceipt(false);return true}");
+    await waitFor("function(){const dialog=document.querySelector('.credit-dialog');return !!dialog&&!dialog.hasAttribute('aria-busy')&&dialog.querySelector('.form-error')?.textContent.includes('δοκιμαστική αποθήκευση')&&[...dialog.querySelectorAll('input,button')].every(node=>!node.disabled)&&dialog.querySelector('input[data-autofocus=true]')?.value==='16.5'&&document.querySelector('[data-credit-rates]')?.textContent.includes('Άγνωστο — δεν έχει καταχωριστεί')}",'rejected synthetic receipt unlocks unchanged draft without posting');
+    await setRate('16.75');await submitRate();
+    await waitFor("function(){return document.querySelector('.credit-dialog[aria-busy=true]')&&Number(document.documentElement.dataset.qaCardProfileWriteAttempts||0)===2&&typeof globalThis.__myfinhubQaCompleteCardProfileReceipt==='function'}",'corrected rate waits for a new receipt');
+    await c.call("function(){globalThis.__myfinhubQaCompleteCardProfileReceipt(true);return true}");
+    await waitFor("function(){const panel=document.querySelector('[data-credit-rates]');return !document.querySelector('#credit-rate-dialog-title')&&panel?.textContent.includes('16,75%')&&panel.querySelectorAll('details li').length===1}",'acknowledged rate exactly matches the new submitted draft');
+    assert(await c.call("function(rows){return Number(document.documentElement.dataset.qaCardProfileWriteAttempts||0)===2&&document.querySelectorAll('.credit-purchases-table tbody tr').length===rows}",[beforeRows]),'one acknowledged rate version and no purchase event changes');
+  }
+
   // Long actual credit limit at the narrowest approved desktop layout.
   for(const width of [1024,1100,1440]){
     const longLimitUrl=new URL(baseUrl);longLimitUrl.searchParams.set('page','credit');longLimitUrl.searchParams.set('state','credit-limit-long');
