@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "c7d02078d69783eddc80fa08a0b63673363cd6b84034502c1f3c007ed6918a06",
+  "reviewedSourceDigest": "ccddef4d943cb1bd6c9771f62362da90a61950d1b62b4638051388449f7eba24",
   "reviews": [
     {
       "ids": [
@@ -45,6 +45,47 @@
       "evidence": "Full exact source src/components/CardNetworkMark.tsx@fc68ad7ef6407345d223a23ee49eb39c56f3dfe3; src/components/CardNetworkMark.css@1bdc028e26a202b64d6d0b1d7607f9afbc70207f; src/lib/cardNetworks.ts@cbd252c7755235ce4f6bf31a9464e88bf201c3c2; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52733710818/artifacts/18233373129 directly inspected cards-remediation-mobile-unboxed-320, credit-face-before-edit-320 and credit-greek-nickname-credit-greek-nickname-payzy-320; Cards/Credit actual suites PASS.",
       "rationale": "Reviewed shared mapping to existing local network assets, meaningful logo alt label and fallback text, stable network data attribute, bounded responsive dimensions and dark Visa treatment. The selected narrow screenshots show visible provider/network identity without obvious clipping; prior approved artwork provenance unchanged. File-level source review only, not universal artwork authenticity, contrast, all card states or full route/task coverage.",
       "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/AccountIban.tsx"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact blob 0ef113bb1514e0d71da7850263255f99d4930206; FP-090, full source, account-metadata browser QA actual desktop/mobile CDP AX tree, copy success/denial/pending single-flight assertions; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52749384510/artifacts/18240651223 account-metadata Dashboard desktop/mobile and denied desktop images directly inspected.",
+      "rationale": "Compact title/action and status/alert names use the same visible account label, retain masked IBAN and explicit normalized copy, preserve no duplicate copy in-flight and error retry. Noncompact full-label contract unchanged. Reviewed effect/timer and metadata ownership; pending clipboard completion after unmount is not separately exercised, and duplicate user-defined display names may still be ambiguous. This is the file-level disposition for the evidenced generic-name defect and does not close route/task/AT obligations.",
+      "findingIds": [
+        "FP-090"
+      ]
+    },
+    {
+      "ids": [
+        "file:src/lib/ui.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full exact blob 073d7041a7f5786957c608d7029249a4dc56022c; ui.test and Dashboard performance/period/primary-card source guards in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52749384510; prior exact 30 synthetic value/no-extra-lookup assertions recorded in STATUS.md.",
+      "rationale": "Alias trim/precedence, canonical override names and ID fallback retained for same-snapshot resolved account. Reviewed unchanged recurring selection, Greek kind and review labels, derived title/comment fallback, finite ratio/no-baseline behavior and EUR-cent presentation signs. No finance posting change or blanket end-to-end label correctness claim.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/BankBrandMark.tsx",
+        "file:src/components/IconButton.tsx"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full exact blobs BankBrandMark.tsx@4710ad8549a2554df94fa7695cbfe60c45a605af; IconButton.tsx@8befc48ab0fed90675b3073d394ab12a03955999; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52749384510/artifacts/18240651223 directly inspected provider marks dark desktop, extreme names desktop/mobile, masked Dashboard and tablet; actual hierarchy and IBAN copy/AX checks pass.",
+      "rationale": "Provider registry/asset fallback and tone remain derived from existing catalog and theme; decorative account mark is hidden from AT where the owning account label is present. IconButton uses native button/ref, mandatory accessible label, native props and shared variant classes; reviewed Dashboard quiet copy, focus/hit target and actual rejection presentation. Other consumers and global icon/contrast criteria remain pending.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/hooks/useAccountMetadata.ts",
+        "file:src/lib/copyTextWithFallback.ts",
+        "file:src/lib/iban.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full exact blobs useAccountMetadata.ts@5d0c5821417bfdd08332290d49131d11643a43d1, copyTextWithFallback.ts@d29380718007717ad91fc428846fa973a8c078d1, iban.ts@27d738195b7f510d0d654f02f0fc4c8fd5b63116; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52749384510 account-metadata and clipboard source tests plus actual success/denied/pending and invalid input/recovery suite; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52749384510/artifacts/18240651223 selected affected captures.",
+      "rationale": "Reviewed external-store subscription/conditional refresh, native clipboard await and explicit fallback success, finally cleanup and previous focus restore, normalization/checksum/grouped formatting and outer-four masking. This concerns these file bodies and the observed fixture paths; full metadata client/server, authorization, other clipboard consumers and international country-specific validation obligations are not discharged.",
+      "findingIds": []
     }
   ],
   "findings": [
@@ -54,6 +95,13 @@
       "verdict": "FIXED",
       "evidence": "Previously interrupted amount reversal jumped 108.3→133.68 in run 52731659242; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52733710818 records 123.2→90.94 monotonic observed frames plus reduced/hidden/reveal/duration/static history checks.",
       "resolution": "Guard committed origin by current inputs, cancel stale frames and rebase display; shared StaticAmount for historical rows. Exact tested component and guards preserved."
+    },
+    {
+      "id": "FP-090",
+      "severity": "medium",
+      "verdict": "FIXED",
+      "evidence": "Former compact buttons and result messages reused one generic label for all accounts. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52749384510 source104/104 and real desktop/mobile CDP AX name checks plus actual contextual success/failure/retry and pending/denied clipboard pass. Exact AccountIban blob0ef113bb1514e0d71da7850263255f99d4930206.",
+      "resolution": "Pass canonical visible account name to shared compact IBAN presentation; include it in action and feedback without raw IBAN. Keep existing privacy/explicit copy/single-flight and error semantics. No broad AT or duplicate-name uniqueness claim."
     }
   ]
 }
