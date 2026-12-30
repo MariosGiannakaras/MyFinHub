@@ -934,12 +934,66 @@
         "file:src/components/SavingsGoalProjectionPanel.tsx",
         "file:src/components/ForecastScenarioPanel.tsx"
       ],
-      "verdict": "PENDING",
-      "evidence": "FP096 code-confirmed and corrected in staged candidate; actual Savings/Planning validation pending.",
-      "rationale": "Complete source read but known monetary draft correction failure class requires acceptance before disposition.",
+      "verdict": "FIXED",
+      "evidence": "Exact blobs src/components/SavingsGoalProjectionPanel.tsx@fd91466a0aea4f2a3472a307b7995d72e9632c8f and src/components/ForecastScenarioPanel.tsx@ef726734cefdae0ce7201953253ea9084b244285; complete source read and focused52811047020 source95/95 + Savings/Planning rendered PASS, artifact18266192542 all65 PNGs decoded, four relevant desktop/mobile images directly inspected.",
+      "rationale": "Strict bounded nonposting drafts, explicit errors and recoverable editor, canonical projection functions and actual-vs-hypothetical distinction unchanged. Actual invalid and corrected amount tests prove no realized balance change. Valid-state captures show readable labels, input and results; error-state visual contrast and all task/profile/criterion obligations remain separate.",
       "findingIds": [
         "FP-096"
       ]
+    },
+    {
+      "ids": [
+        "route:transactions:desktop:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; verified original full PNG CRC/SHA/dimensions/observed desktop viewport and theme, zero pending/faded/image counts, workspace painted. Directly inspected each of six full original route images. Subsequent product delta only Savings/Planning advisory panels; these three routes unaffected.",
+      "rationale": "Settled light desktop baseline: 20 complete settled ledger rows and footer 20 of78, all visible row amounts masked, distinct actual transaction details, full search/filter/date controls, selected row and contextual edit/delete; exact live paint and row/footer checks. Long input, reveal/export, other states and keyboard/contrast separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:transactions:desktop:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; verified original full PNG CRC/SHA/dimensions/observed desktop viewport and theme, zero pending/faded/image counts, workspace painted. Directly inspected each of six full original route images. Subsequent product delta only Savings/Planning advisory panels; these three routes unaffected.",
+      "rationale": "Settled dark desktop baseline: 20 complete settled ledger rows and footer 20 of78, all visible row amounts masked, distinct actual transaction details, full search/filter/date controls, selected row and contextual edit/delete; exact live paint and row/footer checks. Long input, reveal/export, other states and keyboard/contrast separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:credit:desktop:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; verified original full PNG CRC/SHA/dimensions/observed desktop viewport and theme, zero pending/faded/image counts, workspace painted. Directly inspected each of six full original route images. Subsequent product delta only Savings/Planning advisory panels; these three routes unaffected.",
+      "rationale": "Settled light desktop baseline: Masked card credentials with last4, explicit available/used credit, separate two purchase and two repayment rows, statement cycle/details and unknown nominal rate explanation, optional payoff field, bounded controls; no visible clipping in baseline. All secret reveal, statement expansion, modal states and task/contrast separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:credit:desktop:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; verified original full PNG CRC/SHA/dimensions/observed desktop viewport and theme, zero pending/faded/image counts, workspace painted. Directly inspected each of six full original route images. Subsequent product delta only Savings/Planning advisory panels; these three routes unaffected.",
+      "rationale": "Settled dark desktop baseline: Masked card credentials with last4, explicit available/used credit, separate two purchase and two repayment rows, statement cycle/details and unknown nominal rate explanation, optional payoff field, bounded controls; no visible clipping in baseline. All secret reveal, statement expansion, modal states and task/contrast separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:recurring:desktop:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; verified original full PNG CRC/SHA/dimensions/observed desktop viewport and theme, zero pending/faded/image counts, workspace painted. Directly inspected each of six full original route images. Subsequent product delta only Savings/Planning advisory panels; these three routes unaffected.",
+      "rationale": "Settled light desktop baseline: Two recurring obligations grouped into overdue and upcoming, separate dated cycle labels, linked loan row and payment action, actual payments empty state and paused/inactive count0, monetary masking. No obvious clipping/overlap in reviewed full page; actual payment enablement, edit dialogs, focus and contrast separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:recurring:desktop:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; verified original full PNG CRC/SHA/dimensions/observed desktop viewport and theme, zero pending/faded/image counts, workspace painted. Directly inspected each of six full original route images. Subsequent product delta only Savings/Planning advisory panels; these three routes unaffected.",
+      "rationale": "Settled dark desktop baseline: Two recurring obligations grouped into overdue and upcoming, separate dated cycle labels, linked loan row and payment action, actual payments empty state and paused/inactive count0, monetary masking. No obvious clipping/overlap in reviewed full page; actual payment enablement, edit dialogs, focus and contrast separate.",
+      "findingIds": []
     }
   ],
   "findings": [
@@ -995,9 +1049,9 @@
     {
       "id": "FP-096",
       "severity": "medium",
-      "verdict": "OPEN",
-      "evidence": "Exact SavingsGoalProjectionPanel b9aecbbdf3c4d5b801f5b93e61dcb3836aa9f3ac accepts arbitrarily large lexical digits via Number and conditionally renders input only when projection succeeded; exact ForecastScenarioPanel 15cb8969dfbcce804384cfa8452067cb432bd39b directly coerces arbitrary MoneyInput text via Number. Shared MoneyInput only normalizes comma. Code-confirmed failure class; stage8bfd9a5f0b70d6235573e6ae1d65da3c90738a36 corrects both and extends existing actual browser tests; validation pending.",
-      "resolution": "Use existing safe lexical parser, keep savings input available independent of result; actual unsafe amount and lexical rejection, correctable draft and unchanged realized values desktop/mobile. No posting or finance engine changes."
+      "verdict": "FIXED",
+      "evidence": "Exact SavingsGoalProjectionPanel b9aecbbdf3c4d5b801f5b93e61dcb3836aa9f3ac accepts arbitrarily large lexical digits via Number and conditionally renders input only when projection succeeded; exact ForecastScenarioPanel 15cb8969dfbcce804384cfa8452067cb432bd39b directly coerces arbitrary MoneyInput text via Number. Shared MoneyInput only normalizes comma. Code-confirmed failure class; stage8bfd9a5f0b70d6235573e6ae1d65da3c90738a36 corrects both and extends existing actual browser tests; validation pending. Exact candidate69637522959ee0cd275ff342d9d1ee5445b97a55/tree d8d610f42ad4be67488e892c54d6657728d1e320 focused52811047020 both jobs SUCCESS;95/95 tests across8,96 patterns/104 guards,guarded production build hard budgets pass. Source18264869068 exact OID verification; rendered18266192542 CRC/all65 PNGs decoded. Actual Savings/Planning desktop/mobile unsafe and exponent/hex/overprecision lexical rejection, associated editable input error, corrected projection recovery and unchanged actual balances pass. Direct valid-state desktop/mobile images inspected.",
+      "resolution": "Both panels reuse canonical safe lexical amount parser; savings editor remains present independently of projection, associated error and excluded invalid custom scenario; Planning invalid amount flagged and no invalid projection. No posting or finance engine change. Existing Credit payoff already uses same parser; no duplicate correction."
     }
   ]
 }
