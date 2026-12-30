@@ -1901,6 +1901,25 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-090",
+      "title": "Repeated sensitive copy actions need distinct account context",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Dashboard's two or more configured masked IBAN copy controls all exposed the same generic accessible action, success and retry text. The visible account name was already available but not passed to AccountIban. A screen-reader button list or an isolated live announcement did not identify which account was targeted.",
+      "prevention": "Reuse the canonical visible account label in the compact shared IBAN component for the action, success and failure/retry messages. Preserve the masked identifier in compact markup and never append raw IBAN to these labels. Keep the explicit normalized clipboard copy, single-flight and failure/recovery behavior unchanged. Require exact contextual accessible button names in the actual desktop/mobile Chromium accessibility tree and actual success/failure announcements. Do not claim universal screen-reader or WCAG conformance from these checks.",
+      "paths": [
+        "src/components/AccountIban.tsx",
+        "src/pages/DashboardPage.tsx",
+        "scripts/account-metadata-qa.mjs"
+      ],
+      "guards": [
+        "tests/account-metadata.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

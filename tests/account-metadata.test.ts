@@ -95,6 +95,24 @@ describe('account IBAN metadata',()=>{
   });
 });
 
+describe('contextual masked IBAN copy accessibility',()=>{
+  it('identifies the visible account without adding raw IBAN to compact action or feedback',()=>{
+    expect(dashboardSource).toContain('<AccountIban accountId={account.id} variant="dashboard" accountLabel={accountLabel}');
+    expect(accountIbanSource).toContain("const copyContext=compact&&accountLabel?");
+    expect(accountIbanSource).toContain('compact?`Αντιγραφή IBAN${copyContext}`');
+    expect(accountIbanSource).toContain('aria-label={copyError?copyErrorLabel:copyLabel}');
+    expect(accountIbanSource).toContain('aria-live="polite">{copySuccessLabel}');
+    expect(accountIbanSource).toContain('aria-live="assertive">{copyErrorLabel}');
+    expect(accountIbanSource).toContain('await copyTextWithFallback(iban)');
+    const qa=readFileSync(new URL('../scripts/account-metadata-qa.mjs',import.meta.url),'utf8');
+    expect(qa).toContain("await assertDashboardCopyNames('desktop')");
+    expect(qa).toContain("await assertDashboardCopyNames('mobile')");
+    expect(qa).toContain("c.send('Accessibility.getFullAXTree')");
+    expect(qa).toContain('IBAN success names the account actually copied');
+    expect(qa).toContain('IBAN failure and retry name the affected account');
+  });
+});
+
 describe('account removal durable receipt rendered regression',()=>{
   it('keeps final browser deletion proof aligned with the actual account manager receipt, not a stale copy fragment',()=>{
     const rendered=readFileSync(new URL('../scripts/completion-functional-crud-qa.mjs',import.meta.url),'utf8');
