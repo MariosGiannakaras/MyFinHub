@@ -778,6 +778,80 @@
       "findingIds": [
         "FP-095"
       ]
+    },
+    {
+      "ids": [
+        "file:src/hooks/useReceiptCleanup.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/hooks/useReceiptCleanup.ts@58259cf8c4917a02502d2da98c26a33dfcc50707. Complete files directly read on #776 Ready head; actual review checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8229460388; independently verified exact OIDs against protected source18263885752 and focused18258679469. Scoped source disposition only.",
+      "rationale": "Local-only posted-marker recovery, opaque draft IDs, singleflight cleanup retry, retains failed IDs; no finance writer or duplicate posting. Existing receipt-post-save and actual receipt OCR cleanup suites; local persistence/consumer boundary separately.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/persistenceQueue.ts",
+        "file:src/lib/persistencePayload.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/lib/persistenceQueue.ts@ee6a528628a82117e9cf278262e0c3a65b834457; src/lib/persistencePayload.ts@09d62273f5d6f008c614abeff74d385ee38cd419. Complete files directly read on #776 Ready head; actual review checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8229460388; independently verified exact OIDs against protected source18263885752 and focused18258679469. Scoped source disposition only.",
+      "rationale": "Reload epoch/request and queue/exclusive guards; durable FIFO exact mutation receipts, rejection of dropped dependents on first failure, no implicit retry; maintenance fail-closed and mutable state/timestamp only payload. Protected #775 actual persistence-queue19 tests; API revisions and every caller remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/money.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/lib/money.ts@24167d5c0ba3f34f2f6334b7011823b236cd3815. Complete files directly read on #776 Ready head; actual review checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8229460388; independently verified exact OIDs against protected source18263885752 and focused18258679469. Scoped source disposition only.",
+      "rationale": "Finite safe integer cent conversions, explicit strict positive cent-exact new-draft predicate; no independent ledger projection. Existing canonical finance/amount and focused transaction suite; all consumer rounding rules separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/csvExport.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/lib/csvExport.ts@0502e9b4cc96c5ef0ce3555faef3bc41d0c4710d. Complete files directly read on #776 Ready head; actual review checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8229460388; independently verified exact OIDs against protected source18263885752 and focused18258679469. Scoped source disposition only.",
+      "rationale": "Text cell formula-prefix neutralization, quoted CSV/newlines, Greek headers with BOM, numeric amounts distinct, Blob URL cleanup; existing protected export and focused all-history/privacy transaction evidence; actual user-trigger/reveal and spreadsheet-format parity owned elsewhere.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/legacyLendingSnapshot.ts",
+        "file:src/lib/loanLegacyBaseline.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/lib/legacyLendingSnapshot.ts@d267f089214f191e9cb28da29e1559147fd7aa1f; src/lib/loanLegacyBaseline.ts@7b6b2cb8965a59195831eb4f42d914f5b403e379. Complete files directly read on #776 Ready head; actual review checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8229460388; independently verified exact OIDs against protected source18263885752 and focused18258679469. Scoped source disposition only.",
+      "rationale": "Reconstruct historical receivable only with valid cent-exact complete nonnegative path matching documented closing balance; incomplete history retained explicitly unreconstructed; loan edit preserves original legacy paid baseline from canonical override/custom/seed. Existing domain and actual Lending/Loans evidence; entire accounting/import/legacy provenance remains separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/entryIntents.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/lib/entryIntents.ts@d2bd02f794cd66a01df55813b4fb17df3ce5094f. Complete files directly read on #776 Ready head; actual review checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8229460388; independently verified exact OIDs against protected source18263885752 and focused18258679469. Scoped source disposition only.",
+      "rationale": "Explicit Greek action descriptions, map neutral bank/cash, lending repayment, refunds/gifts to canonical existing kinds, structured suggestion prefill never invents note; actual #775 entry-intents5 and quick-entry-intents-source16 tests; every contextual posting consumer separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:settings:desktop:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Actual native desktop light image directly inspected in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52801868690/artifacts/18261824844; exact checkout87e62161f3183aa2b3bbec94bdeccaff6677d318/tree2f11cd8e1a236c55eae194886981587e2dcf1692; all96 CRC/SHA/dimensions/observed viewport/theme/fixture verified. Review checkpoint8229460388; no product runtime delta in this branch.",
+      "rationale": "Seven tabs visible, general appearance options fully bounded with selected preference, explicit Web-only update limitation, complete keyboard shortcut list and footnote, no visible clipping/overlap in reviewed desktop pair. Tablet rail and mobile scrolled evidence, other tabs/tasks and measured contrast separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:settings:desktop:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Actual native desktop dark image directly inspected in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52801868690/artifacts/18261824844; exact checkout87e62161f3183aa2b3bbec94bdeccaff6677d318/tree2f11cd8e1a236c55eae194886981587e2dcf1692; all96 CRC/SHA/dimensions/observed viewport/theme/fixture verified. Review checkpoint8229460388; no product runtime delta in this branch.",
+      "rationale": "Seven tabs visible, general appearance options fully bounded with selected preference, explicit Web-only update limitation, complete keyboard shortcut list and footnote, no visible clipping/overlap in reviewed desktop pair. Tablet rail and mobile scrolled evidence, other tabs/tasks and measured contrast separate.",
+      "findingIds": []
     }
   ],
   "findings": [
