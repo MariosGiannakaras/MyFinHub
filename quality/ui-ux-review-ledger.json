@@ -404,9 +404,9 @@
         "file:src/components/TransactionSplitDetails.tsx",
         "file:src/components/SharedPurchaseDetails.tsx"
       ],
-      "verdict": "PENDING",
-      "evidence": "See FP-094; protected exact source and screenshot evidence, candidate3d77e00b723e680a077bb99f15efcce8d76c1d01.",
-      "rationale": "Complete source reviewed; known defect corrected in candidate but focused rendered verification remains pending.",
+      "verdict": "FIXED",
+      "evidence": "Exact candidate e88206390d17ba2e0392041b085544d4381badee and fd6ac8023aa616561f120010872149f25c575968; complete sources read, focused52794300640 both jobs PASS, rendered18259790957 actual open/collapse/reopen and screenshot inspections.",
+      "rationale": "Closed controls omit aria-controls, opened references uniquely resolve. Existing amounts and grouped receipt/identity/privacy behavior retained. Direct screenshots show readable split/third-party details; task/criterion closure separate.",
       "findingIds": [
         "FP-094"
       ]
@@ -417,11 +417,150 @@
         "route:lending:desktop:light"
       ],
       "verdict": "PENDING",
-      "evidence": "See FP-095; protected exact source and screenshot evidence, candidate3d77e00b723e680a077bb99f15efcce8d76c1d01.",
-      "rationale": "Direct full-page and settled focused capture confirm clipped history control; bounded flow correction awaits measured rendered validation. Whole-file Lending route source review still incomplete.",
+      "evidence": "FP-095 focused actual measured selected-label and 1440/1099 images accepted in52794300640; full route baseline cell and whole-file source review remain pending.",
+      "rationale": "Known filter clipping fixed; remaining whole-file Lending and canonical matrix cell not yet accepted.",
       "findingIds": [
         "FP-095"
       ]
+    },
+    {
+      "ids": [
+        "file:src/lib/authExpiry.ts",
+        "file:src/lib/authScopedCache.ts",
+        "file:src/lib/appUnlockToken.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/lib/authExpiry.ts@387abcd4b334ae94f2e39718a2096267b0138f26; src/lib/authScopedCache.ts@a45b96514fd63c8e7c811e2504af3757939e6b24; src/lib/appUnlockToken.ts@cd10a80776ae6eeb86c8b606a2a7b46ac2327554. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Specific 401/403 code-to-auth event mapping, shared session epoch invalidation and stale-scope assertion, memory-only tab unlock token clear/read. Auth-expiry-state 7 and auth-scoped metadata caches 5 tests passed in protected #775. No new auth boundary, no persistent token, complete API/consumer authorization remains separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/passwordPolicy.ts",
+        "file:src/lib/formatTimestamp.ts",
+        "file:src/lib/inputSemantics.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/lib/passwordPolicy.ts@1e06ebd8c189616f66d652ac77694679b7bd8ef6; src/lib/formatTimestamp.ts@73b0dff9664deda4ca8505a7ee05d4f590659c97; src/lib/inputSemantics.ts@41227a4e3349c112d8c4f25159a89c4adb2e497f. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Bounded password length and Unicode composition, local timestamp with explicit year and invalid fallback (separate civil-date helpers), current eligible account/default category selection and money/loan/recurring draft validation, specific Greek errors; input-semantics 8 tests and protected mutation/settings/auth suites. Server policy parity and each form's validation/focus remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/accountSelection.ts",
+        "file:src/lib/accountSemantics.ts",
+        "file:src/lib/dashboardAccounts.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/lib/accountSelection.ts@ff7a38fb20e593f6daf79ba16aae063c3e873f00; src/lib/accountSemantics.ts@4682b5f0be8fb7cd2dee31f722b17e0a0d080041; src/lib/dashboardAccounts.ts@683cbbbcc0fcfa78d4ed76bd7014f220b472f280. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Canonical cash/payroll/savings slots independent of arbitrary defaults, explicit bank-only contribution origin, bank-classified savings identity. Daily chart uses exact ledger legs, authoritative snapshot anchors, local reporting bounds and final canonical closing balance; distinct previous-month comparable day and single-goal rule. Account-selection 10, dashboard-accounts 7 tests passed; remaining large data performance, date extremes and all domain accounting separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/forecastPresentation.ts",
+        "file:src/lib/financeChartAxis.ts",
+        "file:src/lib/monotoneChartPath.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/lib/forecastPresentation.ts@e80abeb7b8f6ecdb7e76fcaff8a0bfd629995631; src/lib/financeChartAxis.ts@9e2d2dd7f334782263454815504906ad8327d0f5; src/lib/monotoneChartPath.ts@20139a99dfb449852abe71550fa8f57ced901c90. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Actual versus scheduled/estimated/dated source labels, truncated horizon and missing linked-event fallback; truthful signed zero-baseline currency axis and distinct tiny-range ticks; harmonic tangent smoothing with flat/turn preservation and straight fallback for non-increasing X. Protected chart-axis 4 and monotone-path 3 tests, report/planning QA. Bounded chart inputs, chart accessible alternatives and visual contrast still separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/desktopBackupFreshness.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/lib/desktopBackupFreshness.ts@6f91871353c5fb99e62dba08ac456a2d863bcaa0. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Recent valid backup requires parseable past timestamp younger than 24h; future timestamps never accepted. Six desktop-backup-freshness tests, actual Windows first-run/backup boundaries unchanged. No claim of hosted recovery.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/receivableCashDirection.ts",
+        "file:src/lib/linkedPaymentPurpose.ts",
+        "file:src/lib/recurringFinanceAssetOutcome.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/lib/receivableCashDirection.ts@3778e93420bb557e0a09270b8d6236e021209ff6; src/lib/linkedPaymentPurpose.ts@1c6879e055b21f8a98a7fa87b8e84bcafdee86ef; src/lib/recurringFinanceAssetOutcome.ts@db037e94d56c205ae7e5a5c1420c288f537b5f30. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Cash-leg direction distinguishes noncash writeoff, linked purpose retains configured category and explicit legacy neutral fallback, recurring artwork cleanup delegates to common strict precommit rejection predicate. Recurring finance-asset partial-commit 10 tests, protected finance and Lending/recurring QA; complete consumer accounting and storage/receipt behavior separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/artworkMutationLock.ts",
+        "file:src/lib/artworkWebLock.ts",
+        "file:src/lib/providerAssetUrl.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/lib/artworkMutationLock.ts@21351de33a81246046cf88cfa4efa57fe9a45db2; src/lib/artworkWebLock.ts@cdac95f93cca6d96daaf38ede02ea1d0553f62a5; src/lib/providerAssetUrl.ts@9c776b0301a5f460a2073133fa693f7a6092486b. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Secure-context optional same-origin cross-tab nonblocking lock, auth scope recheck before work, uncertain result retains target until auth reset, unsupported browser relies on existing per-target/server boundaries. URL protocol guard accepts HTTPS or explicit loopback HTTP; this is not host trust/authorization and full provider client/server checks separate. Protected asset/readback/scope tests and provider suites; no universal cross-tab recovery claim.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/cardPointerTilt.ts",
+        "file:src/lib/cardSecretDeletion.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/lib/cardPointerTilt.ts@57a98fb62cfedd8f62c4ac675ec04d1fc2b380aa; src/lib/cardSecretDeletion.ts@dff079d288d4418b77ebce86552e6ceca141434a. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Pointer geometry bounded +/-6.5 degrees using pre-transform bounds, excludes touch and respects reduced-motion preference. Secret deletion completes durable cleanup marker only after cloud and legacy local deletion confirmed; retry-safe existing contract. Card-pointer-tilt 2 and card-secret-deletion-recovery 4 tests passed; caller lifecycle/motion and vault migration remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/limits.ts",
+        "file:src/lib/schemaVersion.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/lib/limits.ts@e0d2ad94c32fe7e89e60f4dcc855e28693dbfbaa; src/lib/schemaVersion.ts@466da2324469900a47f8571ea04ba8fe0b792179. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Shared 4MiB finance document bound and strict integer schema 1–3 support predicate; unsupported versions rejected. Schema-version 2 tests passed; server enforcement, imported input redaction and schema migration remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/loanLiabilityContract.ts",
+        "file:src/lib/transactionDuplicate.ts",
+        "file:src/lib/eventEditProvenance.ts",
+        "file:src/lib/receiptPostSave.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/lib/loanLiabilityContract.ts@66daaecd36c0db335ffa3a90cdc71ece23bdcc2c; src/lib/transactionDuplicate.ts@26614b76ef58ac670f55b5d380e9867d0369166a; src/lib/eventEditProvenance.ts@812522da76591e982c8c1c499ddb5414a1a9079b; src/lib/receiptPostSave.ts@2432057296e6558e794d0bd65a69200a8568d036. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Exact principal/interest/fee components and single account leg; only ordinary duplicate drafts, reject linked/retired/incorrect leg identities; edits preserve origin and expected repayment date, check reviewed revision and noncash reduction limits; cleanup failure cannot reject confirmed finance receipt or duplicate posting. Loan-liability-contract 5, transaction-duplicate 2, entry-edit-provenance 9, receipt-post-save 7 tests, actual transaction/receipt QA. API/domain and entire end-to-end task review remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/styles/brand-mark-system.css",
+        "file:src/styles/recurring-brand-mark.css"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/styles/brand-mark-system.css@9f2773d8844d1cce1df34924f92b06754d2c0dec; src/styles/recurring-brand-mark.css@ee2fffa0c5224a198fbdd7a85e417779dc089b29. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Shared brand size and theme layers, fixed intrinsic icon geometry, reduced-motion transition suppression, responsive collapsed sidebar, recurring mark bounded contain/fallback. Direct current Lending desktop/intermediate and transaction screenshots confirm shell brand; protected recurring/provider QA and prior BrandMark component review. All brand variants and contrast separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/styles/confirm-dialog.css",
+        "file:src/styles/money-edit-dialog.css"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/styles/confirm-dialog.css@13f64f6149a9495be6f6f24bb498036ad07e8d47; src/styles/money-edit-dialog.css@bea96fd999c1ed44b6e5c1fae35bd204c285bcf2. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "Bounded shared modal widths, theme tokens, explicit destructive treatment, disabled motion/box-shadow, 44px mobile action floor, min-width zero for money field. Protected dialog/keyboard suites and prior dialog source review; exact focus, zoom, forced colors and every caller still separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/styles/privacy-toggle-touch-target.css",
+        "file:src/styles/save-progress-bar.css",
+        "file:src/styles/reporting-period-state-overrides.css",
+        "file:src/components/FinancialPositionSummary.css"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact tracked source blobs src/styles/privacy-toggle-touch-target.css@b4b9cba720ad22bab66bb16c65e248d5f1fcadd0; src/styles/save-progress-bar.css@2cc01de497be3004717be874a5686041ec373cae; src/styles/reporting-period-state-overrides.css@0f8768d2da2458022f5b6482aec7ffb6fd6c17ab; src/components/FinancialPositionSummary.css@1f3741bd38d6c94ba29ea1e51c437c85ceb100bc. Complete files directly read on 4c6eaddacce4c94b0be240069ace3874ec00b677; focused source artifact18258679469 exact inventory; protected #775 validate job163377507923/52783305703 and unchanged runtime source evidence. Scoped file disposition only.",
+      "rationale": "44px privacy touch minimum; pointer-transparent top-edge progress, distinct static reduced-motion pending and error pattern, no simulated receipt state in CSS; disabled period geometry/transform handling; responsive minmax financial position grid and description weight. Existing protected save-progress/reporting/financial-position proofs and direct current screenshot inspection; semantic toggle naming, every state/theme and consumer contrast separate.",
+      "findingIds": []
     }
   ],
   "findings": [
@@ -463,16 +602,16 @@
     {
       "id": "FP-094",
       "severity": "medium",
-      "verdict": "OPEN",
-      "evidence": "Exact base TransactionSplitDetails 492db3d03c32cab9fb209cd95a53738900c27fae and SharedPurchaseDetails f035b195cdb8536060c5ebb525e2bdee8afcb51a directly reviewed: closed panels unmount but aria-controls remains. Existing QA checked expanded target, not closed IDREF. Candidate 3d77e00b723e680a077bb99f15efcce8d76c1d01 conditionally emits reference; actual browser regression pending.",
-      "resolution": "Candidate conditional ARIA references and existing transactions suite tests for open/close/reopen, both desktop and mobile, exact unique target. Do not mark fixed before actual runtime validation."
+      "verdict": "FIXED",
+      "evidence": "Exact base TransactionSplitDetails 492db3d03c32cab9fb209cd95a53738900c27fae and SharedPurchaseDetails f035b195cdb8536060c5ebb525e2bdee8afcb51a directly reviewed: closed panels unmount but aria-controls remains. Existing QA checked expanded target, not closed IDREF. Candidate 3d77e00b723e680a077bb99f15efcce8d76c1d01 conditionally emits reference; actual browser regression pending. Exact candidate 4c6eaddacce4c94b0be240069ace3874ec00b677 focused [52794300640] source94/94 and rendered transactions-scanability PASS; artifact18259790957 CRC and all86 PNGs decoded, directly inspected large split desktop/mobile and shared purchase mobile. Conditional ARIA assertions exercise both collapsed/open/reopened controls, exact unique target.",
+      "resolution": "Conditional reference only while panel exists, preserve aria-expanded, useId, table and mobile layout. Focused actual regression passed; final protected review still required."
     },
     {
       "id": "FP-095",
       "severity": "medium",
-      "verdict": "OPEN",
-      "evidence": "Protected visual18256138800 direct Lending desktop light baseline and settled lending-hidden-light-1440 show default Greek history label cropped beside arrow. Exact LendingPage and CSS d50822a17cb069be001e15652b239dbd4e8a3a22 confirm fixed 158px label and single-line select. Candidate3d77e00b723e680a077bb99f15efcce8d76c1d01 uses existing wrapped label; actual measured paint pending.",
-      "resolution": "Reuse shared AppSelectInput wrapSelectedLabel. Actual selected-value text range/arrow clearance, all five options and intermediate 1099, no overflow and original all-person results must pass."
+      "verdict": "FIXED",
+      "evidence": "Protected visual18256138800 direct Lending desktop light baseline and settled lending-hidden-light-1440 show default Greek history label cropped beside arrow. Exact LendingPage and CSS d50822a17cb069be001e15652b239dbd4e8a3a22 confirm fixed 158px label and single-line select. Candidate3d77e00b723e680a077bb99f15efcce8d76c1d01 uses existing wrapped label; actual measured paint pending. Exact candidate 4c6eaddacce4c94b0be240069ace3874ec00b677 focused52794300640 source94/94 and Lending remediation PASS. Directly inspected lending-hidden-light-1440 and lending-intermediate-all-history from18259790957: full wrapped default/all-people label and arrow clearance, bounded controls; actual measurements and all five options pass.",
+      "resolution": "Reuse shared wrapSelectedLabel; actual 1440/1099 measured text range and prior filter result assertions pass. Whole-file Lending and baseline route cell still pending final matrix review."
     }
   ]
 }
