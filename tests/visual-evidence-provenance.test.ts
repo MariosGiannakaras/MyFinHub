@@ -51,6 +51,25 @@ describe('visual evidence provenance',()=>{
 });
 
 describe('routine visual evidence integrity',()=>{
+  it('requires actual Recurring desktop table pixel proof and records the static motion preference',()=>{
+    const root=mkdtempSync(join(tmpdir(),'myfinhub-recurring-evidence-'));
+    try{
+      const evidenceRoot=join(root,'evidence'),source={sha:'a'.repeat(40)};
+      mkdirSync(join(evidenceRoot,'recurring'),{recursive:true});
+      const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2kAAAAASUVORK5CYII=','base64');
+      const sha=createHash('sha256').update(bytes).digest('hex');
+      const views=[{id:'desktop',width:1440,height:1000},{id:'mobile',width:375,height:812}];
+      const screenshots=views.map(({id,width,height})=>({file:'visual-qa/recurring/'+id+'.png',page:'recurring',viewport:{mode:id,width,height},observedViewport:{width,height},fixture:{path:'/qa.html',page:'recurring',visual:true},truncated:false,capture:{width:1,height:1},theme:'light',motionPreference:id==='desktop'?'reduce':'no-preference',privacyControls:[],sha256:sha,rowPixelProof:id==='desktop'?{count:2,failures:[]}:undefined}));
+      for(const row of screenshots)writeFileSync(join(evidenceRoot,row.file.slice('visual-qa/'.length)),bytes);
+      const manifest={schemaVersion:2,matrix:'baseline',source,screenshots};
+      const path=join(evidenceRoot,'manifest.json'),input={context:{repositoryRoot:root,evidenceRoot,source},coverage:{routeIds:['recurring'],routeMatrix:{requiredViewports:views}}};
+      const write=(desktop:object)=>writeFileSync(path,JSON.stringify({...manifest,screenshots:[{...screenshots[0],...desktop},screenshots[1]]}));
+      write({});expect(verifyFullPageEvidence(input)).toMatchObject({captures:2});
+      for(const bad of [{rowPixelProof:undefined},{rowPixelProof:{count:1,failures:[]}},{rowPixelProof:{count:2,failures:[1]}},{motionPreference:'no-preference'}]){
+        write(bad);expect(()=>verifyFullPageEvidence(input)).toThrow(/Recurring table pixel proof/);
+      }
+    }finally{rmSync(root,{recursive:true,force:true})}
+  });
   it('accepts exact source, image bytes, explicit assertion-only owners and complete baseline; rejects missing, stale, duplicate or unlisted evidence',()=>{
     const root=mkdtempSync(join(tmpdir(),'myfinhub-evidence-'));
     try{

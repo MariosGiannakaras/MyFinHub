@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng } from './visual-evidence-store.mjs';
 import { transactionPaintState, settleTransactionCapture, releaseTransactionCapture } from './transaction-paint-probe.mjs';
 
 const context=visualEvidenceContext();
@@ -59,11 +59,12 @@ try{
     await c.call("async function(){if(document.fonts?.ready)await document.fonts.ready}");
     let last=null,lastPaint=null;
     for(let attempt=0;attempt<60;attempt++){
+      await c.call("async function(){await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}");
       last=await c.call(`function(){
         const nodes=[...document.querySelectorAll('[data-content-entrance] > *,table[data-content-entrance="table"] tbody > tr')]
           .filter(node=>node.getBoundingClientRect().width>0&&node.getBoundingClientRect().height>0);
-        const pending=nodes.filter(node=>node.getAnimations().some(anim=>anim.playState==='running'
-          &&Number.isFinite(anim.effect?.getComputedTiming()?.endTime))).length;
+        const pending=document.getAnimations().filter(anim=>Number.isFinite(anim.effect?.getComputedTiming()?.endTime)
+          &&(anim.pending||anim.playState==='running')).length;
         // Visible images must have reached load/error before the capture.
         // Offscreen lazy imagery is intentionally excluded from this bounded wait.
         const pendingImages=[...document.images].filter(img=>{
@@ -84,7 +85,6 @@ try{
       // overlap or clipping, before accepting full-page desktop/mobile images.
       if(page==='transactions')lastPaint=await c.call(transactionPaintState.toString());
       if(!last.pending&&!last.pendingImages&&(page!=='transactions'||lastPaint?.ready)){
-        await c.call("async function(){await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}");
         return;
       }
       await sleep(50);
@@ -121,16 +121,26 @@ try{
         throw new Error('Screenshot entrance stabilization changed Transactions ledger state: '+JSON.stringify({before,after}));
     }
     try{
+      // Route-specific reveals and chart preparation can start new entrance work.
+      await waitForVisualPaint(page);
       const retired=await c.call("function(names){return names.filter(name=>document.getElementsByClassName(name).length>0)}",[retiredWorkspaceClasses]);
       if(retired.length)throw new Error('Retired workspace composition class mounted in '+page+'/'+mode+': '+retired.join(', '));
       const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;
       const captureWidth=Math.max(1,Math.ceil(size.width)),captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
       const observed=await c.call("function(){const url=new URL(location.href);return {theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',observedViewport:{width:innerWidth,height:innerHeight},fixture:{path:url.pathname,page:url.searchParams.get('page'),visual:url.searchParams.get('visual')==='1'},privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>node.getAttribute('aria-pressed')==='true')}}");
+      const staticRecurring=page==='recurring'&&width>680;
+      if(staticRecurring){
+        const rowsReady=await c.call("function(){const rows=[...document.querySelectorAll('.recurring-workspace-table tr[data-recurring-status=active]')].filter(row=>row.getClientRects().length);return rows.length>=2&&rows.every(row=>{if(!row.textContent?.trim())return false;for(let el=row;el;el=el.parentElement){const style=getComputedStyle(el);if(style.display==='none'||style.visibility!=='visible'||Number(style.opacity)<.99)return false}return true})}");
+        if(!rowsReady||observed.motionPreference!=='reduce')throw new Error('Recurring table not ready for static evidence');
+      }
       const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:captureWidth,height:captureHeight,scale:1}});
+      const rowPixelProof=staticRecurring?await c.call(assertRowsInPng.toString(),[page,shot.data]):undefined;
+      if(staticRecurring&&(rowPixelProof.count<2||rowPixelProof.failures.length))
+        throw new Error('Routine PNG has missing synthetic Recurring table row text: '+JSON.stringify(rowPixelProof));
       const fileName=`${appVersion}__${timestamp}__full-page__${mode}-${width}x${height}${theme?'-'+theme:''}.png`;
       const bytes=Buffer.from(shot.data,'base64');
       const surfaceDir=resolve(evidenceRoot,page);writeFileSync(resolve(surfaceDir,fileName),bytes);
-      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
+      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,rowPixelProof,truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
       if(theme&&observed.theme!==theme)throw new Error('Route capture theme mismatch: '+page+'/'+mode+'/'+theme);
     }finally{
       if(captureOverride)await c.call(releaseTransactionCapture.toString());
@@ -139,10 +149,18 @@ try{
   for(const item of viewports){
     await viewport(item.width,item.height);
     for(const theme of themes)for(const [page,heading] of Object.entries(pages)){
-      await navigate(page,heading,theme);
-      if(item.width<=680&&page==='credit')await assertMobileCreditHistory();
-      await fullPage(page,item.mode,item.width,item.height,theme);
-      console.log('Captured route cell '+page+'/'+item.mode+'/'+(theme??'observed'));
+      // Match the final table capture policy for the known Recurring CDP
+      // full-document rasterization failure; normal-motion QA stays separate.
+      const staticRecurring=page==='recurring'&&item.width>680;
+      if(staticRecurring)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      try{
+        await navigate(page,heading,theme);
+        if(item.width<=680&&page==='credit')await assertMobileCreditHistory();
+        await fullPage(page,item.mode,item.width,item.height,theme);
+        console.log('Captured route cell '+page+'/'+item.mode+'/'+(theme??'observed'));
+      }finally{
+        if(staticRecurring)await c.send('Emulation.setEmulatedMedia',{features:[]});
+      }
     }
   }
   c.close();
