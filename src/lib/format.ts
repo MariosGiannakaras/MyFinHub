@@ -1,8 +1,10 @@
 export const money = new Intl.NumberFormat('el-GR', { style: 'currency', currency: 'EUR' });
 
 
+// A ledger date is a calendar label, independent of the host time zone.
+let shortDateFormatter: Intl.DateTimeFormat | undefined;
 export function shortDate(date: string) {
-  return new Intl.DateTimeFormat('el-GR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${date}T12:00:00`));
+  return (shortDateFormatter ??= new Intl.DateTimeFormat('el-GR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })).format(new Date(`${date}T12:00:00Z`));
 }
 
 export function cleanNote(note = '') {

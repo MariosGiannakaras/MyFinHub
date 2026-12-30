@@ -3,25 +3,10 @@
   .settings-page,.quick-modal{font-size:var(--ux-dense-data-size)}
   .settings-page small{font-size:var(--ux-dense-label-size)}
   /* Reports: an operational monthly brief instead of a compressed analytics dashboard. */
-  .page-heading:has(+.report-kpis) .eyebrow{display:none}
-  .page-heading:has(+.report-kpis) p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.45;margin-top:3px}
-
-  .useful-report-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .useful-report-kpis>div{min-height:88px;padding:12px;border-radius:17px;background:var(--surface-elevated);border:1px solid var(--border-subtle);box-shadow:var(--mobile-shadow-soft);display:grid;align-content:space-between;gap:7px}
-  .useful-report-kpis span{color:var(--muted);font-weight:800}
-  .useful-report-kpis b{font-size:17px;line-height:1.12;letter-spacing:-.025em;overflow-wrap:anywhere}
-
-  .report-comparison{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px;border-radius:16px;background:var(--surface-inset);border:1px solid var(--border-subtle);box-shadow:none}
-  .report-comparison>span{grid-column:1/-1;color:var(--muted);padding:0 2px 2px}
-  .report-comparison>div{min-width:0;padding:8px 7px;border-radius:11px;background:var(--surface-2);display:grid;gap:4px;text-align:center}
-  .report-comparison b{color:var(--muted);white-space:nowrap}
-  .report-comparison strong{font-size:11px}
 
   /* All report panels use one flatter surface rhythm on phone. */
   .page-stack>.panel:has(.report-flow-alt),
-  .page-stack>.panel:has(.account-report-list),
   .page-stack>.panel:has(.private-report-placeholder),
-  .page-stack>.panel:has(.category-icon-list),
   .savings-report-breakdown{border-radius:18px;padding:12px;background:var(--surface-elevated);border:1px solid var(--border-subtle);box-shadow:var(--mobile-shadow-soft)}
 
   .page-stack>.panel:has(.report-flow-alt)>div[aria-hidden="true"]{height:205px!important;max-height:205px;overflow:hidden}
@@ -35,11 +20,6 @@
   .report-eye{min-height:38px!important;padding:6px 9px!important;border-radius:10px;}
   .private-report-placeholder{min-height:96px;border:1px solid var(--border-subtle);border-radius:14px;padding:14px;gap:9px;background:var(--surface-inset);color:var(--text-secondary);box-shadow:none;line-height:1.45}
   .private-report-placeholder svg{width:20px;height:20px}
-  .page-stack>.panel:has(.account-report-list)>div[aria-hidden="true"]{display:none}
-  .account-report-list{display:grid;gap:0;margin-top:4px;border-top:1px solid var(--border-subtle)}
-  .account-report-list>div{display:grid;grid-template-columns:50px minmax(0,1fr);gap:4px 8px;min-height:54px;padding:8px 0;border-bottom:1px solid var(--border-subtle)}
-  .account-report-list>div>span{grid-row:1/3;align-self:center;color:var(--muted)}
-  .account-report-list>div>b{line-height:1.3}
 
   .report-operations-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .report-operations-grid>.panel{min-height:104px;border-radius:17px;padding:11px;background:var(--surface-elevated);border:1px solid var(--border-subtle);box-shadow:var(--mobile-shadow-soft);display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:8px;align-content:center}
@@ -48,11 +28,6 @@
   .report-operations-grid>.panel>b{font-size:14px;line-height:1.15;letter-spacing:-.02em;margin-top:3px}
   .report-operations-grid>.panel>small{line-height:1.3;margin-top:2px}
 
-  .panel:has(.category-icon-list) .panel-head{padding-bottom:4px}
-  .panel:has(.category-icon-list) .chart-alt summary{color:var(--muted)}
-  .panel:has(.category-icon-list) .category-icon-list li{min-height:46px;padding:8px 0}
-  .panel:has(.category-icon-list) .semantic-list-title{gap:8px;min-width:0;}
-  .panel:has(.category-icon-list) .category-icon-list li>b{}
 
   .savings-report-breakdown>div:not(.panel-head){min-height:43px;padding:7px 0;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:10px}
   .savings-report-breakdown>div:last-child{border-bottom:0}
@@ -114,13 +89,11 @@
   .quick-modal>footer button{min-height:47px!important;width:100%;border-radius:12px;justify-content:center}
 
   /* Phone interaction polish is response-oriented, never ambient. */
-  .settings-grid>.panel,.report-operations-grid>.panel,.useful-report-kpis>div,.technical-settings,.savings-report-breakdown{transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease}
-  .technical-settings>summary:active,.category-icon-list li:active{background:var(--accent-soft)}
+  .settings-grid>.panel,.report-operations-grid>.panel,.technical-settings,.savings-report-breakdown{transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease}
+  .technical-settings>summary:active{background:var(--accent-soft)}
 }
 
 @media(max-width:350px){
-  .report-comparison{grid-template-columns:1fr 1fr}
-  .report-comparison>div:last-child{grid-column:1/-1}
   .account-name-grid label{grid-template-columns:1fr}
   .account-name-grid input{width:100%}
 }
@@ -130,5 +103,5 @@
 }
 
 @media(max-width:680px) and (prefers-reduced-motion:reduce){
-  .settings-grid>.panel,.report-operations-grid>.panel,.useful-report-kpis>div,.technical-settings,.savings-report-breakdown{transition:none}
+  .settings-grid>.panel,.report-operations-grid>.panel,.technical-settings,.savings-report-breakdown{transition:none}
 }

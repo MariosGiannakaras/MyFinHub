@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { formatShortDay, formatMonthLabel, formatShortDayWithYear } from '../src/lib/format.js';
+import { shortDate, formatShortDay, formatMonthLabel, formatShortDayWithYear } from '../src/lib/format.js';
 
 const dashboard=readFileSync(new URL('../src/pages/DashboardPage.tsx',import.meta.url),'utf8');
 const recharts=readFileSync(new URL('../src/components/DashboardRecharts.tsx',import.meta.url),'utf8');
@@ -12,18 +12,30 @@ describe('Dashboard first-paint performance contract',()=>{
     for(const date of ['2024-02-29','2026-01-01','2026-09-30','2026-12-31','2027-01-01','2024-02-29']){
       const value=new Date(`${date}T12:00:00Z`);
       const month=date.slice(0,7);
+      expect(shortDate(date)).toBe(new Intl.DateTimeFormat('el-GR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'}).format(value));
       expect(formatShortDay(date)).toBe(new Intl.DateTimeFormat('el-GR',{day:'numeric',month:'short',timeZone:'UTC'}).format(value).replace('.',''));
       expect(formatMonthLabel(month)).toBe(new Intl.DateTimeFormat('el-GR',{month:'short',timeZone:'UTC'}).format(new Date(`${month}-01T12:00:00Z`)).replace('.',''));
       expect(formatShortDayWithYear(date)).toBe(new Intl.DateTimeFormat('el-GR',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(value).replace('.',''));
     }
     const format=readFileSync(new URL('../src/lib/format.ts',import.meta.url),'utf8');
-    for(const name of ['shortDayFormatter','monthLabelFormatter','shortDayWithYearFormatter']){
+    for(const name of ['shortDateFormatter','shortDayFormatter','monthLabelFormatter','shortDayWithYearFormatter']){
       expect(format).toContain(name+' ??= new Intl.DateTimeFormat');
     }
     expect(dashboard).not.toContain('new Intl.DateTimeFormat');
     const upcoming=dashboard.slice(dashboard.indexOf('const upcoming=useMemo'),dashboard.indexOf('},[forecast]);'));
     expect(upcoming).toContain('.sort((a,b)=>(groupRank[a.group]??9)-(groupRank[b.group]??9)).slice(0,4)');
     expect(upcoming.indexOf('.slice(0,4)')).toBeLessThan(upcoming.indexOf('dateLabel:formatShortDay(item.date)'));
+  });
+
+  it('keeps date-only labels stable across the supported civil date bounds and does not change timestamp semantics',()=>{
+    const formatter=new Intl.DateTimeFormat('el-GR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
+    for(const date of ['0001-01-01','1900-03-01','2000-02-29','2026-03-29','2026-10-25','9999-12-31']){
+      expect(shortDate(date)).toBe(formatter.format(new Date(date+'T12:00:00Z')));
+    }
+    expect(()=>shortDate('not-a-date')).toThrow(RangeError);
+    const timestamp=readFileSync(new URL('../src/lib/formatTimestamp.ts',import.meta.url),'utf8');
+    expect(timestamp).toContain("new Date(time).toLocaleString('el-GR'");
+    expect(timestamp).not.toContain("timeZone:'UTC'");
   });
 
   it('collects mapped startup CPU evidence only after a failed Lighthouse gate, never as an audit retry',()=>{

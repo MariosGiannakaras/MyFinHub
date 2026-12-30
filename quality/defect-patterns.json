@@ -1859,6 +1859,48 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-088",
+      "title": "Live summary amount motion must honor OS preference and interrupted values",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "AnimatedAmount scheduled RAF animation regardless of OS reduced-motion preference and advanced its previous ref to the requested target before animation completed, so reversing or retargeting started at an unpainted amount. Zero/nonfinite duration also lacked an immediate path.",
+      "prevention": "Subscribe to the actual OS media query with cleanup; immediately render the exact current amount for reduced motion, hidden/revealed values or invalid duration. Retarget from committed displayed state and cancel prior frames. Keep financial state and historical rows static. Exercise the real component with natural frames, OS preference changes, privacy, duration and cleanup in the existing content motion suite. Keep actual payment/history ledger rows static through the shared StaticAmount owner, retaining masked accessible markup and no per-row motion subscriptions; verify both desktop/mobile Lending history and Loans payment history plus actual exact update/reveal in the shared browser probe. Guard samples committed with changed inputs, rebase pending old-frame state in the layout effect, and reject cancelled queued updates. Inspect the immediate and every observed natural reversal frame, not just the final sample.",
+      "paths": [
+        "src/components/AnimatedAmount.tsx",
+        "scripts/animated-amount-probe.tsx",
+        "scripts/content-entrance-qa.mjs",
+        "src/pages/LoansPage.tsx",
+        "src/pages/LendingPage.tsx"
+      ],
+      "guards": [
+        "tests/live-summary-amounts.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-089",
+      "title": "Sibling remediation browser launches must isolate CDP and use the configured executable",
+      "category": "ci-tooling",
+      "severity": "medium",
+      "rootCause": "Loans remediation timed out before CDP readiness in the grouped run. Loans and Credit ignored the configured Chromium executable; Loans, Lending, Cards and Credit reused fixed ports/profiles and discarded browser diagnostics. The exact process startup failure remains unknown because the previous launcher discarded stderr.",
+      "prevention": "Use one bounded shared launcher for the four sibling suites, honoring primary/fallback configuration, unique profile and ephemeral local CDP port, consistent headless flags and bounded stderr/exit diagnostics. Preserve the existing suite assertions, explicit child termination and coordinator retry rules. Re-run the affected browser suites; startup failure is never a PASS.",
+      "paths": [
+        "scripts/remediation-browser-bootstrap.mjs",
+        "scripts/loans-remediation-qa.mjs",
+        "scripts/lending-remediation-qa.mjs",
+        "scripts/cards-remediation-qa.mjs",
+        "scripts/credit-stack-remediation-qa.mjs"
+      ],
+      "guards": [
+        "tests/rendered-qa-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

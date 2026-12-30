@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { extname, resolve } from 'node:path';
+import { extname, posix, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TextDecoder } from 'node:util';
 import { inventory } from './clean-code-inventory.mjs';
+import { findDirectedCycles } from './runtime-module-graph.mjs';
 
 const rootManifest=new URL('../package.json',import.meta.url);
 const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
@@ -22,12 +23,52 @@ export function loadCssParser(){
   return require('postcss');
 }
 
+// Deliberately limited to literal ./ and ../ CSS imports, the convention
+// used by the app's compatibility cascade. Other loaders, package aliases,
+// escaped/encoded paths and remote URLs remain explicitly unclassified.
+function cssImportReference(rule){
+  const params=rule.params.trim();
+  const quoted=/^(["'])([^"'\\\r\n]+)\1(?=\s|$)/.exec(params);
+  const url=/^url\(\s*(?:(["'])([^"'\\\r\n]+)\1|([^\s"'()\\]+))\s*\)(?=\s|$)/i.exec(params);
+  const specifier=quoted?.[2]??url?.[2]??url?.[3];
+  const line=rule.source.start.line;
+  if(!specifier||!/^(?:\.\/|\.\.\/)[a-zA-Z0-9._/-]+$/.test(specifier))return {line,kind:'unclassified'};
+  return {line,kind:'relative',specifier};
+}
+
+export function inspectTrackedCssImports(files,entries){
+  const tracked=new Map(entries.map(entry=>[entry.path,entry]));
+  const styles=files.filter(file=>file.language==='css'&&file.status==='checked');
+  const graph=new Map(styles.map(file=>[file.path,new Set()]));
+  const edges=[],unclassified=[],findings=[];
+  for(const file of styles){
+    const entry=tracked.get(file.path);
+    if(entry?.oid!==file.oid||entry.type!=='blob'||!['100644','100755'].includes(entry.mode)||!Array.isArray(file.importReferences)||file.importReferences.length!==file.imports)
+      throw new Error('Invalid CSS import inventory');
+    for(const reference of file.importReferences){
+      const edge={path:file.path,line:reference.line};
+      if(reference.kind==='unclassified'){unclassified.push(edge);continue;}
+      if(reference.kind!=='relative')throw new Error('Invalid CSS import reference');
+      const target=posix.normalize(posix.join(posix.dirname(file.path),reference.specifier));
+      const targetEntry=tracked.get(target);
+      if(target==='..'||target.startsWith('../')||posix.isAbsolute(target)||!graph.has(target)||targetEntry?.type!=='blob'||!['100644','100755'].includes(targetEntry.mode)){
+        findings.push({...edge,language:'css',kind:'css-import-target-unavailable'});continue;
+      }
+      graph.get(file.path).add(target);
+      edges.push({...edge,target});
+    }
+  }
+  const cycles=findDirectedCycles(graph);
+  for(const witness of cycles)findings.push({path:witness[0],language:'css',kind:'css-import-cycle',witness});
+  return {scope:'Literal explicit relative CSS @import paths in regular tracked parsed stylesheets; unclassified imports require separate resolution review.',stylesheets:graph.size,resolvedReferences:edges.length,edges,unclassified,cycles,findings};
+}
+
 export function inspectCss(postcss,path,source){
   const root=postcss.parse(source,{from:path});
-  const signals=[];
+  const signals=[],importReferences=[];
   let rules=0,declarations=0,important=0,imports=0;
   root.walkRules(()=>{rules++;});
-  root.walkAtRules('import',()=>{imports++;});
+  root.walkAtRules(rule=>{if(rule.name.toLowerCase()==='import'){imports++;importReferences.push(cssImportReference(rule));}});
   root.walkDecls(decl=>{
     declarations++;
     if(decl.important)important++;
@@ -37,7 +78,7 @@ export function inspectCss(postcss,path,source){
     const earlier=decl.parent.nodes.slice(0,index).find(node=>node.type==='decl'&&node.prop===decl.prop&&node.value===decl.value&&node.important===decl.important);
     if(earlier)signals.push({kind:'identical-declaration',line:decl.source.start.line,earlierLine:earlier.source.start.line});
   });
-  return {rules,declarations,important,imports,signals};
+  return {rules,declarations,important,imports,importReferences,signals};
 }
 
 function migrationVersion(path){
@@ -83,7 +124,9 @@ export function scanConfigTree(cwd,ref,postcss){
     }
     files.push(row);
   }
-  return {schemaVersion:1,commit:tracked.commit,tree:tracked.tree,totals:{tracked:tracked.total,checkedFiles:files.length,other:tracked.total-files.length,failures:findings.length,migrations:versions.size},otherExtensions,findings,files};
+  const cssImports=inspectTrackedCssImports(files,tracked.entries);
+  findings.push(...cssImports.findings);
+  return {schemaVersion:1,commit:tracked.commit,tree:tracked.tree,totals:{tracked:tracked.total,checkedFiles:files.length,other:tracked.total-files.length,failures:findings.length,migrations:versions.size},otherExtensions,findings,files,cssImports};
 }
 
 function main(args){

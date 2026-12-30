@@ -74,6 +74,24 @@ describe('rendered browser QA reliability contract', () => {
     expect(coordinator).toContain('`/tmp/myfinhub-primary-browser-preflight-${process.pid}-${attempt}`');
   });
 
+  it('isolates sibling remediation browser launches and honors the configured executable (#655 FP-089)',()=>{
+    const helper=readFileSync('scripts/remediation-browser-bootstrap.mjs','utf8');
+    for(const label of ['loans','lending','cards','credit-stack']){
+      const suite=readFileSync('scripts/'+label+'-remediation-qa.mjs','utf8');
+      expect(suite).toContain("await startRemediationBrowser('"+label+"')");
+      expect(suite).not.toMatch(/const port=\d+|--user-data-dir=\/tmp/);
+      expect(suite).toContain("child.kill('SIGTERM')");
+    }
+    expect(helper).toContain('MYFINHUB_QA_PRIMARY_BROWSER');
+    expect(helper).toContain('MYFINHUB_QA_FALLBACK_BROWSER');
+    expect(helper).toContain("listener.listen(0,'127.0.0.1'");
+    expect(helper).toContain('mkdtempSync(join(tmpdir()');
+    expect(helper).toContain("'--disable-dev-shm-usage'");
+    expect(helper).toContain("child.stderr?.on('data'");
+    expect(helper).toContain('child.signalCode!==null');
+    expect(helper).toContain("child.once('close'");
+  });
+
   it('retries only recognized bootstrap failures on primary before any fallback', () => {
     expect(coordinator).toContain('isBrowserBootstrapFailure(result.output)');
     expect(coordinator).toContain('retrying once with primary Chromium');
