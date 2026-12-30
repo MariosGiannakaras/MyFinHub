@@ -924,9 +924,9 @@
       "ids": [
         "route:attention:desktop:dark"
       ],
-      "verdict": "PENDING",
-      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/fixture/viewport/paint counts verified, directly inspected individual full native image. Changed product runtime only Savings/Planning advisory panels, no owner dependency of these cells. Subsequent actual tablet dark capture exposes the shared hardcoded note foreground; desktop dark is affected by the identical selector. Reopened pending measured corrected contrast and settled direct capture.",
-      "rationale": "Earlier composition review remains historical; newly confirmed shared explanatory-note contrast prevents acceptance until regression evidence passes.",
+      "verdict": "REVIEWED",
+      "evidence": "Original settled full-page route evidence18265422991 exact abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 checksums, dimensions and settled paint reverified. Actual route:attention:desktop:dark full image directly inspected again. Exact current focused52832327637 artifact18274247220 matching0b5b1c8ded47e4a7329dcc78e513848329ce6608, direct corrected 1440 dark scrolled viewport image inspected. Actual visible responsive explanatory text unobscured and measured>=4.5:1.",
+      "rationale": "Desktop tip has different existing semantic owner; earlier reopened route restored after actual contrast proof. Four severity summaries, explicit actual urgency, nine action rows, empty notice section and shortcuts visible, masked amounts, scoped baseline composition only.",
       "findingIds": [
         "FP-069"
       ]
@@ -1037,9 +1037,9 @@
       "ids": [
         "route:attention:tablet:light"
       ],
-      "verdict": "PENDING",
-      "evidence": "FP-069 new shared note contrast witness; candidate ceb5bd2b81a45832020e513d52a8049802a15a28 uses semantic surface and text tokens. Exact affected source and actual matrix screenshot reviewed; focused browser validation pending.",
-      "rationale": "Do not accept affected surface before actual computed contrast, negative control restoration and direct corrected screenshot inspection.",
+      "verdict": "FIXED",
+      "evidence": "Original settled full-page route evidence18265422991 exact abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 checksums, dimensions and settled paint reverified. Actual route:attention:tablet:light full image directly inspected again. Exact current focused52832327637 artifact18274247220 matching0b5b1c8ded47e4a7329dcc78e513848329ce6608, direct corrected 768 light scrolled viewport image inspected. Actual visible responsive explanatory text unobscured and measured>=4.5:1.",
+      "rationale": "Three summary cards, six initial action rows and expand control, masked amounts, distinct severity text and available actions; full prior composition and corrected scrolled explanatory note directly reviewed. Actual contrast and reachability pass. All interaction states, other text contrast and tasks separate.",
       "findingIds": [
         "FP-069"
       ]
@@ -1048,9 +1048,9 @@
       "ids": [
         "route:attention:tablet:dark"
       ],
-      "verdict": "PENDING",
-      "evidence": "FP-069 new shared note contrast witness; candidate ceb5bd2b81a45832020e513d52a8049802a15a28 uses semantic surface and text tokens. Exact affected source and actual matrix screenshot reviewed; focused browser validation pending.",
-      "rationale": "Do not accept affected surface before actual computed contrast, negative control restoration and direct corrected screenshot inspection.",
+      "verdict": "FIXED",
+      "evidence": "Original settled full-page route evidence18265422991 exact abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 checksums, dimensions and settled paint reverified. Actual route:attention:tablet:dark full image directly inspected again. Exact current focused52832327637 artifact18274247220 matching0b5b1c8ded47e4a7329dcc78e513848329ce6608, direct corrected 768 dark scrolled viewport image inspected. Actual visible responsive explanatory text unobscured and measured>=4.5:1.",
+      "rationale": "Three summary cards, six initial action rows and expand control, masked amounts, distinct severity text and available actions; full prior composition and corrected scrolled explanatory note directly reviewed. Actual contrast and reachability pass. All interaction states, other text contrast and tasks separate.",
       "findingIds": [
         "FP-069"
       ]
@@ -1060,8 +1060,8 @@
         "file:src/styles/planning-forecast-workspace.css"
       ],
       "verdict": "PENDING",
-      "evidence": "FP-069 new shared note contrast witness; candidate ceb5bd2b81a45832020e513d52a8049802a15a28 uses semantic surface and text tokens. Exact affected source and actual matrix screenshot reviewed; focused browser validation pending.",
-      "rationale": "Do not accept affected surface before actual computed contrast, negative control restoration and direct corrected screenshot inspection.",
+      "evidence": "FP-069 new shared note contrast witness; candidate ceb5bd2b81a45832020e513d52a8049802a15a28 uses semantic surface and text tokens. Exact affected source and actual matrix screenshot reviewed; focused browser validation pending. Shared note FP069 fixed with focused52832327637 and prior Planning52828337315. Remaining whole stylesheet selectors not yet independently dispositioned.",
+      "rationale": "Known contrast defect corrected and accepted; entire CSS owner and all sibling selectors/states remain pending.",
       "findingIds": [
         "FP-069"
       ]
@@ -1208,9 +1208,9 @@
     {
       "id": "FP-069",
       "severity": "high",
-      "verdict": "OPEN",
-      "evidence": "Actual settled matrix18265422991 Attention tablet dark shows dim explanatory note; exact base src/styles/planning-forecast-workspace.css@72b7a1e612f8cfb7c9c3bdcd9f21ad160e88156d sets .forecast-assumption-note color #52627d on translucent dark surface. Theme tokens from src/lib/theme.ts@371ed54ec91933009a31cf041564b8a2960ceee3. Source-color contrast estimate ~2.8:1 against representative dark backdrop, below 4.5:1; actual measured browser contrast pending. Prior desktop dark composition review reopened. Same class also used in Planning and the empty hypothetical scenario. Candidate ceb5bd2b81a45832020e513d52a8049802a15a28 corrects the shared rule and strengthens existing actual browser suites; not yet accepted. Focused52828337315 source101/101/build SUCCESS, Planning actual light/dark desktop/375 PASS; UI-hardening stopped on incorrect desktop selector for hidden mobile-only note. Attention has intentional 900px breakpoint, desktop tip already uses semantic ink/muted/surface tokens. Correct rendered harness to choose visible composition, verify both sides of breakpoint, unobscured text ranges and 4.5:1 on actual visible content. No runtime/style change after focused build.",
-      "resolution": "Shared note semantic tokens retained; actual visible Attention desktop tip vs tablet/mobile note, including 899/900 boundary and 320, measure 4.5:1, original dark color negative control at768 and cleanup. Planning accepted, Attention repeat pending; don't count affected receipts yet."
+      "verdict": "FIXED",
+      "evidence": "Actual settled matrix18265422991 Attention tablet dark shows dim explanatory note; exact base src/styles/planning-forecast-workspace.css@72b7a1e612f8cfb7c9c3bdcd9f21ad160e88156d sets .forecast-assumption-note color #52627d on translucent dark surface. Theme tokens from src/lib/theme.ts@371ed54ec91933009a31cf041564b8a2960ceee3. Source-color contrast estimate ~2.8:1 against representative dark backdrop, below 4.5:1; actual measured browser contrast pending. Prior desktop dark composition review reopened. Same class also used in Planning and the empty hypothetical scenario. Candidate ceb5bd2b81a45832020e513d52a8049802a15a28 corrects the shared rule and strengthens existing actual browser suites; not yet accepted. Focused52828337315 source101/101/build SUCCESS, Planning actual light/dark desktop/375 PASS; UI-hardening stopped on incorrect desktop selector for hidden mobile-only note. Attention has intentional 900px breakpoint, desktop tip already uses semantic ink/muted/surface tokens. Correct rendered harness to choose visible composition, verify both sides of breakpoint, unobscured text ranges and 4.5:1 on actual visible content. No runtime/style change after focused build. Exact candidate0b5b1c8ded47e4a7329dcc78e513848329ce6608/treeefc5f43e2e2a0deaae036a6baaedc4739eff300e focused52832327637 both jobs SUCCESS,101/101 across6. Rendered18274247220 CRC and164 PNGs verified, actual UI-hardening PASS, visible desktop tip versus tablet/mobile note at1440/900/899/768/320 both themes; unobscured text ranges, actual minimum4.5:1 and original dark color negative control/restore passed. Direct corrected1440 dark,768 light/dark and320 dark screenshots inspected. Prior Planning actual desktop/375 both themes and unchanged liquidity PASS on identical product runtime.",
+      "resolution": "Use existing semantic surface-inset and text-secondary for mobile/tablet and empty-scenario note; existing desktop Attention tip retains semantic tokens. Test actual visible responsive variant and both sides of breakpoint. No finance/motion changes, no universal contrast claim."
     }
   ]
 }
