@@ -2024,6 +2024,27 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-096",
+      "title": "Advisory monetary inputs must reject unsafe coercions and retain their correction path",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Savings goal projection validated lexical shape but then used Number without the existing safe-money bound; a large digit string could throw in the projection and unmount the very editor needed to correct it. Planning hypothetical inputs converted arbitrary MoneyInput text via Number, accepting hexadecimal, exponent and overprecision spellings as ordinary exact monetary values.",
+      "prevention": "Use the shared strict parseMoneyInputAmount for both advisory inputs and reject nonpositive Planning assumptions. Keep the goal editor and associated validation visible even when the projection is unavailable, do not include an invalid custom contribution or show a coerced result. Corrected drafts must recover on desktop/mobile without mutating actual finance values or adding any posting. Extend existing Savings and Planning browser suites with large out-of-range values, lexical invalid cases and valid correction; preserve existing nonposting, privacy, geometry and finance semantics.",
+      "paths": [
+        "src/components/SavingsGoalProjectionPanel.tsx",
+        "src/components/ForecastScenarioPanel.tsx",
+        "scripts/savings-remediation-qa.mjs",
+        "scripts/planning-forecast-qa.mjs"
+      ],
+      "guards": [
+        "tests/savings-goal-projection-source.test.ts",
+        "tests/planning-scenarios-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

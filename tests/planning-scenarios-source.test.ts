@@ -8,6 +8,8 @@ describe('30/60/90 what-if scenario UI and finance nonposting boundaries (#588 #
     expect(page).toContain('<PlanningApprovedDesktop');
     expect(page).toContain('<ForecastScenarioPanel privacyVisible={privacyVisible} data={data} asOf={asOf}/>');
     expect(panel).toContain('cashFlowScenario(data,asOf,horizon,assumptions)');
+    expect(panel).toContain('parseMoneyInputAmount(row.amountText)');
+    expect(panel).not.toContain('amount:Number(row.amountText');
     expect(panel).toContain('Δοκιμή σεναρίου');
     expect(panel).toContain("const [open,setOpen]=useState(false)");
     expect(panel).toContain('Δεν δημιουργούνται οικονομικά γεγονότα');
@@ -33,6 +35,8 @@ describe('30/60/90 what-if scenario UI and finance nonposting boundaries (#588 #
     expect(browser).toContain('planning-whatif-mobile-results');
     expect(browser).toContain("panel.scrollIntoView({block:'center',behavior:'instant'})");
     expect(browser).toContain('scenario input does not change actual cash balance');
+    expect(browser).toContain('invalid scenario lexical amount rejected');
+    expect(browser).toContain('corrected scenario restores projection');
     expect(browser).toContain('noOverflow(\'scenario open mobile 375\')');
   });
 });

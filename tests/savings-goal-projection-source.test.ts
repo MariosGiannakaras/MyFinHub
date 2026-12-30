@@ -11,6 +11,10 @@ describe('savings goal forecast is advisory, shared-first and responsive (#588 #
     expect(source).toContain('aria-expanded={projectionGoalId===goal.id}');
     expect(panel).toContain('savingsGoalProjection(data,goal,asOf,customValue)');
     expect(panel).toContain('<MoneyInput');
+    expect(panel).toContain('parseMoneyInputAmount(customText)');
+    expect(panel).toContain('aria-describedby={!customValid?amountErrorId:undefined}');
+    expect(browser).toContain('unsafe goal amount retains editable input and associated error');
+    expect(browser).toContain('corrected goal amount recovers custom projection');
     expect(panel).not.toContain('onCreate(');
     expect(panel).not.toContain('onUpsertGoal(');
     expect(panel).toContain('Το υπόλοιπο αποταμίευσης είναι κοινό σε όλους τους στόχους');
