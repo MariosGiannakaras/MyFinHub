@@ -1,0 +1,54 @@
+name: Reports category measure preparation
+on:
+  push:
+    branches: [fix/655-reports-category-measure]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix api --no-audit --no-fund
+      - run: npm run defects:preflight -- --base f6676d1daecb2822aa79ef1dfb476ba0d64772e4
+      - run: node --check scripts/reports-visual-qa.mjs
+      - run: npx vitest run tests/reports-remediation-source.test.ts tests/theme-system-source.test.ts tests/completion-ux-contracts.test.ts
+      - run: npm run build
+  rendered:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - name: Run existing Reports visual QA
+        env:
+          MYFINHUB_UX_EVIDENCE_DIR: /tmp/myfinhub-reports-measure
+        run: |
+          npm run dev:web > /tmp/myfinhub-vite.log 2>&1 &
+          VITE_PID=$!
+          trap 'kill $VITE_PID || true' EXIT
+          ready=0
+          for attempt in {1..30}; do
+            if curl --fail --silent --show-error http://127.0.0.1:5173/qa.html > /dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then cat /tmp/myfinhub-vite.log; exit 1; fi
+          export MYFINHUB_QA_PRIMARY_BROWSER="$(command -v chromium || command -v chromium-browser)"
+          test -n "$MYFINHUB_QA_PRIMARY_BROWSER"
+          node scripts/reports-visual-qa.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: reports-category-measure
+          path: /tmp/myfinhub-reports-measure/
+          if-no-files-found: warn
