@@ -42,6 +42,20 @@ describe('Reports post-v1.4 remediation contracts',()=>{
     expect(visual).toContain('[[1281,900,false,\'light\'],[1440,1000,false,\'light\'],[820,1180,false,\'dark\'],[375,812,true,\'dark\'],[2560,1440,false,\'light\']]');
   });
 
+  it('keeps expense total as readable accessible text outside the decorative donut (#655 FP-086)',()=>{
+    const visual=readFileSync(new URL('../scripts/reports-visual-qa.mjs',import.meta.url),'utf8');
+    expect(page).toContain('<p className="report-donut-total"><span>Σύνολο εξόδων</span> <b>{privacyMoney(categoryTotal)}</b></p><div className="report-css-donut" aria-hidden="true"');
+    expect(page).not.toContain('className="report-category-chart" aria-hidden="true"');
+    expect(page).toContain('role="list" aria-label="Κατανομή εξόδων ανά κατηγορία"');
+    expect(css).toContain('.report-donut-total{display:flex;flex-wrap:wrap');
+    expect(css).not.toContain('.report-donut-total{pointer-events:none;position:absolute');
+    expect(visual).toContain('Accessibility.getFullAXTree');
+    expect(visual).toContain('revealedTotal.cents===revealedTotal.sum');
+    expect(visual).toContain('categoryTotalAX(maskedTotal.value)');
+    expect(visual).toContain('categoryTotalAX(revealedTotal.value)');
+    expect(visual).toContain('reports-category-total-');
+  });
+
   it('defers private six-month account-history scans until reveal without losing chart data',()=>{
     expect(page).toContain("const accounts=useMemo(()=>allAccounts(data).filter(account=>account.kind!=='credit'),[data])");
     expect(page).toContain("const accountIds=useMemo(()=>accounts.slice(0,4).map(account=>account.id),[accounts])");

@@ -1822,6 +1822,25 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-086",
+      "title": "Chart totals must remain readable and accessible independently of chart geometry",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "The Reports CSS donut centers a fixed-font amount in a 40%-diameter hole, without a responsive text constraint. Actual captures show the amount touching colored segments even for a normal value; large amounts and text enlargement risk crossing the chart. The entire chart container including its textual total was hidden from the accessibility tree.",
+      "prevention": "Keep the canonical privacy-masked total as labeled readable text in normal flow outside chart segments and hide only the decorative graphic. Retain the category list with native accessible list semantics. Exercise large actual synthetic amounts, privacy and exact cents reconciliation, text enlargement and Chromium AX subtree evidence in the existing Reports suite.",
+      "paths": [
+        "src/pages/ReportsPage.tsx",
+        "src/pages/ReportsPage.css",
+        "scripts/reports-visual-qa.mjs"
+      ],
+      "guards": [
+        "tests/reports-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
