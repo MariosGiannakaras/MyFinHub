@@ -1944,6 +1944,44 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-092",
+      "title": "A presentation failure cannot assert a persistence outcome",
+      "category": "ui-shared",
+      "severity": "high",
+      "rootCause": "PageErrorBoundary catches arbitrary descendant rendering or lazy resource failures around live finance content, but its only state is a failed boolean. Its recovery text asserted no financial data modification despite not knowing whether a preceding mutation committed, failed or remained uncertain.",
+      "prevention": "Distinguish inability to display a workspace from a database mutation result. Do not infer rollback, failure or success from a render exception. Direct the user to verify the last saved revision before repeating; preserve sanitized errors, focused recovery alert, retry/Dashboard/reload and independent receipt/conflict feedback. Existing recovered-surface suite exercises synthetic acknowledged Settings change followed by render failure and recovery to the exact changed account label without another write on desktop/mobile, plus unresolved synthetic conflict and lazy resource failure. No finance/auth or persistence logic change.",
+      "paths": [
+        "src/components/PageErrorBoundary.tsx",
+        "scripts/recovered-surface-qa.mjs"
+      ],
+      "guards": [
+        "tests/shared-ui-adoption-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-093",
+      "title": "A pending effective-dated rate save must freeze the submitted draft",
+      "category": "ui-shared",
+      "severity": "high",
+      "rootCause": "Credit rate editor awaited durable card update but disabled only close/submit buttons; nominal rate and effective date remained editable while the earlier submitted version could commit. React busy state alone did not synchronously guard repeated same-turn submit or dismiss.",
+      "prevention": "Lock the rate submission synchronously before dispatch; disable both draft inputs and every action, expose aria-busy, and guard close and draft callbacks while receipt pending. Preserve existing effective-dated addCreditRate validation, canonical durable save and revision gate. Existing credit statements browser suite must exercise deferred synthetic failure and success, same-turn double activation, disabled inputs, Escape/backdrop/close, unchanged draft after rejection, exact single rate version and no purchase-event mutation. Do not equate synthetic receipt tests with production DB validation.",
+      "paths": [
+        "src/pages/CreditCardPage.tsx",
+        "src/qa.tsx",
+        "scripts/credit-statements-qa.mjs"
+      ],
+      "guards": [
+        "tests/credit-card-shared-ui-adoption-source.test.ts",
+        "tests/credit-rates.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

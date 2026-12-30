@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "bbdb021b84ba618328c72ac7d8bcbdd282396c8a2a0278e31ac4ff091d035383",
+  "reviewedSourceDigest": "6ca7d67c39b46d41952a3cd92d2042675b0bcee7c16ebd970be3d21e7f3589eb",
   "reviews": [
     {
       "ids": [
@@ -119,6 +119,185 @@
       "evidence": "Full exact blobs AppTextInput.tsx@9c29e84632c763b056f6faa8449c56eba642e1a5; OperationFeedback.tsx@bcad7a084361d871bd5fd2b140936da5fd9b7617; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52764163743 owned-controls/account-management source guards and https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52767665006 actual invalid/disabled/pending inputs and partial success/blocked deletion/acknowledged finance-only feedback.",
       "rationale": "Native input forwards label association, disabled/ref, description, native input attributes and invalid semantics; shared feedback maps acknowledged success to polite status, warning/error to assertive alert and distinct data tone. Direct affected editor screenshots show bounded fields, readable explanation and controls. This concerns the source contracts and affected account path, not all consumers, CSS contrast or complete AT acceptance.",
       "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/Button.tsx",
+        "file:src/components/Surface.tsx",
+        "file:src/components/BrandMark.tsx"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/Button.tsx@3a7827a85ea60ed5a45e872b0a0996632b906742; src/components/Surface.tsx@a661f42189865e9af95aac91c0c339a5630be166; src/components/BrandMark.tsx@376eb827e8be673099665593d47f88ab51231c1c. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Independent source/visual checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8224002749; Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Native non-submit button/ref, variant class ownership, semantic polymorphic surface and icon-only name versus decorative lockup. Recovery/conflict and settled hover Dashboard images show hierarchy, visible actions and brand; consumer-specific CSS and AT coverage remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/AppTextarea.tsx",
+        "file:src/components/AppInputShell.tsx",
+        "file:src/components/FormError.tsx"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/AppTextarea.tsx@930b80f6a0744d1372a5c62664825cccb5cc0356; src/components/AppInputShell.tsx@e6af9b687129108c6f7aa9a37e070d37be7d799d; src/components/FormError.tsx@8dd8434c8564beec2e81ac0078db5c6d99e701df. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Independent source/visual checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8224002749; Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Native textarea/ref/invalid semantics; decorative leading and interactive trailing slots; focusable asserted error region/external ID. Existing owned-controls/UI-hardening proofs; per-consumer label association and validation remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/PeriodControl.tsx",
+        "file:src/lib/reportingPeriod.ts",
+        "file:src/lib/dateOnly.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/PeriodControl.tsx@6d7dbb1a92568bdd78d04e266d0b54717c04d9c9; src/lib/reportingPeriod.ts@8db15435ce1d0f8b2df459ead7c9200abae20738; src/lib/dateOnly.ts@2b4617a6878ad7d85fd1765ed158d770079273be. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Independent source/visual checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8224002749; Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Gregorian supported 1–9999, leap/day boundaries, local month vs UTC civil label, disabled future and minimum boundary navigation; reporting tests and actual shell hierarchy. No global timezone certification or measured formatting-speed claim.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/PersistenceNotice.tsx",
+        "file:src/components/ReceiptCleanupNotice.tsx",
+        "file:src/components/OperationFeedback.css"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/PersistenceNotice.tsx@9eb84960c77ae8633d45ee5c231cd3af23190536; src/components/ReceiptCleanupNotice.tsx@bc6ffef48bee13ad9c53b69cd6f1ac3a3979fee8; src/components/OperationFeedback.css@21d489ca25689c7a18c9d97f589279e4d3b3742a. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Independent source/visual checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8224002749; Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Explicit conflict/error/load and independent ancillary cleanup; retry does not duplicate finance; semantic warning/error tokens. Actual conflict, isolated error and OCR cleanup QA; backend receipts and all variants/contrast remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/SortDirectionControl.tsx"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/SortDirectionControl.tsx@6eea43e0b13fe86e8240b2d6245315da7183d302. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Independent source/visual checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8224002749; Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Stable ASC/DESC group, pressed states, decorative arrow and explicit callback; actual UI-hardening sorting. Per-route order and terminology remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/WorkspaceStyleLayer.tsx",
+        "file:src/components/WorkspaceStyles.tsx"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/WorkspaceStyleLayer.tsx@4cec70f75882afc49e60279ffae6fb394ba3fbe7; src/components/WorkspaceStyles.tsx@7f34b5bdc66cf3ad35ef3557718cfb36723a9a18. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Independent source/visual checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8224002749; Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Explicit lazy boundary/skeleton while ordered workspace styles load, no parallel cascade. Existing style-boundary guard and protected rendered gates; no causal LCP inference.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/SaveProgressBar.tsx",
+        "file:src/lib/saveProgressModel.ts",
+        "file:src/lib/databaseSaveActivity.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/SaveProgressBar.tsx@5a35b95761853360e8fbb05224c43d6f4116ae38; src/lib/saveProgressModel.ts@6414e7de6466d8009a458b3de1913befd635458f; src/lib/databaseSaveActivity.ts@4282506bab9120c4d59a870752da57e9b5725852. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Independent source/visual checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8224002749; Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Receipt-based phase model, pending/error priority, auth-scope retired requests, confirmed-completion timer, progress semantics and static reduced motion. Existing model/source and isolated dark pending/light mobile success/dark error captures; no complete concurrency/receipt/task certification.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/Tooltip.tsx",
+        "file:src/lib/tooltipPlacement.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/Tooltip.tsx@4a94f0a82956f3b61797d65b49d961b261ac6051; src/lib/tooltipPlacement.ts@1d13f76161f2f8ffe2897dcc4157e500b7e9e1e9. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Independent source/visual checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8224002749; Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Measured lazy placement, ARIA description, hover/focus/touch, scroll bounds, pointer gap and cleanup, actual helper owns window-capture Escape. Actual hoverable screenshot and trusted Escape/pointer travel suite; other triggers/zoom/AT obligations remain.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/PageHeader.tsx",
+        "file:src/hooks/useModalFocus.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/PageHeader.tsx@db5369ec93c71214dfd619e619df308f9fca15df; src/hooks/useModalFocus.ts@25a7ec1d5558c8358ba92c19a7de6b8e7b736d5e. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Independent source/visual checkpoint https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8224002749; Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Responsive heading name, limited nav focus and observer cleanup; inert siblings, active topmost modal, tab cycle, focus restoration, error association and scroll lock. Existing responsive heading and keyboard/modal evidence; per-task obligations separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/ConfirmDialog.tsx",
+        "file:src/components/DialogShell.tsx",
+        "file:src/components/MoneyEditDialog.tsx"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/ConfirmDialog.tsx@da3fd1e765d11db3904c591f75cf830213a48374; src/components/DialogShell.tsx@542a3f2aa2bf388de1641a4662f803351b7ff978; src/components/MoneyEditDialog.tsx@21233d58fafdfdc85099f8a74a349a10b90746f1. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Reviewed shared dialog composition, useId, error association, safe cancel focus, reduced-motion ownership, and busy close/submit guards. MoneyEditDialog sole current consumer uses synchronous credit-limit update; its optional busy amount field does not disable edits, an inactive-use limitation (review on future async use). Actual primitives-adoption/keyboard suites and historical credit-limit readback; caller same-turn locks and all dialog variants remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/MoneyInput.tsx",
+        "file:src/lib/moneyInput.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/MoneyInput.tsx@1c9d764a1dd279393f61bf7e739b2033d527e820; src/lib/moneyInput.ts@86be9ae41e143c09ae9f3143615f38d722e71176. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Reviewed native decimal text input, decorative currency, invalid semantics, comma normalization, strict lexical cents and safe subtotal; unchanged imported money and separate percentage parsing. Existing amount regression and actual credit limit validation/readback; each financial consumer remains separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/hooks/useQuickEntryErrorFocus.ts",
+        "file:src/lib/modalScrollLock.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/hooks/useQuickEntryErrorFocus.ts@948ddab6c9fbd16b0bf1f19af3dacc9535fccf41; src/lib/modalScrollLock.ts@c6975769a221029a6d691178735eb5a5ccc0fe9c. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Reviewed readiness/message frame cancellation, inert/disconnected guard, centered error focus and shared refcounted scroll lock with idempotent final release. Existing Quick Entry and keyboard nested modal proof; all scroll/virtual keyboard profiles remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/KeyboardShortcutsPanel.tsx",
+        "file:src/hooks/useAppShortcuts.ts",
+        "file:src/lib/shortcuts.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/KeyboardShortcutsPanel.tsx@53c5762eeb7c86ddd01cdf7dc4b8b5ae4bb9f097; src/hooks/useAppShortcuts.ts@d7ce04111f0b57e4916295a072e132f283e33285; src/lib/shortcuts.ts@a3caeb0398eb9151218aa116eb8ae70b6c8e23ec. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Reviewed canonical shortcut metadata, platform modifier matching, editable/native-input and visible-modal blocking, repeat/default prevention, callback gates and listener cleanup. Existing actual keyboard suite; nested contenteditable variants and all native shortcuts remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:index.html",
+        "file:qa.html",
+        "file:payment-flow-qa.html"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs index.html@8442084c69cee055904ebf4fcc59fbd367494b18; qa.html@811cf74cd1f4e3d77a518253156e55476a3220d2; payment-flow-qa.html@092b86b2ce06c52c4dc0dc9b261bcfb58147c91e. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Reviewed all exact entrypoint markup and inline QA bootstrap: Greek language, viewport, root mount, module/stylesheet imports, synthetic desktop/lock/device fetch fixtures, bounded mount readiness and explicit synthetic approved-evidence reveal. Existing protected production build/privacy artifact and actual QA entrypoint execution; no certification of all downstream surfaces.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:public/404.html",
+        "file:desktop/setup.html"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs public/404.html@d19b059d3cf71190735f61dedc3601bef9316c3e; desktop/setup.html@8f627a5d8b7ad40f1e80441843cfd0f54c124ca4. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
+      "rationale": "Reviewed complete static HTML/CSS: semantic language/title/heading/region, responsive bounds, focus and reduced motion, static 404 link and setup strict CSP/external renderer, labeled progress/status/diagnostics and disabled buttons. Earlier FP-074 and native setup/Windows evidence on unchanged markup; no blanket semantic/contrast/runtime-redaction certification.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/PageErrorBoundary.tsx"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact changed blob 8d34798648671520bed99f05611738e5be6f9cc0; complete source read and rendered52775244706 artifact18249994686 actual post-save/conflict/lazy recovery captures; source52779313258.",
+      "rationale": "Presentation failure is not a persistence receipt; verify latest version before repeating. Error payload redacted, alert focused, retry/Dashboard/reload actions preserved; synthetic acknowledged rename and one write survive recovery on desktop/mobile. Other task and criterion dispositions remain separate.",
+      "findingIds": [
+        "FP-092"
+      ]
+    },
+    {
+      "ids": [
+        "file:src/pages/CreditCardPage.tsx"
+      ],
+      "verdict": "PENDING",
+      "evidence": "Exact blob d52898e32f5fac68a4fdfe1779a46dae9bc40d88; bounded rate flow inspected and actual full credit-statements suite52778730165 passed. Whole route source/task audit not complete.",
+      "rationale": "FP-093 corrected and focused accepted; remaining CreditCardPage source/consumer and contextual acceptance must be reviewed before file closure.",
+      "findingIds": [
+        "FP-093"
+      ]
     }
   ],
   "findings": [
@@ -142,6 +321,20 @@
       "verdict": "FIXED",
       "evidence": "Prior failed catalog could display unknown as missing and send a blank IBAN after later read recovery. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52764163743 actual client tests reject stale original revision before PUT; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52767665006 actual desktop/mobile unknown-field, blocked deletion, recovery/no metadata mutation and unchanged reopened editor tests pass.",
       "resolution": "Distinguish unavailable from verified absent; capture original verified normalized value/revision, disable unknown IBAN draft, skip unknown/unchanged metadata writes, enforce original revision at dispatch, require verified catalog before explicit deletion. Preserve finance-first receipt ordering, existing auth scope, server If-Match and uncertainty guards."
+    },
+    {
+      "id": "FP-092",
+      "severity": "high",
+      "verdict": "FIXED",
+      "evidence": "PageErrorBoundary previously asserted no financial modification after any render failure. Source/actual capture checkpoint8224002749. Rendered run52775244706 and artifact18249994686 verified desktop/mobile acknowledged rename, exactly one receipt, crash, focused truthful copy, exact readback on Dashboard recovery; independent conflict and lazy resource redaction preserved.",
+      "resolution": "Distinguish display failure from persistence outcome and instruct verification before repeating, retain focus and three existing recovery actions. Exact final blob 8d34798648671520bed99f05611738e5be6f9cc0; source acceptance52779313258."
+    },
+    {
+      "id": "FP-093",
+      "severity": "high",
+      "verdict": "FIXED",
+      "evidence": "Credit rate draft and same-turn close/submit were not locked during durable receipt. Actual run52778730165 and artifact18252646631: desktop/mobile one attempt, all draft/close controls disabled, Escape/backdrop/date cannot dismiss or mutate, failure retains draft, corrected receipt 16.75% readback, no purchase mutation. Pending desktop/mobile captures inspected directly.",
+      "resolution": "Ref-owned single-flight lock, guarded changes/close, disabled nominal/date controls, aria-busy, sanitized user error; preserve existing addCreditRate, durable finance write, revision and historical accounting. Source acceptance52779313258; CreditCardPage whole-file review still pending."
     }
   ]
 }

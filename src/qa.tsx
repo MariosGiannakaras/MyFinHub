@@ -835,7 +835,22 @@ function QaWorkspace(){
   const upsertLoanDurably=async(loan:Loan,expected:Loan|null)=>{const {assertExplicitLoanMetadataChange}=await import('./lib/loans');update(current=>{const next=withLoan(current,loan);assertExplicitLoanMetadataChange(current,next,loan.id,expected);return next})};
   const createSelfLoan=(loan:Loan,event:FinanceEvent)=>update(current=>{const next=withLoan(current,loan);return {...next,state:{...next.state,events:[...(next.state.events??[]).filter(existing=>existing.id!==event.id),event]}}});
   const upsertCard=(card:PaymentCard)=>update(current=>({...current,state:{...current.state,cards:[...(current.state.cards??[]).filter(item=>item.id!==card.id),card]}}));
-  const upsertCardDurably=async(card:PaymentCard)=>{if(new URLSearchParams(location.search).get('card-profile-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση προφίλ απέτυχε.');upsertCard(card)};
+  const upsertCardDurably=async(card:PaymentCard)=>{
+    const params=new URLSearchParams(location.search);
+    if(params.get('card-profile-save-failure')==='1')throw new Error('Η δοκιμαστική αποθήκευση προφίλ απέτυχε.');
+    // Explicit synthetic receipt control for the pending rate-editor regression.
+    if(params.get('card-profile-save-pending')==='1'){
+      document.documentElement.dataset.qaCardProfileWriteAttempts=String(Number(document.documentElement.dataset.qaCardProfileWriteAttempts||0)+1);
+      const probe=globalThis as typeof globalThis & {__myfinhubQaCompleteCardProfileReceipt?:(success:boolean)=>void};
+      await new Promise<void>((resolve,reject)=>{
+        probe.__myfinhubQaCompleteCardProfileReceipt=success=>{
+          delete probe.__myfinhubQaCompleteCardProfileReceipt;
+          if(success)resolve();else reject(new Error('Η δοκιμαστική αποθήκευση προφίλ απέτυχε.'));
+        };
+      });
+    }
+    upsertCard(card)
+  };
   const stageNewCard=async(card:PaymentCard)=>{if(!(data.state.cards??[]).some(item=>item.id===card.id))upsertCard({...card,last4:undefined,vaultRef:undefined})};
   const archiveCard=(card:PaymentCard)=>upsertCardDurably(archiveCardRecord(card));
   const deleteCard=async(card:PaymentCard)=>{update(current=>withCardSecretCleanupComplete(withCardSecretCleanupPending(current,card,`${today}T12:00:00.000Z`,today),card.id))};
