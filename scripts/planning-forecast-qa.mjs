@@ -300,6 +300,16 @@ try{
   await waitFor("function(){return !!document.querySelector('.forecast-scenario-content')}",'scenario panel expanded');
   await clickText('.forecast-scenario-actions button','Προσθήκη υπόθεσης');
   await waitFor("function(){return document.querySelectorAll('.forecast-scenario-row').length===1}",'first scenario row');
+  const rejectAndCorrectScenario=async(label)=>{
+    for(const invalid of ['1e3','0x10','1.000','999999999999999999999999999999']){
+      await setInput('Ποσό (€)',invalid);
+      await waitFor("function(value){const panel=document.querySelector('[data-forecast-scenario-panel]'),input=panel?.querySelector('.forecast-scenario-row input[aria-label=\"Ποσό υπόθεσης 1\"]');return Boolean(input&&input.value===value&&input.getAttribute('aria-invalid')==='true'&&panel.querySelector('[role=alert]')&&!panel.querySelector('[data-scenario-results]'))}",'invalid scenario lexical amount rejected '+label+' '+invalid,[invalid]);
+      assert((await currentLiquidity())===realBeforeScenario,'invalid scenario amount leaves actual liquidity unchanged '+label);
+    }
+    await setInput('Ποσό (€)','150.25');
+    await waitFor("function(){const input=document.querySelector('.forecast-scenario-row input[aria-label=\"Ποσό υπόθεσης 1\"]');return Boolean(input&&input.getAttribute('aria-invalid')!=='true'&&document.querySelector('[data-scenario-results]'))}",'corrected scenario restores projection '+label);
+  };
+  await rejectAndCorrectScenario('desktop');
   await setInput('Ποσό (€)','150.25');
   await waitFor("function(){return Boolean(document.querySelector('[data-scenario-results]'))}",'hypothetical projection result');
   const scenarioDesktop=await c.call("function(){const node=document.querySelector('[data-forecast-scenario-panel]');return {text:node?.textContent||'',scenarioRows:document.querySelectorAll('.forecast-scenario-row').length,hasResult:!!document.querySelector('[data-scenario-results]')}}");
@@ -318,6 +328,7 @@ try{
   assert(visibleResults,'mobile scenario result is available for direct visual review');
   await sleep(180);
   await screenshot('planning-whatif-mobile-results');
+  await rejectAndCorrectScenario('mobile');
   await clickText('.forecast-scenario-actions button','Καθαρισμός');
   await waitFor("function(){return !document.querySelector('[data-scenario-results]')&&document.querySelectorAll('.forecast-scenario-row').length===0}",'hypothesis removal restores initial forecast');
   assert((await currentLiquidity())===realBeforeScenario,'clearing hypothetical changes leaves real money intact');

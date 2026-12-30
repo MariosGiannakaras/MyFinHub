@@ -8,6 +8,7 @@ import {allAccounts} from '../lib/domain';
 import type {ForecastHorizon} from '../lib/forecast';
 import {availableCalendarDays} from '../lib/dateOnly';
 import {money,shortDate} from '../lib/format';
+import {parseMoneyInputAmount} from '../lib/moneyInput';
 import {accountDisplayName} from '../lib/ui';
 import type {FinanceData} from '../types';
 
@@ -43,10 +44,11 @@ export function ForecastScenarioPanel({data,asOf,privacyVisible}:{data:FinanceDa
   const evaluated=useMemo(()=>{
     if(!open||!endDate||drafts.length===0)return null;
     try{
-      const assumptions:ForecastScenarioAssumption[]=drafts.map(row=>({
-        id:row.id,accountId:row.accountId,date:row.date,kind:row.kind,
-        amount:Number(row.amountText.replace(',','.'))
-      }));
+      const assumptions:ForecastScenarioAssumption[]=drafts.map(row=>{
+        const amount=parseMoneyInputAmount(row.amountText);
+        if(amount===null||amount<=0)throw new Error('Συμπλήρωσε θετικό ποσό εντός ορίου με έως δύο δεκαδικά για κάθε υπόθεση.');
+        return {id:row.id,accountId:row.accountId,date:row.date,kind:row.kind,amount};
+      });
       return {value:cashFlowScenario(data,asOf,horizon,assumptions),error:''};
     }catch(reason){return {value:null,error:reason instanceof Error?reason.message:'Μη έγκυρες υποθέσεις σεναρίου.'}}
   },[data,asOf,horizon,drafts,open,endDate]);
@@ -82,7 +84,7 @@ export function ForecastScenarioPanel({data,asOf,privacyVisible}:{data:FinanceDa
           value={row.date} min={firstDate??undefined} max={endDate??undefined} disabled={!endDate||!firstDate}
           onChange={event=>update(row.id,{date:event.target.value})}/></label>
         <label><span>Ποσό (€)</span><MoneyInput aria-label={`Ποσό υπόθεσης ${index+1}`}
-          value={row.amountText} onValueChange={value=>update(row.id,{amountText:value})}/></label>
+          value={row.amountText} invalid={Boolean(row.amountText.trim())&&(parseMoneyInputAmount(row.amountText)??0)<=0} onValueChange={value=>update(row.id,{amountText:value})}/></label>
         <Button type="button" variant="ghost" onClick={()=>setDrafts(items=>items.filter(item=>item.id!==row.id))}
           aria-label={`Αφαίρεση υπόθεσης ${index+1}`}>Αφαίρεση</Button>
       </div>)}

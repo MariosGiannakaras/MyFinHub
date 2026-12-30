@@ -3,6 +3,7 @@ import {Button} from './Button';
 import {MoneyInput} from './MoneyInput';
 import {savingsGoalProjection} from '../lib/goalProjections';
 import {money} from '../lib/format';
+import {parseMoneyInputAmount} from '../lib/moneyInput';
 import type {FinanceData,SavingsGoal} from '../types';
 import './SavingsGoalProjectionPanel.css';
 
@@ -15,8 +16,10 @@ export function SavingsGoalProjectionPanel({id,data,goal,asOf,privacyVisible,onC
 }){
   const privacyMoney=(amount:number)=>privacyVisible?money.format(amount):'•••••• €';
   const [customText,setCustomText]=useState('');
-  const customValid=!customText.trim()||/^\d+(?:[.,]\d{1,2})?$/.test(customText.trim());
-  const customValue=customText.trim()&&customValid?Number(customText.replace(',','.')):undefined;
+  const parsedCustom=parseMoneyInputAmount(customText);
+  const customValid=!customText.trim()||parsedCustom!==null;
+  const customValue=parsedCustom??undefined;
+  const amountErrorId=id+'-custom-error';
   const result=useMemo(()=>{
     try{return {projection:savingsGoalProjection(data,goal,asOf,customValue),error:''}}
     catch(reason){return {projection:null,error:reason instanceof Error?reason.message:'Δεν είναι διαθέσιμη η προβολή.'}}
@@ -35,11 +38,13 @@ export function SavingsGoalProjectionPanel({id,data,goal,asOf,privacyVisible,onC
         <div><dt>Γνωστό ελάχιστο λειτουργικών λογαριασμών · 90 ημέρες</dt><dd>{privacyMoney(projection.operatingLiquidityMinimum90d)}</dd></div>
       </dl>
       {projection.contributionMonths!==null?<p className="savings-projection-horizon">Εκτίμηση για {projection.contributionMonths} μηνιαίες συνεισφορές έως {projection.targetDate}. Η πρόταση δεν εξασφαλίζει ότι θα υπάρχουν τα χρήματα.</p>:null}
+    </>:null}
       <label className="savings-projection-custom">
         <span>Υποθετική μηνιαία αποταμίευση (€) <small>Προαιρετική · δεν καταχωρίζεται</small></span>
-        <MoneyInput aria-label="Υποθετική μηνιαία αποταμίευση" value={customText} onValueChange={setCustomText} placeholder="0,00" invalid={!customValid}/>
+        <MoneyInput aria-label="Υποθετική μηνιαία αποταμίευση" value={customText} onValueChange={setCustomText} placeholder="0,00" invalid={!customValid} aria-describedby={!customValid?amountErrorId:undefined}/>
       </label>
-      {!customValid?<p role="alert" className="savings-projection-warning">Χρησιμοποίησε μη αρνητικό ποσό με έως δύο δεκαδικά.</p>:null}
+      {!customValid?<p id={amountErrorId} role="alert" className="savings-projection-warning">Χρησιμοποίησε έγκυρο μη αρνητικό ποσό εντός ορίου, με έως δύο δεκαδικά.</p>:null}
+    {projection?<>
       {projection.scenarios.length?<div className="savings-projection-scenarios" role="group" aria-label="Σενάρια χωρίς οικονομική καταχώριση">
         {projection.scenarios.map(scenario=><div className="savings-projection-scenario" key={scenario.label}>
           <b>{scenarioLabel[scenario.label]}</b><span>{privacyMoney(scenario.monthly)} ανά μήνα</span>

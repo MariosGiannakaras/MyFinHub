@@ -65,6 +65,17 @@ try{
   assert(framedDesktop,'desktop projection is present and can be brought into the viewport');
   await sleep(150);
   await screenshot('savings-goal-projection-desktop');
+  const setGoalScenario=async(scope,value)=>{
+    assert(await c.call("function(scope,value){const input=document.querySelector(scope+' [data-savings-goal-projection] input[aria-label=\"Υποθετική μηνιαία αποταμίευση\"]');if(!input)return false;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set?.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return true}",[scope,value]),'hypothetical goal input remains editable');
+  };
+  const rejectAndCorrectGoal=async(scope,label)=>{
+    await setGoalScenario(scope,'999999999999999999999999999999');
+    await waitFor("function(scope){const panel=document.querySelector(scope+' [data-savings-goal-projection]'),input=panel?.querySelector('input[aria-label=\"Υποθετική μηνιαία αποταμίευση\"]');return Boolean(input&&input.getAttribute('aria-invalid')==='true'&&input.value==='999999999999999999999999999999'&&document.getElementById(input.getAttribute('aria-describedby'))?.getAttribute('role')==='alert'&&!panel.textContent.includes('Δικό σου σενάριο'))}",'unsafe goal amount retains editable input and associated error '+label,[scope]);
+    assert(JSON.stringify(realBefore)===JSON.stringify(await state()),'invalid hypothetical goal does not alter realized balances '+label);
+    await setGoalScenario(scope,'50');
+    await waitFor("function(scope){const panel=document.querySelector(scope+' [data-savings-goal-projection]'),input=panel?.querySelector('input[aria-label=\"Υποθετική μηνιαία αποταμίευση\"]');return Boolean(input&&input.value==='50'&&input.getAttribute('aria-invalid')!=='true'&&panel.textContent.includes('Δικό σου σενάριο'))}",'corrected goal amount recovers custom projection '+label,[scope]);
+  };
+  await rejectAndCorrectGoal('.savings-desktop-target','desktop');
   const enteredScenario=await c.call("function(){const input=document.querySelector('.savings-desktop-target [data-savings-goal-projection] input[aria-label=\"Υποθετική μηνιαία αποταμίευση\"]');if(!input)return false;const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;setter?.call(input,'50');input.dispatchEvent(new Event('input',{bubbles:true}));return true}");
   assert(enteredScenario,'what-if monthly contribution uses shared finance money input');
   await sleep(70);
@@ -81,6 +92,7 @@ try{
   await sleep(120);
   await screenshot('savings-goal-projection-mobile-scenarios');
   assert(mobileProjection.exists&&mobileProjection.overflow<=1&&mobileProjection.left>=-1&&mobileProjection.right<=376,'goal projection mobile has no clipping or horizontal overflow');
+  await rejectAndCorrectGoal('.savings-mobile-legacy','mobile');
   await c.call("function(){[...document.querySelectorAll('.savings-mobile-legacy [data-savings-goal-projection] button')].find(el=>(el.textContent||'').includes('Κλείσιμο'))?.click();return true}");
   await waitFor("function(){return !document.querySelector('[data-savings-goal-projection]')}",'projection closes without a ledger mutation');
   await c.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});

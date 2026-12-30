@@ -691,16 +691,20 @@
       "category": "ci-tooling",
       "severity": "medium",
       "rootCause": "The actual-browser real-stack screenshot was taken as soon as finance DOM data appeared. The Recurring summary grid, active table and paused list use 170–190ms shared staggered CSS entrance with child delays, so CDP could capture low-opacity content before animation completion.",
-      "prevention": "Before the Recurring persisted-state screenshot, wait for the genuinely visible grid/list/table rows to have no running rh-bank-in/rh-backdrop-in animation and computed opacity >=0.995. Keep production animation and finance state unchanged; reject screenshot evidence with transient invisible rows. Assert helper placement and gate in real-stack browser source tests.",
+      "prevention": "Before the Recurring persisted-state screenshot, wait for the genuinely visible grid/list/table rows to have no running rh-bank-in/rh-backdrop-in animation and computed opacity >=0.995. Keep production animation and finance state unchanged; reject screenshot evidence with transient invisible rows. Assert helper placement and gate in real-stack browser source tests. Apply the same live collection/ancestor opacity and pending/delayed animation guard to the routine full-page route matrix after route-specific changes. Exercise an actual paused transparent CSS entrance negative control with cleanup. Only after stable live paint, suppress the bounded shared collection animation scope for full-page CDP rasterization, compare node inventory and geometry, and remove temporary styles in finally; never force opacity or change product motion.",
       "paths": [
         "scripts/real-stack-browser-e2e.ts",
-        "tests/real-stack-browser-source.test.ts"
+        "tests/real-stack-browser-source.test.ts",
+        "scripts/ui-ux-visual-evidence-qa.mjs",
+        "tests/649-bulk-ui-remediation-source.test.ts"
       ],
       "evidence": [
-        "https://github.com/MariosGiannakaras/MyFinHub/issues/649"
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/649",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ],
       "guards": [
-        "tests/real-stack-browser-source.test.ts"
+        "tests/real-stack-browser-source.test.ts",
+        "tests/649-bulk-ui-remediation-source.test.ts"
       ]
     },
     {
@@ -2016,6 +2020,27 @@
       ],
       "guards": [
         "tests/lending-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-096",
+      "title": "Advisory monetary inputs must reject unsafe coercions and retain their correction path",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Savings goal projection validated lexical shape but then used Number without the existing safe-money bound; a large digit string could throw in the projection and unmount the very editor needed to correct it. Planning hypothetical inputs converted arbitrary MoneyInput text via Number, accepting hexadecimal, exponent and overprecision spellings as ordinary exact monetary values.",
+      "prevention": "Use the shared strict parseMoneyInputAmount for both advisory inputs and reject nonpositive Planning assumptions. Keep the goal editor and associated validation visible even when the projection is unavailable, do not include an invalid custom contribution or show a coerced result. Corrected drafts must recover on desktop/mobile without mutating actual finance values or adding any posting. Extend existing Savings and Planning browser suites with large out-of-range values, lexical invalid cases and valid correction; preserve existing nonposting, privacy, geometry and finance semantics.",
+      "paths": [
+        "src/components/SavingsGoalProjectionPanel.tsx",
+        "src/components/ForecastScenarioPanel.tsx",
+        "scripts/savings-remediation-qa.mjs",
+        "scripts/planning-forecast-qa.mjs"
+      ],
+      "guards": [
+        "tests/savings-goal-projection-source.test.ts",
+        "tests/planning-scenarios-source.test.ts"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
