@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "b4b204b3dd5d0fd7a3a675a50ee8cbbb67280927ff2acad44b7360839cd3ba7b",
+  "reviewedSourceDigest": "7bfbf013c55ef57574c77277dd0ed88b377f73c39931451674052bcb6143381f",
   "reviews": [
     {
       "ids": [
@@ -925,9 +925,11 @@
         "route:attention:desktop:dark"
       ],
       "verdict": "REVIEWED",
-      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/fixture/viewport/paint counts verified, directly inspected individual full native image. Changed product runtime only Savings/Planning advisory panels, no owner dependency of these cells.",
-      "rationale": "Direct complete full-page dark desktop image: same 4/1/4/0 status groups and actual rows, date/status/icon and contextual action distinctions, visible guidance and separate advisory review; no apparent clipping/overlap. No universal contrast or task certification.",
-      "findingIds": []
+      "evidence": "Original settled full-page route evidence18265422991 exact abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 checksums, dimensions and settled paint reverified. Actual route:attention:desktop:dark full image directly inspected again. Exact current focused52832327637 artifact18274247220 matching0b5b1c8ded47e4a7329dcc78e513848329ce6608, direct corrected 1440 dark scrolled viewport image inspected. Actual visible responsive explanatory text unobscured and measured>=4.5:1.",
+      "rationale": "Desktop tip has different existing semantic owner; earlier reopened route restored after actual contrast proof. Four severity summaries, explicit actual urgency, nine action rows, empty notice section and shortcuts visible, masked amounts, scoped baseline composition only.",
+      "findingIds": [
+        "FP-069"
+      ]
     },
     {
       "ids": [
@@ -994,6 +996,156 @@
       "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; verified original full PNG CRC/SHA/dimensions/observed desktop viewport and theme, zero pending/faded/image counts, workspace painted. Directly inspected each of six full original route images. Subsequent product delta only Savings/Planning advisory panels; these three routes unaffected.",
       "rationale": "Settled dark desktop baseline: Two recurring obligations grouped into overdue and upcoming, separate dated cycle labels, linked loan row and payment action, actual payments empty state and paused/inactive count0, monetary masking. No obvious clipping/overlap in reviewed full page; actual payment enablement, edit dialogs, focus and contrast separate.",
       "findingIds": []
+    },
+    {
+      "ids": [
+        "route:credit:tablet:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/observed viewport/theme and live paint counts independently reverified. Actual native 753px-wide tablet full-page light/dark images directly inspected. #777 changed only Savings and Planning advisory presentation panels (exact graph consumers); no Credit or Recurring runtime owner change. Current note correction only affects .forecast-assumption-note.",
+      "rationale": "Bounded collapsed sidebar and main column; card details/expiry/CVV remain masked, limit and next-payment separate; two purchase rows and two repayment rows fully painted, action and sort groups readable, statement and unknown-interest caveat visible. Scoped baseline composition only, not all controls, states or contrast.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:recurring:tablet:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/observed viewport/theme and live paint counts independently reverified. Actual native 753px-wide tablet full-page light/dark images directly inspected. #777 changed only Savings and Planning advisory presentation panels (exact graph consumers); no Credit or Recurring runtime owner change. Current note correction only affects .forecast-assumption-note.",
+      "rationale": "Monthly estimate separated from actual payment, overdue and upcoming cycles have distinct labels, date and account, visible payment and context actions, known next loan and actual-payment empty state distinct; amounts masked. Scoped baseline composition only, not all task states, contrast or focus.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:credit:tablet:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/observed viewport/theme and live paint counts independently reverified. Actual native 753px-wide tablet full-page light/dark images directly inspected. #777 changed only Savings and Planning advisory presentation panels (exact graph consumers); no Credit or Recurring runtime owner change. Current note correction only affects .forecast-assumption-note.",
+      "rationale": "Bounded collapsed sidebar and main column; card details/expiry/CVV remain masked, limit and next-payment separate; two purchase rows and two repayment rows fully painted, action and sort groups readable, statement and unknown-interest caveat visible. Scoped baseline composition only, not all controls, states or contrast.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:recurring:tablet:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact settled matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52809417107/artifacts/18265422991 at abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 PNG SHA/dimensions/observed viewport/theme and live paint counts independently reverified. Actual native 753px-wide tablet full-page light/dark images directly inspected. #777 changed only Savings and Planning advisory presentation panels (exact graph consumers); no Credit or Recurring runtime owner change. Current note correction only affects .forecast-assumption-note.",
+      "rationale": "Monthly estimate separated from actual payment, overdue and upcoming cycles have distinct labels, date and account, visible payment and context actions, known next loan and actual-payment empty state distinct; amounts masked. Scoped baseline composition only, not all task states, contrast or focus.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:attention:tablet:light"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Original settled full-page route evidence18265422991 exact abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 checksums, dimensions and settled paint reverified. Actual route:attention:tablet:light full image directly inspected again. Exact current focused52832327637 artifact18274247220 matching0b5b1c8ded47e4a7329dcc78e513848329ce6608, direct corrected 768 light scrolled viewport image inspected. Actual visible responsive explanatory text unobscured and measured>=4.5:1.",
+      "rationale": "Three summary cards, six initial action rows and expand control, masked amounts, distinct severity text and available actions; full prior composition and corrected scrolled explanatory note directly reviewed. Actual contrast and reachability pass. All interaction states, other text contrast and tasks separate.",
+      "findingIds": [
+        "FP-069"
+      ]
+    },
+    {
+      "ids": [
+        "route:attention:tablet:dark"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Original settled full-page route evidence18265422991 exact abb3986d32f3b08b15107ca24204826b6398b760/tree47bd914b836efde19d2ecd2500c93c6f762fc9c5; all96 checksums, dimensions and settled paint reverified. Actual route:attention:tablet:dark full image directly inspected again. Exact current focused52832327637 artifact18274247220 matching0b5b1c8ded47e4a7329dcc78e513848329ce6608, direct corrected 768 dark scrolled viewport image inspected. Actual visible responsive explanatory text unobscured and measured>=4.5:1.",
+      "rationale": "Three summary cards, six initial action rows and expand control, masked amounts, distinct severity text and available actions; full prior composition and corrected scrolled explanatory note directly reviewed. Actual contrast and reachability pass. All interaction states, other text contrast and tasks separate.",
+      "findingIds": [
+        "FP-069"
+      ]
+    },
+    {
+      "ids": [
+        "file:src/styles/planning-forecast-workspace.css"
+      ],
+      "verdict": "PENDING",
+      "evidence": "FP-069 new shared note contrast witness; candidate ceb5bd2b81a45832020e513d52a8049802a15a28 uses semantic surface and text tokens. Exact affected source and actual matrix screenshot reviewed; focused browser validation pending. Shared note FP069 fixed with focused52832327637 and prior Planning52828337315. Remaining whole stylesheet selectors not yet independently dispositioned.",
+      "rationale": "Known contrast defect corrected and accepted; entire CSS owner and all sibling selectors/states remain pending.",
+      "findingIds": [
+        "FP-069"
+      ]
+    },
+    {
+      "ids": [
+        "file:src/lib/categoryFinanceIcon.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 1199abdc857b9ae80406aa5159baf702ad0fb8c4 matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified. Reconciled from independent checkpoint8230878946 / ac2991381bbb6e71c3bee441a985a3eb85940648; every exact unchanged OID independently reverified in current source18271679136 at 6476b1dd6c5cd179a099a5c0b56a5e16756807ef. No stale branch merge or duplicate review credit.",
+      "rationale": "Canonical category and child identity/alias lookup preserves kind and current parent; explicit preference precedes automatic pack mapping, with null for missing category and separately resolved color. This is presentation resolution, not category migration or contrast acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/categoryIconPackSupport.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob deaa0eb5e135e13d780fc9c8bc7a96f5c390888d matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified. Reconciled from independent checkpoint8230878946 / ac2991381bbb6e71c3bee441a985a3eb85940648; every exact unchanged OID independently reverified in current source18271679136 at 6476b1dd6c5cd179a099a5c0b56a5e16756807ef. No stale branch merge or duplicate review credit.",
+      "rationale": "Reviewed pack-specific supported legacy key sets, distinct curated preview selections and catalog-count delegation; no invented duplicate choices for the reduced local subsets. Actual picker focus, glyph rendering and full catalog mapping remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/transactionExport.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 3529d1fec72171819036b5e36a270e84376afc03 matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified. Reconciled from independent checkpoint8230878946 / ac2991381bbb6e71c3bee441a985a3eb85940648; every exact unchanged OID independently reverified in current source18271679136 at 6476b1dd6c5cd179a099a5c0b56a5e16756807ef. No stale branch merge or duplicate review credit.",
+      "rationale": "Reviewed complete TXT escaping, formula-like text neutralization, fixed OOXML package members, inline text rather than formulas, numeric amount cells, XML control escaping, ZIP stored CRC/header construction, row/size bounds and local download dispatch. This is source-level disposition, not an actual Excel-open or export privacy end-to-end pass.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/localCvvFormat.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 96271a0bd983573bd5fb2cf7d2128f1133192ab8 matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified. Reconciled from independent checkpoint8230878946 / ac2991381bbb6e71c3bee441a985a3eb85940648; every exact unchanged OID independently reverified in current source18271679136 at 6476b1dd6c5cd179a099a5c0b56a5e16756807ef. No stale branch merge or duplicate review credit.",
+      "rationale": "Scoped legacy local-format helper trims then rejects anything other than 3–4 digits, returns no fallback or logged secret. Permissive legacy read compatibility is distinct from strict new server writes. The local vault lifecycle, persistence/key use and consumer authorization remain pending.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/productMigration.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 1f28d2170adad64164663f288815afe4f2fd4a1c matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified. Reconciled from independent checkpoint8230878946 / ac2991381bbb6e71c3bee441a985a3eb85940648; every exact unchanged OID independently reverified in current source18271679136 at 6476b1dd6c5cd179a099a5c0b56a5e16756807ef. No stale branch merge or duplicate review credit.",
+      "rationale": "Reviewed additive wrapper over canonical historical migrator: preserves category tree/identities/icon preferences, cards, statements, scheduled events, decisions, budgets/goals and rules; supplies compatibility boundary default only where missing. No production import executed, no blanket migration validation.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/receiptQr.worker.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 9d4ded4db2172526894ff71e3605503a4ef37135 matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified. Reconciled from independent checkpoint8230878946 / ac2991381bbb6e71c3bee441a985a3eb85940648; every exact unchanged OID independently reverified in current source18271679136 at 6476b1dd6c5cd179a099a5c0b56a5e16756807ef. No stale branch merge or duplicate review credit.",
+      "rationale": "Reader WASM URL explicitly bound to build asset before decode; bounded formats/count and plain-text results pass through classifier; errors return unavailable. Never navigate to scanned QR URL. Worker input lifecycle and actual receipt workflow separately reviewed.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/receiptQrImage.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob a8781165e3513cd2e61ecc4a24626dcd6b64070b matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified. Reconciled from independent checkpoint8230878946 / ac2991381bbb6e71c3bee441a985a3eb85940648; every exact unchanged OID independently reverified in current source18271679136 at 6476b1dd6c5cd179a099a5c0b56a5e16756807ef. No stale branch merge or duplicate review credit.",
+      "rationale": "Reviewed one-in-flight bounded image decoder, 2400-side/pixel limits, transfer ownership, timeout/abort/worker error handling and finally cleanup of worker, bitmap and listener. Local canvas path returns unavailable without publishing image data. Actual OCR/task acceptance remains separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/reviewedMerchantSignals.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob db0d8a25310b030318739f8433f02ee9f53fdf78 matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified. Reconciled from independent checkpoint8230878946 / ac2991381bbb6e71c3bee441a985a3eb85940648; every exact unchanged OID independently reverified in current source18271679136 at 6476b1dd6c5cd179a099a5c0b56a5e16756807ef. No stale branch merge or duplicate review credit.",
+      "rationale": "Local normalized exact merchant-note matches, unique event IDs, purchase-only votes, minimum count and 60% threshold, current configured category lookup rather than suggesting retired history; advisory return does not mutate events or use external search. No correctness claim for merchant identity inference.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/transactionRuleEditor.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full source directly read at 621a354a95357e26160c207539e84552fe3ba52c; exact blob 6d473e8e82c36abf820deca9a6c3720935a6ab5e matched independently downloaded postmerge source artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52808617891/artifacts/18265396621, CRC and exact worklist verified. Reconciled from independent checkpoint8230878946 / ac2991381bbb6e71c3bee441a985a3eb85940648; every exact unchanged OID independently reverified in current source18271679136 at 6476b1dd6c5cd179a099a5c0b56a5e16756807ef. No stale branch merge or duplicate review credit.",
+      "rationale": "Scope choice round-trips nonempty combinations; duplicate/limit rejection, sparse integer priority placement and bounded deterministic compaction retain ordered first-match semantics within revisioned mutation. Actual rule execution, editor UI and server validation remain separate.",
+      "findingIds": []
     }
   ],
   "findings": [
@@ -1052,6 +1204,13 @@
       "verdict": "FIXED",
       "evidence": "Exact SavingsGoalProjectionPanel b9aecbbdf3c4d5b801f5b93e61dcb3836aa9f3ac accepts arbitrarily large lexical digits via Number and conditionally renders input only when projection succeeded; exact ForecastScenarioPanel 15cb8969dfbcce804384cfa8452067cb432bd39b directly coerces arbitrary MoneyInput text via Number. Shared MoneyInput only normalizes comma. Code-confirmed failure class; stage8bfd9a5f0b70d6235573e6ae1d65da3c90738a36 corrects both and extends existing actual browser tests; validation pending. Exact candidate69637522959ee0cd275ff342d9d1ee5445b97a55/tree d8d610f42ad4be67488e892c54d6657728d1e320 focused52811047020 both jobs SUCCESS;95/95 tests across8,96 patterns/104 guards,guarded production build hard budgets pass. Source18264869068 exact OID verification; rendered18266192542 CRC/all65 PNGs decoded. Actual Savings/Planning desktop/mobile unsafe and exponent/hex/overprecision lexical rejection, associated editable input error, corrected projection recovery and unchanged actual balances pass. Direct valid-state desktop/mobile images inspected.",
       "resolution": "Both panels reuse canonical safe lexical amount parser; savings editor remains present independently of projection, associated error and excluded invalid custom scenario; Planning invalid amount flagged and no invalid projection. No posting or finance engine change. Existing Credit payoff already uses same parser; no duplicate correction."
+    },
+    {
+      "id": "FP-069",
+      "severity": "high",
+      "verdict": "FIXED",
+      "evidence": "Actual settled matrix18265422991 Attention tablet dark shows dim explanatory note; exact base src/styles/planning-forecast-workspace.css@72b7a1e612f8cfb7c9c3bdcd9f21ad160e88156d sets .forecast-assumption-note color #52627d on translucent dark surface. Theme tokens from src/lib/theme.ts@371ed54ec91933009a31cf041564b8a2960ceee3. Source-color contrast estimate ~2.8:1 against representative dark backdrop, below 4.5:1; actual measured browser contrast pending. Prior desktop dark composition review reopened. Same class also used in Planning and the empty hypothetical scenario. Candidate ceb5bd2b81a45832020e513d52a8049802a15a28 corrects the shared rule and strengthens existing actual browser suites; not yet accepted. Focused52828337315 source101/101/build SUCCESS, Planning actual light/dark desktop/375 PASS; UI-hardening stopped on incorrect desktop selector for hidden mobile-only note. Attention has intentional 900px breakpoint, desktop tip already uses semantic ink/muted/surface tokens. Correct rendered harness to choose visible composition, verify both sides of breakpoint, unobscured text ranges and 4.5:1 on actual visible content. No runtime/style change after focused build. Exact candidate0b5b1c8ded47e4a7329dcc78e513848329ce6608/treeefc5f43e2e2a0deaae036a6baaedc4739eff300e focused52832327637 both jobs SUCCESS,101/101 across6. Rendered18274247220 CRC and164 PNGs verified, actual UI-hardening PASS, visible desktop tip versus tablet/mobile note at1440/900/899/768/320 both themes; unobscured text ranges, actual minimum4.5:1 and original dark color negative control/restore passed. Direct corrected1440 dark,768 light/dark and320 dark screenshots inspected. Prior Planning actual desktop/375 both themes and unchanged liquidity PASS on identical product runtime.",
+      "resolution": "Use existing semantic surface-inset and text-secondary for mobile/tablet and empty-scenario note; existing desktop Attention tip retains semantic tokens. Test actual visible responsive variant and both sides of breakpoint. No finance/motion changes, no universal contrast claim."
     }
   ]
 }

@@ -1457,7 +1457,7 @@
       "category": "ui-shared",
       "severity": "high",
       "rootCause": "Lighthouse aggregate thresholds admitted individual ARIA, contrast and label-content-name-mismatch violations in the calendar, planning, shell and reports.",
-      "prevention": "Use correct combobox/grid semantics, accessible masked-chart names, semantic contrast tokens, visible text in accessible names and per-run checks of the specific Lighthouse audits, with rendered regression evidence. Validate the actual browser accessibility name at icon-only/zoom breakpoints, where the visual text can be hidden; preserve both product and destination.",
+      "prevention": "Use correct combobox/grid semantics, accessible masked-chart names, semantic contrast tokens, visible text in accessible names and per-run checks of the specific Lighthouse audits, with rendered regression evidence. Validate the actual browser accessibility name at icon-only/zoom breakpoints, where the visual text can be hidden; preserve both product and destination. Shared explanatory notes must use a semantic foreground and background rather than a fixed light-mode text color. Measure actual initialized light/dark Attention and empty what-if explanation contrast at representative desktop/tablet/mobile widths with the existing rendered presentation probe, require unobscured text, and demonstrate that restoring the old dark foreground fails before restoring the candidate style.",
       "paths": [
         "src/components/AppDateInput.tsx",
         "src/styles/owned-entry-popovers.css",
@@ -1467,7 +1467,10 @@
         "src/pages/ReportsPage.tsx",
         "scripts/performance-audit.mjs",
         "scripts/lighthouse-accessibility-contract.mjs",
-        "scripts/transactions-scanability-qa.mjs"
+        "scripts/transactions-scanability-qa.mjs",
+        "src/styles/planning-forecast-workspace.css",
+        "scripts/ui-ux-hardening-qa.mjs",
+        "scripts/planning-forecast-qa.mjs"
       ],
       "guards": [
         "tests/clean-code-guards.test.ts",

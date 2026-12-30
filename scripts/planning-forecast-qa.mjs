@@ -334,6 +334,22 @@ try{
   assert((await currentLiquidity())===realBeforeScenario,'clearing hypothetical changes leaves real money intact');
   await viewport(1440,1000);
 
+  console.log('Planning QA: shared empty-scenario explanation contrast');
+  for(const [width,height] of [[375,812],[1440,1000]]){
+    await viewport(width,height);
+    for(const theme of ['light','dark']){
+      assert(await c.call("async function(theme){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference(theme);await document.fonts.ready;return document.documentElement.dataset.theme===theme}",[theme]),'scenario explanation theme applied');
+      const selector='[data-forecast-scenario-panel] .forecast-assumption-note';
+      await waitFor("function(selector){const note=document.querySelector(selector);return Boolean(note&&note.getClientRects().length&&note.textContent.includes('Δεν αλλάζει κανένα πραγματικό υπόλοιπο'))}",'empty scenario explanation mounted',[selector]);
+      assert(await c.call("function(selector){const note=document.querySelector(selector);if(!note)return false;note.scrollIntoView({block:'center',behavior:'instant'});return true}",[selector]),'scenario explanation reachable');
+      await waitFor("function(selector){const note=document.querySelector(selector),r=note?.getBoundingClientRect();if(!r||r.width<=0||r.height<=0||r.top<0||r.bottom>innerHeight+1)return false;const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return Boolean(hit&&note.contains(hit))}",'scenario explanation unobscured',[selector]);
+      const proof=await c.call(inspectIconPresentation.toString(),[selector,'text']);
+      assert(proof.theme===theme&&proof.count===1&&proof.failures.length===0,'actual empty scenario explanatory text contrast >=4.5:1 '+width+'/'+theme+': '+JSON.stringify(proof));
+      assert((await currentLiquidity())===realBeforeScenario,'scenario explanation does not change actual liquidity');
+      await screenshot('planning-empty-scenario-explanation-'+width+'-'+theme);
+    }
+  }
+
   assert(runtimeErrors.length===0,`runtime exceptions: ${runtimeErrors.join(' | ')}`);assert(failedRequests.length===0,`network loading failures: ${failedRequests.join(' | ')}`);if(process.platform==='win32')await Promise.race([c.send('Browser.close'),sleep(750)]);
   c.close();console.log('Planning and forecast rendered QA passed.');
 }finally{child.kill('SIGTERM');await sleep(250);await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100})}

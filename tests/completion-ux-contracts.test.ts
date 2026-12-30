@@ -5,6 +5,24 @@ const read=(path:string)=>readFileSync(new URL(`../${path}`,import.meta.url),'ut
 
 describe('completion UX contracts',()=>{
 
+  it('uses semantic explanatory-note text and an opaque semantic background with real theme contrast regressions',()=>{
+    const css=read('src/styles/planning-forecast-workspace.css');
+    const attention=read('scripts/ui-ux-hardening-qa.mjs');
+    const planning=read('scripts/planning-forecast-qa.mjs');
+    expect(css).toContain('.forecast-assumption-note{border-radius:12px;background:var(--surface-inset);padding:11px 13px;color:var(--text-secondary)');
+    expect(attention).toContain("actual Attention explanatory text contrast >=4.5:1");
+    expect(attention).toContain("original hardcoded dark note color rejected by actual contrast guard");
+    expect(attention).toContain("semantic note contrast restored after negative control");
+    expect(attention).toContain("Attention explanation is unobscured");
+    expect(attention).toContain('Attention explanation follows the actual responsive composition');
+    expect(attention).toContain("desktop?'.attention-approved-tip b,.attention-approved-tip small':'section.forecast-assumption-note,section.forecast-assumption-note b'");
+    expect(attention).toContain('[[1440,1000],[900,1000],[899,1000],[768,1024],[320,740]]');
+    expect(attention).toContain('ranges.length>0&&blocked.length===0');
+    expect(planning).toContain("actual empty scenario explanatory text contrast >=4.5:1");
+    expect(planning).toContain("scenario explanation does not change actual liquidity");
+  });
+
+
   it('proves provider artwork replacement refreshes a real consumer surface',()=>{
     const harness=read('scripts/provider-brand-management-qa.mjs');
     expect(harness).toContain("clickText('.provider-editor-footer button','Αποθήκευση')");
