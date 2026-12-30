@@ -13,7 +13,16 @@ function subscribeReducedMotion(notify:()=>void){
 function prefersReducedMotion(){return motionQuery().matches}
 function serverMotionSnapshot(){return true}
 
-export function AnimatedAmount({value,hidden=false,className='',duration=360}:{value:number;hidden?:boolean;className?:string;duration?:number}){
+type AmountProps={value:number;hidden?:boolean;className?:string};
+
+// Historical rows render canonical amounts without interpolation or motion
+// subscriptions. Keep the existing presentation class and privacy semantics.
+export function StaticAmount({value,hidden=false,className=''}:AmountProps){
+  if(hidden)return <span className={`animated-amount masked ${className}`.trim()} aria-label="Κρυφό ποσό">••••••</span>;
+  return <span className={`animated-amount ${className}`.trim()}>{money.format(value)}</span>;
+}
+
+export function AnimatedAmount({value,hidden=false,className='',duration=360}:AmountProps&{duration?:number}){
   const reduced=useSyncExternalStore(subscribeReducedMotion,prefersReducedMotion,serverMotionSnapshot);
   const [display,setDisplay]=useState(value);
   const committedDisplay=useRef(value);
@@ -45,6 +54,5 @@ export function AnimatedAmount({value,hidden=false,className='',duration=360}:{v
     return()=>{cancelled=true;cancelAnimationFrame(frame)};
   },[value,hidden,immediate,duration]);
 
-  if(hidden)return <span className={`animated-amount masked ${className}`.trim()} aria-label="Κρυφό ποσό">••••••</span>;
-  return <span className={`animated-amount ${className}`.trim()}>{money.format(immediate?value:display)}</span>;
+  return <StaticAmount value={immediate?value:display} hidden={hidden} className={className}/>;
 }

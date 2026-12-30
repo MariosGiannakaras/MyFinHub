@@ -118,7 +118,9 @@ try{
       await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
       const privacyAmount=await c.eval("(async()=>{const p=globalThis.__MYFINHUB_AMOUNT_PROBE;for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);p.render(789.12,true);const masked=p.text()==='••••••';p.render(456.78,false);const revealed=p.text()===p.expected(456.78);p.render(3.21,false,0);return {masked,revealed,zeroDuration:p.text()===p.expected(3.21)}})()");
       assert(privacyAmount.masked&&privacyAmount.revealed&&privacyAmount.zeroDuration,'hidden amounts remain masked, reveal is exact, zero duration does not animate');
-      console.log('Live amount transition natural frame checks: '+JSON.stringify({retarget,reducedAmount,privacyAmount}));
+      const staticHistory=await c.eval("(async()=>{const p=globalThis.__MYFINHUB_AMOUNT_PROBE;p.renderStatic(1000);p.renderStatic(-12.34);const immediate=p.text()===p.expected(-12.34);p.renderStatic(543.21,true);const masked=p.text()==='••••••'&&p.maskLabel()==='Κρυφό ποσό';p.renderStatic(67.89);const revealed=p.text()===p.expected(67.89);for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);return {immediate,masked,revealed,stable:p.text()===p.expected(67.89)}})()");
+      assert(staticHistory.immediate&&staticHistory.masked&&staticHistory.revealed&&staticHistory.stable,'historical amount updates and privacy reveal are exact without interpolation');
+      console.log('Live amount transition natural frame checks: '+JSON.stringify({retarget,reducedAmount,privacyAmount,staticHistory}));
     }finally{
       await c.eval("globalThis.__MYFINHUB_AMOUNT_PROBE?.dispose();delete globalThis.__MYFINHUB_AMOUNT_PROBE");
       await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});

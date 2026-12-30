@@ -40,6 +40,22 @@ describe('live summary amount transitions',()=>{
     expect(creditHistory).not.toContain('<AnimatedAmount value={event.amount}');
     expect(read('src/pages/RecurringPage.tsx')).toContain('privacyMoney(lastPayment.amount)');
     expect(read('src/pages/ReportsPage.tsx')).toContain('privacyMoney(row.income)');
+    const loans=read('src/pages/LoansPage.tsx');
+    const lending=read('src/pages/LendingPage.tsx');
+    expect(loans).toContain('<StaticAmount hidden={!privacyVisible} value={event.amount}/>');
+    expect(loans).not.toContain('<AnimatedAmount hidden={!privacyVisible} value={event.amount}/>');
+    for(const expression of ["row.action==='lent'?row.amount:-row.amount",'row.runningOutstanding']){
+      const history='<StaticAmount value={'+expression+'} hidden={!privacyVisible}/>';
+      expect(lending.split(history)).toHaveLength(3);
+      expect(lending).not.toContain(history.replace('StaticAmount','AnimatedAmount'));
+    }
+    const shared=read('src/components/AnimatedAmount.tsx');
+    const staticOwner=shared.slice(shared.indexOf('export function StaticAmount'),shared.indexOf('export function AnimatedAmount'));
+    expect(staticOwner).toContain('aria-label="Κρυφό ποσό"');
+    expect(staticOwner).toContain('money.format(value)');
+    expect(staticOwner).not.toMatch(/use(?:Effect|LayoutEffect|State|SyncExternalStore)|requestAnimationFrame/);
+    const motion=read('scripts/content-entrance-qa.mjs');
+    expect(motion).toContain('staticHistory.immediate&&staticHistory.masked&&staticHistory.revealed&&staticHistory.stable');
   });
 
   it('animates the canonical next amount for long-term linked loan obligations',()=>{
