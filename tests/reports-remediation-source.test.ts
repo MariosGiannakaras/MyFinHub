@@ -32,6 +32,16 @@ describe('Reports post-v1.4 remediation contracts',()=>{
     expect(visual).toContain('Reports 320px long-label screenshot stays clear of sticky headers and bottom navigation');
   });
 
+  it('adapts category-chart and legend tracks to the available card width (#655 FP-085)',()=>{
+    const visual=readFileSync(new URL('../scripts/reports-visual-qa.mjs',import.meta.url),'utf8');
+    expect(css).toContain('.reports-dense .report-category-layout{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))');
+    expect(css).not.toContain('.reports-dense .report-category-layout{grid-template-columns:minmax(145px');
+    expect(visual).toContain('categoryLayout.words.every(word=>word.lines===1)');
+    expect(visual).toContain('categoryLayout.width>=610?categoryLayout.sideBySide:categoryLayout.stacked');
+    expect(visual).toContain('reports-category-measure-');
+    expect(visual).toContain('[[1281,900,false,\'light\'],[1440,1000,false,\'light\'],[820,1180,false,\'dark\'],[375,812,true,\'dark\'],[2560,1440,false,\'light\']]');
+  });
+
   it('defers private six-month account-history scans until reveal without losing chart data',()=>{
     expect(page).toContain("const accounts=useMemo(()=>allAccounts(data).filter(account=>account.kind!=='credit'),[data])");
     expect(page).toContain("const accountIds=useMemo(()=>accounts.slice(0,4).map(account=>account.id),[accounts])");

@@ -1804,6 +1804,24 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-085",
+      "title": "Report chart legends must adapt to actual card measure rather than viewport alone",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Above the 1280px window breakpoint the three-column Reports grid shrinks the category card, but the nested chart layout still reserves at least 145px beside the legend. In actual 1440px evidence, swatches/icons and amount/percentage tracks leave ordinary Greek category words split across lines.",
+      "prevention": "Let the existing dense category layout fit independent minimum-width tracks inside its own available width, stack them when two readable tracks cannot fit, retain long-text emergency wrapping and amount/privacy semantics. Test actual DOM geometry and text-range line fragments across compact desktop, tablet, mobile and wide desktop.",
+      "paths": [
+        "src/pages/ReportsPage.css",
+        "scripts/reports-visual-qa.mjs"
+      ],
+      "guards": [
+        "tests/reports-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
