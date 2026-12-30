@@ -17,6 +17,10 @@ describe('live summary amount transitions',()=>{
     expect(component).toContain("query.addEventListener('change',notify)");
     expect(component).toContain("query.removeEventListener('change',notify)");
     expect(component).toContain('const from=committedDisplay.current');
+    expect(component).toContain('Object.is(active.value,value)');
+    expect(component).toContain('activeInputs.current={value,hidden,immediate,duration}');
+    expect(component).toContain('setDisplay(from)');
+    expect(component).toContain('setDisplay(current=>cancelled?current:next)');
     expect(component).not.toContain('previous.current=to');
     expect(component).toContain('immediate||reveal||');
     expect(component).toContain('!Number.isFinite(duration)||duration<=0');
@@ -24,6 +28,8 @@ describe('live summary amount transitions',()=>{
     const runner=read('scripts/content-entrance-qa.mjs');
     expect(runner).toContain("import('/scripts/animated-amount-probe.tsx')");
     expect(runner).toContain('retarget.after<=retarget.before+.01');
+    expect(runner).toContain('const samples=[p.numeric()]');
+    expect(runner).toContain('retarget.samples?.every');
     expect(runner).toContain('reducedAmount.settled&&reducedAmount.immediate');
     expect(runner).toContain('privacyAmount.masked&&privacyAmount.revealed&&privacyAmount.zeroDuration');
     expect(runner).toContain('__MYFINHUB_AMOUNT_PROBE?.dispose()');

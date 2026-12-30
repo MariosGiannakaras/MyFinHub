@@ -29,25 +29,36 @@ export function AnimatedAmount({value,hidden=false,className='',duration=360}:Am
   const previouslyHidden=useRef(hidden);
   const immediate=hidden||reduced||!Number.isFinite(duration)||duration<=0;
 
-  // Retarget from the last committed sample, not the interrupted target.
-  useLayoutEffect(()=>{committedDisplay.current=display},[display]);
+  // Ignore a queued old-frame update committed together with new inputs.
+  // Only samples from the still-active transition may become its next origin.
+  const activeInputs=useRef({value,hidden,immediate,duration});
+  useLayoutEffect(()=>{
+    const active=activeInputs.current;
+    if(Object.is(active.value,value)&&active.hidden===hidden&&active.immediate===immediate&&Object.is(active.duration,duration)){
+      committedDisplay.current=display;
+    }
+  },[display,value,hidden,immediate,duration]);
   useLayoutEffect(()=>{
     const reveal=previouslyHidden.current&&!hidden;
     previouslyHidden.current=hidden;
     const from=committedDisplay.current;
     const to=value;
+    activeInputs.current={value,hidden,immediate,duration};
     if(immediate||reveal||!Number.isFinite(from)||!Number.isFinite(to)||from===to){
       committedDisplay.current=to;
       setDisplay(to);
       return;
     }
+    // Rebase any already queued old animation state before the next paint.
+    setDisplay(from);
     const started=performance.now();
     let frame=0,cancelled=false;
     const tick=(now:number)=>{
       if(cancelled)return;
       const raw=Math.max(0,Math.min(1,(now-started)/duration));
       const eased=1-Math.pow(1-raw,3);
-      setDisplay(raw===1?to:from+(to-from)*eased);
+      const next=raw===1?to:from+(to-from)*eased;
+      setDisplay(current=>cancelled?current:next);
       if(raw<1)frame=requestAnimationFrame(tick);
     };
     frame=requestAnimationFrame(tick);
