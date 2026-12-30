@@ -22,6 +22,8 @@ const pages={dashboard:'Οι λογαριασμοί μου',transactions:'Συν
 const viewports=matrix==='route-theme'?coverage.routeMatrix.requiredViewports.map(({id,width,height})=>({mode:id,width,height})):[{mode:'desktop',width:1440,height:1000},{mode:'mobile',width:375,height:812}];
 const themes=matrix==='route-theme'?coverage.routeMatrix.themes:[null];
 const screenshots=[];
+// Exact retired composition classes, not prefixes of active semantic roles.
+const retiredWorkspaceClasses=["report-kpis","useful-report-kpis","report-comparison","account-report-list","category-icon-list","report-pressure-card","dashboard-grid","lower-grid","chart-panel","pie-layout","quick-panel"];
 for(const page of Object.keys(pages)){const dir=resolve(evidenceRoot,page);mkdirSync(dir,{recursive:true});for(const name of readdirSync(dir))if(name.includes('__full-page__')&&name.endsWith('.png'))rmSync(resolve(dir,name),{force:true})}
 try{
   await waitHttp(`http://127.0.0.1:${port}/json/version`);const target=await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(baseUrl)}`,{method:'PUT'}).then(r=>r.json());const c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');
@@ -119,6 +121,8 @@ try{
         throw new Error('Screenshot entrance stabilization changed Transactions ledger state: '+JSON.stringify({before,after}));
     }
     try{
+      const retired=await c.call("function(names){return names.filter(name=>document.getElementsByClassName(name).length>0)}",[retiredWorkspaceClasses]);
+      if(retired.length)throw new Error('Retired workspace composition class mounted in '+page+'/'+mode+': '+retired.join(', '));
       const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;
       const captureWidth=Math.max(1,Math.ceil(size.width)),captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
       const observed=await c.call("function(){const url=new URL(location.href);return {theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',observedViewport:{width:innerWidth,height:innerHeight},fixture:{path:url.pathname,page:url.searchParams.get('page'),visual:url.searchParams.get('visual')==='1'},privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>node.getAttribute('aria-pressed')==='true')}}");

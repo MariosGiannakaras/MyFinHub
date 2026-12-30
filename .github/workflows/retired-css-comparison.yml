@@ -1,0 +1,150 @@
+name: Controlled retired CSS candidate
+on:
+  push:
+    branches: [fix/655-legacy-css-pruning-candidate]
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - name: Prepare identical dependency baselines
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/myfinhub-baseline" 542b6bdc49814f81153e72c0d4b5ef29c4d83d9c
+          git diff --exit-code 542b6bdc49814f81153e72c0d4b5ef29c4d83d9c HEAD -- package.json package-lock.json vite.performance.config.ts scripts/performance-audit.mjs scripts/loading-shift-audit.mjs qa.html src/qa.tsx
+          npm ci --no-audit --no-fund
+          npm ci --prefix api --no-audit --no-fund
+          npm ci --prefix "$RUNNER_TEMP/myfinhub-baseline" --no-audit --no-fund
+          npm ci --prefix "$RUNNER_TEMP/myfinhub-baseline/api" --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/myfinhub-lighthouse-tool" --package-lock=false lighthouse@13.4.1
+      - name: Compare exact baseline and candidate on one runner
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          out="$RUNNER_TEMP/retired-css-comparison"
+          mkdir -p "$out/baseline" "$out/candidate"
+          export MYFINHUB_LIGHTHOUSE_BIN="$RUNNER_TEMP/myfinhub-lighthouse-tool/node_modules/.bin/lighthouse"
+          printf 'baseline=%s\ncandidate=%s\norder=baseline,candidate\n' "$(git -C "$RUNNER_TEMP/myfinhub-baseline" rev-parse HEAD)" "$(git rev-parse HEAD)" > "$out/identity.txt"
+          node --version >> "$out/identity.txt"
+          "$MYFINHUB_LIGHTHOUSE_BIN" --version >> "$out/identity.txt"
+          failures=0
+          for variant in baseline candidate; do
+            if [ "$variant" = baseline ]; then cd "$RUNNER_TEMP/myfinhub-baseline"; else cd "$root"; fi
+            export MYFINHUB_PERF_EVIDENCE_DIR="$out/$variant"
+            npm run build
+            node --input-type=module -e 'import fs from "node:fs";import {gzipSync} from "node:zlib";const assets=fs.readdirSync("dist/assets").filter(n=>n.endsWith(".css")).sort().map(path=>{const b=fs.readFileSync("dist/assets/"+path);return {path,raw:b.length,gzip:gzipSync(b).length}});const report={assets,totalRaw:assets.reduce((n,a)=>n+a.raw,0),totalGzip:assets.reduce((n,a)=>n+a.gzip,0),eagerRaw:assets.filter(a=>/^index-[^.]+\\.css$/.test(a.path)).reduce((n,a)=>n+a.raw,0)};if(!assets.length)throw Error("No CSS assets");console.log(JSON.stringify(report,null,2))' > "$out/$variant/normal-css.json"
+            npx vite build --config vite.performance.config.ts --mode production
+            # Separate ports and the actual Node CLI PID, not npm's parent.
+            if [ "$variant" = baseline ]; then port=4173; else port=4174; fi
+            export MYFINHUB_PERF_URL="http://127.0.0.1:$port/qa.html"
+            node node_modules/vite/bin/vite.js preview --config vite.performance.config.ts --host 127.0.0.1 --port "$port" > "$out/$variant/preview.log" 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+            ready=0
+            for attempt in {1..30}; do
+              if ! kill -0 "$pid" 2>/dev/null; then cat "$out/$variant/preview.log"; exit 1; fi
+              if curl --fail --silent --show-error "$MYFINHUB_PERF_URL" > "$out/$variant/served-qa.html"; then ready=1; break; fi
+              sleep 1
+            done
+            if [ "$ready" -ne 1 ]; then cat "$out/$variant/preview.log"; exit 1; fi
+            cmp .performance-dist/qa.html "$out/$variant/served-qa.html"
+            # Verify every locally built JS/CSS asset against the actual HTTP
+            # response. Distinct asset manifests are mandatory for this delta.
+            : > "$out/$variant/served-assets.sha256"
+            while IFS= read -r -d '' asset; do
+              relative="${asset#.performance-dist/}"
+              curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:$port/$relative" > "$out/$variant/asset.tmp"
+              cmp "$asset" "$out/$variant/asset.tmp"
+              printf '%s  %s\n' "$(sha256sum "$asset" | cut -d' ' -f1)" "$relative" >> "$out/$variant/served-assets.sha256"
+            done < <(find .performance-dist/assets -type f \( -name '*.js' -o -name '*.css' \) -print0 | sort -z)
+            rm -f "$out/$variant/asset.tmp"
+            test -s "$out/$variant/served-assets.sha256"
+            if [ "$variant" = candidate ] && cmp -s "$out/baseline/served-assets.sha256" "$out/candidate/served-assets.sha256"; then
+              echo 'Candidate served assets do not differ from baseline'; exit 1
+            fi
+            kill -0 "$pid"
+            node scripts/performance-audit.mjs || failures=$((failures+1))
+            node scripts/loading-shift-audit.mjs || failures=$((failures+1))
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            trap - EXIT
+          done
+          if [ "$failures" -gt 0 ]; then exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: retired-css-comparison-comparison
+          path: ${{ runner.temp }}/retired-css-comparison/
+          if-no-files-found: warn
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix api --no-audit --no-fund
+      - run: npm run defects:preflight -- --base 542b6bdc49814f81153e72c0d4b5ef29c4d83d9c
+      - run: npm run check:source
+      - name: Verify literal retirement across exact tracked runtime
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {execFileSync} from 'node:child_process';
+          import {inventory} from './scripts/clean-code-inventory.mjs';
+          const names=["report-kpis","useful-report-kpis","report-comparison","account-report-list","category-icon-list","report-pressure-card","dashboard-grid","lower-grid","chart-panel","pie-layout","quick-panel"];
+          const tracked=inventory(process.cwd());
+          const files=tracked.entries.filter(e=>/\.(?:[cm]?[jt]sx?|html|json|svg|webmanifest|vue|svelte|wasm\.js)$/i.test(e.path)&&! /^(tests|scripts|docs|\.github|quality|visual-qa)\//.test(e.path));
+          const hits=[];
+          for(const e of files){
+            assert.equal(e.type,'blob');assert.notEqual(e.mode,'120000');
+            const source=execFileSync('git',['cat-file','blob',e.oid],{encoding:'utf8',maxBuffer:64*1024*1024});
+            for(const name of names)if(new RegExp('(^|[^a-zA-Z0-9_-])'+name+'(?=$|[^a-zA-Z0-9_-])').test(source))hits.push({path:e.path,name});
+          }
+          console.log(JSON.stringify({commit:tracked.commit,tree:tracked.tree,files:files.length,names,hits}));
+          assert.equal(hits.length,0,'Unexpected retired runtime class reference');
+          JS
+  rendered:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - name: Existing affected suites and route evidence
+        env:
+          MYFINHUB_UX_EVIDENCE_ROOT: /tmp/legacy-css-evidence/visual
+        run: |
+          npm run dev:web > /tmp/myfinhub-vite.log 2>&1 &
+          VITE_PID=$!
+          trap 'kill $VITE_PID || true' EXIT
+          ready=0
+          for attempt in {1..30}; do
+            if curl --fail --silent --show-error http://127.0.0.1:5173/qa.html > /dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then cat /tmp/myfinhub-vite.log; exit 1; fi
+          export MYFINHUB_QA_PRIMARY_BROWSER="$(command -v chromium || command -v chromium-browser)"
+          test -n "$MYFINHUB_QA_PRIMARY_BROWSER"
+          MYFINHUB_UX_EVIDENCE_DIR=/tmp/legacy-css-evidence/reports node scripts/reports-visual-qa.mjs
+          MYFINHUB_UX_EVIDENCE_DIR=/tmp/legacy-css-evidence/dashboard node scripts/shell-dashboard-hierarchy-qa.mjs
+          npm run qa:visual
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: retired-css-rendered
+          path: /tmp/legacy-css-evidence/
+          if-no-files-found: warn

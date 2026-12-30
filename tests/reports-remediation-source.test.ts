@@ -1,10 +1,29 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const page=readFileSync(new URL('../src/pages/ReportsPage.tsx',import.meta.url),'utf8');
 const css=readFileSync(new URL('../src/pages/ReportsPage.css',import.meta.url),'utf8');
 
 describe('Reports post-v1.4 remediation contracts',()=>{
+  it('keeps retired Reports and Dashboard composition rules out of their owning stylesheets (#655 M4)',()=>{
+    const retired=["report-kpis","useful-report-kpis","report-comparison","account-report-list","category-icon-list","report-pressure-card","dashboard-grid","lower-grid","chart-panel","pie-layout","quick-panel"];
+    const owners=["dashboard-panels-insights.css","dashboard-reconciliation-layout.css","expanded-report-layouts.css","finance-icons-account-marks.css","mobile-app-shell.css","mobile-finance-presentations.css","mobile-reports-settings-editors.css","root-responsive-coordination.css","visual-polish-overrides.css"];
+    for(const name of owners){
+      const source=readFileSync(new URL('../src/styles/'+name,import.meta.url),'utf8');
+      for(const token of retired)expect(source, name+' '+token).not.toMatch(new RegExp('\\.'+token+'(?![a-zA-Z0-9_-])'));
+    }
+    const root=readFileSync(new URL('../src/styles/root-compat.css',import.meta.url),'utf8');
+    const theme=readFileSync(new URL('../src/lib/theme.ts',import.meta.url),'utf8');
+    expect(root).not.toContain('reports-kpi-base.css');
+    expect(existsSync(new URL('../src/styles/reports-kpi-base.css',import.meta.url))).toBe(false);
+    expect(theme).not.toContain('.report-kpis>div');
+    expect(theme).toContain('.surface-raised,.metric-card,.account-chip,.summary-card{');
+    const routeEvidence=readFileSync(new URL('../scripts/ui-ux-visual-evidence-qa.mjs',import.meta.url),'utf8');
+    expect(routeEvidence).toContain('document.getElementsByClassName(name).length>0');
+    expect(routeEvidence).toContain('Retired workspace composition class mounted');
+    for(const token of retired)expect(routeEvidence).toContain(JSON.stringify(token));
+  });
+
   it('preserves source-of-truth period, positive-only distribution and budget management contracts (#649 I14.01/.03/.05)',()=>{
     const visual=readFileSync(new URL('../scripts/reports-visual-qa.mjs',import.meta.url),'utf8');
     const budgetQa=readFileSync(new URL('../scripts/budget-rules-qa.mjs',import.meta.url),'utf8');

@@ -46,7 +46,6 @@
 .savings-hero{grid-template-columns:1fr;padding:18px}
 .saving-route{flex-direction:column;align-items:stretch}
 .saving-route>svg{transform:rotate(90deg);align-self:center}
-.report-kpis{grid-template-columns:1fr 1fr}
 .review-summary-grid{grid-template-columns:1fr 1fr}
 .review-row{grid-template-columns:34px 1fr}
 .review-buttons{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}

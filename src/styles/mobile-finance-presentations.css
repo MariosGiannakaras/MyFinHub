@@ -69,9 +69,6 @@
   .mobile-nav button:active,.mobile-more-menu button:active,.text-button:active,.loan-actions button:active,.settings-actions button:active:active,.report-eye:active,.secondary:active,.save-button:active{transform:translateY(1px) scale(.98)}
 
   /* On phones the already-accessible textual category list is the primary report visualization. */
-  .panel:has(.category-icon-list)>div[aria-hidden="true"]{display:none}
-  .panel:has(.category-icon-list) .chart-alt{margin-top:0;border-top:0;padding-top:0}
-  .panel:has(.category-icon-list) .chart-alt summary{min-height:38px;display:flex;align-items:center}
 
   /* Remaining audit/history tables may scroll locally, but signal that more content exists. */
   .semantic-table-wrap:not(.desktop-finance-table){-webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain;box-shadow:inset -10px 0 14px -14px rgba(32,55,91,.55)}
