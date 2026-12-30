@@ -31,7 +31,7 @@ export class PageErrorBoundary extends Component<{ resetKey: string; onDashboard
     if (!this.state.failed) return <WorkspaceStyles>{this.props.children}</WorkspaceStyles>;
     return <Surface as="section" ref={this.errorRef} variant="raised" className="panel workspace-error" role="alert" aria-labelledby="workspace-error-title" tabIndex={-1}>
       <h2 id="workspace-error-title">Η ενότητα δεν μπόρεσε να εμφανιστεί</h2>
-      <p>Τα οικονομικά δεδομένα δεν τροποποιήθηκαν. Δοκίμασε ξανά την ενότητα ή, αν το πρόβλημα συνεχίζεται, επαναφόρτωσε την εφαρμογή.</p>
+      <p>Το σφάλμα εμφάνισης δεν επιβεβαιώνει την έκβαση της τελευταίας αποθήκευσης. Αν έκανες αλλαγές, έλεγξε την τελευταία αποθηκευμένη έκδοση πριν τις επαναλάβεις. Δοκίμασε ξανά την ενότητα ή, αν το πρόβλημα συνεχίζεται, επαναφόρτωσε την εφαρμογή.</p>
       <div className="editor-actions">
         <Button variant="secondary" type="button" onClick={() => this.setState({ failed: false })}>Δοκιμή ξανά</Button>
         <Button variant="secondary" type="button" onClick={this.recoverDashboard}>Dashboard</Button>

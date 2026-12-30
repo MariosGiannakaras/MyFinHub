@@ -98,6 +98,11 @@ describe('shared finance UI adoption contracts',()=>{
     expect(desktopUpdatePanel).toContain('<Button variant="primary"');
     expect(desktopUpdatePanel).toContain('<Button variant="secondary"');
     expect(pageErrorBoundary.match(/<Button/g)).toHaveLength(3);
+    expect(pageErrorBoundary).not.toContain('Τα οικονομικά δεδομένα δεν τροποποιήθηκαν');
+    expect(pageErrorBoundary).toContain('Το σφάλμα εμφάνισης δεν επιβεβαιώνει την έκβαση της τελευταίας αποθήκευσης.');
+    expect(pageErrorBoundary).toContain('Αν έκανες αλλαγές, έλεγξε την τελευταία αποθηκευμένη έκδοση πριν τις επαναλάβεις.');
+    const recovery=read('scripts/recovered-surface-qa.mjs');
+    for(const evidence of ['acknowledged synthetic finance change before render failure','Dashboard recovery retains the acknowledged account name without another write','conflict recovery and render recovery remain separate'])expect(recovery).toContain(evidence);
     expect(persistenceNotice).toContain('<Button variant="secondary"');
   });
 
