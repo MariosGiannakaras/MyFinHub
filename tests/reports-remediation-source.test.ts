@@ -60,6 +60,15 @@ describe('Reports post-v1.4 remediation contracts',()=>{
     expect(visual).toContain('reports-category-total-');
   });
 
+  it('uses compact desktop chart rows without rearranging analytic reading order (#655 FP-087)',()=>{
+    const visual=readFileSync(new URL('../scripts/reports-visual-qa.mjs',import.meta.url),'utf8');
+    expect(css).toContain('@media(1281px<=width<2400px){.report-analytics-grid:has(.report-category-layout){grid-template-columns:minmax(0,1.12fr) minmax(0,2fr)}.report-category-panel:has(.report-category-layout){grid-row:span 2}}');
+    expect(visual).toContain('composition.charts.every(chart=>chart.plot.width>=450&&chart.gap<=64)');
+    expect(visual).toContain("composition.ordered.join('|')==='category|6μηνη οικονομική ροή|Ταμειακή ροή (σωρευτικά)'");
+    expect(visual).toContain('textAlternative.open&&textAlternative.focused&&textAlternative.rows===6');
+    expect(visual).toContain('reports-analytics-composition-');
+  });
+
   it('defers private six-month account-history scans until reveal without losing chart data',()=>{
     expect(page).toContain("const accounts=useMemo(()=>allAccounts(data).filter(account=>account.kind!=='credit'),[data])");
     expect(page).toContain("const accountIds=useMemo(()=>accounts.slice(0,4).map(account=>account.id),[accounts])");
