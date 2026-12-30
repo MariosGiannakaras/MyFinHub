@@ -1982,6 +1982,44 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-094",
+      "title": "Disclosure controls must not reference an unmounted panel",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Split and grouped-purchase detail controls always published aria-controls even when their conditionally rendered panels did not exist. A collapsed control therefore had a dangling IDREF, unlike the already corrected owned select/date controls.",
+      "prevention": "Publish aria-controls only while the matching detail is mounted, retain aria-expanded and actual disclosure state, stable unique useId and existing table-row/mobile geometry. Exercise initial closed state, open/collapse/reopen on desktop and mobile for both split and grouped-purchase disclosures, require any present reference to resolve to exactly one actual detail panel. Keep finance amount, group identity, privacy and existing readback tests.",
+      "paths": [
+        "src/components/TransactionSplitDetails.tsx",
+        "src/components/SharedPurchaseDetails.tsx",
+        "scripts/transactions-scanability-qa.mjs"
+      ],
+      "guards": [
+        "tests/transactions-scanability-source.test.ts",
+        "tests/rendered-qa-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-095",
+      "title": "Fixed-width history filter must paint its entire selected label",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Direct protected light desktop capture at 1440 showed the final letter of the Greek default Lending history scope cropped beside the arrow. The 158px fixed filter label uses a single-line readonly input even for longer scope labels.",
+      "prevention": "Reuse the existing shared wrapSelectedLabel mode rather than parallel styling or shrinking text. Preserve canonical scope values and filter semantics. In actual rendered Lending QA verify the complete painted text matches the real accessible input value, measured text ranges stay within the paint area with arrow clearance, and no document overflow at 1440 and intermediate 1099; exercise all five options and existing exact all-person history result.",
+      "paths": [
+        "src/pages/LendingPage.tsx",
+        "scripts/lending-remediation-qa.mjs"
+      ],
+      "guards": [
+        "tests/lending-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

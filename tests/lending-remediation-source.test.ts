@@ -26,6 +26,10 @@ describe('Lending post-v1.4 remediation contracts',()=>{
     expect(css).toContain('grid-template-columns:minmax(300px,380px) minmax(0,1fr)');
     expect(css).toContain('@container lending-workspace (min-width:920px)');
     expect(page).toContain('value="all-people"');
+    expect(page).toContain('<AppSelectInput wrapSelectedLabel aria-label="Φίλτρο κινήσεων"');
+    const qa=readFileSync(new URL('../scripts/lending-remediation-qa.mjs',import.meta.url),'utf8');
+    expect(qa).toContain('full history selected label is painted');
+    expect(qa).toContain("await assertHistoryLabel('1099 all-person','Όλα τα πρόσωπα')");
     expect(page).toContain('historyFilter===\'all-people\'?history:');
     expect(css).toContain('width:min(100%,1120px);margin-inline:auto;min-width:760px');
   });

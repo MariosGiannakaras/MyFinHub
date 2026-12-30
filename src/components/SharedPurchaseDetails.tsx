@@ -26,7 +26,7 @@ export function SharedPurchaseDetails({data,group,privacyVisible=true,compact=fa
   const linkedRepayments=(data.state.events??[]).filter(event=>event.kind==='repayment'&&event.repaymentForEventId===root.id).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
   const linkedRemaining=centsToMoney(Math.max(0,moneyToCents(root.amount)-linkedRepayments.reduce((sum,event)=>sum+moneyToCents(event.amount),0)));
   return <div data-shared-purchase-details className={`transaction-split-disclosure${open?' is-open':''}`}>
-    <Button type="button" variant="ghost" className="transaction-split-toggle" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(value=>!value)}>
+    <Button type="button" variant="ghost" className="transaction-split-toggle" aria-expanded={open} aria-controls={open?id:undefined} onClick={()=>setOpen(value=>!value)}>
       <span>{immediate?'Άμεση εξυπηρέτηση':'Προκαταβολή'}</span><small>Δικό μου: {privacyMoney(personalAmount)}</small><ChevronDown size={14} aria-hidden="true" style={{transform:open?'rotate(180deg)':undefined}}/>
     </Button>
     {open?<div id={id} className="transaction-split-details" aria-label="Ανάλυση σύνθετης πληρωμής">

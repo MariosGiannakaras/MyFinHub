@@ -11,7 +11,7 @@ export function TransactionSplitDetails({parts,privacyVisible=true,renderRow}:{p
   const contentId=useId();
   useEffect(()=>setOpen(false),[parts]);
   if(parts.length<2)return renderRow?<>{renderRow(null,null)}</>:null;
-  const toggle=<Button type="button" variant="ghost" className="transaction-split-toggle" aria-expanded={open} aria-controls={contentId} onClick={()=>setOpen(value=>!value)}>
+  const toggle=<Button type="button" variant="ghost" className="transaction-split-toggle" aria-expanded={open} aria-controls={open?contentId:undefined} onClick={()=>setOpen(value=>!value)}>
       <span>{parts.length} μέρη</span><small>{open?'Απόκρυψη':'Προβολή ανάλυσης'}</small><ChevronDown size={14} aria-hidden="true" style={{transform:open?'rotate(180deg)':undefined}}/>
     </Button>;
   const details=open?<div id={contentId} className="transaction-split-details" aria-label="Ανάλυση διαχωρισμένης αγοράς">
