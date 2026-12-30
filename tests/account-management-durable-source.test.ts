@@ -122,6 +122,8 @@ describe('account-management durable settings/IBAN ordering (DV-FB04/07)',()=>{
     expect(deletion.indexOf('if(!catalog.loaded||catalog.loading||catalog.error)')).toBeLessThan(deletion.indexOf('await onChangeDurably(next)'));
     expect(rendered).toContain('unverified IBAN draft remains non-editable after catalog recovery');
     expect(rendered).toContain('finance-only save cannot erase recovered IBAN');
+    expect(rendered).toContain('unverified catalog blocks deletion without finance or IBAN mutation');
+    expect(rendered).toContain('unchanged verified IBAN never creates a redundant metadata write');
   });
 
   it('retains the financial delete after its durable receipt even if ancillary IBAN cleanup fails',()=>{

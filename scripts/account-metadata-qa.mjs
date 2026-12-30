@@ -268,10 +268,15 @@ try{
     const unavailable=await c.call("function(){const accounts=['piraeus-payroll','piraeus-savings'].map(id=>document.querySelector('[data-account-iban=\"'+id+'\"]'));return accounts.every(node=>node?.textContent?.includes('IBAN μη διαθέσιμο')&&!node.querySelector('button')&&!node.textContent.includes('Δεν έχει οριστεί'))&&document.querySelector('[data-account-iban=\"cash\"]')?.textContent?.includes('Πορτοφόλι')}");
     assert(unavailable,'failed catalog must not imply a missing IBAN or a copyable identifier; cash keeps wallet identity');
     await scrollTo('[data-account-id="piraeus-payroll"]');await noOverflow('failed IBAN read '+label);await screenshot('account-metadata-unavailable-'+label);
-    url.searchParams.set('page','settings');await c.send('Page.navigate',{url:url.href});
+    url.searchParams.set('page','settings');url.searchParams.set('state','account-delete-race');await c.send('Page.navigate',{url:url.href});
     await waitFor("function(){return Boolean(document.querySelector('.settings-tablist'))}",'unavailable metadata Settings');
     await clickText('.settings-tablist button','Λογαριασμοί');
     await waitFor("function(){return Boolean(document.querySelector('.account-management-settings .logic-note[role=status]'))}",'unavailable metadata notice');
+    assert(await c.call("function(){const button=document.querySelector('.account-management-row[data-account-id=\"qa-account-delete-race\"] button[aria-label^=\"Διαγραφή\"]');button?.click();return Boolean(button)}"),'unreferenced synthetic account can request deletion');
+    await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'unverified-catalog delete confirmation');
+    await clickText('.app-confirm-dialog button','Διαγραφή');
+    await waitFor("function(){return !document.querySelector('.app-confirm-dialog')&&Boolean(document.querySelector('.account-management-message[data-feedback-tone=warning]'))}",'delete blocked before finance receipt');
+    assert(await c.call("function(){return Boolean(document.querySelector('.account-management-row[data-account-id=\"qa-account-delete-race\"]'))&&document.querySelector('.account-management-message')?.textContent?.includes('δεν έχουν επιβεβαιωθεί')&&Number(document.documentElement.dataset.qaSettingsDurableWrites||0)===0&&Number(document.documentElement.dataset.qaIbanMetadataWrites||0)===0}"),'unverified catalog blocks deletion without finance or IBAN mutation');
     await openPayrollEditor();
     await waitFor("function(){return Boolean(document.querySelector('#account-editor-iban-unavailable'))}",'unverified editor notice');
     assert(await c.call("function(){const note=document.querySelector('#account-editor-iban-unavailable');const input=document.querySelector('.account-management-modal input[aria-describedby=\"account-editor-iban-unavailable\"]');return !!note&&input?.disabled===true&&input.value===''}"),'unknown IBAN cannot be edited or interpreted as empty');
@@ -284,7 +289,10 @@ try{
     const kept=await c.call("async function(){const client=await import('/src/lib/accountMetadataClient.ts');const record=client.getAccountMetadataSnapshot().records['piraeus-payroll'];const row=document.querySelector('.account-management-row[data-account-id=\"piraeus-payroll\"]');return {kept:record?.revision===1&&record.iban?.endsWith('0695'),renamed:row?.textContent?.includes('Μισθοδοσία — δοκιμή'),financeWrites:Number(document.documentElement.dataset.qaSettingsDurableWrites||0),ibanWrites:Number(document.documentElement.dataset.qaIbanMetadataWrites||0)}}");
     assert(kept.kept&&kept.renamed&&kept.financeWrites===1&&kept.ibanWrites===0,'finance-only save cannot erase recovered IBAN '+JSON.stringify(kept));
     await openPayrollEditor();assert((await currentEditIban()).includes('0695'),'reopened verified editor exposes current formatted IBAN');
-    await closeEditor();await noOverflow('recovered account editor '+label);
+    await clickText('.account-management-modal.is-edit button','Αποθήκευση');
+    await waitFor("function(){return !document.querySelector('.account-management-modal.is-edit')&&Boolean(document.querySelector('.account-management-message[role=status]'))}",'unchanged verified draft save receipt');
+    assert(await c.call("async function(){const client=await import('/src/lib/accountMetadataClient.ts');return client.getAccountMetadataSnapshot().records['piraeus-payroll']?.revision===1&&Number(document.documentElement.dataset.qaSettingsDurableWrites||0)===2&&Number(document.documentElement.dataset.qaIbanMetadataWrites||0)===0}"),'unchanged verified IBAN never creates a redundant metadata write');
+    await noOverflow('recovered account editor '+label);
   }
 
   assert(runtimeErrors.length===0,`runtime exceptions: ${runtimeErrors.join(' | ')}`);assert(failedRequests.length===0,`network loading failures: ${failedRequests.join(' | ')}`);
