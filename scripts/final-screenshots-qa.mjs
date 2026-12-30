@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, assertRowsInPng } from './visual-evidence-store.mjs';
 
 if(process.argv.includes('--validate-only')){
   console.log('Final screenshot harness module validation passed.');
@@ -76,40 +76,6 @@ const utilityScreens=['404'];
 const viewports=[{mode:'desktop',width:1440,height:1000},{mode:'tablet',width:834,height:1112},{mode:'mobile',width:375,height:812}];
 const themes=['light','dark'];
 const screenshots=[];
-// Verify the PNG itself, not only the DOM/computed animation state. A
-// full-document Chromium capture can otherwise contain blank table rows
-// even though the same exact-head settled viewport evidence is readable.
-async function assertRowsInPng(surface,encoded){
-  const selector=surface==='transactions'?'.transactions-approved-table tbody tr[data-transaction-id]':'.recurring-workspace-table tr[data-recurring-status=active]';
-  const labelSelector=surface==='transactions'?'.transactions-description-main':'.semantic-list-title b';
-  const rows=[...document.querySelectorAll(selector)].filter(row=>row.getClientRects().length);
-  const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(encoded),char=>char.charCodeAt(0))],{type:'image/png'}));
-  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
-  const pixels=canvas.getContext('2d',{willReadFrequently:true});pixels.drawImage(bitmap,0,0);bitmap.close();
-  const colorCanvas=document.createElement('canvas');colorCanvas.width=colorCanvas.height=1;
-  const colorContext=colorCanvas.getContext('2d',{willReadFrequently:true});
-  const failures=[];
-  for(const [index,row] of rows.entries()){
-    const label=row.querySelector(labelSelector);
-    if(!label||!label.textContent?.trim()){failures.push(index+1);continue}
-    colorContext.clearRect(0,0,1,1);colorContext.fillStyle=getComputedStyle(label).color;colorContext.fillRect(0,0,1,1);
-    const fg=colorContext.getImageData(0,0,1,1).data;
-    const range=document.createRange();range.selectNodeContents(label);const bounds=label.getBoundingClientRect();let matched=0;
-    for(const rect of range.getClientRects()){
-      const left=Math.max(0,Math.floor(Math.max(rect.left,bounds.left)+scrollX));
-      const top=Math.max(0,Math.floor(Math.max(rect.top,bounds.top)+scrollY));
-      const right=Math.min(canvas.width,Math.ceil(Math.min(rect.right,bounds.right)+scrollX));
-      const bottom=Math.min(canvas.height,Math.ceil(Math.min(rect.bottom,bounds.bottom)+scrollY));
-      if(right<=left||bottom<=top)continue;
-      const data=pixels.getImageData(left,top,right-left,bottom-top).data;
-      for(let i=0;i<data.length;i+=4){
-        if(Math.hypot(data[i]-fg[0],data[i+1]-fg[1],data[i+2]-fg[2])<=48)matched++;
-      }
-    }
-    if(matched<3)failures.push(index+1);
-  }
-  return {count:rows.length,failures};
-}
 const requiresStaticTableCapture=(surface,state,mode)=>state==='page'&&mode!=='mobile'&&(surface==='transactions'||surface==='recurring');
 const clean=value=>String(value).replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'')||'capture';
 

@@ -1,0 +1,52 @@
+name: Shared route raster and settled evidence integrity
+on:
+  push:
+    branches: [fix/655-capture-proof-integrity]
+    paths: ['.github/workflows/655-capture-proof-validation.yml']
+permissions:
+  contents: read
+jobs:
+  route-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Capture the existing canonical route-theme matrix
+        env:
+          RHEOMIQ_QA_URL: http://127.0.0.1:5173/qa.html
+          MYFINHUB_UX_FULL_ROUTE_MATRIX: '1'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/655-capture-proof"
+          mkdir -p "$out/visual-qa"
+          git rev-parse HEAD > "$out/commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$out/tree.txt"
+          git diff --check f1c4c0a8f0ee6c25102814f48b5df2a65d5e2dda HEAD
+          export MYFINHUB_UX_EVIDENCE_ROOT="$out/visual-qa"
+          npm run dev:web > "$out/vite.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in {1..40}; do
+            if curl --fail --silent http://127.0.0.1:5173/qa.html >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then cat "$out/vite.log"; exit 1; fi
+          node --check scripts/ui-ux-visual-evidence-qa.mjs
+          npm run defects:preflight -- --base f1c4c0a8f0ee6c25102814f48b5df2a65d5e2dda
+          npm run defects:check
+          npm test -- tests/visual-evidence-provenance.test.ts tests/rendered-qa-source.test.ts tests/649-bulk-ui-remediation-source.test.ts tests/transactions-remediation-source.test.ts tests/content-entrance-motion-source.test.ts
+          node scripts/ui-ux-visual-evidence-qa.mjs 2>&1 | tee "$out/matrix.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: myfinhub-655-capture-proof
+          path: ${{ runner.temp }}/655-capture-proof/
+          if-no-files-found: warn

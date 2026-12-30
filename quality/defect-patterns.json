@@ -691,12 +691,14 @@
       "category": "ci-tooling",
       "severity": "medium",
       "rootCause": "The actual-browser real-stack screenshot was taken as soon as finance DOM data appeared. The Recurring summary grid, active table and paused list use 170–190ms shared staggered CSS entrance with child delays, so CDP could capture low-opacity content before animation completion.",
-      "prevention": "Before the Recurring persisted-state screenshot, wait for the genuinely visible grid/list/table rows to have no running rh-bank-in/rh-backdrop-in animation and computed opacity >=0.995. Keep production animation and finance state unchanged; reject screenshot evidence with transient invisible rows. Assert helper placement and gate in real-stack browser source tests. Apply the same live collection/ancestor opacity and pending/delayed animation guard to the routine full-page route matrix after route-specific changes. Exercise an actual paused transparent CSS entrance negative control with cleanup. Only after stable live paint, suppress the bounded shared collection animation scope for full-page CDP rasterization, compare node inventory and geometry, and remove temporary styles in finally; never force opacity or change product motion.",
+      "prevention": "Before the Recurring persisted-state screenshot, wait for the genuinely visible grid/list/table rows to have no running rh-bank-in/rh-backdrop-in animation and computed opacity >=0.995. Keep production animation and finance state unchanged; reject screenshot evidence with transient invisible rows. Assert helper placement and gate in real-stack browser source tests. Apply the same live collection/ancestor opacity and pending/delayed animation guard to the routine full-page route matrix after route-specific changes. Exercise an actual paused transparent CSS entrance negative control with cleanup. Only after stable live paint, suppress the bounded shared collection animation scope for full-page CDP rasterization, compare node inventory and geometry, and remove temporary styles in finally; never force opacity or change product motion. Require actual settled collection paint metadata in the routine evidence verifier, and reuse the established final screenshot row-label raster probe for populated Transactions/Recurring desktop/tablet captures after verified live paint, including negative missing/failed receipt fixtures. Keep the routine normal-motion preference and final static capture policy distinct.",
       "paths": [
         "scripts/real-stack-browser-e2e.ts",
         "tests/real-stack-browser-source.test.ts",
         "scripts/ui-ux-visual-evidence-qa.mjs",
-        "tests/649-bulk-ui-remediation-source.test.ts"
+        "tests/649-bulk-ui-remediation-source.test.ts",
+        "scripts/visual-evidence-store.mjs",
+        "scripts/final-screenshots-qa.mjs"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/649",
@@ -704,7 +706,8 @@
       ],
       "guards": [
         "tests/real-stack-browser-source.test.ts",
-        "tests/649-bulk-ui-remediation-source.test.ts"
+        "tests/649-bulk-ui-remediation-source.test.ts",
+        "tests/visual-evidence-provenance.test.ts"
       ]
     },
     {

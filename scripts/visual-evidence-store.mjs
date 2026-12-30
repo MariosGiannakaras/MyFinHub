@@ -123,6 +123,9 @@ function addCapture(root,seen,path,checksum,dimensions){
   requireEvidence(dimensions?.width===actual.width&&dimensions?.height===actual.height,'PNG dimensions mismatch');
   seen.add(path);
 }
+// Routine captures retain their independently verified live motion and geometry.
+export const requiresRoutineTablePixelProof=(page,width)=>width>680&&(page==='transactions'||page==='recurring');
+
 export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=new Set()}){
   const root=resolve(context.evidenceRoot),source=evidenceSource(context);
   const full=readManifest(resolve(root,'manifest.json'));
@@ -142,6 +145,14 @@ export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=
       Array.isArray(row.privacyControls)&&row.privacyControls.every(value=>typeof value==='boolean')&&
       row.fixture?.path==='/qa.html'&&row.fixture.page===row.page&&row.fixture.visual===true&&
       row.observedViewport?.width===width&&row.observedViewport?.height===height&&row.truncated===false,'missing or incorrect observed capture context');
+    const paint=row.collectionPaint;
+    requireEvidence(Number.isInteger(paint?.nodes)&&paint.nodes>=0&&paint.pending===0&&paint.faded===0&&
+      paint.workspacePainted===true&&paint.pendingImages===0,'missing or unsettled collection paint proof');
+    if(requiresRoutineTablePixelProof(row.page,width)){
+      const proof=row.rowPixelProof;
+      requireEvidence(Number.isInteger(proof?.count)&&proof.count>=2&&Array.isArray(proof.failures)&&
+        proof.failures.length===0,'missing or failed routine table pixel proof');
+    }
     addCapture(root,seen,resolve(root,row.file.slice('visual-qa/'.length)),row.sha256,row.capture);
     cells.add(cell);
   }
@@ -179,4 +190,39 @@ export function verifyRoutineEvidence({context,suites,coverage,matrix='baseline'
   const actual=pngFiles(root);
   requireEvidence(actual.length===seen.size&&actual.every(path=>seen.has(path)),'unlisted PNG or missing manifest capture');
   return {schemaVersion:1,source:expectedSource,suites:manifests,matrix,baselineCells:matrix==='baseline'?full.captures:undefined,routeCells:full.captures,captures:seen.size,limitations:'Integrity and captured route coverage only; focused screenshot names do not prove every UI state, task, or criterion was reviewed.'};
+}
+
+// Verify the PNG itself, not only the DOM/computed animation state. A
+// full-document Chromium capture can otherwise contain blank table rows
+// even though the same exact-head settled viewport evidence is readable.
+export async function assertRowsInPng(surface,encoded){
+  const selector=surface==='transactions'?'.transactions-approved-table tbody tr[data-transaction-id]':'.recurring-workspace-table tr[data-recurring-status=active]';
+  const labelSelector=surface==='transactions'?'.transactions-description-main':'.semantic-list-title b';
+  const rows=[...document.querySelectorAll(selector)].filter(row=>row.getClientRects().length);
+  const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(encoded),char=>char.charCodeAt(0))],{type:'image/png'}));
+  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+  const pixels=canvas.getContext('2d',{willReadFrequently:true});pixels.drawImage(bitmap,0,0);bitmap.close();
+  const colorCanvas=document.createElement('canvas');colorCanvas.width=colorCanvas.height=1;
+  const colorContext=colorCanvas.getContext('2d',{willReadFrequently:true});
+  const failures=[];
+  for(const [index,row] of rows.entries()){
+    const label=row.querySelector(labelSelector);
+    if(!label||!label.textContent?.trim()){failures.push(index+1);continue}
+    colorContext.clearRect(0,0,1,1);colorContext.fillStyle=getComputedStyle(label).color;colorContext.fillRect(0,0,1,1);
+    const fg=colorContext.getImageData(0,0,1,1).data;
+    const range=document.createRange();range.selectNodeContents(label);const bounds=label.getBoundingClientRect();let matched=0;
+    for(const rect of range.getClientRects()){
+      const left=Math.max(0,Math.floor(Math.max(rect.left,bounds.left)+scrollX));
+      const top=Math.max(0,Math.floor(Math.max(rect.top,bounds.top)+scrollY));
+      const right=Math.min(canvas.width,Math.ceil(Math.min(rect.right,bounds.right)+scrollX));
+      const bottom=Math.min(canvas.height,Math.ceil(Math.min(rect.bottom,bounds.bottom)+scrollY));
+      if(right<=left||bottom<=top)continue;
+      const data=pixels.getImageData(left,top,right-left,bottom-top).data;
+      for(let i=0;i<data.length;i+=4){
+        if(Math.hypot(data[i]-fg[0],data[i+1]-fg[1],data[i+2]-fg[2])<=48)matched++;
+      }
+    }
+    if(matched<3)failures.push(index+1);
+  }
+  return {count:rows.length,failures};
 }

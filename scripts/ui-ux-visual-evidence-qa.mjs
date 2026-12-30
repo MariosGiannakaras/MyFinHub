@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng, requiresRoutineTablePixelProof } from './visual-evidence-store.mjs';
 import { transactionPaintState, settleTransactionCapture, releaseTransactionCapture } from './transaction-paint-probe.mjs';
 
 const context=visualEvidenceContext();
@@ -164,10 +164,15 @@ try{
       const captureWidth=Math.max(1,Math.ceil(size.width)),captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
       const observed=await c.call("function(){const url=new URL(location.href);return {theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',observedViewport:{width:innerWidth,height:innerHeight},fixture:{path:url.pathname,page:url.searchParams.get('page'),visual:url.searchParams.get('visual')==='1'},privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>node.getAttribute('aria-pressed')==='true')}}");
       const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:captureWidth,height:captureHeight,scale:1}});
+      // Reuse the final-capture pixel probe after actual settled live paint.
+      const needsPixelProof=requiresRoutineTablePixelProof(page,width);
+      const rowPixelProof=needsPixelProof?await c.call(assertRowsInPng.toString(),[page,shot.data]):undefined;
+      if(needsPixelProof&&(!rowPixelProof||rowPixelProof.count<2||rowPixelProof.failures.length))
+        throw new Error('Routine PNG has missing synthetic table row text: '+page+'/'+mode+' '+JSON.stringify(rowPixelProof));
       const fileName=`${appVersion}__${timestamp}__full-page__${mode}-${width}x${height}${theme?'-'+theme:''}.png`;
       const bytes=Buffer.from(shot.data,'base64');
       const surfaceDir=resolve(evidenceRoot,page);writeFileSync(resolve(surfaceDir,fileName),bytes);
-      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,collectionPaint:{nodes:painted.nodes,pending:painted.pending,faded:painted.collectionFaded,workspacePainted:painted.workspacePainted,pendingImages:painted.pendingImages},truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
+      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,rowPixelProof,collectionPaint:{nodes:painted.nodes,pending:painted.pending,faded:painted.collectionFaded,workspacePainted:painted.workspacePainted,pendingImages:painted.pendingImages},truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
       if(theme&&observed.theme!==theme)throw new Error('Route capture theme mismatch: '+page+'/'+mode+'/'+theme);
     }finally{
       if(captureOverride)await c.call(releaseTransactionCapture.toString());

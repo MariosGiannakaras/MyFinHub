@@ -10,6 +10,8 @@ const { assertSyntheticVisualQaUrl, verifyRoutineEvidence, verifyFullPageEvidenc
 const store=readFileSync(new URL('../scripts/visual-evidence-store.mjs',import.meta.url),'utf8');
 const workflow=readFileSync(new URL('../.github/workflows/final-visual-qa.yml',import.meta.url),'utf8');
 const finalCapture=readFileSync(new URL('../scripts/final-screenshots-qa.mjs',import.meta.url),'utf8');
+const routineCapture=readFileSync(new URL('../scripts/ui-ux-visual-evidence-qa.mjs',import.meta.url),'utf8');
+const settledPaint={nodes:2,pending:0,faded:0,workspacePainted:true,pendingImages:0};
 
 describe('visual evidence provenance',()=>{
   it('captures final screenshot evidence only from the isolated loopback synthetic QA route (#649 I22.07)',()=>{
@@ -51,6 +53,34 @@ describe('visual evidence provenance',()=>{
 });
 
 describe('routine visual evidence integrity',()=>{
+  it('shares the final raster probe and rejects missing or failed routine table pixel receipts',()=>{
+    expect(store).toContain('export async function assertRowsInPng');
+    expect(finalCapture).not.toContain('async function assertRowsInPng');
+    expect(finalCapture).toContain('await c.call(assertRowsInPng.toString(),[surface,shot.data])');
+    expect(routineCapture).toContain('await c.call(assertRowsInPng.toString(),[page,shot.data])');
+    expect(routineCapture).toContain('needsPixelProof=requiresRoutineTablePixelProof(page,width)');
+    expect(routineCapture).toContain('rowPixelProof.count<2||rowPixelProof.failures.length');
+    const root=mkdtempSync(join(tmpdir(),'myfinhub-table-evidence-'));
+    try{
+      const evidenceRoot=join(root,'evidence'),source={sha:'a'.repeat(40)};
+      const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2kAAAAASUVORK5CYII=','base64');
+      const sha=createHash('sha256').update(bytes).digest('hex');
+      const views=[{id:'desktop',width:1440,height:1000},{id:'mobile',width:375,height:812}];
+      for(const page of ['transactions','recurring']){
+        mkdirSync(join(evidenceRoot,page),{recursive:true});
+        const screenshots=views.map(({id,width,height})=>({file:'visual-qa/'+page+'/'+id+'.png',page,viewport:{mode:id,width,height},observedViewport:{width,height},fixture:{path:'/qa.html',page,visual:true},truncated:false,capture:{width:1,height:1},theme:'light',motionPreference:'no-preference',privacyControls:[],collectionPaint:settledPaint,sha256:sha,rowPixelProof:id==='desktop'?{count:2,failures:[]}:undefined}));
+        for(const row of screenshots)writeFileSync(join(evidenceRoot,row.file.slice('visual-qa/'.length)),bytes);
+        const manifest={schemaVersion:2,matrix:'baseline',source,screenshots};
+        const path=join(evidenceRoot,'manifest.json'),input={context:{repositoryRoot:root,evidenceRoot,source},coverage:{routeIds:[page],routeMatrix:{requiredViewports:views}}};
+        const write=(desktop:object)=>writeFileSync(path,JSON.stringify({...manifest,screenshots:[{...screenshots[0],...desktop},screenshots[1]]}));
+        write({});expect(verifyFullPageEvidence(input)).toMatchObject({captures:2});
+        // Metadata fixture validates fail-closed receipt handling, not pixels.
+        for(const bad of [undefined,{count:1,failures:[]},{count:2,failures:[1]},{count:2,failures:null}]){
+          write({rowPixelProof:bad});expect(()=>verifyFullPageEvidence(input)).toThrow(/routine table pixel proof/);
+        }
+      }
+    }finally{rmSync(root,{recursive:true,force:true})}
+  });
   it('accepts exact source, image bytes, explicit assertion-only owners and complete baseline; rejects missing, stale, duplicate or unlisted evidence',()=>{
     const root=mkdtempSync(join(tmpdir(),'myfinhub-evidence-'));
     try{
@@ -59,7 +89,7 @@ describe('routine visual evidence integrity',()=>{
       const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2kAAAAASUVORK5CYII=','base64');
       const sha=createHash('sha256').update(bytes).digest('hex'),dimensions={width:1,height:1};
       const file='evidence/dashboard/focused.png',focused={schemaVersion:2,suite:'probe',surface:'dashboard',source,screenshots:[file],checksums:{[file]:sha},dimensions:{[file]:dimensions}};
-      const full={schemaVersion:2,matrix:'baseline',source,screenshots:['desktop','mobile'].map((mode,index)=>({file:'visual-qa/dashboard/'+mode+'.png',page:'dashboard',viewport:{mode,width:index?375:1440,height:index?812:1000},observedViewport:{width:index?375:1440,height:index?812:1000},fixture:{path:'/qa.html',page:'dashboard',visual:true},truncated:false,capture:dimensions,theme:'light',motionPreference:'no-preference',privacyControls:[],sha256:sha}))};
+      const full={schemaVersion:2,matrix:'baseline',source,screenshots:['desktop','mobile'].map((mode,index)=>({file:'visual-qa/dashboard/'+mode+'.png',page:'dashboard',viewport:{mode,width:index?375:1440,height:index?812:1000},observedViewport:{width:index?375:1440,height:index?812:1000},fixture:{path:'/qa.html',page:'dashboard',visual:true},truncated:false,capture:dimensions,theme:'light',motionPreference:'no-preference',privacyControls:[],collectionPaint:settledPaint,sha256:sha}))};
       const manifest=join(evidenceRoot,'dashboard','qa-probe.json'),fullPath=join(evidenceRoot,'manifest.json');
       const json=(path:string,data:unknown)=>writeFileSync(path,JSON.stringify(data));
       writeFileSync(join(root,file),bytes);
@@ -75,6 +105,10 @@ describe('routine visual evidence integrity',()=>{
       json(manifest,focused);
       json(fullPath,{...full,screenshots:[{...full.screenshots[0],observedViewport:{width:1000,height:1000}},full.screenshots[1]]});
       expect(()=>verifyRoutineEvidence(input)).toThrow(/observed capture context/);
+      for(const paint of [undefined,{...settledPaint,pending:1},{...settledPaint,faded:1},{...settledPaint,workspacePainted:false},{...settledPaint,pendingImages:1},{...settledPaint,nodes:-1}]){
+        json(fullPath,{...full,screenshots:[{...full.screenshots[0],collectionPaint:paint},full.screenshots[1]]});
+        expect(()=>verifyRoutineEvidence(input)).toThrow(/collection paint proof/);
+      }
       json(fullPath,full);
       json(manifest,{...focused,source:{...source,sha:'d'.repeat(40)}});expect(()=>verifyRoutineEvidence(input)).toThrow(/source identity/);
       json(manifest,{...focused,screenshots:[file,file]});expect(()=>verifyRoutineEvidence(input)).toThrow(/incomplete|duplicate/);
