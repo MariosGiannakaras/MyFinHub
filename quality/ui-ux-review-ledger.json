@@ -298,6 +298,130 @@
       "findingIds": [
         "FP-093"
       ]
+    },
+    {
+      "ids": [
+        "file:src/components/MultiPackCategoryGlyph.tsx",
+        "file:src/components/TablerCategoryGlyph.tsx"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/MultiPackCategoryGlyph.tsx@af61fdc188277dd41ab98ec8d9eda0b1970a7967; src/components/TablerCategoryGlyph.tsx@a75d18148451b9f54ca612aca8a633759d0400f9. Complete source directly read at integrated develop ef816e66ecf93616726f9f97120df5597cf7cfe3 and verified against protected source18254760681. Protected 52783305703 source/runtime gates pass; scoped source-level review, not universal task, AT or contrast certification.",
+      "rationale": "Curated local SVG group maps and explicit fallback, fixed local paths, currentColor and aria-hidden inner glyphs; no runtime remote dependency. Existing icon catalog/picker guards and protected brand/visual suites retained; parent name semantics and every glyph/color/context remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/RecurringBrandMark.tsx",
+        "file:src/hooks/useRecurringServiceAssets.ts",
+        "file:src/hooks/useFinancialProviders.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/RecurringBrandMark.tsx@e782d51bd1b82c5f40aca08768fcdac0684a0dea; src/hooks/useRecurringServiceAssets.ts@b9664c91dc9e8defb3d5e86ad2ce08783cf7c2f2; src/hooks/useFinancialProviders.ts@bfed572f74a229426594cb19ce6782161ee8ccac. Complete source directly read at integrated develop ef816e66ecf93616726f9f97120df5597cf7cfe3 and verified against protected source18254760681. Protected 52783305703 source/runtime gates pass; scoped source-level review, not universal task, AT or contrast certification.",
+      "rationale": "Conditional external-store subscriptions, load-only-when-needed guards, provider/asset catalog ownership, fixed-size decorative image and fallback on missing/failed key. Existing protected provider/recurring visual suites; URL validation, auth scope, same-key replacement recovery and client state remain separate obligations.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/ReadabilitySettings.tsx",
+        "file:src/lib/rovingTabDestination.ts",
+        "file:src/hooks/useResolvedTheme.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/ReadabilitySettings.tsx@56c59cf0736f64d4c570765c16d59260eb7d4f0a; src/lib/rovingTabDestination.ts@3ee7e839df25187079c254b6e4bccb81f4bc14c1; src/hooks/useResolvedTheme.ts@bb0cfcd7e037b8ee1915e17e2baa666d16c200aa. Complete source directly read at integrated develop ef816e66ecf93616726f9f97120df5597cf7cfe3 and verified against protected source18254760681. Protected 52783305703 source/runtime gates pass; scoped source-level review, not universal task, AT or contrast certification.",
+      "rationale": "Reviewed one radio Tab stop, arrow/Home/End activation, Greek accent-insensitive cyclic typeahead helper, system/light/dark preferences, subscription cleanup and theme MutationObserver. Current recovered-surface/keyboard/theme suites pass; per-consumer storage failure, all typography profiles and forced-color criteria remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/hooks/useLocalDate.ts",
+        "file:src/lib/localDate.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/hooks/useLocalDate.ts@fbe79501e8edc63636e3d2ad1e814055b0c5c236; src/lib/localDate.ts@c604d806d9f97383e6e99144470f042a4b1ab9ba. Complete source directly read at integrated develop ef816e66ecf93616726f9f97120df5597cf7cfe3 and verified against protected source18254760681. Protected 52783305703 source/runtime gates pass; scoped source-level review, not universal task, AT or contrast certification.",
+      "rationale": "Local date formatting and next-local-midnight timer (calendar setHours, not fixed 24 hours), refresh on visibility/focus/pageshow, reschedule and cleanup. Automatic versus manually selected reporting month is explicit; existing local date/reporting tests, not global timezone certification.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/hooks/useDurableConfirmation.ts",
+        "file:src/lib/financeWriteOutcome.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/hooks/useDurableConfirmation.ts@d5d6054b21fa490dcd61eb88cf05f1b88e0551a7; src/lib/financeWriteOutcome.ts@80219635fde4599967e899416576e0b913db0db4. Complete source directly read at integrated develop ef816e66ecf93616726f9f97120df5597cf7cfe3 and verified against protected source18254760681. Protected 52783305703 source/runtime gates pass; scoped source-level review, not universal task, AT or contrast certification.",
+      "rationale": "Synchronous ref singleflight, unknown receipt blocks reopening/retry, only typed precommit revision conflict treated definitely rejected, explicit verify-before-repeat copy and sanitized error. Existing receipt/mutation validation and recovery suite; each consumer and actual server receipt contract remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/FinancialPositionSummary.tsx",
+        "file:src/components/LongTermLoanSummary.tsx"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/FinancialPositionSummary.tsx@108c3ba1c06358fbfaf5b7778589940705ec0f17; src/components/LongTermLoanSummary.tsx@2a17f90d50c7f4623d661a357d141bea5ea2aeaf. Complete source directly read at integrated develop ef816e66ecf93616726f9f97120df5597cf7cfe3 and verified against protected source18254760681. Protected 52783305703 source/runtime gates pass; scoped source-level review, not universal task, AT or contrast certification.",
+      "rationale": "Reviewed canonical selector/obligation ownership, partial known net-worth caveat and exclusion language, amounts masked before presentation, linked loan action passes exact id and global loans navigation, actual vs recorded payment meaning. Protected reports/recurring/loan suites and canonical finance checks; full domain calculations and route/task obligations separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/CategorySelectInput.tsx",
+        "file:src/components/AppSelectInput.tsx",
+        "file:src/components/AppDateInput.tsx"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact unchanged tracked blobs src/components/CategorySelectInput.tsx@257e7d217def893727a367133c69a78e9d7839a7; src/components/AppSelectInput.tsx@c0d8b353256d81b4b257d42bbd34ac137ced10dd; src/components/AppDateInput.tsx@30499678a0a932121d1f89355703f14122d568eb. Complete source directly read at integrated develop ef816e66ecf93616726f9f97120df5597cf7cfe3 and verified against protected source18254760681. Protected 52783305703 source/runtime gates pass; scoped source-level review, not universal task, AT or contrast certification.",
+      "rationale": "Reviewed canonical category/subcategory encoding and unavailable selection, native read-only trigger/disabled handling, conditional valid aria-controls, one enabled roving Tab stop separate from committed value, modal focus and portal lifecycle, calendar civil-date min/max/boundary navigation and focus after a disabled month arrow. Actual protected owned-controls and keyboard semantic suites pass; long-list typeahead, changing consumer options, all variants, text spacing/zoom and task acceptance remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:cards:desktop:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52783305703/artifacts/18256138800; exact checkout350f3f762bad2c3d959190fc53416078b5564236/tree9d95a92660a44db8387b611a3df19ba400cb478a, canonical baseline manifest light route/cell, full source PNG and paired focused image when noted. SHA/dimensions verified; integrated patch equality; changed runtime only LendingPage and the two Transaction disclosure components (graph shows only TransactionsPage imports these), no Cards/Loans route runtime owner changed.",
+      "rationale": "Direct baseline full-page desktop1440×1000 and paired same-head cards-remediation-one-card-1440 capture directly inspected. Initial baseline history was caught during stagger, paired settled screenshot shows all five recent account-history rows, coherent header/controls/card layout, no evident clipped amount/label in reviewed pair, masking vs explicit synthetic reveal distinguished. Desktop light baseline composition only; archive/dialog/other profiles and full contrast separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:cards:mobile:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52783305703/artifacts/18256138800; exact checkout350f3f762bad2c3d959190fc53416078b5564236/tree9d95a92660a44db8387b611a3df19ba400cb478a, canonical baseline manifest light route/cell, full source PNG and paired focused image when noted. SHA/dimensions verified; integrated patch equality; changed runtime only LendingPage and the two Transaction disclosure components (graph shows only TransactionsPage imports these), no Cards/Loans route runtime owner changed.",
+      "rationale": "Direct full baseline 375×812 light image inspected at native size: action-first header, explicit note that transactions belong to accounts not cards, masked card/CVV/expiry, three actions and mobile navigation all bounded and visible. Other states, dark/320 and AT task proof separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:loans:desktop:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52783305703/artifacts/18256138800; exact checkout350f3f762bad2c3d959190fc53416078b5564236/tree9d95a92660a44db8387b611a3df19ba400cb478a, canonical baseline manifest light route/cell, full source PNG and paired focused image when noted. SHA/dimensions verified; integrated patch equality; changed runtime only LendingPage and the two Transaction disclosure components (graph shows only TransactionsPage imports these), no Cards/Loans route runtime owner changed.",
+      "rationale": "Direct full baseline 1440×1000 light image inspected at original size: heading and sort controls, two active obligations and segmented payment progress, masked balances, distinct edit/pay actions, completed section and explicit recorded-payment-only note bounded. Mobile/light remains pending because full-page sticky navigation obscures part of first loan card; focused long-mobile dark screenshot confirms reachable scrolled controls only, not light route acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/TransactionSplitDetails.tsx",
+        "file:src/components/SharedPurchaseDetails.tsx"
+      ],
+      "verdict": "PENDING",
+      "evidence": "See FP-094; protected exact source and screenshot evidence, candidate3d77e00b723e680a077bb99f15efcce8d76c1d01.",
+      "rationale": "Complete source reviewed; known defect corrected in candidate but focused rendered verification remains pending.",
+      "findingIds": [
+        "FP-094"
+      ]
+    },
+    {
+      "ids": [
+        "file:src/pages/LendingPage.tsx",
+        "route:lending:desktop:light"
+      ],
+      "verdict": "PENDING",
+      "evidence": "See FP-095; protected exact source and screenshot evidence, candidate3d77e00b723e680a077bb99f15efcce8d76c1d01.",
+      "rationale": "Direct full-page and settled focused capture confirm clipped history control; bounded flow correction awaits measured rendered validation. Whole-file Lending route source review still incomplete.",
+      "findingIds": [
+        "FP-095"
+      ]
     }
   ],
   "findings": [
@@ -335,6 +459,20 @@
       "verdict": "FIXED",
       "evidence": "Credit rate draft and same-turn close/submit were not locked during durable receipt. Actual run52778730165 and artifact18252646631: desktop/mobile one attempt, all draft/close controls disabled, Escape/backdrop/date cannot dismiss or mutate, failure retains draft, corrected receipt 16.75% readback, no purchase mutation. Pending desktop/mobile captures inspected directly.",
       "resolution": "Ref-owned single-flight lock, guarded changes/close, disabled nominal/date controls, aria-busy, sanitized user error; preserve existing addCreditRate, durable finance write, revision and historical accounting. Source acceptance52779313258; CreditCardPage whole-file review still pending."
+    },
+    {
+      "id": "FP-094",
+      "severity": "medium",
+      "verdict": "OPEN",
+      "evidence": "Exact base TransactionSplitDetails 492db3d03c32cab9fb209cd95a53738900c27fae and SharedPurchaseDetails f035b195cdb8536060c5ebb525e2bdee8afcb51a directly reviewed: closed panels unmount but aria-controls remains. Existing QA checked expanded target, not closed IDREF. Candidate 3d77e00b723e680a077bb99f15efcce8d76c1d01 conditionally emits reference; actual browser regression pending.",
+      "resolution": "Candidate conditional ARIA references and existing transactions suite tests for open/close/reopen, both desktop and mobile, exact unique target. Do not mark fixed before actual runtime validation."
+    },
+    {
+      "id": "FP-095",
+      "severity": "medium",
+      "verdict": "OPEN",
+      "evidence": "Protected visual18256138800 direct Lending desktop light baseline and settled lending-hidden-light-1440 show default Greek history label cropped beside arrow. Exact LendingPage and CSS d50822a17cb069be001e15652b239dbd4e8a3a22 confirm fixed 158px label and single-line select. Candidate3d77e00b723e680a077bb99f15efcce8d76c1d01 uses existing wrapped label; actual measured paint pending.",
+      "resolution": "Reuse shared AppSelectInput wrapSelectedLabel. Actual selected-value text range/arrow clearance, all five options and intermediate 1099, no overflow and original all-person results must pass."
     }
   ]
 }
