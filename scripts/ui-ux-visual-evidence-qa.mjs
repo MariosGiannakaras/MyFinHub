@@ -55,41 +55,66 @@ try{
   // A route title can paint before its staggered table/list rows. Wait for
   // finite content-entrance animations and (for Transactions) actual opaque
   // populated rows; do not turn a premature screenshot into a ledger-loss finding.
+  function routeCollectionPaint(){
+    const visible=node=>{const rect=node.getBoundingClientRect(),style=getComputedStyle(node);return rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden'};
+    const nodes=[...document.querySelectorAll('[data-content-entrance] > *,table[data-content-entrance="table"] tbody > tr')].filter(visible);
+    const workspace=document.querySelector('#main-workspace');
+    const effectiveOpacity=node=>{
+      let value=1;
+      for(let parent=node;parent;parent=parent.parentElement)value*=Number(getComputedStyle(parent).opacity);
+      return value;
+    };
+    const pending=nodes.filter(node=>node.getAnimations().some(anim=>
+      (anim.pending||anim.playState==='running'||anim.playState==='paused')&&
+      Number.isFinite(anim.effect?.getComputedTiming()?.endTime))).length;
+    const collectionFaded=nodes.filter(node=>effectiveOpacity(node)<.98).length;
+    const workspacePainted=Boolean(workspace&&visible(workspace)&&effectiveOpacity(workspace)>=.98);
+    const pendingImages=[...document.images].filter(img=>{
+      const rect=img.getBoundingClientRect();
+      return rect.width>0&&rect.height>0&&rect.top<innerHeight+40&&rect.bottom>=-40&&!img.complete;
+    }).length;
+    const desktopRows=[...document.querySelectorAll('.transactions-approved-table tbody tr')];
+    const mobileRows=[...document.querySelectorAll('.mobile-transaction-row')];
+    const isMobile=matchMedia('(max-width:680px)').matches;
+    const rows=(isMobile?mobileRows:desktopRows).filter(visible);
+    const faded=rows.filter(row=>Number.parseFloat(getComputedStyle(row).opacity)<.98).length;
+    return {nodes:nodes.length,pending,pendingImages,collectionFaded,workspacePainted,rows:rows.length,faded,mode:isMobile?'mobile':'desktop',
+      geometry:nodes.map(node=>{const r=node.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)})};
+  }
+  const collectionReady=state=>state.workspacePainted&&!state.pending&&!state.collectionFaded&&!state.pendingImages;
   const waitForVisualPaint=async(page)=>{
-    await c.call("async function(){if(document.fonts?.ready)await document.fonts.ready}");
-    let last=null,lastPaint=null;
-    for(let attempt=0;attempt<60;attempt++){
-      last=await c.call(`function(){
-        const nodes=[...document.querySelectorAll('[data-content-entrance] > *,table[data-content-entrance="table"] tbody > tr')]
-          .filter(node=>node.getBoundingClientRect().width>0&&node.getBoundingClientRect().height>0);
-        const pending=nodes.filter(node=>node.getAnimations().some(anim=>anim.playState==='running'
-          &&Number.isFinite(anim.effect?.getComputedTiming()?.endTime))).length;
-        // Visible images must have reached load/error before the capture.
-        // Offscreen lazy imagery is intentionally excluded from this bounded wait.
-        const pendingImages=[...document.images].filter(img=>{
-          const rect=img.getBoundingClientRect();
-          return rect.width>0&&rect.height>0&&rect.top<innerHeight+40&&rect.bottom>=-40&&!img.complete;
-        }).length;
-        const desktopRows=[...document.querySelectorAll('.transactions-approved-table tbody tr')];
-        const mobileRows=[...document.querySelectorAll('.mobile-transaction-row')];
-        const isMobile=matchMedia('(max-width:680px)').matches;
-        const rows=(isMobile?mobileRows:desktopRows).filter(row=>{
-          const rect=row.getBoundingClientRect(),style=getComputedStyle(row);
-          return rect.width>0&&rect.height>0&&style.visibility!=='hidden'&&style.display!=='none';
-        });
-        const faded=rows.filter(row=>Number.parseFloat(getComputedStyle(row).opacity)<.98).length;
-        return {nodes:nodes.length,pending,pendingImages,rows:rows.length,faded,mode:isMobile?'mobile':'desktop'};
-      }`);
-      // I05.04: require every claimed row to be actually painted, with no
-      // overlap or clipping, before accepting full-page desktop/mobile images.
+    await c.call("async function(){if(document.fonts?.ready)await document.fonts.ready;await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}");
+    let last=null,lastPaint=null,previous=null;
+    for(let attempt=0;attempt<80;attempt++){
+      last=await c.call(routeCollectionPaint.toString());
       if(page==='transactions')lastPaint=await c.call(transactionPaintState.toString());
-      if(!last.pending&&!last.pendingImages&&(page!=='transactions'||lastPaint?.ready)){
+      if(collectionReady(last)&&(page!=='transactions'||lastPaint?.ready)){
+        if(previous&&JSON.stringify(previous.geometry)===JSON.stringify(last.geometry))return last;
+        previous=last;
         await c.call("async function(){await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}");
-        return;
-      }
+      }else previous=null;
       await sleep(50);
     }
-    throw new Error(`Visual evidence did not reach painted content state for ${page}: ${JSON.stringify({animations:last,ledger:lastPaint})}`);
+    throw new Error('Visual evidence did not reach painted content state for '+page+': '+JSON.stringify({animations:last&&{...last,geometry:undefined},ledger:lastPaint}));
+  };
+  // Exercise the same live probe with a real paused delayed CSS entrance.
+  // Never leave this synthetic node in captured product content.
+  let checkedCollectionGuard=false;
+  const assertCollectionGuard=async page=>{
+    if(checkedCollectionGuard)return;
+    const before=await waitForVisualPaint(page);
+    try{
+      await c.call("async function(){const root=document.createElement('div');root.id='qa-route-collection-probe';root.dataset.contentEntrance='list';root.style.cssText='position:fixed;top:0;left:0;pointer-events:none';const child=document.createElement('div');child.style.cssText='width:16px;height:16px;animation:rh-bank-in 190ms ease 1s backwards paused';root.append(child);document.body.append(root);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}");
+      const blocked=await c.call(routeCollectionPaint.toString());
+      if(collectionReady(blocked)||blocked.pending<=before.pending||blocked.collectionFaded<=before.collectionFaded)
+        throw new Error('Route capture guard accepted a paused transparent collection entrance');
+    }finally{
+      await c.call("function(){document.getElementById('qa-route-collection-probe')?.remove()}");
+    }
+    const restored=await waitForVisualPaint(page);
+    if(restored.nodes!==before.nodes)throw new Error('Route capture guard fixture changed collection inventory');
+    checkedCollectionGuard=true;
+    console.log('Route capture guard: paused transparent entrance rejected; live collection restored');
   };
   const navigate=async(page,heading,theme)=>{const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');await c.send('Page.navigate',{url:url.href});for(let i=0;i<100;i++){if(await c.call("function(text){return document.readyState==='complete'&&(document.querySelector('#main-workspace h1')?.textContent||'').includes(text)}",[heading]))break;if(i===99)throw new Error(`Timed out waiting for visual route ${page}`);await sleep(100)}if(theme){const resolved=await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.setThemePreference(theme);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return document.documentElement.dataset.theme}",[theme]);if(resolved!==theme)throw new Error('Requested route theme did not resolve: '+theme)}await waitForVisualPaint(page);if(page==='dashboard'){await revealDashboardForVisualEvidence();await waitForDashboardSteadyState()}if(page==='reports')await assertReportCreditLayout();const visibleQaControl=await c.call("function(){const node=document.querySelector('[data-qa-crash]');if(!node)return false;const style=getComputedStyle(node),rect=node.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0}");if(visibleQaControl)throw new Error(`QA-only crash control is visible in visual capture for ${page}`)};
   const assertMobileCreditHistory=async()=>{
@@ -111,7 +136,10 @@ try{
     if(state.overflow>1||state.details.some(item=>!item.amountVisible||!item.actionsVisible))throw new Error(`Mobile credit history is clipped or unreadable: ${JSON.stringify(state)}`);
   };
   const fullPage=async(page,mode,width,height,theme)=>{
-    let captureOverride=false;
+    let captureOverride=false,collectionOverride=false;
+    await assertCollectionGuard(page);
+    const painted=await waitForVisualPaint(page);
+    try{
     if(page==='transactions'){
       const before=await c.call(transactionPaintState.toString());
       if(!before.ready)throw new Error('Unsettled Transactions before screenshot override: '+JSON.stringify(before));
@@ -119,8 +147,17 @@ try{
       const after=await c.call(transactionPaintState.toString());
       if(!after.ready||after.expected!==before.expected||after.total!==before.total)
         throw new Error('Screenshot entrance stabilization changed Transactions ledger state: '+JSON.stringify({before,after}));
+    }else if(painted.nodes){
+      // Chromium full-page rasterization can resurrect completed backwards-fill
+      // entrance layers. Apply only the existing shared collection animation
+      // scope, after live paint is proven. Preserve measured geometry/opacity;
+      // never force visibility or change production motion.
+      collectionOverride=true;
+      await c.call("async function(){if(document.querySelector('style[data-route-collection-capture-only]'))throw new Error('Duplicate collection capture override');const style=document.createElement('style');style.dataset.routeCollectionCaptureOnly='true';style.textContent=':is([data-content-entrance=grid] > *,[data-content-entrance=list] > *,[data-content-entrance=table] > tr,table[data-content-entrance=table] tbody > tr){animation:none!important}';document.head.append(style);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}");
+      const after=await c.call(routeCollectionPaint.toString());
+      if(!collectionReady(after)||after.nodes!==painted.nodes||JSON.stringify(after.geometry)!==JSON.stringify(painted.geometry))
+        throw new Error('Route collection capture override changed live paint or geometry');
     }
-    try{
       const retired=await c.call("function(names){return names.filter(name=>document.getElementsByClassName(name).length>0)}",[retiredWorkspaceClasses]);
       if(retired.length)throw new Error('Retired workspace composition class mounted in '+page+'/'+mode+': '+retired.join(', '));
       const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;
@@ -130,10 +167,11 @@ try{
       const fileName=`${appVersion}__${timestamp}__full-page__${mode}-${width}x${height}${theme?'-'+theme:''}.png`;
       const bytes=Buffer.from(shot.data,'base64');
       const surfaceDir=resolve(evidenceRoot,page);writeFileSync(resolve(surfaceDir,fileName),bytes);
-      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
+      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,collectionPaint:{nodes:painted.nodes,pending:painted.pending,faded:painted.collectionFaded,workspacePainted:painted.workspacePainted,pendingImages:painted.pendingImages},truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
       if(theme&&observed.theme!==theme)throw new Error('Route capture theme mismatch: '+page+'/'+mode+'/'+theme);
     }finally{
       if(captureOverride)await c.call(releaseTransactionCapture.toString());
+      if(collectionOverride)await c.call("function(){document.querySelector('style[data-route-collection-capture-only]')?.remove()}");
     }
   };
   for(const item of viewports){
