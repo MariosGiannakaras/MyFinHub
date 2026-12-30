@@ -175,8 +175,12 @@ describe('actual-browser real-stack source contract',()=>{
     expect(source).toContain("await settledIntentShot('quick-entry-six-edits-persisted',false)");
     expect(source).toContain("name+' visually settled',[modal]");
     expect(source).toContain("const root=[...document.querySelectorAll('.quick-modal')].find(visible)||document");
-    expect(source).toContain("label+' own options',[controlId]");
-    expect(source).toContain("label+' committed selected value '+optionText,[controlId,optionText]");
+    expect(source).toContain("label+' own options',[triggerId]");
+    expect(source).toContain("input.getAttribute('aria-haspopup')==='dialog'");
+    expect(source).toContain("popup?.matches('[role=dialog][aria-modal=true]')");
+    expect(source).toContain("popup.querySelector('[role=listbox]')");
+    expect(source).toContain("label+' committed selected value '+optionText,[triggerId,controlId,optionText]");
+    expect(source).toContain("!input.hasAttribute('aria-controls')&&!document.getElementById(popupId)&&document.activeElement===input");
     expect(source).toContain('reconciliation confirmed on intended bank before write');
     expect(source).toContain('Reconciliation create must settle the intended bank to 123.45');
     expect(source).toContain("moneyToCents(accountBalances(originalCorrectionData,originalCorrection.date)['qa-bank-account'])===12345");

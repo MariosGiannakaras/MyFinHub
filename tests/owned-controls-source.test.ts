@@ -74,7 +74,17 @@ describe('app-owned entry controls',()=>{
   it('keeps accessible listbox and calendar roles',()=>{
     expect(selectSource).toContain('role="listbox"');
     expect(selectSource).toContain('role="option"');
-    expect(selectSource).toContain('aria-controls={listboxId}');
+    expect(selectSource).toContain('role="combobox" aria-haspopup="dialog" aria-expanded={active} aria-controls={active?dialogId:undefined}');
+    expect(selectSource).toContain('id={inputProps.id||');
+    expect(selectSource).toContain("role=\"listbox\" aria-label={ariaLabel||'Επιλογές'} onKeyDown={move}");
+    expect(selectSource).not.toContain('onMouseDown={event=>event.stopPropagation()} onKeyDown={move}');
+    const popupQA=readFileSync(new URL('../scripts/owned-controls-qa.mjs',import.meta.url),'utf8');
+    expect(popupQA).toContain('Accessibility.getPartialAXTree');
+    expect(popupQA).toContain('listbox keys do not hijack close control');
+    expect(popupQA).toContain('nested select focus restore and cleared popup reference');
+    const realStack=readFileSync(new URL('../scripts/real-stack-browser-e2e.ts',import.meta.url),'utf8');
+    expect(realStack).toContain("popup?.matches('[role=dialog][aria-modal=true]')");
+    expect(realStack).toContain("!input.hasAttribute('aria-controls')&&!document.getElementById(popupId)&&document.activeElement===input");
     expect(selectSource).toContain('[role="option"][tabindex="0"]');
     expect(selectSource).toContain('tabIndex={option===tabOption?0:-1}');
     expect(selectSource).toContain('onFocus={()=>setFocusedValue(option.value)}');
@@ -86,9 +96,30 @@ describe('app-owned entry controls',()=>{
     expect(dateSource).toContain('role="row"');
     expect(dateSource).toContain('role="combobox" aria-haspopup="dialog"');
   });
+  it('keeps sibling QA bound to visible owned dialog controls and real disclosure state (#655 FP-084)',()=>{
+    const recovered=readFileSync(new URL('../scripts/recovered-surface-qa.mjs',import.meta.url),'utf8');
+    const taxonomy=readFileSync(new URL('../scripts/taxonomy-management-qa.mjs',import.meta.url),'utf8');
+    const budget=readFileSync(new URL('../scripts/budget-rules-qa.mjs',import.meta.url),'utf8');
+    const realStack=readFileSync(new URL('../scripts/real-stack-browser-e2e.ts',import.meta.url),'utf8');
+    expect(recovered).toContain("input.getAttribute('aria-expanded')==='false'&&!input.hasAttribute('aria-controls')");
+    expect(taxonomy).toContain("comboboxOwned.popup==='dialog'&&comboboxOwned.expanded==='false'&&!comboboxOwned.controls");
+    expect(taxonomy).toContain('move target selection and focus restoration');
+    expect(realStack).toContain("details:not([open])");
+    expect(realStack).toContain("if(document.activeElement!==input)return ''");
+    expect(realStack).toContain('Budget management disclosure must open before interacting with its controls.');
+    expect(realStack.indexOf("'visible budget editor'")).toBeLessThan(realStack.indexOf("await selectOwnedOption('Τύπος ορίου'"));
+    expect(budget).toContain("await openBudgetEditor();\n  await screenshot('reports-budget-category-desktop')");
+    expect(budget).toContain("await openBudgetEditor();\n  await screenshot('reports-budget-category-mobile')");
+    expect(budget).toContain('budget scope selection and focus restoration');
+    for(const script of ['recovered-surface-qa.mjs','taxonomy-management-qa.mjs','budget-rules-qa.mjs']){
+      expect(()=>execFileSync(process.execPath,['--check',fileURLToPath(new URL('../scripts/'+script,import.meta.url))],{stdio:'pipe'})).not.toThrow();
+    }
+  });
   it('does not navigate to or select unsupported calendar dates',()=>{
     expect(dateSource).toContain('calendarGrid(month,safeMin,safeMax)');
-    expect(dateSource).toContain('const next=calendarFocusDate(from,delta);if(!next)return;');
+    expect(dateSource).toContain('calendarFocusDate(from,event.key,{shiftKey:event.shiftKey,min:safeMin,max:safeMax})');
+    expect(dateSource).toContain('calendarAdjacentMonth(month,-1,safeMin,safeMax)');
+    expect(dateSource).toContain('if(!next||next===from)return');
     expect(dateSource).toContain('disabled={!previousMonth}');
     expect(dateSource).toContain('disabled={!nextMonth}');
     expect(dateSource).toContain('data-date={cell.iso??undefined}');
@@ -100,10 +131,20 @@ describe('app-owned entry controls',()=>{
   it('uses local today and refuses keyboard focus outside date bounds',()=>{
     expect(dateSource).toContain("import { localDateString } from '../lib/localDate'");
     expect(dateSource).toContain('const today=localDateString()');
-    expect(dateSource).toContain("if((safeMin&&next<safeMin)||(safeMax&&next>safeMax))return");
+    expect(dateSource).toContain('focusGridAfterRender.current=true');
+    expect(dateSource).toContain('useLayoutEffect(()=>{');
+    const calendar=readFileSync(new URL('../src/lib/calendarControl.ts',import.meta.url),'utf8');
+    expect(calendar).toContain('return next&&next>=min&&next<=max?next:null');
     expect(dateSource).toContain('isValidDateOnly(value)?value:today');
     expect(dateSource).toContain('querySelector<HTMLButtonElement>');
     expect(dateSource).toContain(':not(:disabled)');
+  });
+  it('exercises actual calendar week, month and year keyboard navigation, selection and cancellation',()=>{
+    const rendered=readFileSync(new URL('../scripts/owned-controls-qa.mjs',import.meta.url),'utf8');
+    expect(rendered).toContain('calendar navigation changes focus but not committed value');
+    expect(rendered).toContain('calendar month navigation disabled when month has no selectable dates');
+    expect(rendered).toContain('month button becoming disabled transfers focus to enabled grid');
+    expect(rendered).toContain('calendar keyboard commit or cancel restores launcher');
   });
   it('keeps owned select triggers styled by the common app-control primitive instead of page-local form CSS',()=>{
     expect(selectSource).toContain('className="app-control owned-input"');

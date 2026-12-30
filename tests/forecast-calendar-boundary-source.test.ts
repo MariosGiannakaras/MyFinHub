@@ -10,7 +10,8 @@ describe('forecast and Attention supported calendar boundary',()=>{
     expect(date).toContain('Number.isSafeInteger(days)');
     expect(date).toContain('year<1||year>9999');
     expect(date).toContain('const next=availableCalendarDays(value,days)');
-    expect(calendar).toContain('return availableCalendarDays(from,delta)');
+    expect(calendar).toContain('if(delta)next=availableCalendarDays(from,delta)');
+    expect(calendar).toContain('return next&&next>=min&&next<=max?next:null');
     expect(forecast).toContain("const endDate=requestedEnd??'9999-12-31'");
     expect(forecast).toContain('horizonComplete: boolean');
     expect(forecast).toContain('horizonComplete?[]:');

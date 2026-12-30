@@ -1761,6 +1761,49 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-083",
+      "title": "Calendar keyboard and month navigation must respect the enabled date interval",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Owned date grid supported only arrows; Home/End and PageUp/PageDown with year modifier were unhandled. Header month controls checked only the global calendar range and could move to a month with no enabled dates under input min/max, losing the composite Tab stop.",
+      "prevention": "Use the shared Gregorian date-only helpers for week/month/year movement and interval-intersecting month controls. Preserve selection until native keyboard activation, clamp short/partial months, disable out-of-range moves, and restore enabled grid focus when a header control becomes disabled. Test actual native keys, one Tab stop, leap dates, min/max and cancel/commit focus restoration.",
+      "paths": [
+        "src/lib/calendarControl.ts",
+        "src/components/AppDateInput.tsx",
+        "src/qa.tsx",
+        "scripts/owned-controls-qa.mjs"
+      ],
+      "guards": [
+        "tests/calendar-control.test.ts",
+        "tests/owned-controls-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-084",
+      "title": "Combobox popup references must identify the actual dialog and scope listbox keys",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Owned select advertised a listbox popup despite portalling a modal dialog containing the listbox. The closed trigger retained a nonexistent popup reference, and the dialog-wide key handler intercepted option-navigation keys on its close button.",
+      "prevention": "Use the dialog popup type and active dialog IDREF, preserve stable trigger identity and limit roving option keys to the nested listbox. Exercise actual Chromium accessibility roles, closed reference removal, scoped keys, selection and focus restoration; bind real-stack actions to the exact trigger and its current modal. Sweep sibling rendered suites for stale closed IDREF/listbox assumptions. Open real disclosures via summary before interacting with fields; require actual focus before programmatic activation, active modal identity, committed value, closed reference removal and restored focus.",
+      "paths": [
+        "src/components/AppSelectInput.tsx",
+        "scripts/owned-controls-qa.mjs",
+        "scripts/real-stack-browser-e2e.ts",
+        "scripts/recovered-surface-qa.mjs",
+        "scripts/taxonomy-management-qa.mjs",
+        "scripts/budget-rules-qa.mjs"
+      ],
+      "guards": [
+        "tests/owned-controls-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
