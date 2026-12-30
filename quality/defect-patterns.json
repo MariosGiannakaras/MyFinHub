@@ -1859,6 +1859,25 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-088",
+      "title": "Live summary amount motion must honor OS preference and interrupted values",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "AnimatedAmount scheduled RAF animation regardless of OS reduced-motion preference and advanced its previous ref to the requested target before animation completed, so reversing or retargeting started at an unpainted amount. Zero/nonfinite duration also lacked an immediate path.",
+      "prevention": "Subscribe to the actual OS media query with cleanup; immediately render the exact current amount for reduced motion, hidden/revealed values or invalid duration. Retarget from committed displayed state and cancel prior frames. Keep financial state and historical rows static. Exercise the real component with natural frames, OS preference changes, privacy, duration and cleanup in the existing content motion suite.",
+      "paths": [
+        "src/components/AnimatedAmount.tsx",
+        "scripts/animated-amount-probe.tsx",
+        "scripts/content-entrance-qa.mjs"
+      ],
+      "guards": [
+        "tests/live-summary-amounts.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

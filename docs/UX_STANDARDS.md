@@ -6,7 +6,7 @@ The interface uses a **flat, restrained premium-fintech surface system**. Hierar
 - Minimum practical hit areas above WCAG 2.2's 24×24 CSS-pixel baseline.
 - Explicit enabled, hover, focus, pressed, selected, disabled, saving, error, and conflict states.
 - Motion communicates hierarchy/state change; it is not decorative noise.
-- `prefers-reduced-motion` disables non-essential animation.
+- `prefers-reduced-motion` disables non-essential animation, including live amount interpolation. When a displayed total changes during interpolation, retarget from its last committed displayed sample; never replay an interrupted target. Privacy reveal, reduced motion and nonpositive/invalid durations show the exact current value immediately. Historical financial rows remain static.
 - Status feedback appears near the relevant task (save state, review confidence, split balance, reconciliation delta).
 - Dense finance data uses lists/tables/charts rather than turning every datum into a card.
 - Elevation is restrained and directional; shadows never replace semantic borders or focus rings.

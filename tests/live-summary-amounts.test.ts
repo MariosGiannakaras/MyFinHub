@@ -11,6 +11,27 @@ describe('live summary amount transitions',()=>{
     expect(source).toContain("../components/AnimatedAmount");
   });
 
+  it('honors live reduced motion, retargets from committed samples and never animates a privacy reveal (#655 FP-088)',()=>{
+    const component=read('src/components/AnimatedAmount.tsx');
+    expect(component).toContain('useSyncExternalStore(subscribeReducedMotion,prefersReducedMotion,serverMotionSnapshot)');
+    expect(component).toContain("query.addEventListener('change',notify)");
+    expect(component).toContain("query.removeEventListener('change',notify)");
+    expect(component).toContain('const from=committedDisplay.current');
+    expect(component).not.toContain('previous.current=to');
+    expect(component).toContain('immediate||reveal||');
+    expect(component).toContain('!Number.isFinite(duration)||duration<=0');
+    expect(component).toContain('cancelled=true;cancelAnimationFrame(frame)');
+    const runner=read('scripts/content-entrance-qa.mjs');
+    expect(runner).toContain("import('/scripts/animated-amount-probe.tsx')");
+    expect(runner).toContain('retarget.after<=retarget.before+.01');
+    expect(runner).toContain('reducedAmount.settled&&reducedAmount.immediate');
+    expect(runner).toContain('privacyAmount.masked&&privacyAmount.revealed&&privacyAmount.zeroDuration');
+    expect(runner).toContain('__MYFINHUB_AMOUNT_PROBE?.dispose()');
+    const probe=read('scripts/animated-amount-probe.tsx');
+    expect(probe).toContain('<AnimatedAmount value={value} hidden={hidden} duration={duration}/>');
+    expect(probe).toContain('root.unmount()');
+  });
+
   it('keeps historical transaction/payment rows static',()=>{
     const creditHistory=read('src/pages/CreditCardPage.tsx');
     expect(creditHistory).toContain('privacyMoney(creditPurchaseAmount(event)>.005?creditPurchaseAmount(event):event.amount)');

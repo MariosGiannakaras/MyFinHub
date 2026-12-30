@@ -104,6 +104,25 @@ try{
         assert(overflow<=1,`${viewport.name}/${page}: post-loading horizontal overflow ${overflow}px`);
       }
     }
+    // Shared live amount transition: use the actual mounted component with
+    // synthetic values and natural browser frames, without mutating finances.
+    const amountProbe=await c.eval("(async()=>{const {mountAnimatedAmountProbe}=await import('/scripts/animated-amount-probe.tsx');globalThis.__MYFINHUB_AMOUNT_PROBE=mountAnimatedAmountProbe();const p=globalThis.__MYFINHUB_AMOUNT_PROBE;p.render(100);p.render(1000);return p.text()===p.expected(100)})()");
+    assert(amountProbe,'live amount starts from the committed previous amount');
+    try{
+      const retarget=await c.eval("(async()=>{const p=globalThis.__MYFINHUB_AMOUNT_PROBE;const nextFrame=()=>new Promise(requestAnimationFrame);let before=p.numeric();for(let i=0;i<80&&before<=100;i++){await nextFrame();before=p.numeric()}if(!(before>100&&before<1000))return {before,after:NaN};p.render(0);for(let i=0;i<3;i++)await nextFrame();return {before,after:p.numeric()}})()");
+      assert(retarget.before>100&&retarget.before<1000&&retarget.after>=0&&retarget.after<=retarget.before+.01,'rapid amount reversal must not jump to the interrupted target: '+JSON.stringify(retarget));
+      await c.eval("globalThis.__MYFINHUB_AMOUNT_PROBE.render(2000)");
+      await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      const reducedAmount=await c.eval("(async()=>{const p=globalThis.__MYFINHUB_AMOUNT_PROBE;for(let i=0;i<80&&p.text()!==p.expected(2000);i++)await new Promise(requestAnimationFrame);const settled=p.text()===p.expected(2000);p.render(23.45);return {settled,immediate:p.text()===p.expected(23.45)}})()");
+      assert(reducedAmount.settled&&reducedAmount.immediate,'live amount responds to a changing OS reduced-motion preference and shows the exact new amount');
+      await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+      const privacyAmount=await c.eval("(async()=>{const p=globalThis.__MYFINHUB_AMOUNT_PROBE;for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);p.render(789.12,true);const masked=p.text()==='••••••';p.render(456.78,false);const revealed=p.text()===p.expected(456.78);p.render(3.21,false,0);return {masked,revealed,zeroDuration:p.text()===p.expected(3.21)}})()");
+      assert(privacyAmount.masked&&privacyAmount.revealed&&privacyAmount.zeroDuration,'hidden amounts remain masked, reveal is exact, zero duration does not animate');
+      console.log('Live amount transition natural frame checks: '+JSON.stringify({retarget,reducedAmount,privacyAmount}));
+    }finally{
+      await c.eval("globalThis.__MYFINHUB_AMOUNT_PROBE?.dispose();delete globalThis.__MYFINHUB_AMOUNT_PROBE");
+      await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+    }
     // Mandatory OS reduced-motion override: no nonessential collection animation.
     await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     await c.send('Page.navigate',{url:`${baseUrl}?page=dashboard`});

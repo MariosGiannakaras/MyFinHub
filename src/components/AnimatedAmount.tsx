@@ -1,28 +1,50 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { money } from '../lib/format';
 
-export function AnimatedAmount({value,hidden=false,className='',duration=360}:{value:number;hidden?:boolean;className?:string;duration?:number}){
-  const previous=useRef(value);
-  const [display,setDisplay]=useState(value);
+let reducedMotionQuery:MediaQueryList|undefined;
+function motionQuery(){
+  return reducedMotionQuery??=window.matchMedia('(prefers-reduced-motion: reduce)');
+}
+function subscribeReducedMotion(notify:()=>void){
+  const query=motionQuery();
+  query.addEventListener('change',notify);
+  return()=>query.removeEventListener('change',notify);
+}
+function prefersReducedMotion(){return motionQuery().matches}
+function serverMotionSnapshot(){return true}
 
-  useEffect(()=>{
-    if(hidden){previous.current=value;setDisplay(value);return;}
-    const from=previous.current;
+export function AnimatedAmount({value,hidden=false,className='',duration=360}:{value:number;hidden?:boolean;className?:string;duration?:number}){
+  const reduced=useSyncExternalStore(subscribeReducedMotion,prefersReducedMotion,serverMotionSnapshot);
+  const [display,setDisplay]=useState(value);
+  const committedDisplay=useRef(value);
+  const previouslyHidden=useRef(hidden);
+  const immediate=hidden||reduced||!Number.isFinite(duration)||duration<=0;
+
+  // Retarget from the last committed sample, not the interrupted target.
+  useLayoutEffect(()=>{committedDisplay.current=display},[display]);
+  useLayoutEffect(()=>{
+    const reveal=previouslyHidden.current&&!hidden;
+    previouslyHidden.current=hidden;
+    const from=committedDisplay.current;
     const to=value;
-    previous.current=value;
-    if(!Number.isFinite(from)||!Number.isFinite(to)||from===to){setDisplay(to);return;}
+    if(immediate||reveal||!Number.isFinite(from)||!Number.isFinite(to)||from===to){
+      committedDisplay.current=to;
+      setDisplay(to);
+      return;
+    }
     const started=performance.now();
-    let frame=0;
+    let frame=0,cancelled=false;
     const tick=(now:number)=>{
-      const raw=Math.min(1,(now-started)/duration);
+      if(cancelled)return;
+      const raw=Math.max(0,Math.min(1,(now-started)/duration));
       const eased=1-Math.pow(1-raw,3);
-      setDisplay(from+(to-from)*eased);
+      setDisplay(raw===1?to:from+(to-from)*eased);
       if(raw<1)frame=requestAnimationFrame(tick);
     };
     frame=requestAnimationFrame(tick);
-    return()=>cancelAnimationFrame(frame);
-  },[value,hidden,duration]);
+    return()=>{cancelled=true;cancelAnimationFrame(frame)};
+  },[value,hidden,immediate,duration]);
 
   if(hidden)return <span className={`animated-amount masked ${className}`.trim()} aria-label="Κρυφό ποσό">••••••</span>;
-  return <span className={`animated-amount ${className}`.trim()}>{money.format(display)}</span>;
+  return <span className={`animated-amount ${className}`.trim()}>{money.format(immediate?value:display)}</span>;
 }
