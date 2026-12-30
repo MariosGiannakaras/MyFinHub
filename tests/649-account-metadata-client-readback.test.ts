@@ -105,6 +105,39 @@ describe('#649 I19.04 IBAN client catalog and revision acknowledgement',()=>{
     }
   );
 
+  it('rejects a stale editor revision after recovering a failed read without sending a PUT',async()=>{
+    const methods:string[]=[];
+    vi.stubGlobal('fetch',vi.fn(async(_url:RequestInfo|URL,init?:RequestInit)=>{
+      const method=String(init?.method??'GET');methods.push(method);
+      if(method!=='GET')throw new Error('A stale draft must not write');
+      return new Response(JSON.stringify(methods.length===1?{code:'TEMPORARY_FAILURE'}:{records:[{...record(),revision:4}]}),{status:methods.length===1?503:200});
+    }));
+    const client=await importClient();
+    const failed=await client.refreshAccountMetadata(true);
+    expect(failed.error).toBeTruthy();
+    expect(failed.records['account-one']).toBeUndefined();
+    await expect(client.saveAccountMetadata('account-one',null,0)).rejects.toThrow('άλλαξε μετά το άνοιγμα');
+    expect(methods).toEqual(['GET','GET']);
+    expect(client.getAccountMetadataSnapshot().records['account-one']).toMatchObject({...record(),revision:4});
+    expect(client.accountMetadataWriteNeedsReview('account-one')).toBe(false);
+  });
+
+  it('binds an explicit IBAN edit to the verified revision, rejecting a superseded editor',async()=>{
+    const requests:Array<{method:string;revision:string|null}>=[];
+    const nextIban='GB82WEST12345698765432';
+    vi.stubGlobal('fetch',vi.fn(async(_url:RequestInfo|URL,init?:RequestInit)=>{
+      const method=String(init?.method??'GET');
+      requests.push({method,revision:new Headers(init?.headers).get('if-match')});
+      return new Response(JSON.stringify(method==='GET'?{records:[{...record(),revision:4}]}:{record:{...record(),iban:nextIban,revision:5}}),{status:200});
+    }));
+    const client=await importClient();
+    await client.refreshAccountMetadata(true);
+    await expect(client.saveAccountMetadata('account-one',null,3)).rejects.toThrow('άλλαξε μετά το άνοιγμα');
+    expect(requests.map(x=>x.method)).toEqual(['GET']);
+    await expect(client.saveAccountMetadata('account-one',nextIban,4)).resolves.toMatchObject({iban:nextIban,revision:5});
+    expect(requests).toEqual([{method:'GET',revision:null},{method:'PUT',revision:'4'}]);
+  });
+
   it('uses the exact verified account revision after a cold catalog GET',async()=>{
     const methods:string[]=[],headers:Record<string,string>[]=[];
     vi.stubGlobal('fetch',vi.fn(async(_url:RequestInfo|URL,init?:RequestInit)=>{

@@ -259,6 +259,34 @@ try{
     await closeEditor();
   }
 
+  console.log('Account metadata QA: unavailable catalog and recovered revision cannot erase IBAN on a finance-only edit');
+  for(const [width,height,label] of [[1440,1000,'desktop'],[375,812,'mobile']]){
+    await viewport(width,height);
+    const url=new URL(baseUrl);url.searchParams.set('page','dashboard');url.searchParams.set('qaIbanReadFailed','1');
+    await c.send('Page.navigate',{url:url.href});
+    await waitFor("function(){return document.querySelector('[data-account-iban=\"piraeus-payroll\"]')?.textContent?.includes('IBAN μη διαθέσιμο')}",'failed catalog must not imply a missing IBAN');
+    const unavailable=await c.call("function(){const accounts=['piraeus-payroll','piraeus-savings'].map(id=>document.querySelector('[data-account-iban=\"'+id+'\"]'));return accounts.every(node=>node?.textContent?.includes('IBAN μη διαθέσιμο')&&!node.querySelector('button')&&!node.textContent.includes('Δεν έχει οριστεί'))&&document.querySelector('[data-account-iban=\"cash\"]')?.textContent?.includes('Πορτοφόλι')}");
+    assert(unavailable,'failed catalog must not imply a missing IBAN or a copyable identifier; cash keeps wallet identity');
+    await scrollTo('[data-account-id="piraeus-payroll"]');await noOverflow('failed IBAN read '+label);await screenshot('account-metadata-unavailable-'+label);
+    url.searchParams.set('page','settings');await c.send('Page.navigate',{url:url.href});
+    await waitFor("function(){return Boolean(document.querySelector('.settings-tablist'))}",'unavailable metadata Settings');
+    await clickText('.settings-tablist button','Λογαριασμοί');
+    await waitFor("function(){return Boolean(document.querySelector('.account-management-settings .logic-note[role=status]'))}",'unavailable metadata notice');
+    await openPayrollEditor();
+    await waitFor("function(){return Boolean(document.querySelector('#account-editor-iban-unavailable'))}",'unverified editor notice');
+    assert(await c.call("function(){const note=document.querySelector('#account-editor-iban-unavailable');const input=document.querySelector('.account-management-modal input[aria-describedby=\"account-editor-iban-unavailable\"]');return !!note&&input?.disabled===true&&input.value===''}"),'unknown IBAN cannot be edited or interpreted as empty');
+    await scrollTo('#account-editor-iban-unavailable');await screenshot('account-metadata-unverified-read-editor-'+label);
+    assert(await c.call("async function(){const client=await import('/src/lib/accountMetadataClient.ts');const result=await client.refreshAccountMetadata(true);return !result.error&&result.records['piraeus-payroll']?.revision===1}"),'synthetic catalog recovers with its prior verified IBAN');
+    assert(await c.call("function(){const input=document.querySelector('.account-management-modal input[aria-describedby=\"account-editor-iban-unavailable\"]');return input?.disabled===true&&input.value===''}"),'unverified IBAN draft remains non-editable after catalog recovery');
+    assert(await c.call("function(){const input=document.querySelector('.account-management-modal input[data-autofocus=\"true\"]');if(!(input instanceof HTMLInputElement)||input.disabled)return false;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set?.call(input,'Μισθοδοσία — δοκιμή');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));return true}"),'finance-only account name remains editable');
+    await clickText('.account-management-modal.is-edit button','Αποθήκευση');
+    await waitFor("function(){return !document.querySelector('.account-management-modal.is-edit')&&Boolean(document.querySelector('.account-management-message[role=status]'))}",'finance-only save receipt');
+    const kept=await c.call("async function(){const client=await import('/src/lib/accountMetadataClient.ts');const record=client.getAccountMetadataSnapshot().records['piraeus-payroll'];const row=document.querySelector('.account-management-row[data-account-id=\"piraeus-payroll\"]');return {kept:record?.revision===1&&record.iban?.endsWith('0695'),renamed:row?.textContent?.includes('Μισθοδοσία — δοκιμή'),financeWrites:Number(document.documentElement.dataset.qaSettingsDurableWrites||0),ibanWrites:Number(document.documentElement.dataset.qaIbanMetadataWrites||0)}}");
+    assert(kept.kept&&kept.renamed&&kept.financeWrites===1&&kept.ibanWrites===0,'finance-only save cannot erase recovered IBAN '+JSON.stringify(kept));
+    await openPayrollEditor();assert((await currentEditIban()).includes('0695'),'reopened verified editor exposes current formatted IBAN');
+    await closeEditor();await noOverflow('recovered account editor '+label);
+  }
+
   assert(runtimeErrors.length===0,`runtime exceptions: ${runtimeErrors.join(' | ')}`);assert(failedRequests.length===0,`network loading failures: ${failedRequests.join(' | ')}`);
   c.close();console.log('Account metadata rendered QA passed.');
 }finally{c?.close();child.kill('SIGTERM')}

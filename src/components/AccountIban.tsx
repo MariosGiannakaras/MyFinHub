@@ -43,7 +43,7 @@ export function AccountIban({accountId,variant='default',fallback,accountLabel}:
   };
   return <div className={`account-iban${compact?' account-iban-dashboard':''}`} data-account-iban={accountId}>
     {!compact?<span className="account-iban-label">IBAN</span>:null}
-    {metadata.loading&&!metadata.loaded?<span className="account-iban-value">Φόρτωση…</span>:iban?<span className="account-iban-value" title={visibleIban}>{visibleIban}</span>:<span className="account-iban-value muted">{fallback??'Δεν έχει οριστεί'}</span>}
+    {!metadata.loaded?<span className="account-iban-value">Φόρτωση…</span>:iban?<span className="account-iban-value" title={visibleIban}>{visibleIban}</span>:<span className="account-iban-value muted" title={!fallback&&metadata.error?'Δεν ήταν δυνατή η φόρτωση του IBAN. Επαναφόρτωσε την εφαρμογή.':undefined}>{fallback??(metadata.error?'IBAN μη διαθέσιμο':'Δεν έχει οριστεί')}</span>}
     {iban?<IconButton type="button" variant={compact?'quiet':'default'} className="inline-icon-action account-iban-copy" data-copy-error={copyError||undefined} aria-label={copyError?copyErrorLabel:copyLabel} title={copyError?copyErrorLabel:copyLabel} onClick={()=>void copy()}>{copied?<Check size={14} aria-hidden="true"/>:copyError?<X size={14} aria-hidden="true"/>:<Copy size={14} aria-hidden="true"/>}</IconButton>:null}
     {copied?<span className="sr-only" role="status" aria-live="polite">{copySuccessLabel}</span> : null}
     {copyError?<span className="sr-only" role="alert" aria-live="assertive">{copyErrorLabel}</span> : null}

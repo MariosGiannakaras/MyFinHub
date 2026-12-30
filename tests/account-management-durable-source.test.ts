@@ -110,6 +110,20 @@ describe('account-management durable settings/IBAN ordering (DV-FB04/07)',()=>{
     expect(client).toContain('if(unverifiedAccountWrites.has(accountId))throw new UnverifiedAccountMetadataWrite();');
     expect(client).toContain('return markUnverifiedAccountWrite(accountId,authEpoch());');
   });
+  it('does not convert an unverified or unchanged IBAN field into a metadata write',()=>{
+    expect(component).toContain('const verified=catalog.loaded&&!catalog.loading&&!catalog.error');
+    expect(component).toContain('ibanRevision:verified?(record?.revision??0):null');
+    expect(component).toContain('initialIban:normalizeIban(record?.iban)');
+    expect(component).toContain('disabled={busy||editor.ibanRevision===null}');
+    expect(component).toContain('editor.ibanRevision!==null&&(editor.source===\'new\'||normalizeIban(editor.iban)!==editor.initialIban)');
+    expect(component).toContain('await saveAccountMetadata(id,normalizeIban(editor.iban),editor.ibanRevision)');
+    const deletion=component.slice(component.indexOf('const confirmDelete=async()=>'),component.indexOf('const defaultOptions='));
+    expect(deletion.indexOf('if(!catalog.loaded||catalog.loading||catalog.error)')).toBeGreaterThan(0);
+    expect(deletion.indexOf('if(!catalog.loaded||catalog.loading||catalog.error)')).toBeLessThan(deletion.indexOf('await onChangeDurably(next)'));
+    expect(rendered).toContain('unverified IBAN draft remains non-editable after catalog recovery');
+    expect(rendered).toContain('finance-only save cannot erase recovered IBAN');
+  });
+
   it('retains the financial delete after its durable receipt even if ancillary IBAN cleanup fails',()=>{
     const deletion=component.slice(component.indexOf('const confirmDelete=async()=>'),component.indexOf('const defaultOptions='));
     expect(deletion.indexOf('await onChangeDurably(next)')).toBeLessThan(deletion.indexOf("await saveAccountMetadata(id,'')"));

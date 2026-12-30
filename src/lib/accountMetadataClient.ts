@@ -10,6 +10,9 @@ type AccountMetadataSnapshot={loaded:boolean;loading:boolean;records:Record<stri
 
 const QA_MODE=typeof location!=='undefined'&&location.pathname.endsWith('/qa.html');
 const QA_LOST_IBAN_RECEIPT=QA_MODE&&new URLSearchParams(location.search).has('qaIbanReceiptLost');
+// Explicit development-only failure/recovery case; ordinary QA and scored
+// performance fixtures retain their existing catalog and loading behavior.
+const QA_FAILED_IBAN_READ=import.meta.env.DEV&&QA_MODE&&new URLSearchParams(location.search).has('qaIbanReadFailed');
 const QA_UPDATED_AT='2026-08-17T12:00:00.000Z';
 const QA_RECORDS:Record<string,AccountMetadataRecord>={
   'piraeus-payroll':{accountId:'piraeus-payroll',iban:'GR1601101250000000012300695',revision:1,updatedAt:QA_UPDATED_AT},
@@ -70,7 +73,11 @@ function requestError(response:Response,payload:any,fallback:string){
 export async function refreshAccountMetadata(force=false){
   if(snapshot.loaded&&!force)return snapshot;
   if(pending)return pending;
-  if(QA_MODE)return publish({loaded:true,loading:false,records:snapshot.loaded?snapshot.records:{...QA_RECORDS},error:null});
+  if(QA_MODE){
+    if(QA_FAILED_IBAN_READ&&!force&&!snapshot.loaded)
+      return publish({loaded:true,loading:false,records:{},error:'Τα στοιχεία λογαριασμών δεν είναι διαθέσιμα αυτή τη στιγμή.'});
+    return publish({loaded:true,loading:false,records:snapshot.loaded&&!(QA_FAILED_IBAN_READ&&snapshot.error)?snapshot.records:{...QA_RECORDS},error:null});
+  }
   const epoch=authEpoch();
   publish({...snapshot,loading:true,error:null});
   // A synchronous subscriber can retire this scope before dispatch.
@@ -99,17 +106,25 @@ export async function refreshAccountMetadata(force=false){
   return pending;
 }
 
-export async function saveAccountMetadata(accountId:string,iban:string|null){
+/** An editor may supply the exact verified revision it originally displayed.
+ * A later catalog recovery must not silently turn an obsolete draft into a
+ * write against a newer revision. Other callers retain the current contract.
+ */
+export async function saveAccountMetadata(accountId:string,iban:string|null,expectedRevision?:number){
   const normalized=assertValidIban(iban);
+  const verifyDraftRevision=(revision:number)=>{
+    if(expectedRevision!==undefined&&expectedRevision!==revision)
+      throw new Error('Το IBAN άλλαξε μετά το άνοιγμα της επεξεργασίας. Έλεγξε τη νεότερη τιμή και δοκίμασε ξανά.');
+  };
   if(QA_MODE){
     if(unverifiedAccountWrites.has(accountId))throw new UnverifiedAccountMetadataWrite();
     const current=snapshot.records[accountId];
+    verifyDraftRevision(current?.revision??0);
     const record:AccountMetadataRecord={accountId,iban:normalized,revision:(current?.revision??0)+1,updatedAt:QA_UPDATED_AT};
     publish({...snapshot,loaded:true,loading:false,error:null,records:{...snapshot.records,[accountId]:record}});
-    if(QA_LOST_IBAN_RECEIPT){
+    if(QA_LOST_IBAN_RECEIPT||QA_FAILED_IBAN_READ)
       document.documentElement.dataset.qaIbanMetadataWrites=String(Number(document.documentElement.dataset.qaIbanMetadataWrites||0)+1);
-      return markUnverifiedAccountWrite(accountId,authEpoch());
-    }
+    if(QA_LOST_IBAN_RECEIPT)return markUnverifiedAccountWrite(accountId,authEpoch());
     return record;
   }
   // Bind this call to the owner session that initiated the save, BEFORE
@@ -130,6 +145,7 @@ export async function saveAccountMetadata(accountId:string,iban:string|null){
   // Never use that new-session revision to issue an old-session IBAN PUT.
   assertCurrentAuthScope(epoch);
   const current=snapshot.records[accountId];
+  verifyDraftRevision(current?.revision??0);
   let response:Response;
   try{
     response=await apiRequest('/api/account-metadata',{

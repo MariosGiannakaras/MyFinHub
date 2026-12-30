@@ -1922,6 +1922,28 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-091",
+      "title": "Unverified account metadata must not become an empty IBAN edit",
+      "category": "ui-shared",
+      "severity": "high",
+      "rootCause": "A failed cold catalog read sets loaded=true/error with no records. Dashboard showed the same missing-value message as a successful empty catalog. Account editor filled an unknown IBAN with an empty editable string and always wrote it after the finance receipt; a successful later read could turn that unknown into an acknowledged null write against the real existing revision. Even an unchanged verified draft could replay an obsolete value after refresh.",
+      "prevention": "Distinguish cold loading, verified absence and unavailable metadata in the shared compact presentation. Capture the verified catalog revision and original normalized value at editor open; disable unknown IBAN edits, skip unchanged/unknown metadata writes while preserving independent finance edits. Explicit edits must retain their verified original revision through actual client dispatch (including read recovery), rejecting a newer revision before PUT. Do not delete custom accounts while metadata absence is unverified. Keep finance-first receipt ordering, existing auth scope, server If-Match, uncertain-write block and explicit valid IBAN changes. Exercise real failed/recovered GET and stale/current revision tests; development-only synthetic read-failure/recovery browser path must prove no metadata write from the unknown draft and actual masked/unavailable states at desktop/mobile.",
+      "paths": [
+        "src/components/AccountIban.tsx",
+        "src/components/AccountManagementSettings.tsx",
+        "src/lib/accountMetadataClient.ts",
+        "scripts/account-metadata-qa.mjs"
+      ],
+      "guards": [
+        "tests/649-account-metadata-client-readback.test.ts",
+        "tests/account-management-durable-source.test.ts",
+        "tests/account-metadata.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

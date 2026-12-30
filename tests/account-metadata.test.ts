@@ -92,6 +92,10 @@ describe('account IBAN metadata',()=>{
     expect(accountManagerSource).toContain('useAccountMetadata');
     expect(accountManagerSource).toContain('saveAccountMetadata');
     expect(accountManagerSource).toContain('metadata.records[account.id]?.iban');
+    expect(accountIbanSource).toContain('!metadata.loaded?');
+    expect(accountIbanSource).toContain("metadata.error?'IBAN μη διαθέσιμο':'Δεν έχει οριστεί'");
+    expect(accountIbanSource).toContain("fallback??(metadata.error?");
+    expect(readFileSync(new URL('../scripts/account-metadata-qa.mjs',import.meta.url),'utf8')).toContain('failed catalog must not imply a missing IBAN');
   });
 });
 
