@@ -23,6 +23,11 @@ describe('Transactions scanability source contracts',()=>{
     expect(focusedQa).toContain('tablet rightmost transaction actions remain reachable');
     expect(approvedStyles).toContain('.transactions-approved-summary{grid-template-columns:repeat(2,minmax(0,1fr))}');
     expect(focusedQa).toContain('tablet revealed summary amounts stay within their own cards');
+    expect(approvedStyles).toContain('.transactions-approved-table .row-context-button,.transactions-detail-head button{width:30px;height:30px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;cursor:pointer}');
+    expect(approvedStyles).toContain('.transactions-approved-table .row-context-button{color:var(--accent)}');
+    expect(approvedStyles).toContain('.transactions-detail-head button{color:var(--text-secondary)}');
+    expect(approvedStyles).toContain('.transactions-approved :is(.mobile-transaction-list,.mobile-transaction-filters,.mobile-transaction-progress),.transactions-approved .transaction-searchbar.mobile-only{display:none}');
+    expect(approvedStyles).not.toContain('.transactions-approved .mobile-transaction-progress{display:none}');
   });
   it('checks the actual mobile brand accessibility name at zoom',()=>{expect(focusedQa).toContain('Accessibility.getPartialAXTree');expect(focusedQa).toContain("brandName.includes('MyFinHub')&&brandName.includes('Dashboard')")});
   it('shares the optional-note title projection across desktop, semantic and mobile rows, details, search and action labels (#649 M2a)',()=>{

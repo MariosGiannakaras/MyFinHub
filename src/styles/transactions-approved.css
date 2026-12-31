@@ -58,7 +58,8 @@
 .transactions-account-name{color:var(--text-secondary);font-weight:620;white-space:normal;overflow-wrap:anywhere}
 .transactions-approved-table td.amount{font-weight:800;text-align:right;white-space:nowrap}
 .transactions-approved-table td.balance{font-weight:650;color:var(--text-secondary);text-align:right;white-space:nowrap}
-.transactions-approved-table .row-context-button{width:30px;height:30px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;color:var(--accent);cursor:pointer}
+.transactions-approved-table .row-context-button,.transactions-detail-head button{width:30px;height:30px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;cursor:pointer}
+.transactions-approved-table .row-context-button{color:var(--accent)}
 .transactions-approved-table .row-context-button:hover{background:var(--accent-soft);color:var(--accent-hover)}
 .transactions-ledger-footer{min-height:58px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;color:var(--text-secondary);font-size:var(--ux-dense-label-size);background:var(--surface-inset);box-sizing:border-box}
 .transactions-load-more{min-height:40px;flex:0 0 auto}
@@ -66,12 +67,11 @@
 .transactions-approved-table th:is(:nth-child(2),:nth-child(3),:nth-child(4)){width:auto}
 .transactions-approved-table td:is(:nth-child(2),:nth-child(3),:nth-child(4)){min-width:145px}
 .transactions-approved .mobile-account-path{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
-.transactions-approved .mobile-transaction-progress{display:none}
 .transactions-detail-panel{min-height:420px;display:flex;flex-direction:column}
 @media(min-width:1181px) and (min-height:480px){.transactions-detail-panel{position:sticky;top:88px;align-self:start;min-height:0;max-height:calc(100dvh - 104px);overflow-y:auto}}
 .transactions-detail-head{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid var(--chart-grid)}
 .transactions-detail-head strong{font-size:14px;color:var(--ink)}
-.transactions-detail-head button{width:30px;height:30px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;color:var(--text-secondary);cursor:pointer}
+.transactions-detail-head button{color:var(--text-secondary)}
 .transactions-detail-empty{padding:24px;color:var(--text-secondary);font-size:var(--ux-dense-data-size)}
 .transactions-detail-content{display:flex;flex-direction:column;min-height:0;flex:1;padding:14px}
 .transactions-detail-hero{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;padding-bottom:18px;border-bottom:1px solid var(--chart-grid)}
