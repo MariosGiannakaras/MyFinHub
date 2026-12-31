@@ -10,6 +10,15 @@ const focusedQa=readFileSync(new URL('../scripts/transactions-scanability-qa.mjs
 const coordinator=readFileSync(new URL('../scripts/run-rendered-qa.mjs',import.meta.url),'utf8');
 
 describe('Transactions scanability source contracts',()=>{
+  it('preserves ordinary words and keyboard-reachable ledger columns in intermediate tablet widths',()=>{
+    expect(approvedStyles).toContain('@media(min-width:681px) and (max-width:980px)');
+    expect(approvedStyles).toContain('.transactions-approved-table{min-width:900px;table-layout:auto}');
+    expect(approvedStyles).toContain('.transactions-approved-table td:nth-child(2){min-width:12rem}');
+    expect(page).toContain('role="region" aria-label="Πίνακας συναλλαγών" tabIndex={0}');
+    expect(focusedQa).toContain('tablet ordinary category words stay whole in a named bounded scrollport');
+    expect(focusedQa).toContain('tablet keyboard horizontal scrolling');
+    expect(focusedQa).toContain('tablet rightmost transaction actions remain reachable');
+  });
   it('checks the actual mobile brand accessibility name at zoom',()=>{expect(focusedQa).toContain('Accessibility.getPartialAXTree');expect(focusedQa).toContain("brandName.includes('MyFinHub')&&brandName.includes('Dashboard')")});
   it('shares the optional-note title projection across desktop, semantic and mobile rows, details, search and action labels (#649 M2a)',()=>{
     expect(page).not.toContain('Χωρίς περιγραφή');

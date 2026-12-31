@@ -123,6 +123,41 @@ try{
   let dateControls=await dateControlState();assert(dateControls.rangeWidth>=229.5&&dateControls.shellWidths.length===2&&dateControls.shellWidths.every(width=>width>=104)&&dateControls.ordered&&!dateControls.overflow,'desktop date range keeps both full date controls separated and readable');
   await viewport(1112,834);await sleep(180);dateControls=await dateControlState();assert(dateControls.rangeWidth>=229.5&&dateControls.shellWidths.every(width=>width>=104)&&dateControls.ordered&&!dateControls.overflow,'tablet-width desktop filters reflow without crowding the date range');
   await viewport(834,1112);await sleep(180);const tabletTable=await c.call("function(){const ledger=document.querySelector('.transactions-ledger-panel'),detail=document.querySelector('.transactions-detail-panel'),table=document.querySelector('.transactions-approved-table'),wrap=document.querySelector('.transactions-approved-table-wrap');const headers=[...document.querySelectorAll('.transactions-approved-table thead th')].filter(node=>node.getClientRects().length>0);const lr=ledger?.getBoundingClientRect(),dr=detail?.getBoundingClientRect(),tr=table?.getBoundingClientRect(),wr=wrap?.getBoundingClientRect();return {stacked:Boolean(lr&&dr&&dr.top>=lr.bottom-1),tableContained:Boolean(tr&&wr&&tr.left>=wr.left-1&&tr.right<=wr.right+1),headerFits:headers.every(node=>node.scrollWidth<=node.clientWidth+1),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");assert(tabletTable.stacked&&tabletTable.headerFits&&!tabletTable.overflow,'tablet transaction table stacks details, scrolls inside its own region when needed, and keeps headers readable');await shot('transactions-tablet-desktop');
+  // A fitting outer table is insufficient if ordinary Greek words split
+  // into orphan letters. Inspect actual text ranges, scroll ownership and
+  // keyboard access to the existing rightmost row actions.
+  for(const [width,height,theme] of [[768,1024,'light'],[768,1024,'dark'],[834,1112,'light']]){
+    await viewport(width,height);
+    await c.call("async function(theme){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference(theme);await document.fonts.ready;await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}",[theme]);
+    const readable=await c.call(`function(){
+      const wrap=document.querySelector('.transactions-approved-table-wrap'),hint=document.querySelector('.transactions-ledger-scroll-hint');
+      const labels=[...wrap.querySelectorAll('tbody .transactions-category-cell>span:not(.finance-icon)')];
+      const failures=[];let words=0;
+      for(const label of labels){
+        const node=label.firstChild;
+        if(!node||node.nodeType!==Node.TEXT_NODE)continue;
+        for(const match of node.textContent.matchAll(/\\p{L}{4,20}/gu)){
+          if((node.textContent[match.index-1]||'').match(/\\p{L}/u)||(node.textContent[match.index+match[0].length]||'').match(/\\p{L}/u))continue;
+          words++;
+          const range=document.createRange();range.setStart(node,match.index);range.setEnd(node,match.index+match[0].length);
+          const lines=new Set([...range.getClientRects()].filter(rect=>rect.width>0).map(rect=>Math.round(rect.top)));
+          if(lines.size!==1)failures.push(match[0]);
+        }
+      }
+      wrap.scrollLeft=0;wrap.focus({preventScroll:true});
+      const right=wrap.scrollWidth-wrap.clientWidth;
+      return {words,failures,right,focused:document.activeElement===wrap,region:wrap.getAttribute('role'),hint:Boolean(hint?.getClientRects().length),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2};
+    }`);
+    assert(readable.words>=15&&readable.failures.length===0&&readable.right>0&&readable.focused&&readable.region==='region'&&readable.hint&&!readable.overflow,'tablet ordinary category words stay whole in a named bounded scrollport '+width+'/'+theme+': '+JSON.stringify(readable));
+    await c.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+    await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+    await waitFor("function(){return document.querySelector('.transactions-approved-table-wrap').scrollLeft>0}",'tablet keyboard horizontal scrolling');
+    const actions=await c.call("function(){const wrap=document.querySelector('.transactions-approved-table-wrap');wrap.scrollLeft=wrap.scrollWidth;const action=wrap.querySelector('tbody .row-context-button');const bounds=wrap.getBoundingClientRect(),r=action?.getBoundingClientRect();return Boolean(r&&r.left>=bounds.left-1&&r.right<=bounds.right+1&&wrap.scrollLeft>0)}");
+    assert(actions,'tablet rightmost transaction actions remain reachable in '+theme);
+    await shot('transactions-tablet-right-'+width+'-'+theme);
+    await c.call("function(){const wrap=document.querySelector('.transactions-approved-table-wrap');wrap.scrollLeft=0;wrap.blur();wrap.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'})}");
+    await shot('transactions-tablet-readable-'+width+'-'+theme);
+  }
   await viewport(1280,900);await sleep(180);
   await shot('transactions-baseline-desktop');
   for(const [width,theme] of [[1442,'light'],[1343,'dark']]){
