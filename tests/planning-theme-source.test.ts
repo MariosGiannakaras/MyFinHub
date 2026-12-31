@@ -14,6 +14,11 @@ describe('Planning theme surfaces',()=>{
     expect(responsive).toContain('.forecast-account.warning>span{color:var(--warning)}.forecast-account.danger>span{color:var(--error)}');
     expect(qa).toContain('responsive Planning scheduled names are complete and actions contained');
     expect(qa).toContain('responsive Planning scheduled and forecast status text contrast >=4.5:1');
+    expect(responsive).toContain('.forecast-movement-list>div>strong{flex:none;white-space:nowrap}');
+    expect(responsive).not.toContain('.scheduled-actions>button:not(.save-button),.scheduled-actions .app-tooltip>button{width:44px;height:44px;min-width:44px;min-height:44px}');
+    expect(responsive).toContain('.scheduled-actions>button:not(.save-button),.scheduled-actions .app-tooltip>button{width:44px;height:44px;min-width:44px;min-height:44px;padding:0}');
+    expect(qa).toContain('responsive Planning keeps forecast amount and currency together');
+    expect(qa).toContain('for(const revealed of [true,false])');
   });
   it('uses semantic surfaces for scheduled and forecast content',()=>{
     expect(css).toContain(':is(.planning-approved-desktop,.planning-wide-main)>.panel{border:1px solid var(--border-subtle);background:var(--surface)');
