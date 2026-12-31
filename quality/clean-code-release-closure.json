@@ -177,6 +177,86 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact source manually read at integrated develop c9e0bd468c3deea0602f75095fa6651940a73a08; tests/user-message-hardening.test.ts@36f1da512b4493d967a0023696c19d61bf868aac; protected #780 source18298526355 and actual job163736307228 tests. Ten tests of stable message examples, technical/length fallback and eight consumer source guards including metadata copy. Scope limited to tested patterns; helper heuristic is not an exhaustive secret-redaction boundary and remains separately pending review. All10 pass."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/calendarControl.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at ce7cd15194e918e7dece4faed1db960c8e86e0cf; unchanged against develop c9e0bd468c3deea0602f75095fa6651940a73a08; actual protected #780 validate job163736307228 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52889053371 passed tests/calendar-control.test.ts (6 tests). Scoped semantic review of responsibilities, dependencies, bounds, failure behavior, test intent and direct consumers; no whole-surface criterion verdict. src/lib/calendarControl.ts@2aa762e5af68dd4576fde6b466aebe7bc667f34f. Pure Gregorian grid/navigation; bounded supported dates, Monday/Sunday focus, undefined unrelated key vs null boundary, min/max and no selection mutation. AppDateInput supplies validated safe bounds, distinct focus and choose path. No unbounded iteration; fixed 42 positions. Tests directly reviewed cover leap years, 0001/9999, malformed date, invalid range, keyboard boundaries and partial destination months."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/calendar-control.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at ce7cd15194e918e7dece4faed1db960c8e86e0cf; unchanged against develop c9e0bd468c3deea0602f75095fa6651940a73a08; actual protected #780 validate job163736307228 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52889053371 passed tests/calendar-control.test.ts (6 tests). Scoped semantic review of responsibilities, dependencies, bounds, failure behavior, test intent and direct consumers; no whole-surface criterion verdict. tests/calendar-control.test.ts@efdfd5e878a90520afd8d1bf249425ee3b60aa09. Reviewed complete assertions against src/lib/calendarControl.ts@2aa762e5af68dd4576fde6b466aebe7bc667f34f. Pure Gregorian grid/navigation; bounded supported dates, Monday/Sunday focus, undefined unrelated key vs null boundary, min/max and no selection mutation. AppDateInput supplies validated safe bounds, distinct focus and choose path. No unbounded iteration; fixed 42 positions. Tests directly reviewed cover leap years, 0001/9999, malformed date, invalid range, keyboard boundaries and partial destination months."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/financeChartAxis.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at ce7cd15194e918e7dece4faed1db960c8e86e0cf; unchanged against develop c9e0bd468c3deea0602f75095fa6651940a73a08; actual protected #780 validate job163736307228 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52889053371 passed tests/649-finance-chart-axis.test.ts (4 tests). Scoped semantic review of responsibilities, dependencies, bounds, failure behavior, test intent and direct consumers; no whole-surface criterion verdict. src/lib/financeChartAxis.ts@9e2d2dd7f334782263454815504906ad8327d0f5. Display-only Greek currency format with finite-value guard, signed actual zero extent, explicit zero range, no invented 1 EUR maximum and deduplication by display label. Savings bounded month-day series (at most month lengths) supplies finite ledger-derived points; Planning consumes formatter only. Tests distinguish cent/tiny values, zero, signed ratios and sibling source contracts. No claim about arbitrary huge arrays or all chart accessibility."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/649-finance-chart-axis.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at ce7cd15194e918e7dece4faed1db960c8e86e0cf; unchanged against develop c9e0bd468c3deea0602f75095fa6651940a73a08; actual protected #780 validate job163736307228 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52889053371 passed tests/649-finance-chart-axis.test.ts (4 tests). Scoped semantic review of responsibilities, dependencies, bounds, failure behavior, test intent and direct consumers; no whole-surface criterion verdict. tests/649-finance-chart-axis.test.ts@5eb4ea9d5099646fef5eca2ed72e4c531e32ce85. Reviewed complete assertions against src/lib/financeChartAxis.ts@9e2d2dd7f334782263454815504906ad8327d0f5. Display-only Greek currency format with finite-value guard, signed actual zero extent, explicit zero range, no invented 1 EUR maximum and deduplication by display label. Savings bounded month-day series (at most month lengths) supplies finite ledger-derived points; Planning consumes formatter only. Tests distinguish cent/tiny values, zero, signed ratios and sibling source contracts. No claim about arbitrary huge arrays or all chart accessibility."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/monotoneChartPath.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at ce7cd15194e918e7dece4faed1db960c8e86e0cf; unchanged against develop c9e0bd468c3deea0602f75095fa6651940a73a08; actual protected #780 validate job163736307228 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52889053371 passed tests/monotone-chart-path.test.ts (3 tests). Scoped semantic review of responsibilities, dependencies, bounds, failure behavior, test intent and direct consumers; no whole-surface criterion verdict. src/lib/monotoneChartPath.ts@20139a99dfb449852abe71550fa8f57ced901c90. Pure display geometry, bounded internal index ranges, no mutation or ledger rounding, slopes from chronological points and harmonic mean tangents with zero at flat/turn intervals; same full-series tangents across split paths, linear fallback for non-increasing X. Dashboard consumer supplies generated coordinates and integer partition indexes. Tests check steep/flat segments, endpoint controls, derivative continuity, empty/single/identical dates; arbitrary invalid coordinates are not public input."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/monotone-chart-path.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at ce7cd15194e918e7dece4faed1db960c8e86e0cf; unchanged against develop c9e0bd468c3deea0602f75095fa6651940a73a08; actual protected #780 validate job163736307228 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52889053371 passed tests/monotone-chart-path.test.ts (3 tests). Scoped semantic review of responsibilities, dependencies, bounds, failure behavior, test intent and direct consumers; no whole-surface criterion verdict. tests/monotone-chart-path.test.ts@01c5eaa8591c6f6de06203dc1c2608394638337c. Reviewed complete assertions against src/lib/monotoneChartPath.ts@20139a99dfb449852abe71550fa8f57ced901c90. Pure display geometry, bounded internal index ranges, no mutation or ledger rounding, slopes from chronological points and harmonic mean tangents with zero at flat/turn intervals; same full-series tangents across split paths, linear fallback for non-increasing X. Dashboard consumer supplies generated coordinates and integer partition indexes. Tests check steep/flat segments, endpoint controls, derivative continuity, empty/single/identical dates; arbitrary invalid coordinates are not public input."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/cardNetworks.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at ce7cd15194e918e7dece4faed1db960c8e86e0cf; unchanged against develop c9e0bd468c3deea0602f75095fa6651940a73a08; actual protected #780 validate job163736307228 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52889053371 passed tests/card-networks.test.ts (3 tests). Scoped semantic review of responsibilities, dependencies, bounds, failure behavior, test intent and direct consumers; no whole-surface criterion verdict. src/lib/cardNetworks.ts@cbd252c7755235ce4f6bf31a9464e88bf201c3c2. Single closed map to bundled Visa/Mastercard assets with generic null for other networks, no external URL fetch or sensitive card data; typed identity and constant labels. CardNetworkMark and CanonicalCreditCardStack consume mapping, canonical renderer escapes asset URL and label. Tests verify both local asset mappings, brand-color contract and shared renderers; no independent asset-authenticity or vault review claim."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/card-networks.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at ce7cd15194e918e7dece4faed1db960c8e86e0cf; unchanged against develop c9e0bd468c3deea0602f75095fa6651940a73a08; actual protected #780 validate job163736307228 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52889053371 passed tests/card-networks.test.ts (3 tests). Scoped semantic review of responsibilities, dependencies, bounds, failure behavior, test intent and direct consumers; no whole-surface criterion verdict. tests/card-networks.test.ts@d9c07674f7706bf5b09d536d94477bc30d22605b. Reviewed complete assertions against src/lib/cardNetworks.ts@cbd252c7755235ce4f6bf31a9464e88bf201c3c2. Single closed map to bundled Visa/Mastercard assets with generic null for other networks, no external URL fetch or sensitive card data; typed identity and constant labels. CardNetworkMark and CanonicalCreditCardStack consume mapping, canonical renderer escapes asset URL and label. Tests verify both local asset mappings, brand-color contract and shared renderers; no independent asset-authenticity or vault review claim."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/cardPointerTilt.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at ce7cd15194e918e7dece4faed1db960c8e86e0cf; unchanged against develop c9e0bd468c3deea0602f75095fa6651940a73a08; actual protected #780 validate job163736307228 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52889053371 passed tests/card-pointer-tilt.test.ts (2 tests). Scoped semantic review of responsibilities, dependencies, bounds, failure behavior, test intent and direct consumers; no whole-surface criterion verdict. src/lib/cardPointerTilt.ts@57a98fb62cfedd8f62c4ac675ec04d1fc2b380aa. Shared pure geometry for actual finite browser pointer and stationary DOM bounds; zero-size fallback, clamp pointer and +/-6.5deg, no financial state. Browser-only gate allows mouse/pen and excludes OS/app reduced motion. Both direct callers capture stationary bounds and cancel queued frames on reset, use actual event coordinates. Tests assert center/edges/clamping, both consumers and cancel boundary; full consumer lifecycle and motion profiles remain separate."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/card-pointer-tilt.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at ce7cd15194e918e7dece4faed1db960c8e86e0cf; unchanged against develop c9e0bd468c3deea0602f75095fa6651940a73a08; actual protected #780 validate job163736307228 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52889053371 passed tests/card-pointer-tilt.test.ts (2 tests). Scoped semantic review of responsibilities, dependencies, bounds, failure behavior, test intent and direct consumers; no whole-surface criterion verdict. tests/card-pointer-tilt.test.ts@ffe3d2049c7e2f90dcae43771ae5c1ef23b6496e. Reviewed complete assertions against src/lib/cardPointerTilt.ts@57a98fb62cfedd8f62c4ac675ec04d1fc2b380aa. Shared pure geometry for actual finite browser pointer and stationary DOM bounds; zero-size fallback, clamp pointer and +/-6.5deg, no financial state. Browser-only gate allows mouse/pen and excludes OS/app reduced motion. Both direct callers capture stationary bounds and cancel queued frames on reset, use actual event coordinates. Tests assert center/edges/clamping, both consumers and cancel boundary; full consumer lifecycle and motion profiles remain separate."
     }
   ],
   "criteria": [],

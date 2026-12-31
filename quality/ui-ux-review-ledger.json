@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "bbf849d4f99aa478d500051476ec4eb2adc56841d38660a4d9e1a7f442668195",
+  "reviewedSourceDigest": "d5eeb5bd19bbb13e2cb6647f7624333f4618da6ec9d1fa0f632ce671d3707e39",
   "reviews": [
     {
       "ids": [
@@ -1360,6 +1360,28 @@
       "findingIds": [
         "FP-099"
       ]
+    },
+    {
+      "ids": [
+        "route:planning:tablet:light"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact d64f39b1db415d63b5e63c6630d82706dfcf1870/tree1d53cc4442067dc95e29df5e53dc343efe29156b https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18321467761; full original light tablet PNG directly inspected in native-resolution sections; CRC/SHA/dimensions/observed viewport/settled paint and coverage verified. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18322456509 measured actual labels, status contrast and revealed/masked amount row containment.",
+      "rationale": "Scoped masked baseline: complete two scheduled names, bounded actions, eleven account cards, visible warning/danger/success text, actual/pending/estimated distinctions and explanatory assumptions; all eight flow rows have amount/currency on one line. Privacy remains masked; separate chart reveal, tasks and other state/criterion/profile evidence not credited.",
+      "findingIds": [
+        "FP-100"
+      ]
+    },
+    {
+      "ids": [
+        "route:planning:tablet:dark"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact d64f39b1db415d63b5e63c6630d82706dfcf1870/tree1d53cc4442067dc95e29df5e53dc343efe29156b https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18321467761; full original dark tablet PNG directly inspected in native-resolution sections; CRC/SHA/dimensions/observed viewport/settled paint and coverage verified. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18322456509 measured actual labels, status contrast and revealed/masked amount row containment.",
+      "rationale": "Scoped masked baseline: complete two scheduled names, bounded actions, eleven account cards, visible warning/danger/success text, actual/pending/estimated distinctions and explanatory assumptions; all eight flow rows have amount/currency on one line. Privacy remains masked; separate chart reveal, tasks and other state/criterion/profile evidence not credited.",
+      "findingIds": [
+        "FP-100"
+      ]
     }
   ],
   "findings": [
@@ -1446,6 +1468,13 @@
       "verdict": "FIXED",
       "evidence": "Original settled tablet light/dark matrix18286982409 directly reviewed orphan category words. Actual diagnostic52889141029/18297908818: document986 at834, table900 within wrap699. Containing-block correction52889650367 actual before819/uncontained986/restored819, keyboard and label geometry PASS, then additional summary overflow corrected in exact38b322ebba2013068fc3ad80bb1630bf5d891ccd/tree23ce55f45c944226a601cc89e238534bfdf573ed focused52890685194 both jobs SUCCESS,59/59. Artifact18299701478 CRC/exact checkout/tree/66 PNGs; directly inspected768 dark ledger,768 light right actions and two-column readable revealed summary,834 light category rows. Exact four compatible blobs transferred from validated branch. Combined96 route matrix and exact raw CSS reduction remain pending. Exact corrected 6dedff45e41bb47084f15f35b7afb2174b343c1d/tree6dfc6eb95a6e43ed87c0e40eaf374b96fb737c27 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52938780121: both source and canonical96 route-theme jobs SUCCESS; measured raw CSS568238 bytes vs baseline573402, reduction5164 >=5120, hard budgets pass. Artifact https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52938780121/artifacts/18319436639 CRC, all96 PNG SHA/dimensions, observed viewport, settled collection and coverage identities independently verified; both complete tablet light/dark Transactions captures directly inspected.",
       "resolution": "Intrinsic readable ledger and positioned named keyboard scrollport, explicit scroll hint, two-column tablet summaries; equivalent CSS deduplication retains row-action/close-button tones and mobile display ownership. Actual focused keyboard scrolling, rightmost actions and revealed amount containment and final exact settled route evidence pass. Protected integration remains pending."
+    },
+    {
+      "id": "FP-100",
+      "severity": "medium",
+      "verdict": "FIXED",
+      "evidence": "Original tablet full images 18286982409 directly showed truncated scheduled names and dark status contrast lead. Independent focused 52940162789 verified corrected names/status. Combined matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52944098313/artifacts/18321031848 directly showed masked currency splitting. Exact d64f39b1db415d63b5e63c6630d82706dfcf1870/tree1d53cc4442067dc95e29df5e53dc343efe29156b https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518 all three jobs SUCCESS, 62 tests across8, raw CSS568177 bytes reduction5225 >=5120. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18322456509 CRC/exact checkout/tree, all51 PNGs decoded, six measured viewport/theme receipts each two names, fourteen status labels (4.5:1), eight revealed and eight masked amount rows with zero failures. Direct 768 dark masked and light revealed flows inspected. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18321467761 CRC/exact checkout/tree, all96 SHA/dimensions/observed viewport/settled paint/coverage identities and all8 row pixel receipts verified; both full tablet Planning images directly inspected.",
+      "resolution": "Semantic status tokens, wrapping names with bounded second action row, intrinsic nonwrapping amount/currency while labels wrap; remove redundant equal declarations for narrow touch sizing. No financial or privacy meaning changed. Protected integration remains pending."
     }
   ]
 }
