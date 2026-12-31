@@ -691,12 +691,14 @@
       "category": "ci-tooling",
       "severity": "medium",
       "rootCause": "The actual-browser real-stack screenshot was taken as soon as finance DOM data appeared. The Recurring summary grid, active table and paused list use 170–190ms shared staggered CSS entrance with child delays, so CDP could capture low-opacity content before animation completion.",
-      "prevention": "Before the Recurring persisted-state screenshot, wait for the genuinely visible grid/list/table rows to have no running rh-bank-in/rh-backdrop-in animation and computed opacity >=0.995. Keep production animation and finance state unchanged; reject screenshot evidence with transient invisible rows. Assert helper placement and gate in real-stack browser source tests. Apply the same live collection/ancestor opacity and pending/delayed animation guard to the routine full-page route matrix after route-specific changes. Exercise an actual paused transparent CSS entrance negative control with cleanup. Only after stable live paint, suppress the bounded shared collection animation scope for full-page CDP rasterization, compare node inventory and geometry, and remove temporary styles in finally; never force opacity or change product motion.",
+      "prevention": "Before the Recurring persisted-state screenshot, wait for the genuinely visible grid/list/table rows to have no running rh-bank-in/rh-backdrop-in animation and computed opacity >=0.995. Keep production animation and finance state unchanged; reject screenshot evidence with transient invisible rows. Assert helper placement and gate in real-stack browser source tests. Apply the same live collection/ancestor opacity and pending/delayed animation guard to the routine full-page route matrix after route-specific changes. Exercise an actual paused transparent CSS entrance negative control with cleanup. Only after stable live paint, suppress the bounded shared collection animation scope for full-page CDP rasterization, compare node inventory and geometry, and remove temporary styles in finally; never force opacity or change product motion. Require actual settled collection paint metadata in the routine evidence verifier, and reuse the established final screenshot row-label raster probe for populated Transactions/Recurring desktop/tablet captures after verified live paint, including negative missing/failed receipt fixtures. Keep the routine normal-motion preference and final static capture policy distinct. Recurring switches between the actual desktop table and card list at its container-width boundary; select exactly one visible composition before checking pixels and reject missing/mixed representations. Record the observed representation and retain the same minimum row-count and raster failure checks for both, including final screenshot callers.",
       "paths": [
         "scripts/real-stack-browser-e2e.ts",
         "tests/real-stack-browser-source.test.ts",
         "scripts/ui-ux-visual-evidence-qa.mjs",
-        "tests/649-bulk-ui-remediation-source.test.ts"
+        "tests/649-bulk-ui-remediation-source.test.ts",
+        "scripts/visual-evidence-store.mjs",
+        "scripts/final-screenshots-qa.mjs"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/649",
@@ -704,7 +706,8 @@
       ],
       "guards": [
         "tests/real-stack-browser-source.test.ts",
-        "tests/649-bulk-ui-remediation-source.test.ts"
+        "tests/649-bulk-ui-remediation-source.test.ts",
+        "tests/visual-evidence-provenance.test.ts"
       ]
     },
     {
@@ -1051,7 +1054,7 @@
       "category": "ci-tooling",
       "severity": "high",
       "rootCause": "Grouped Dependabot #749 updated root manifest/lock without synchronizing desktop file:.. snapshot; required validate failed the linked dependency contract despite other jobs passing.",
-      "prevention": "Check root/API/desktop lock v3 identity and dependency/engine maps, linked web snapshot/file link and pinned Windows tools before build/packaging; keep actual npm CI, security audits and required bundle gates. Reuse shared validator in focused version coherence tests.",
+      "prevention": "Check root/API/desktop lock v3 identity and dependency/engine maps, linked web snapshot/file link and pinned Windows tools before build/packaging; keep actual npm CI, security audits and required bundle gates. Reuse shared validator in focused version coherence tests. For reviewed desktop packaging security refreshes, reconcile the exact version assertions in tests/desktop-packaging-boundary.test.ts with the npm-generated manifest and lock, including all newly affected resolutions and development-only ownership. Run that existing focused test on the generated candidate before another protected CI cycle; a clean audit or coherent lockfile alone does not establish that the reviewed packaging contract still passes.",
       "paths": [
         "package.json",
         "package-lock.json",
@@ -1069,7 +1072,8 @@
       ],
       "guards": [
         "tests/release-version-coherence.test.ts",
-        "tests/clean-code-guards.test.ts"
+        "tests/clean-code-guards.test.ts",
+        "tests/desktop-packaging-boundary.test.ts"
       ]
     },
     {
@@ -2044,6 +2048,24 @@
       "guards": [
         "tests/savings-goal-projection-source.test.ts",
         "tests/planning-scenarios-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-097",
+      "title": "Adjacent explanatory text must retain its sentence boundary across responsive layouts",
+      "category": "ui-shared",
+      "severity": "low",
+      "rootCause": "Direct settled tablet Savings light and dark screenshots show the bold empty-goal title and the explanatory sentence touching as one word. Adjacent inline b and span nodes contain neither terminal punctuation nor separating text, while the desktop-only block styling concealed the omission.",
+      "prevention": "Keep a real sentence boundary and explicit whitespace in the shared responsive empty-goal markup; do not rely on desktop CSS display:block to separate words. Preserve privacy and shared-pool finance meaning. Assert exact source and actual visible no-goal explanation in every existing canonical route capture without changing layout or fixtures.",
+      "paths": [
+        "src/pages/SavingsPage.tsx",
+        "scripts/ui-ux-visual-evidence-qa.mjs"
+      ],
+      "guards": [
+        "tests/savings-page-source.test.ts"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
