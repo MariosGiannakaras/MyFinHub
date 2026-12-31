@@ -1,0 +1,72 @@
+name: Desktop security lock preparation (2026-12-31)
+on:
+  push:
+    branches: [fix/655-desktop-audit-20261231]
+permissions:
+  contents: read
+jobs:
+  generate-lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - name: Resolve all three patched desktop dependencies
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/desktop-audit-fix"
+          mkdir -p "$out"
+          git rev-parse HEAD > "$out/commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$out/tree.txt"
+          for spec in js-yaml@4.3.3 minimatch@11.0.25 tar@8.2.1; do
+            npm view "$spec" version dist engines dependencies --json > "$out/${spec%@*}-metadata.json"
+          done
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          const p='desktop/package.json',pkg=JSON.parse(fs.readFileSync(p,'utf8'));
+          if(pkg.devDependencies['js-yaml']!=='4.3.2'||pkg.overrides['tar@<8.1.6']!=='8.1.6'||pkg.overrides['minimatch@>=7.0.0 <=11.0.7']!=='11.0.10')throw new Error('Unexpected baseline');
+          pkg.devDependencies['js-yaml']='4.3.3';
+          pkg.overrides=Object.fromEntries(Object.entries(pkg.overrides).map(([k,v])=>k==='tar@<8.1.6'?['tar@<8.2.1','8.2.1']:k==='minimatch@>=7.0.0 <=11.0.7'?['minimatch@>=7.0.0 <11.0.25','11.0.25']:[k,v]));
+          fs.writeFileSync(p,JSON.stringify(pkg,null,2)+'\n');
+          JS
+          npm install --prefix desktop --package-lock-only --ignore-scripts --no-audit --no-fund
+          cp desktop/package.json desktop/package-lock.json "$out/"
+          node scripts/lockfile-coherence.mjs
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          import {isDeepStrictEqual} from 'node:util';
+          import {createHash} from 'node:crypto';
+          const path='desktop/package-lock.json';
+          const before=JSON.parse(execFileSync('git',['show','HEAD:'+path],{encoding:'utf8'})),after=JSON.parse(fs.readFileSync(path,'utf8'));
+          const keys=[...new Set([...Object.keys(before.packages),...Object.keys(after.packages)])];
+          const changes=Object.fromEntries(keys.filter(k=>!isDeepStrictEqual(before.packages[k],after.packages[k])).map(k=>[k,after.packages[k]??null]));
+          const versions=Object.entries(after.packages).filter(([k])=>/(^|\/)node_modules\/(tar|minimatch|js-yaml)$/.test(k));
+          const required={'tar':'8.2.1','minimatch':'11.0.25','js-yaml':'4.3.3'};
+          for(const [name,version] of Object.entries(required))if(after.packages['node_modules/'+name]?.version!==version)throw new Error('Unexpected resolved '+name);
+          if(versions.some(([k,v])=>v.dev!==true||k.endsWith('/tar')&&v.version!=='8.2.1'||k.endsWith('/js-yaml')&&v.version!=='4.3.3'||k.endsWith('/minimatch')&&Number(v.version.split('.')[0])>=7&&v.version!=='11.0.25'))throw new Error('Affected version or non-development dependency remains');
+          const canonical=JSON.stringify(after);
+          const receipt={changes,packageOrder:Object.keys(after.packages),topLevel:Object.fromEntries(Object.entries(after).filter(([key])=>key!=='packages')),sha256:createHash('sha256').update(canonical).digest('hex')};
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/desktop-audit-fix/lock-delta.json',JSON.stringify(receipt,null,2)+'\n');
+          console.log('LOCK_DELTA='+JSON.stringify({...receipt,packageOrder:undefined}));
+          console.log('LOCK_SHA256='+receipt.sha256);
+          console.log('Resolved '+JSON.stringify(versions.map(([k,v])=>[k,v.version])));
+          JS
+          git diff --stat
+      - name: Validate generated desktop dependency audit without changing policy
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm ci --prefix desktop --no-audit --no-fund
+          npm --prefix desktop run audit
+          npm --prefix desktop audit --audit-level=low --json | tee "$RUNNER_TEMP/desktop-audit-fix/audit.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: desktop-security-patched-lock
+          path: ${{ runner.temp }}/desktop-audit-fix/
+          if-no-files-found: error
