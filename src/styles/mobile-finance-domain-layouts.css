@@ -62,7 +62,7 @@
   .savings-source-list>div:last-child{border-bottom:0}
   .savings-source-list span{font-size:var(--ux-dense-label-size)}
   .savings-source-list b{font-size:var(--ux-dense-data-size)}
-  .saving-history>div{grid-template-columns:58px minmax(0,1fr) auto;gap:8px;min-height:48px;padding:8px 0;border-bottom:1px solid #e1e9f2}
+  .saving-history>div{gap:8px;min-height:48px;padding:8px 0;border-bottom:1px solid #e1e9f2}
   .saving-history>div:last-child{border-bottom:0}
   .saving-history>div>span{font-size:var(--ux-dense-label-size);color:var(--muted)}
   .saving-history b{font-size:var(--ux-dense-label-size)}
