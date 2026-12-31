@@ -2207,6 +2207,24 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-105",
+      "title": "Local performance build output must not become tracked source",
+      "category": "ci-tooling",
+      "severity": "low",
+      "rootCause": "The production-mode synthetic Vite fixture writes .performance-dist including hidden diagnostic source maps, but the root Git ignore list omitted this generated directory. Isolated Git reproduction with the exact current ignore content reported .performance-dist/assets/synthetic.js.map as untracked before correction; no actual generated output was found in the tracked inventory.",
+      "prevention": "Ignore only the root local performance output directory, including its generated source maps, while preserving the committed performance configuration and ordinary production source guards. Existing performance source test binds the configured output path and root ignore rule. Verify actual Git ignore behavior with a disposable synthetic repository.",
+      "paths": [
+        ".gitignore",
+        "vite.performance.config.ts"
+      ],
+      "guards": [
+        "tests/dashboard-performance-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
