@@ -59,6 +59,12 @@ describe('bank brand identity',()=>{
     const paymentCard=source('src/components/InteractivePaymentCard.tsx');
     const canonicalStack=source('src/components/CanonicalCreditCardStack.tsx');
     expect(dashboard).toContain('<BankBrandMark');
+    const planning=source('src/components/PlanningApprovedDesktop.tsx');
+    const planningMarks=planning.match(/<BankBrandMark[^>]+>/g)??[];
+    expect(planningMarks.length).toBe(5);
+    expect(planningMarks.every(mark=>mark.includes('surfaceTone="light"'))).toBe(true);
+    expect(source('src/components/AccountManagementSettings.tsx')).toContain('<BankBrandMark id={provider.id} name={provider.displayName} surfaceTone="light"/>');
+    expect(source('scripts/planning-forecast-qa.mjs')).toContain('Planning Revolut uses matching light plate artwork');
     expect(createDialog).toContain('<BankBrandMark');
     expect(paymentCard).toContain('role="wordmark"');
     expect(paymentCard).toContain('cardBrandSurfaceTone(card)');

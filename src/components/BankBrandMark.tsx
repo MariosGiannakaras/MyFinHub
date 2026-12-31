@@ -30,7 +30,7 @@ export function BankBrandMark({
   const registrySource=provider?'shared':'fallback';
 
   if(identityKey==='cash')return <span className="bank-brand-mark bankmark-cash" aria-hidden="true"><Banknote/></span>;
-  if(remoteUrl)return <span className={`bank-brand-mark bankmark-${identityKey} ${resolvedRole==='logo'?'compact':'wordmark'}`} aria-hidden="true" data-bank-brand={identityKey} data-bank-logo-source="provider-storage" data-provider-registry={registrySource}>
+  if(remoteUrl)return <span className={`bank-brand-mark bankmark-${identityKey} ${resolvedRole==='logo'?'compact':'wordmark'}`} aria-hidden="true" data-bank-brand={identityKey} data-bank-logo-source="provider-storage" data-provider-registry={registrySource} data-bank-brand-tone={resolvedTone}>
     <img className="bank-logo-image" src={remoteUrl} alt="" draggable={false}/>
   </span>;
   if(visualKey==='generic'||!asset)return <span className={`bank-brand-mark bankmark-${identityKey==='generic'?'generic':identityKey} bank-logo-fallback`} aria-hidden="true" data-bank-brand={identityKey} data-bank-logo-source="generic" data-provider-registry={registrySource}><Landmark/></span>;
