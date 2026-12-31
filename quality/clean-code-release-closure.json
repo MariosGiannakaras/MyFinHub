@@ -257,6 +257,118 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact source and tests read at ce7cd15194e918e7dece4faed1db960c8e86e0cf; unchanged against develop c9e0bd468c3deea0602f75095fa6651940a73a08; actual protected #780 validate job163736307228 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52889053371 passed tests/card-pointer-tilt.test.ts (2 tests). Scoped semantic review of responsibilities, dependencies, bounds, failure behavior, test intent and direct consumers; no whole-surface criterion verdict. tests/card-pointer-tilt.test.ts@ffe3d2049c7e2f90dcae43771ae5c1ef23b6496e. Reviewed complete assertions against src/lib/cardPointerTilt.ts@57a98fb62cfedd8f62c4ac675ec04d1fc2b380aa. Shared pure geometry for actual finite browser pointer and stationary DOM bounds; zero-size fallback, clamp pointer and +/-6.5deg, no financial state. Browser-only gate allows mouse/pen and excludes OS/app reduced motion. Both direct callers capture stationary bounds and cancel queued frames on reset, use actual event coordinates. Tests assert center/edges/clamping, both consumers and cancel boundary; full consumer lifecycle and motion profiles remain separate."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/routing.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/routing-not-found.test.ts (6 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. src/lib/routing.ts@ae116b165208adc57e31d01669ed390aae636ce3. Pure closed-set hash resolution, explicit legacy Review redirect, invalid nested/encoded/script-like route flagged not-found, no URL execution or mutable external state. App consumes resolution and uses replaceState only for the known redirect. Tests cover typed route/settings links, invalid hashes, privacy-safe 404, server routing and navigation focus contracts."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/routing-not-found.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/routing-not-found.test.ts (6 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. tests/routing-not-found.test.ts@55c03a601d66fdcb4c74577fc5e498ce16e8fc66. Reviewed complete assertions against src/lib/routing.ts@ae116b165208adc57e31d01669ed390aae636ce3. Pure closed-set hash resolution, explicit legacy Review redirect, invalid nested/encoded/script-like route flagged not-found, no URL execution or mutable external state. App consumes resolution and uses replaceState only for the known redirect. Tests cover typed route/settings links, invalid hashes, privacy-safe 404, server routing and navigation focus contracts."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/copyTextWithFallback.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/copy-text-with-fallback.test.ts (4 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. src/lib/copyTextWithFallback.ts@d29380718007717ad91fc428846fa973a8c078d1. Explicit owner-triggered browser clipboard write, legacy fallback fails when execCommand returns false, clears/removes temporary field even on throw, restores connected prior focus. Card consumer checks current secret request before copying and after result, distinguishes error from success. Tests cover native path, legacy success, false and exception cleanup. Full vault/session review remains separate."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/copy-text-with-fallback.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/copy-text-with-fallback.test.ts (4 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. tests/copy-text-with-fallback.test.ts@438d0b4b65fafdc2bacb597c791d72989933cee3. Reviewed complete assertions against src/lib/copyTextWithFallback.ts@d29380718007717ad91fc428846fa973a8c078d1. Explicit owner-triggered browser clipboard write, legacy fallback fails when execCommand returns false, clears/removes temporary field even on throw, restores connected prior focus. Card consumer checks current secret request before copying and after result, distinguishes error from success. Tests cover native path, legacy success, false and exception cleanup. Full vault/session review remains separate."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/modalScrollLock.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/modal-scroll-lock.test.ts (4 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. src/lib/modalScrollLock.ts@c6975769a221029a6d691178735eb5a5ccc0fe9c. Single shared browser scroll snapshot, reference-counted holders and idempotent releases, exact inline style and overscroll restoration only for last current holder; useModalFocus consumes returned original coordinates when destination does not own scroll. Tests cover both cleanup orders, stale duplicate release and overlapping holders."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/modal-scroll-lock.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/modal-scroll-lock.test.ts (4 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. tests/modal-scroll-lock.test.ts@adb8ba9eb04ea128151543d145fe35101dc51fca. Reviewed complete assertions against src/lib/modalScrollLock.ts@c6975769a221029a6d691178735eb5a5ccc0fe9c. Single shared browser scroll snapshot, reference-counted holders and idempotent releases, exact inline style and overscroll restoration only for last current holder; useModalFocus consumes returned original coordinates when destination does not own scroll. Tests cover both cleanup orders, stale duplicate release and overlapping holders."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/recurringCadence.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/recurring-cadence.test.ts (8 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. src/lib/recurringCadence.ts@a0b3946fa9990e1240261d4dc51717bb0dcdfcce. Typed monthly/yearly cadence, legacy defaults, bounded 1..120 interval, Gregorian helper rather than host date arithmetic, null on invalid/unsupported/stale bounded iteration, original anchor day restored after short months. recurring.ts consumes normalized cadence in date/paid-cycle/aggregate projections. Tests cover legacy, multi-month/year, leap/boundary, settled search exhaustion and active monthly equivalents; no broader recurring engine verdict."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/recurring-cadence.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/recurring-cadence.test.ts (8 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. tests/recurring-cadence.test.ts@24f45799c5102bdcd1b009f76dfbe5c6bc6c8680. Reviewed complete assertions against src/lib/recurringCadence.ts@a0b3946fa9990e1240261d4dc51717bb0dcdfcce. Typed monthly/yearly cadence, legacy defaults, bounded 1..120 interval, Gregorian helper rather than host date arithmetic, null on invalid/unsupported/stale bounded iteration, original anchor day restored after short months. recurring.ts consumes normalized cadence in date/paid-cycle/aggregate projections. Tests cover legacy, multi-month/year, leap/boundary, settled search exhaustion and active monthly equivalents; no broader recurring engine verdict."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "server/recurringCadenceValidation.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/recurring-cadence-validation.test.ts (6 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. server/recurringCadenceValidation.ts@3b1e77b4ba756f824282856ab9ee06bf64f8af66. Dedicated supplemental validator for typed finance state/data, strict unit and integer interval bounds, active nonmonthly anchor required, optional valid end date, recurring price history delegated, stable public INVALID_DATA. State and complete finance validators both call it. Tests cover legacy compatibility, anchored cadence, invalid intervals/dates, stopped historical items and seed data. No claim of entire HTTP/schema authorization review."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/recurring-cadence-validation.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/recurring-cadence-validation.test.ts (6 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. tests/recurring-cadence-validation.test.ts@7d0776165e9c29c087800261c62073b968af1802. Reviewed complete assertions against server/recurringCadenceValidation.ts@3b1e77b4ba756f824282856ab9ee06bf64f8af66. Dedicated supplemental validator for typed finance state/data, strict unit and integer interval bounds, active nonmonthly anchor required, optional valid end date, recurring price history delegated, stable public INVALID_DATA. State and complete finance validators both call it. Tests cover legacy compatibility, anchored cadence, invalid intervals/dates, stopped historical items and seed data. No claim of entire HTTP/schema authorization review."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/reviewedEventDeletion.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/reviewed-event-deletion.test.ts (2 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. src/lib/reviewedEventDeletion.ts@18a31da93665cdd5cf16097b86e042d354e131ce. Rechecks target and exact current linked fingerprint, fails with stable revision conflict before mutation, preserves unrelated rows, delegates explicit shared operation and linked repayment protection, invokes loan liability transition guard. App uses durable current-state recipe, synthetic QA shares owner. Tests cover principal/fee scope, unchanged original, changed target/member and linked repayment refusal; no actual data mutation or whole deletion domain verdict."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/reviewed-event-deletion.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/reviewed-event-deletion.test.ts (2 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. tests/reviewed-event-deletion.test.ts@4b4b6f3e4ca4a91b933e499a90fea16524128e3c. Reviewed complete assertions against src/lib/reviewedEventDeletion.ts@18a31da93665cdd5cf16097b86e042d354e131ce. Rechecks target and exact current linked fingerprint, fails with stable revision conflict before mutation, preserves unrelated rows, delegates explicit shared operation and linked repayment protection, invokes loan liability transition guard. App uses durable current-state recipe, synthetic QA shares owner. Tests cover principal/fee scope, unchanged original, changed target/member and linked repayment refusal; no actual data mutation or whole deletion domain verdict."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/eventDeletionImpact.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/reviewed-event-deletion-source.test.ts (1 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. src/lib/eventDeletionImpact.ts@2c6a5cb8b486bef57cec2e43657d60df0ba391ee. Pure review of target, explicit group/root/fee/repayment references and completed scheduled references, sorted copies for full-record fingerprint, explicit impact text; missing target returns null. Reviewed deletion consumes fingerprint immediately before current-state mutation. Behavioral test above covers metadata-only fee/shared edits and repayment; source test checks six route confirmations and shared durable App/QA boundary. Broader linked-domain integrity remains separate."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/reviewed-event-deletion-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source and tests read at 7c1302e21aedcefd027aafa6c27e3972a426fe80, unchanged against #781 protected tree; actual protected #781 validate job163921546728 in https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945379674 passed tests/reviewed-event-deletion-source.test.ts (1 tests). Scoped semantic review of responsibilities, dependencies, boundaries, failure behavior and direct consumers; no whole-surface criterion verdict. tests/reviewed-event-deletion-source.test.ts@d1d352446b6cc99573efbbdc2238246f115acdb9. Reviewed complete assertions against src/lib/eventDeletionImpact.ts@2c6a5cb8b486bef57cec2e43657d60df0ba391ee. Pure review of target, explicit group/root/fee/repayment references and completed scheduled references, sorted copies for full-record fingerprint, explicit impact text; missing target returns null. Reviewed deletion consumes fingerprint immediately before current-state mutation. Behavioral test above covers metadata-only fee/shared edits and repayment; source test checks six route confirmations and shared durable App/QA boundary. Broader linked-domain integrity remains separate."
     }
   ],
   "criteria": [],

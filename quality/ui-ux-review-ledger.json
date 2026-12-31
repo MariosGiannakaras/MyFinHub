@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "d5eeb5bd19bbb13e2cb6647f7624333f4618da6ec9d1fa0f632ce671d3707e39",
+  "reviewedSourceDigest": null,
   "reviews": [
     {
       "ids": [
@@ -1382,6 +1382,42 @@
       "findingIds": [
         "FP-100"
       ]
+    },
+    {
+      "ids": [
+        "route:loans:small-mobile:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact d64f39b1db415d63b5e63c6630d82706dfcf1870/tree1d53cc4442067dc95e29df5e53dc343efe29156b matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18321467761; full native-resolution small-mobile light Loans capture directly inspected; CRC/SHA/dimensions, observed viewport, privacy false, nontruncated settled paint verified. Loans source/style unchanged in responsive Planning and new shared-heading selector delta (Loans header not targeted). #781 protected Loans QA success.",
+      "rationale": "Scoped masked baseline: two distinct active loan/installment cards, count/progress and no fabricated payments, readable heading and sorting, edit/payment actions in flow, completed count and actual-payment explanation. Fixed mobile navigation covers the viewport fold by design; scroll/task/focus/contrast and other state obligations remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:loans:small-mobile:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact d64f39b1db415d63b5e63c6630d82706dfcf1870/tree1d53cc4442067dc95e29df5e53dc343efe29156b matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18321467761; full native-resolution small-mobile dark Loans capture directly inspected; CRC/SHA/dimensions, observed viewport, privacy false, nontruncated settled paint verified. Loans source/style unchanged in responsive Planning and new shared-heading selector delta (Loans header not targeted). #781 protected Loans QA success.",
+      "rationale": "Scoped masked baseline: two distinct active loan/installment cards, count/progress and no fabricated payments, readable heading and sorting, edit/payment actions in flow, completed count and actual-payment explanation. Fixed mobile navigation covers the viewport fold by design; scroll/task/focus/contrast and other state obligations remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:loans:mobile:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact d64f39b1db415d63b5e63c6630d82706dfcf1870/tree1d53cc4442067dc95e29df5e53dc343efe29156b matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18321467761; full native-resolution mobile light Loans capture directly inspected; CRC/SHA/dimensions, observed viewport, privacy false, nontruncated settled paint verified. Loans source/style unchanged in responsive Planning and new shared-heading selector delta (Loans header not targeted). #781 protected Loans QA success.",
+      "rationale": "Scoped masked baseline: two distinct active loan/installment cards, count/progress and no fabricated payments, readable heading and sorting, edit/payment actions in flow, completed count and actual-payment explanation. Fixed mobile navigation covers the viewport fold by design; scroll/task/focus/contrast and other state obligations remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:loans:mobile:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact d64f39b1db415d63b5e63c6630d82706dfcf1870/tree1d53cc4442067dc95e29df5e53dc343efe29156b matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18321467761; full native-resolution mobile dark Loans capture directly inspected; CRC/SHA/dimensions, observed viewport, privacy false, nontruncated settled paint verified. Loans source/style unchanged in responsive Planning and new shared-heading selector delta (Loans header not targeted). #781 protected Loans QA success.",
+      "rationale": "Scoped masked baseline: two distinct active loan/installment cards, count/progress and no fabricated payments, readable heading and sorting, edit/payment actions in flow, completed count and actual-payment explanation. Fixed mobile navigation covers the viewport fold by design; scroll/task/focus/contrast and other state obligations remain separate.",
+      "findingIds": []
     }
   ],
   "findings": [

@@ -7,6 +7,12 @@ const refinement=readFileSync(new URL('../src/styles/attention-approved-refineme
 const qa=readFileSync(new URL('../scripts/action-center-context-qa.mjs',import.meta.url),'utf8');
 
 describe('Attention post-v1.4 remediation contracts',()=>{
+  it('keeps the responsive legacy confirmation action intrinsic and checks both real label states',()=>{
+    expect(target).toContain('.legacy-confirmation-panel .attention-approved-group-link{min-height:44px;flex:none;white-space:nowrap;display:flex;');
+    expect(target).toContain('.legacy-confirmation-panel .attention-approved-group-title>div{min-width:0;overflow-wrap:anywhere}');
+    expect(qa).toContain('legacy confirmation toggle label contained');
+    expect(qa).toContain('for(const expanded of [false,true])');
+  });
   it('uses shared semantic colors in mobile Attention and measures actual contrast',()=>{
     const css=readFileSync(new URL('../src/styles/attention-contextual-actions.css',import.meta.url),'utf8');
     expect(css).toContain('.attention-summary-grid small{color:var(--text-secondary);font-size:var(--ux-small-size)');

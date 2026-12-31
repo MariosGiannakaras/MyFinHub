@@ -503,6 +503,31 @@ try{
   await navigate('attention','empty');assert(await c.call("function(){return (document.querySelector('.attention-empty')?.textContent||'').includes('Δεν υπάρχει κάτι που χρειάζεται άμεση ενέργεια')}") ,'empty attention state');const emptyApproved=await approvedAttentionState();assert(emptyApproved.total===0&&emptyApproved.allClearText.includes('Όλα υπό έλεγχο!'),'empty desktop Attention reserves true all-clear language for zero actionable items');assert(emptyApproved.groups.every(group=>group.emptyClass&&!group.hasTableHead&&!group.hasLink),'empty desktop Attention keeps all four categories compact and discoverable');await screenshot('action-center-empty-desktop');
   await navigate('attention','extreme',375,812);await noOverflow('attention mobile extreme');await noUnnamed('attention mobile extreme');await touchTargets('attention mobile extreme');await screenshot('action-center-mobile');
 
+  console.log('Mobile finance descriptions and legacy confirmation toggle retain complete readable text');
+  for(const [width,height] of [[320,740],[375,812]])for(const theme of ['light','dark'])for(const text of ['normal','large']){
+    const label=width+'-'+theme+'-'+text;
+    for(const page of ['savings','cards','lending','recurring']){
+      await navigate(page,'',width,height,text);
+      await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.setThemePreference(theme);await document.fonts.ready}",[theme]);
+      const proof=await c.call("function(){const nodes=[...document.querySelectorAll('.page-heading:has(+.savings-hero) p,.page-heading:has(+.card-workspace) p,.page-heading:has(+.credit-hero.receivable-hero) p,.page-heading:has(+.recurring-summary-grid) p')].filter(n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden');return {theme:document.documentElement.dataset.theme,text:document.documentElement.dataset.textSize,rows:nodes.map(n=>{const box=n.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(n);const rects=[...range.getClientRects()].filter(r=>r.width>.5);return {text:n.textContent,clamp:getComputedStyle(n).webkitLineClamp,contained:rects.length>0&&rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-2&&r.bottom<=box.bottom+2),height:n.clientHeight,scrollHeight:n.scrollHeight}})}}");
+      assert(proof.theme===theme&&proof.text===text&&proof.rows.length>=1&&proof.rows.every(row=>row.clamp==='none'&&row.contained&&row.scrollHeight<=row.height+1),'mobile finance heading text fully painted '+page+'/'+label+': '+JSON.stringify(proof));
+      await noOverflow('mobile finance heading '+page+'/'+label);
+      if(width===320&&text==='normal')await screenshot('mobile-finance-heading-'+page+'-'+label);
+      writeFileSync(`${evidenceDir}/mobile-finance-heading-${page}-${label}.json`,JSON.stringify(proof));
+    }
+    await navigate('attention','',width,height,text);
+    await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.setThemePreference(theme);await document.fonts.ready}",[theme]);
+    for(const expanded of [false,true]){
+      await waitFor("function(expanded){const b=document.querySelector('.attention-canonical-mobile .legacy-confirmation-toggle');return b?.getClientRects().length&&b.getAttribute('aria-expanded')===String(expanded)}",'visible legacy confirmation toggle state',[expanded]);
+      const proof=await c.call("function(){const b=document.querySelector('.attention-canonical-mobile .legacy-confirmation-toggle');b.scrollIntoView({block:'center',behavior:'instant'});const box=b.getBoundingClientRect(),host=b.closest('header').getBoundingClientRect(),title=b.parentElement.querySelector('.attention-approved-group-title').getBoundingClientRect(),range=document.createRange();const rects=[...b.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).flatMap(n=>{range.selectNodeContents(n);return [...range.getClientRects()]}).filter(r=>r.width>.5);const icon=b.querySelector('svg'),i=icon?.getBoundingClientRect();return {text:b.textContent,expanded:b.getAttribute('aria-expanded'),width:box.width,height:box.height,theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize,contained:rects.length>0&&rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1)&&b.scrollWidth<=b.clientWidth+1&&box.right<=host.right+1&&box.left>=title.right-1&&(!i?.width||i.left>=box.left-1&&i.right<=box.right+1)}}");
+      assert(proof.theme===theme&&proof.textSize===text&&proof.expanded===String(expanded)&&proof.text.includes(expanded?'Απόκρυψη':'Προβολή')&&proof.width>=40&&proof.height>=44&&proof.contained,'legacy confirmation toggle label contained '+label+'/'+expanded+': '+JSON.stringify(proof));
+      if(width===320&&text==='normal')await screenshot('attention-confirmation-toggle-'+label+'-'+expanded);
+      writeFileSync(`${evidenceDir}/attention-confirmation-toggle-${label}-${expanded}.json`,JSON.stringify(proof));
+      if(!expanded)await c.call("function(){document.querySelector('.attention-canonical-mobile .legacy-confirmation-toggle').click()}");
+    }
+    await noOverflow('expanded mobile legacy confirmation '+label);
+  }
+
   console.log('Action Center QA: mobile semantic contrast and real readability preferences');
   const attentionTextContrast=async(label,empty=false)=>{
     const rows=await c.call(`function(empty){

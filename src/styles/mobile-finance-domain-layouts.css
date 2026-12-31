@@ -14,7 +14,7 @@
   .page-heading:has(+.savings-hero) p,
   .page-heading:has(+.card-workspace) p,
   .page-heading:has(+.credit-hero.receivable-hero) p,
-  .page-heading:has(+.recurring-summary-grid) p{margin-top:3px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--ux-dense-label-size);line-height:1.45}
+  .page-heading:has(+.recurring-summary-grid) p{margin-top:3px;font-size:var(--ux-dense-label-size);line-height:1.45}
   .page-heading:has(+.card-workspace) .heading-actions,
   .page-heading:has(+.credit-hero.receivable-hero) .heading-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%}
   .page-heading:has(+.card-workspace) .heading-actions button,
