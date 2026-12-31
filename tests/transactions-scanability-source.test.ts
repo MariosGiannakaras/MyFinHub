@@ -17,6 +17,8 @@ describe('Transactions scanability source contracts',()=>{
     expect(approvedStyles).toContain('.transactions-approved-table td:nth-child(2){min-width:12rem}');
     expect(page).toContain('role="region" aria-label="Πίνακας συναλλαγών" tabIndex={0}');
     expect(focusedQa).toContain('tablet ordinary category words stay whole in a named bounded scrollport');
+    expect(approvedStyles).toContain('.transactions-approved-table-wrap{position:relative;');
+    expect(focusedQa).toContain('tablet scrollport contains positioned accessible labels');
     expect(focusedQa).toContain('tablet keyboard horizontal scrolling');
     expect(focusedQa).toContain('tablet rightmost transaction actions remain reachable');
   });

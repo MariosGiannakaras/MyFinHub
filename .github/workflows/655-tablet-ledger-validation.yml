@@ -5,6 +5,25 @@ on:
 permissions:
   contents: read
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --prefix api --no-audit --no-fund
+      - run: |
+          set -euo pipefail
+          git diff --check c208344a66726f549347ec90318a3c2bc09c8800 HEAD
+          npm run defects:preflight -- --base c208344a66726f549347ec90318a3c2bc09c8800
+          npm test -- tests/transactions-scanability-source.test.ts tests/transactions-remediation-source.test.ts tests/rendered-qa-source.test.ts
+          npm run build
   rendered:
     runs-on: ubuntu-latest
     timeout-minutes: 25
