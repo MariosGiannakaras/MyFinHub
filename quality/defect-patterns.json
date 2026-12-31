@@ -2129,6 +2129,64 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-101",
+      "title": "Mobile finance heading copy must preserve material semantic sentences",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Direct narrow Lending light/dark screenshots show a material financial explanation truncated by the shared two-line heading clamp. Some old adjacent-hero selectors no longer correspond to actual Savings and Cards composition.",
+      "prevention": "Remove the shared mobile heading clamp without changing typography or desktop. Verify the actual visible PageHeader description, not inferred sibling markup: exactly one fully painted paragraph at 320/375, both themes and normal/large text on Savings, Cards, Lending and Recurring; inspect full affected screenshots and preserve task actions.",
+      "paths": [
+        "src/styles/mobile-finance-domain-layouts.css",
+        "src/pages/LendingPage.tsx",
+        "src/components/PageHeader.tsx",
+        "scripts/action-center-context-qa.mjs"
+      ],
+      "guards": [
+        "tests/lending-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-102",
+      "title": "Legacy confirmation disclosure must fit its label without compressing adjacent meaning",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Actual mobile Attention screenshots show the disclosure label overflowing a shrinkable flex button; making only the button intrinsic left a very narrow adjacent explanatory text lane.",
+      "prevention": "Keep intrinsic nonwrapping action and adequate flexible title lane, permit whole action to wrap onto another line, preserve 44px height and actual semantics. Assert collapsed/expanded text Range containment, title width, separation, no overflow and both themes at 320/375 normal/large; inspect real captures.",
+      "paths": [
+        "src/styles/attention-approved-target.css",
+        "src/components/LegacyConfirmationPanel.tsx",
+        "scripts/action-center-context-qa.mjs"
+      ],
+      "guards": [
+        "tests/attention-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-103",
+      "title": "Expanded legacy confirmation rows must honor common money visibility",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Actual expanded 320px Attention capture on a masked workspace shows the historical transaction amount in clear text. LegacyConfirmationPanel receives no visibility state and formats the inline amount directly, unlike sibling historical rows.",
+      "prevention": "Pass required common money visibility from both desktop/mobile Attention instances; render inline historical amounts through existing StaticAmount, no separate persistent state. Assert actual masked/revealed/remasked visible row text and aria-label in both themes on desktop/320/375, preserve suggestion identity, explicit split editor semantics and all existing task guards.",
+      "paths": [
+        "src/components/LegacyConfirmationPanel.tsx",
+        "src/pages/AttentionPage.tsx",
+        "scripts/action-center-context-qa.mjs"
+      ],
+      "guards": [
+        "tests/attention-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

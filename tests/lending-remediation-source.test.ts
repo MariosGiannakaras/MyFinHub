@@ -5,6 +5,13 @@ const page=readFileSync(new URL('../src/pages/LendingPage.tsx',import.meta.url),
 const css=readFileSync(new URL('../src/styles/lending-approved-target.css',import.meta.url),'utf8');
 
 describe('Lending post-v1.4 remediation contracts',()=>{
+  it('keeps shared mobile finance descriptions fully visible rather than clamping meaning',()=>{
+    const shared=readFileSync(new URL('../src/styles/mobile-finance-domain-layouts.css',import.meta.url),'utf8');
+    const rendered=readFileSync(new URL('../scripts/action-center-context-qa.mjs',import.meta.url),'utf8');
+    expect(shared).toContain('.page-heading:has(+.recurring-summary-grid) p{margin-top:3px;font-size:var(--ux-dense-label-size);line-height:1.45}');
+    expect(rendered).toContain('mobile finance heading text fully painted');
+    expect(rendered).toContain("['savings','cards','lending','recurring']");
+  });
   it('wraps Greek names and raises the 320px history minimum text size, with real focused browser evidence (#649 I10.01/.05)',()=>{
     const mobile=readFileSync(new URL('../src/pages/LendingCompletion.css',import.meta.url),'utf8');
     const qa=readFileSync(new URL('../scripts/lending-remediation-qa.mjs',import.meta.url),'utf8');
