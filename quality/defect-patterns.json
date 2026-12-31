@@ -2110,6 +2110,25 @@
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655",
         "https://github.com/MariosGiannakaras/MyFinHub/pull/781"
       ]
+    },
+    {
+      "id": "FP-100",
+      "title": "Responsive Planning names, status contrast and currency must stay readable",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Actual tablet light/dark route captures truncated scheduled names and used hardcoded status tones; narrow lower-flow rows separated the currency symbol from masked values because flex shrink permitted amount wrapping.",
+      "prevention": "Use the existing semantic theme tokens for forecast and scheduled status, wrap names with contained second-row actions at intermediate widths, and reserve intrinsic nonwrapping amount/currency space while labels wrap. Keep existing narrow touch sizing and privacy semantics. Assert actual name and status presentation including 4.5:1 contrast, masked/revealed flow Range geometry, containment and disclosure in both themes and representative responsive widths, plus exact CSS reduction and canonical route matrix.",
+      "paths": [
+        "src/styles/planning-forecast-workspace.css",
+        "src/pages/PlanningPage.tsx",
+        "scripts/planning-forecast-qa.mjs"
+      ],
+      "guards": [
+        "tests/planning-theme-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

@@ -298,6 +298,42 @@ try{
   await navigate('',1440,1000,'large');
   await navigate('',375,812);await noOverflow('planning mobile');await noUnnamed('planning mobile');await touchTargets('planning mobile');assert(await c.call("function(){const control=document.querySelector('.horizon-control');const actions=document.querySelector('.scheduled-actions');return Boolean(control&&actions&&getComputedStyle(control).width!=='0px')}") ,'mobile keeps horizon and scheduled actions usable');await screenshot('planning-forecast-mobile');
 
+  console.log('Planning QA: responsive scheduled names and forecast status presentation');
+  for(const [width,height] of [[768,1024],[834,1112],[375,812]]){
+    await navigate('',width,height);
+    for(const theme of ['light','dark']){
+      assert(await c.call("async function(theme){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference(theme);await document.fonts.ready;return document.documentElement.dataset.theme===theme}",[theme]),'responsive Planning theme applied');
+      const labels=await c.call(inspectIconPresentation.toString(),['.scheduled-row .scheduled-title b','label']);
+      const statuses=await c.call(inspectIconPresentation.toString(),['.scheduled-row .scheduled-status,.forecast-account>span,.forecast-assumptions summary','text']);
+      const structure=await c.call("function(){const rows=[...document.querySelectorAll('.scheduled-row')].filter(n=>n.getClientRects().length);return {count:rows.length,names:rows.map(r=>r.querySelector('.scheduled-title b')?.textContent),contained:rows.every(r=>{const b=r.getBoundingClientRect();const title=r.querySelector('.scheduled-title b'),actions=r.querySelector('.scheduled-actions');const t=title.getBoundingClientRect(),a=actions.getBoundingClientRect();return getComputedStyle(title).textOverflow!=='ellipsis'&&t.right<=b.right+1&&a.left>=b.left-1&&a.right<=b.right+1&&a.top>=t.bottom-1})}}");
+      assert(labels.count===structure.count&&labels.count>=2&&labels.failures.length===0&&structure.contained,'responsive Planning scheduled names are complete and actions contained '+width+'/'+theme+': '+JSON.stringify({labels,structure}));
+      assert(statuses.theme===theme&&statuses.count>=12&&statuses.failures.length===0,'responsive Planning scheduled and forecast status text contrast >=4.5:1 '+width+'/'+theme+': '+JSON.stringify(statuses));
+      await noOverflow('responsive Planning '+width+'/'+theme);
+      // Keep amount and currency together in the actual lower flow list, including
+      // masked values and the mobile disclosure. Text wraps in the label lane.
+      const showFlows=await c.call("function(){const list=document.querySelector('.forecast-movement-list'),button=document.querySelector('.planning-mobile-disclosure');if(list?.getClientRects().length)return true;if(button?.getClientRects().length&&button.getAttribute('aria-expanded')==='false'){button.click();return true}return false}");
+      assert(showFlows,'responsive Planning exposes known flows');
+      await waitFor("function(){return Boolean(document.querySelector('.forecast-movement-list')?.getClientRects().length)}",'visible forecast flows');
+      const movementProof=[];
+      for(const revealed of [true,false]){
+        assert(await c.call("function(revealed){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(n=>n.getClientRects().length);if(!b)return false;if((b.getAttribute('aria-pressed')==='true')!==revealed)b.click();return true}",[revealed]),'forecast privacy control');
+        await waitFor("function(revealed){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(n=>n.getClientRects().length);const amounts=[...document.querySelectorAll('.forecast-movement-list>div>strong')];return b?.getAttribute('aria-pressed')===String(revealed)&&amounts.length>=2&&amounts.every(n=>n.textContent.includes('••••••')!==revealed)}",'forecast flow privacy state',[revealed]);
+        const amounts=await c.call("function(){const rows=[...document.querySelectorAll('.forecast-movement-list>div')].filter(n=>n.getClientRects().length);const failures=[];for(const row of rows){const a=row.querySelector('strong'),label=row.querySelector('span'),range=document.createRange();range.selectNodeContents(a);const rects=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0),box=row.getBoundingClientRect(),l=label.getBoundingClientRect(),s=a.getBoundingClientRect();const single=rects.length>0&&rects.every(r=>Math.abs(r.top-rects[0].top)<=1);const fits=rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1);const separated=s.right<=l.left+1||s.left>=l.right-1||s.top>=l.bottom-1||s.bottom<=l.top+1;if(!single||!fits||!separated)failures.push({text:a.textContent,single,fits,separated})}return {count:rows.length,failures}}");
+        assert(amounts.count>=2&&amounts.failures.length===0,'responsive Planning keeps forecast amount and currency together '+width+'/'+theme+'/'+revealed+': '+JSON.stringify(amounts));
+        movementProof.push({revealed,...amounts});
+        if(width===768){await c.call("function(){document.querySelector('.forecast-movement-list').scrollIntoView({block:'start',behavior:'instant'})}");await screenshot('planning-responsive-flows-'+width+'-'+theme+'-'+(revealed?'revealed':'masked'))}
+      }
+      assert(await c.call("function(){const b=[...document.querySelectorAll('#main-workspace .privacy-toggle')].find(n=>n.getClientRects().length);if(!b)return false;if(b.getAttribute('aria-pressed')==='false')b.click();return true}"),'restore Planning reveal for next theme');
+      await waitFor("function(){return [...document.querySelectorAll('#main-workspace .privacy-toggle')].some(n=>n.getClientRects().length&&n.getAttribute('aria-pressed')==='true')}",'Planning reveal restored');
+      await noOverflow('responsive Planning flows '+width+'/'+theme);
+      writeFileSync(`${evidenceDir}/planning-responsive-${width}-${theme}.json`,JSON.stringify({width,height,theme,labels,statuses,structure,movementProof},null,2));
+      await c.call("function(){document.querySelector('.scheduled-panel').scrollIntoView({block:'start',behavior:'instant'})}");
+      await screenshot('planning-responsive-scheduled-'+width+'-'+theme);
+      await c.call("function(){document.querySelector('.forecast-account-grid').scrollIntoView({block:'start',behavior:'instant'})}");
+      await screenshot('planning-responsive-forecast-'+width+'-'+theme);
+    }
+  }
+
   console.log('Planning QA: isolated what-if scenario remains nonposting and mobile-safe');
   await navigate('',1440,1000);
   const realBeforeScenario=await currentLiquidity();
