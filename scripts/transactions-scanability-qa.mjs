@@ -134,6 +134,8 @@ try{
   for(const [width,height,theme] of [[768,1024,'light'],[768,1024,'dark'],[834,1112,'light']]){
     await viewport(width,height);
     await c.call("async function(theme){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference(theme);await document.fonts.ready;await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}",[theme]);
+    const summary=await c.call(`function(){const cards=[...document.querySelectorAll('.transactions-approved-summary .transactions-summary-card')];const failures=[];const values=cards.map(card=>{const amount=card.querySelector('.transactions-summary-copy strong');const bounds=card.getBoundingClientRect();const range=document.createRange();range.selectNodeContents(amount);for(const r of range.getClientRects())if(r.left<bounds.left-1||r.right>bounds.right+1||r.top<bounds.top-1||r.bottom>bounds.bottom+1)failures.push(amount.textContent);return amount.textContent});return {count:cards.length,columns:new Set(cards.map(card=>Math.round(card.getBoundingClientRect().left))).size,values,failures}}`);
+    assert(summary.count===4&&summary.columns===2&&summary.values.every(value=>value&&!value.includes('••••••'))&&summary.failures.length===0,'tablet revealed summary amounts stay within their own cards '+width+'/'+theme+': '+JSON.stringify(summary));
     const readable=await c.call(`function(){
       const wrap=document.querySelector('.transactions-approved-table-wrap'),hint=document.querySelector('.transactions-ledger-scroll-hint');
       const labels=[...wrap.querySelectorAll('tbody .transactions-category-cell>span:not(.finance-icon)')];
