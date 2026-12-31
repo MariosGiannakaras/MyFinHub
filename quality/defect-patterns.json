@@ -1054,7 +1054,7 @@
       "category": "ci-tooling",
       "severity": "high",
       "rootCause": "Grouped Dependabot #749 updated root manifest/lock without synchronizing desktop file:.. snapshot; required validate failed the linked dependency contract despite other jobs passing.",
-      "prevention": "Check root/API/desktop lock v3 identity and dependency/engine maps, linked web snapshot/file link and pinned Windows tools before build/packaging; keep actual npm CI, security audits and required bundle gates. Reuse shared validator in focused version coherence tests.",
+      "prevention": "Check root/API/desktop lock v3 identity and dependency/engine maps, linked web snapshot/file link and pinned Windows tools before build/packaging; keep actual npm CI, security audits and required bundle gates. Reuse shared validator in focused version coherence tests. For reviewed desktop packaging security refreshes, reconcile the exact version assertions in tests/desktop-packaging-boundary.test.ts with the npm-generated manifest and lock, including all newly affected resolutions and development-only ownership. Run that existing focused test on the generated candidate before another protected CI cycle; a clean audit or coherent lockfile alone does not establish that the reviewed packaging contract still passes.",
       "paths": [
         "package.json",
         "package-lock.json",
@@ -1072,7 +1072,8 @@
       ],
       "guards": [
         "tests/release-version-coherence.test.ts",
-        "tests/clean-code-guards.test.ts"
+        "tests/clean-code-guards.test.ts",
+        "tests/desktop-packaging-boundary.test.ts"
       ]
     },
     {
