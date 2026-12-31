@@ -1688,6 +1688,24 @@
       "findingIds": [
         "FP-104"
       ]
+    },
+    {
+      "ids": [
+        "route:recurring:mobile:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact full route-theme matrix artifact18333048058 checkout ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17, all96 PNG SHA/dimensions/settled collection/viewport/fixture verified. Direct actual 375x2301 full images inspected. Recurring owning markup unchanged, exact potentially shared mobile-finance-domain-layouts.css/attention-approved-target.css/savings-desktop-composition.css/savings-workflow-history.css OIDs compared identical at current develop; other subsequent delta confined to Attention/legacy confirmation/Savings checks and tracking. Current #785 actual recurring-remediation, recurring-service-brand and cadence rendered QA PASS. Exact PNG SHA256 e2a43de6c7ceb375b6ea6734ba8b28ebf0b90f979c43b932ec69a9936d3bdb9f. Observed375x812 viewport.",
+      "rationale": "Scoped baseline: full header, separate monthly estimate/next obligation and actual paid/pending/overdue meaning, two active cards with explicit due dates and account, visible payment/context actions, linked loan and actual-payment empty state, masked values. Sticky navigation overlays initial viewport and visible focus outline belongs to captured state; scroll/focus/contrast/all cadence and actual payment tasks separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:recurring:mobile:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact full route-theme matrix artifact18333048058 checkout ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17, all96 PNG SHA/dimensions/settled collection/viewport/fixture verified. Direct actual 375x2301 full images inspected. Recurring owning markup unchanged, exact potentially shared mobile-finance-domain-layouts.css/attention-approved-target.css/savings-desktop-composition.css/savings-workflow-history.css OIDs compared identical at current develop; other subsequent delta confined to Attention/legacy confirmation/Savings checks and tracking. Current #785 actual recurring-remediation, recurring-service-brand and cadence rendered QA PASS. Exact PNG SHA256 641da8a8a19b7675a653527bf14f35b2ea39d5c82da31108c154c72c81b6d32b. Observed375x812 viewport.",
+      "rationale": "Scoped baseline: full header, separate monthly estimate/next obligation and actual paid/pending/overdue meaning, two active cards with explicit due dates and account, visible payment/context actions, linked loan and actual-payment empty state, masked values. Sticky navigation overlays initial viewport and visible focus outline belongs to captured state; scroll/focus/contrast/all cadence and actual payment tasks separate.",
+      "findingIds": []
     }
   ],
   "findings": [
