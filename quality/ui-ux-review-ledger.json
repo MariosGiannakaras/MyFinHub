@@ -1270,6 +1270,33 @@
       "evidence": "Complete exact blob src/components/ExpenseAnalysisPanel.css@d92cef3e9cabd0edbcbc3439bbc76e703dc45863 directly read on 9cf3195acaafa295c0fdf27dbb5655424872d073, OID independently matched protected source18276865383. Actual #778 protected52836440770 tests and selected image evidence as noted. No changed runtime owner since protected source.",
       "rationale": "Complete component-owned layout stylesheet: actual panel container-width query, minmax zero tracks and long text wrapping, one column below500, no parallel page-specific override. Protected expense-analysis-source1 and Reports source/runtime gates. Scoped layout-owner source review; complete rendered analysis rows, data semantics and accessibility/contrast tasks remain separate.",
       "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/bankBrands.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact blob src/lib/bankBrands.ts@65baaf5b5fdb7ff275adedd969ff48d57b4b5f3a directly read from current develop c208344a66726f549347ec90318a3c2bc09c8800; exact OID independently matched protected source18291804686. Candidate52883482748 five actual rendered siblings PASS; provider dark list artifact18296241093 directly inspected. Scoped source disposition only.",
+      "rationale": "Complete local asset registry and normalized supported identity inference, deliberate unsupported/generic fallback and canonical card labels; authentic local assets and named provider catalog take precedence. Existing provider-brand, card and Dashboard rendered siblings PASS; full official asset provenance and every custom-name inference remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/providerBrandAssets.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact blob src/lib/providerBrandAssets.ts@a218e21162134066833dc3b10ddaa34d4892f9a1 directly read from current develop c208344a66726f549347ec90318a3c2bc09c8800; exact OID independently matched protected source18291804686. Candidate52883482748 five actual rendered siblings PASS; provider dark list artifact18296241093 directly inspected. Scoped source disposition only.",
+      "rationale": "Complete explicit surface-tone binding and role-specific fallback order, opposite variant excluded from legacy ranked candidates, stable sort and independent card surface selection. Existing provider tile and candidate Planning actual registered asset assertions, provider management/cards/QA PASS. Legacy default URL fallback and every external catalog/asset failure remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:planning:desktop:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Independent checkpoint8240349231 directly reviewed original settled full desktop light PNG from18286982409 (exact checkout9cf3195acaafa295c0fdf27dbb5655424872d073, SHA51cc6b040370e83970a04283d2f35d5503917743bb92223a25a8b872ee53f1ee). Full matrix CRC/SHA/dimensions/settled paint reverified. Explicit light tone matches prior light theme selection; current actual Planning QA52883482748 PASS.",
+      "rationale": "Scoped baseline light: two readable scheduled rows, explicit projected liquidity horizons, eleven bounded account cards, masking and no-posting hypothetical action. Dark route still pending corrected full/scroll visual evidence; other tasks and universal contrast separate.",
+      "findingIds": []
     }
   ],
   "findings": [
@@ -1342,6 +1369,13 @@
       "verdict": "FIXED",
       "evidence": "Actual settled matrix18265422991 original full Savings tablet light/dark images directly inspected and all96 source PNG hashes/paint receipts reverified; no-goal title touches next sentence as 'στόχοΤο'. Exact SavingsPage.tsx@f1c164daf6e9f3666dc24e35561d1f5d9da51ffb confirms adjacent b/span with no whitespace or punctuation. Desktop block styling in savings-desktop-composition.css masks issue. Candidate adds sentence punctuation and explicit whitespace in same shared JSX; source and visible canonical matrix guard prepared. Exact candidate9cf3195acaafa295c0fdf27dbb5655424872d073/tree3b07243ccaac6397a3137143dfe0a947b1cc54ae focused52861410688 SUCCESS,92/92 tests across7,97 patterns/106 guards. Artifact18286982409 CRC/exact checkout/tree/full manifest and all96 PNG SHA/dimensions/observed viewport/settled paint verified. Actual no-goal explanation boundary assertion passes at all eight Savings cells. Direct corrected full tablet light/dark and desktop light/dark images inspected; sentence boundary readable, amounts masked.",
       "resolution": "Shared JSX terminal punctuation and explicit whitespace; no finance, privacy, layout or style change. Actual focused proof accepted, normal protected review pending."
+    },
+    {
+      "id": "FP-098",
+      "severity": "medium",
+      "verdict": "OPEN",
+      "evidence": "Original settled Planning dark full image18286982409 and checkpoint8240349231 show white Revolut on light plate. Actual owning markup and base gradient prove mismatch. Candidate6e12e6a21ea819c1e31a59814865b04040b04d95 uses existing surfaceTone light in Planning and Settings fixed picker, keeps theme-backed Dashboard/account rows and card tone. Five actual rendered siblings PASS52883482748; actual Planning assertion verifies loaded matching registered light image both themes. Source guard failed invalid registry URL, corrected in current tracking-only continuation. Final source/build, scrolled actual dark forecast-card image and protected acceptance pending.",
+      "resolution": "Keep authentic assets and explicit actual surface tone. No inversion or image rewrite. Correct registry URL, source checks, direct affected image and exact protected acceptance before FIXED."
     }
   ]
 }

@@ -1,4 +1,4 @@
-name: Independent provider tone and sibling validation
+name: Provider tone corrected source guard validation
 on:
   push:
     branches: [fix/655-brand-surface-tone]
@@ -25,46 +25,3 @@ jobs:
           npm run defects:check
           npm test -- tests/bank-brands.test.ts tests/financial-providers.test.ts tests/rendered-qa-source.test.ts tests/planning-scenarios-source.test.ts
           npm run build
-  rendered:
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [planning-forecast, provider-brand-management, shell-dashboard-hierarchy, account-metadata, cards-remediation]
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci --prefer-offline --no-audit --no-fund
-      - name: Validate independent rendered sibling
-        env:
-          RHEOMIQ_QA_URL: http://127.0.0.1:5173/qa.html
-          SUITE: ${{ matrix.suite }}
-        run: |
-          set -euo pipefail
-          out="$RUNNER_TEMP/brand-surface"
-          mkdir -p "$out"
-          git rev-parse HEAD > "$out/commit.txt"
-          git rev-parse 'HEAD^{tree}' > "$out/tree.txt"
-          export MYFINHUB_UX_EVIDENCE_DIR="$out"
-          export MYFINHUB_QA_PRIMARY_BROWSER="$(command -v chromium || command -v chromium-browser)"
-          test -n "$MYFINHUB_QA_PRIMARY_BROWSER"
-          npm run dev:web > "$out/vite.log" 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          ready=0
-          for attempt in {1..40}; do
-            if curl --fail --silent http://127.0.0.1:5173/qa.html >/dev/null; then ready=1; break; fi
-            sleep 1
-          done
-          if [ "$ready" != 1 ]; then cat "$out/vite.log"; exit 1; fi
-          node scripts/qa-script-runner.mjs "scripts/$SUITE-qa.mjs" 2>&1 | tee "$out/results.log"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
-        with:
-          name: brand-surface-${{ matrix.suite }}
-          path: ${{ runner.temp }}/brand-surface/
-          if-no-files-found: warn
