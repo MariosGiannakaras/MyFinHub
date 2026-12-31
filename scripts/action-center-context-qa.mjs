@@ -503,6 +503,30 @@ try{
   await navigate('attention','empty');assert(await c.call("function(){return (document.querySelector('.attention-empty')?.textContent||'').includes('Δεν υπάρχει κάτι που χρειάζεται άμεση ενέργεια')}") ,'empty attention state');const emptyApproved=await approvedAttentionState();assert(emptyApproved.total===0&&emptyApproved.allClearText.includes('Όλα υπό έλεγχο!'),'empty desktop Attention reserves true all-clear language for zero actionable items');assert(emptyApproved.groups.every(group=>group.emptyClass&&!group.hasTableHead&&!group.hasLink),'empty desktop Attention keeps all four categories compact and discoverable');await screenshot('action-center-empty-desktop');
   await navigate('attention','extreme',375,812);await noOverflow('attention mobile extreme');await noUnnamed('attention mobile extreme');await touchTargets('attention mobile extreme');await screenshot('action-center-mobile');
 
+  console.log('Legacy confirmation inline amounts share the global masked/revealed state');
+  for(const [width,height] of [[1440,1000],[375,812],[320,740]])for(const theme of ['light','dark']){
+    const label=width+'-'+theme;
+    await navigate('attention','',width,height);
+    await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.setThemePreference(theme);await document.fonts.ready}",[theme]);
+    const scope=width>=900?'.attention-approved-desktop':'.attention-canonical-mobile';
+    await waitFor("function(scope){const panel=document.querySelector(scope),toggle=panel?.querySelector('.privacy-toggle'),disclosure=panel?.querySelector('.legacy-confirmation-toggle');return toggle?.getClientRects().length&&toggle.getAttribute('aria-pressed')==='false'&&disclosure?.getClientRects().length&&disclosure.getAttribute('aria-expanded')==='false'}",'legacy review starts masked and collapsed',[scope]);
+    assert(await c.call("function(scope){const b=document.querySelector(scope+' .legacy-confirmation-toggle');b.click();return true}",[scope]),'explicitly expand legacy review without revealing money');
+    const measure=async(revealed)=>c.call("function(scope,revealed){const panel=document.querySelector(scope),toggle=panel?.querySelector('.privacy-toggle'),nodes=[...panel?.querySelectorAll('.legacy-confirmation-row .review-meta>b')||[]];return {pressed:toggle?.getAttribute('aria-pressed'),count:nodes.length,rows:nodes.map(n=>({visible:n.getClientRects().length>0,masked:n.querySelector('.animated-amount.masked')?.getAttribute('aria-label')==='Κρυφό ποσό',text:n.textContent.trim(),hasCurrency:n.textContent.includes('€'),hasDigit:/[0-9]/.test(n.textContent)}))}}",[scope,revealed]);
+    const states=[];
+    for(const revealed of [false,true,false]){
+      await waitFor("function(scope,revealed){const panel=document.querySelector(scope),toggle=panel?.querySelector('.privacy-toggle'),rows=[...panel?.querySelectorAll('.legacy-confirmation-row .review-meta>b')||[]];return toggle?.getAttribute('aria-pressed')===String(revealed)&&rows.length>0&&rows.every(n=>n.getClientRects().length&&Boolean(n.querySelector('.animated-amount.masked'))!==revealed)}",'legacy review synchronized privacy',[scope,revealed]);
+      const proof=await measure(revealed);
+      assert(proof.pressed===String(revealed)&&proof.count>0&&proof.rows.every(row=>row.visible&&(revealed?(!row.masked&&row.hasCurrency&&row.hasDigit):(row.masked&&row.text==='••••••'&&!row.hasDigit&&!row.hasCurrency))),'legacy confirmation inline amount privacy '+label+'/'+revealed+': '+JSON.stringify(proof));
+      states.push({revealed,...proof});
+      if(states.length<3)assert(await c.call("function(scope){const b=document.querySelector(scope+' .privacy-toggle');b.click();return true}",[scope]),'change common amount visibility');
+    }
+    assert(states[0].count===states[1].count&&states[1].count===states[2].count,'privacy visibility does not change legacy review scope');
+    await c.call("function(scope){document.querySelector(scope+' .legacy-confirmation-panel').scrollIntoView({block:'center',behavior:'instant'})}",[scope]);
+    await noOverflow('masked legacy confirmation '+label);
+    await screenshot('legacy-confirmation-masked-'+label);
+    writeFileSync(`${evidenceDir}/legacy-confirmation-privacy-${label}.json`,JSON.stringify(states,null,2));
+  }
+
   console.log('Mobile finance descriptions and legacy confirmation toggle retain complete readable text');
   for(const [width,height] of [[320,740],[375,812]])for(const theme of ['light','dark'])for(const text of ['normal','large']){
     const label=width+'-'+theme+'-'+text;

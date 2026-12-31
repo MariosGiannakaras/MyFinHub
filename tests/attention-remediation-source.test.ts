@@ -7,6 +7,15 @@ const refinement=readFileSync(new URL('../src/styles/attention-approved-refineme
 const qa=readFileSync(new URL('../scripts/action-center-context-qa.mjs',import.meta.url),'utf8');
 
 describe('Attention post-v1.4 remediation contracts',()=>{
+  it('uses the single shared money visibility state for historical confirmation rows',()=>{
+    const legacy=readFileSync(new URL('../src/components/LegacyConfirmationPanel.tsx',import.meta.url),'utf8');
+    expect(page.match(/<LegacyConfirmationPanel data=\{data\} privacyVisible=\{visible\}/g)).toHaveLength(2);
+    expect(legacy).toContain('privacyVisible:boolean');
+    expect(legacy).toContain('<StaticAmount value={s.transaction.amount} hidden={!privacyVisible}/>');
+    expect(legacy).not.toContain('money.format(s.transaction.amount)');
+    expect(qa).toContain('legacy confirmation inline amount privacy');
+    expect(qa).toContain('for(const revealed of [false,true,false])');
+  });
   it('keeps the responsive legacy confirmation action intrinsic and checks both real label states',()=>{
     expect(target).toContain('.legacy-confirmation-panel .attention-approved-group-link{min-height:44px;flex:none;margin-inline-start:auto;white-space:nowrap;display:flex;');
     expect(target).toContain('.legacy-confirmation-panel .attention-approved-group-title>div{min-width:0;overflow-wrap:anywhere}');

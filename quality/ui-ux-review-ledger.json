@@ -1418,6 +1418,86 @@
       "evidence": "Exact d64f39b1db415d63b5e63c6630d82706dfcf1870/tree1d53cc4442067dc95e29df5e53dc343efe29156b matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18321467761; full native-resolution mobile dark Loans capture directly inspected; CRC/SHA/dimensions, observed viewport, privacy false, nontruncated settled paint verified. Loans source/style unchanged in responsive Planning and new shared-heading selector delta (Loans header not targeted). #781 protected Loans QA success.",
       "rationale": "Scoped masked baseline: two distinct active loan/installment cards, count/progress and no fabricated payments, readable heading and sorting, edit/payment actions in flow, completed count and actual-payment explanation. Fixed mobile navigation covers the viewport fold by design; scroll/task/focus/contrast and other state obligations remain separate.",
       "findingIds": []
+    },
+    {
+      "ids": [
+        "route:lending:small-mobile:light"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact e15ca03dc9408b445c684e39971a56b65d9c86b7/treed32b3bafe6b6299aaa3e812543c324ffc4fdc8e6 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330865230; complete small-mobile light Lending capture directly inspected in native-resolution sections, CRC/SHA/dimensions/observed viewport/masked state/settled paint verified. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330038084 actual full descriptions measured in both text preferences, Lending existing full suite artifact18330386719 verified. Subsequent privacy correction confined to Attention.",
+      "rationale": "Scoped masked baseline: complete lending vs expense explanation, readable count/filters, distinct new/return/writeoff/schedule actions and full history with names/amounts masked. Fixed app navigation marks viewport fold; task/interaction states, all-person variants and full criterion coverage separate.",
+      "findingIds": [
+        "FP-101"
+      ]
+    },
+    {
+      "ids": [
+        "route:lending:small-mobile:dark"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact e15ca03dc9408b445c684e39971a56b65d9c86b7/treed32b3bafe6b6299aaa3e812543c324ffc4fdc8e6 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330865230; complete small-mobile dark Lending capture directly inspected in native-resolution sections, CRC/SHA/dimensions/observed viewport/masked state/settled paint verified. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330038084 actual full descriptions measured in both text preferences, Lending existing full suite artifact18330386719 verified. Subsequent privacy correction confined to Attention.",
+      "rationale": "Scoped masked baseline: complete lending vs expense explanation, readable count/filters, distinct new/return/writeoff/schedule actions and full history with names/amounts masked. Fixed app navigation marks viewport fold; task/interaction states, all-person variants and full criterion coverage separate.",
+      "findingIds": [
+        "FP-101"
+      ]
+    },
+    {
+      "ids": [
+        "route:lending:mobile:light"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact e15ca03dc9408b445c684e39971a56b65d9c86b7/treed32b3bafe6b6299aaa3e812543c324ffc4fdc8e6 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330865230; complete mobile light Lending capture directly inspected in native-resolution sections, CRC/SHA/dimensions/observed viewport/masked state/settled paint verified. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330038084 actual full descriptions measured in both text preferences, Lending existing full suite artifact18330386719 verified. Subsequent privacy correction confined to Attention.",
+      "rationale": "Scoped masked baseline: complete lending vs expense explanation, readable count/filters, distinct new/return/writeoff/schedule actions and full history with names/amounts masked. Fixed app navigation marks viewport fold; task/interaction states, all-person variants and full criterion coverage separate.",
+      "findingIds": [
+        "FP-101"
+      ]
+    },
+    {
+      "ids": [
+        "route:lending:mobile:dark"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact e15ca03dc9408b445c684e39971a56b65d9c86b7/treed32b3bafe6b6299aaa3e812543c324ffc4fdc8e6 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330865230; complete mobile dark Lending capture directly inspected in native-resolution sections, CRC/SHA/dimensions/observed viewport/masked state/settled paint verified. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330038084 actual full descriptions measured in both text preferences, Lending existing full suite artifact18330386719 verified. Subsequent privacy correction confined to Attention.",
+      "rationale": "Scoped masked baseline: complete lending vs expense explanation, readable count/filters, distinct new/return/writeoff/schedule actions and full history with names/amounts masked. Fixed app navigation marks viewport fold; task/interaction states, all-person variants and full criterion coverage separate.",
+      "findingIds": [
+        "FP-101"
+      ]
+    },
+    {
+      "ids": [
+        "route:settings:small-mobile:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact b6b58be3116a04e348951320c74400749db66fce/tree6d29c852d163c614eb780db0f7ee1942f37a297d https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52960074629/artifacts/18327434532; complete small-mobile light Settings general capture directly inspected, CRC/SHA/dimensions/observed viewport/masked state/settled paint verified. Settings source/styles unchanged by subsequent Attention-only correction. Protected #782 settings-tabs QA PASS; actual settings-tablist rail has selected-tab visibility, scroll and no document overflow assertions.",
+      "rationale": "Scoped masked general tab baseline: responsive readability/theme controls, current selected tab, product/version/platform truth and Windows-only update caveat, complete shortcut labels. Intentional local horizontal tab rail preserves further sections; all nested tabs, focus and tasks remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:settings:small-mobile:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact b6b58be3116a04e348951320c74400749db66fce/tree6d29c852d163c614eb780db0f7ee1942f37a297d https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52960074629/artifacts/18327434532; complete small-mobile dark Settings general capture directly inspected, CRC/SHA/dimensions/observed viewport/masked state/settled paint verified. Settings source/styles unchanged by subsequent Attention-only correction. Protected #782 settings-tabs QA PASS; actual settings-tablist rail has selected-tab visibility, scroll and no document overflow assertions.",
+      "rationale": "Scoped masked general tab baseline: responsive readability/theme controls, current selected tab, product/version/platform truth and Windows-only update caveat, complete shortcut labels. Intentional local horizontal tab rail preserves further sections; all nested tabs, focus and tasks remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:settings:mobile:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact b6b58be3116a04e348951320c74400749db66fce/tree6d29c852d163c614eb780db0f7ee1942f37a297d https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52960074629/artifacts/18327434532; complete mobile light Settings general capture directly inspected, CRC/SHA/dimensions/observed viewport/masked state/settled paint verified. Settings source/styles unchanged by subsequent Attention-only correction. Protected #782 settings-tabs QA PASS; actual settings-tablist rail has selected-tab visibility, scroll and no document overflow assertions.",
+      "rationale": "Scoped masked general tab baseline: responsive readability/theme controls, current selected tab, product/version/platform truth and Windows-only update caveat, complete shortcut labels. Intentional local horizontal tab rail preserves further sections; all nested tabs, focus and tasks remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:settings:mobile:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact b6b58be3116a04e348951320c74400749db66fce/tree6d29c852d163c614eb780db0f7ee1942f37a297d https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52960074629/artifacts/18327434532; complete mobile dark Settings general capture directly inspected, CRC/SHA/dimensions/observed viewport/masked state/settled paint verified. Settings source/styles unchanged by subsequent Attention-only correction. Protected #782 settings-tabs QA PASS; actual settings-tablist rail has selected-tab visibility, scroll and no document overflow assertions.",
+      "rationale": "Scoped masked general tab baseline: responsive readability/theme controls, current selected tab, product/version/platform truth and Windows-only update caveat, complete shortcut labels. Intentional local horizontal tab rail preserves further sections; all nested tabs, focus and tasks remain separate.",
+      "findingIds": []
     }
   ],
   "findings": [
@@ -1511,6 +1591,27 @@
       "verdict": "FIXED",
       "evidence": "Original tablet full images 18286982409 directly showed truncated scheduled names and dark status contrast lead. Independent focused 52940162789 verified corrected names/status. Combined matrix https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52944098313/artifacts/18321031848 directly showed masked currency splitting. Exact d64f39b1db415d63b5e63c6630d82706dfcf1870/tree1d53cc4442067dc95e29df5e53dc343efe29156b https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518 all three jobs SUCCESS, 62 tests across8, raw CSS568177 bytes reduction5225 >=5120. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18322456509 CRC/exact checkout/tree, all51 PNGs decoded, six measured viewport/theme receipts each two names, fourteen status labels (4.5:1), eight revealed and eight masked amount rows with zero failures. Direct 768 dark masked and light revealed flows inspected. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18321467761 CRC/exact checkout/tree, all96 SHA/dimensions/observed viewport/settled paint/coverage identities and all8 row pixel receipts verified; both full tablet Planning images directly inspected.",
       "resolution": "Semantic status tokens, wrapping names with bounded second action row, intrinsic nonwrapping amount/currency while labels wrap; remove redundant equal declarations for narrow touch sizing. No financial or privacy meaning changed. Protected integration remains pending."
+    },
+    {
+      "id": "FP-101",
+      "severity": "medium",
+      "verdict": "FIXED",
+      "evidence": "Original https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52945922518/artifacts/18321467761 320/375 Lending both themes showed material sentence clipped. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344 exact e15ca03dc9408b445c684e39971a56b65d9c86b7/treed32b3bafe6b6299aaa3e812543c324ffc4fdc8e6 all4 jobs SUCCESS; source35/35, CSS reduction5132 >=5120, hard budgets; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330038084 exact CRC/60 PNGs,32 actual heading receipts (4 consumers x2 widths x2 themes x2 text preferences), all one fully painted paragraph unclamped. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330865230 exact CRC and all96 SHA/dimensions/observed viewport/settled paint/coverage verified. Both full Lending mobile widths/themes directly inspected, complete text and history preserved.",
+      "resolution": "Remove clamp from existing shared heading group, preserve typography and desktop; actual visible PageHeader regression on four sibling routes. First guard selector mismatch corrected based on actual markup, not by weakening assertion."
+    },
+    {
+      "id": "FP-102",
+      "severity": "medium",
+      "verdict": "FIXED",
+      "evidence": "Original matrix18321467761 shows clipped legacy confirmation label. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52960074629/artifacts/18327434532 first correction made label fit but compressed title/copy excessively at320px. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344 actual source/Attention/Lending/canonical96 all PASS; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330038084 exact16 toggle receipts (2 widths x2 themes x2 text preferences x2 states), all contained and >=44px; direct 320 dark collapsed and light expanded captures show readable full copy and intrinsic label on separate line.",
+      "resolution": "Existing mobile group flex-wrap with adequate title basis, intrinsic nowrap action aligned logically, actual Range geometry and title width regression. A separately discovered inline amount privacy defect remains OPEN FP103; no task closure claimed."
+    },
+    {
+      "id": "FP-103",
+      "severity": "medium",
+      "verdict": "OPEN",
+      "evidence": "Actual https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330038084 attention-confirmation-toggle-320-light-normal-true.png shows 394,01 EUR synthetic historical amount despite default hidden workspace. Code at e15ca03dc9408b445c684e39971a56b65d9c86b7 formats inline money directly and both Attention consumers omit visibility. Existing common money-visibility owner contract applies; the explicit editor is a separate deliberate edit context. Corrected source prepared; focused exact candidate privacy validation pending.",
+      "resolution": "Pass common visibility from both responsive callers and render static historical amount with StaticAmount hidden={!privacyVisible}. Validate real masked/revealed/remasked state and visible amount geometry without altering review/finance semantics or explicit split editor."
     }
   ]
 }
