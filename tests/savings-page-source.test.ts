@@ -19,6 +19,11 @@ const approvedFixture=readFileSync(new URL('../src/qaApprovedDashboardFixture.ts
 describe('Savings page action hierarchy',()=>{
   it('keeps Savings history comments and source labels in a wrapping shared lane',()=>{
     const history=readFileSync(new URL('../src/styles/savings-workflow-history.css',import.meta.url),'utf8');
+    expect(history).toContain('.saving-history>div{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;');
+    const mobile=readFileSync(new URL('../src/styles/mobile-finance-domain-layouts.css',import.meta.url),'utf8');
+    expect(composition).not.toContain('.savings-recent-compact .saving-history>div{grid-template-columns:');
+    expect(mobile).not.toContain('.saving-history>div{grid-template-columns:');
+    expect(remediationQa).toContain('dateText.contained&&amountText.contained&&c.left-dateText.right>=4&&amountText.left-c.right>=4');
     expect(history).toContain('.saving-history>div>div{display:grid;gap:2px;overflow-wrap:anywhere}');
     expect(history).toContain('.saving-history small{font-size:9.5px;color:var(--muted)}');
     expect(history).not.toContain('.saving-history small{font-size:9.5px;color:var(--muted);white-space:nowrap');

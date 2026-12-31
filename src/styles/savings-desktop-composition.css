@@ -122,7 +122,7 @@
   .savings-sources-compact .savings-source-list>div{min-height:28px;padding:4px 0;border-top:1px solid var(--line)}
   .savings-sources-compact .savings-source-list>div:first-child{border-top:0}
   .savings-sources-compact .savings-source-list :is(span,b){font-size:var(--ux-dense-data-size)}
-  .savings-recent-compact .saving-history>div{grid-template-columns:62px minmax(0,1fr) auto;gap:9px;padding:4px 0;border:0}
+  .savings-recent-compact .saving-history>div{gap:9px;padding:4px 0;border:0}
   .savings-recent-compact .saving-history :is(span,small){font-size:var(--ux-dense-label-size)}
   .savings-recent-compact .saving-history :is(b,strong){font-size:var(--ux-dense-data-size)}
   .savings-recent-compact .empty-state{font-size:var(--ux-dense-data-size)}

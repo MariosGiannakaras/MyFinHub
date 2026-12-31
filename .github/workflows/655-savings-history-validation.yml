@@ -108,4 +108,3 @@ jobs:
           name: savings-history-labels-readability
           path: ${{ runner.temp }}/savings-history-labels/
           if-no-files-found: warn
-
