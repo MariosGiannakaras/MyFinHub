@@ -46,8 +46,9 @@ jobs:
           git rev-parse HEAD > "$out/commit.txt"
           git rev-parse 'HEAD^{tree}' > "$out/tree.txt"
           export MYFINHUB_UX_EVIDENCE_DIR="$out"
-          export MYFINHUB_QA_PRIMARY_BROWSER="$(command -v chromium || command -v chromium-browser)"
+          export MYFINHUB_QA_PRIMARY_BROWSER="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$MYFINHUB_QA_PRIMARY_BROWSER"
+          "$MYFINHUB_QA_PRIMARY_BROWSER" --version | tee "$out/browser-version.txt"
           npm run dev:web > "$out/vite.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
