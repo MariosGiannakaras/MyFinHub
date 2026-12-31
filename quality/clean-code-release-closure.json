@@ -649,6 +649,142 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d tests/loan-liability-contract.test.ts@db670e661f14fc093c200d636db293219b0102af. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/loan-liability-contract.test.ts (5 tests). Scoped semantic disposition, no full criterion verdict. Complete synthetic tests distinguish gross/principal/spending exact ordinary cents, reject invalid components, use evidenced closing-day baseline and date-scoped later payments, preserve unknowns/reject duplicate/excess principal, no input mutation. Related finance helper upper-range numeric review remains open, not credited."
+    },
+    {
+      "surface": "root-and-other",
+      "paths": [
+        ".env.example"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged .env.example@b17dd7eabb4d5ae1be024ef5a22273b05b7533f6, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Placeholders only; explicit server-only card key and offline-only admin secret, loopback development, ignored private import source; no live credential/auth proof. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "root-and-other",
+      "paths": [
+        ".nvmrc"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged .nvmrc@a45fd52cc5891570d6299fab38643103c3955474, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Canonical Node24 toolchain used by existing protected and preparation workflows; actual builds pass; lock/patch compatibility separate. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "root-and-other",
+      "paths": [
+        "tsconfig.app.json"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged tsconfig.app.json@e935337c4f4097887626cfa43dcb106e3130d948, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Strict isolated ES2022 DOM/bundler/React noEmit app source boundary; declaration-library skip not weakening first-party checking, actual tsc build passes. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "root-and-other",
+      "paths": [
+        "tsconfig.json"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged tsconfig.json@1ffef600d959ec9e396d5a260bd3f5b927b2cef8, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Reference-only root, app and node projects explicit, no accidental root file emission; actual tsc -b pass. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "root-and-other",
+      "paths": [
+        "tsconfig.node.json"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged tsconfig.node.json@86c27964f682138f3e1c4be6bc718afe1facc29e, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Strict NodeNext separate server/API/tests/config scope and dist-node output, actual build pass; platform scripts checked separately. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "root-and-other",
+      "paths": [
+        "vercel.json"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged vercel.json@c616216f669b92313bb4a6c5920dbafa36aa7199, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Main-only deploy, guarded build, bounded function duration, named compatibility rewrites ahead of API/HTML fallback, explicit CSP/headers and permission constraints; routing3/function-budget2/not-found6 pass, deployed header/route proof separate. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "root-and-other",
+      "paths": [
+        "vite.config.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged vite.config.ts@145bf1be58187015993c3f8806384f0e738b4482, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Loopback dev proxy forwarded browser host/protocol for existing origin checks, no production sourcemap, typed chunk boundaries and actual bundle/startup diagnostics; backend origin enforcement separate. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "root-and-other",
+      "paths": [
+        "vite.performance.config.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged vite.performance.config.ts@8232cb0ff2ed4fc5153f29698b3d0136f21f4038, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Separate local synthetic output, guard verifies committed eager Dashboard/lazy siblings and error/loading/dialog contracts without rewriting fixture, loopback preview, hidden local diagnostic sourcemaps; actual production-mode Lighthouse and performance-source10 pass. Output hygiene corrected separately. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/vercel-routing-contract.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged tests/vercel-routing-contract.test.ts@95f4a43a1c2d1a24f625a48573297c3376eb56e1, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Three source/config guards cover rewrite order, branded privacy-safe static404 and deployed smoke assertion contract; no actual production smoke claimed. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/vercel-function-budget.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged tests/vercel-function-budget.test.ts@4b5e9764db1d2c5613a15922de283ea36012f802, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Two actual filesystem/config guards count12 function entrypoints, exclude redundant alias functions and retain compatibility rewrites; skips node_modules/dotfiles and normalizes separator, no network/production mutation. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/source-quality-preflight.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged tests/source-quality-preflight.test.ts@41ebe2bbd7c0a25b2769a4eadf37704b7141b9a9, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Two tests include bounded child process running positive/negative preflight selftests and static integration contracts for root/API/desktop; explicit failure propagation without Git metadata/compiler install bypass. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/styles/transactions-approved.css"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged src/styles/transactions-approved.css@6fcbec94e4d1ea2a4226735386021e46cad9b441, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Scoped layout ownership, cascade/duplicate elimination, breakpoint/scroll containment, shared semantic tokens, separate monetary/date semantics. Actual focused52938780121 source68/68 and full96 matrix, dedicated scanability PASS; #784 postmerge source/rendered gates PASS. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/transactions-scanability-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged tests/transactions-scanability-source.test.ts@4ae85d52f3addb31bec5a575b10ea8ec92f93d7d, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Complete static guard file binds semantic identity, responsive geometry, independent detail/credit actions, grouped receipts/history and actual browser checks; actual #784 postmerge17 tests PASS. Prior direct review and evidence #655 comment8251114055 reconciled without duplicate credit."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/styles/not-found-page.css"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged src/styles/not-found-page.css@a82a1d33007623c019e4160e23e1ee5af2079408, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Complete stylesheet directly read; bounded static recovery card, decorative illustration isolated and removed below440, distinct dark appearance, 44px action floor, responsive text and no dependency on financial data. Existing exact UI disposition and actual 320 dark recovery plus responsive tests; routing-not-found6 PASS. All contrast and recovery interaction criteria separate. Complete source re-read, scoped existing visual/test proof as stated."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/styles/transactions-desktop-shell.css"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged src/styles/transactions-desktop-shell.css@33efc08a38a156f20f57a44bcb6099aef2fa9484, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Complete desktop heading-only refinement at981px+, no shell/navigation duplication, min-width zero and bounded description measure; existing UI disposition and protected desktop Transactions evidence, scanability17 PASS. Complete source re-read, scoped existing visual/test proof as stated."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/styles/taxonomy-transactions-mobile-layout.css"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged src/styles/taxonomy-transactions-mobile-layout.css@d9b726e63a4bd300efd5f4ea699b24c87d232eb7, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Complete responsive layout owner, explicit taxonomy narrow grid and 44px action floor, scoped transaction filter stack and extra narrow360 breakpoint. Existing exact UI review, actual taxonomy/mobile QA and taxonomy-management8 PASS; independent interaction/contrast proofs remain. Complete source re-read, scoped existing visual/test proof as stated."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/styles/savings-workflow-history.css"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged src/styles/savings-workflow-history.css@5280e014ef495d5136260c42ba314341651d1e2e, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Complete shared Savings workflow and source-history style owner; intrinsic date and amount lanes, copy wrap, bounded responsive breakdown/action layout. Exact focused52973612912 all3 and actual text Range spacing receipts, direct320 light/dark evidence; #784 protected and postmerge PASS. No global motion/contrast or every state claim. Complete source re-read, scoped existing visual/test proof as stated."
     }
   ],
   "criteria": [],

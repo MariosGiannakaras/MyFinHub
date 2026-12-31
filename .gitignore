@@ -28,3 +28,6 @@ data/backups/
 
 # Local/rendered QA evidence is ephemeral unless explicitly promoted by Final Visual QA.
 .qa-artifacts/
+
+# Local production-mode performance fixture (including diagnostic source maps).
+/.performance-dist/

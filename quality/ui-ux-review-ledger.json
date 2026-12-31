@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "fa66cc732d3e6593342515694e230eea86c8efe3bfdf8cc6ad65df80b71b607e",
+  "reviewedSourceDigest": "431f05bf382fab9cf3464dc5ae3c22311aa5d48bf3483696ab02821b959c3578",
   "reviews": [
     {
       "ids": [
@@ -1627,6 +1627,64 @@
       "verdict": "FIXED",
       "evidence": "Exact ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333048058; complete mobile dark Savings route capture directly inspected in native-resolution sections; CRC/SHA/dimensions/observed viewport/settled paint and masked state verified. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333296685 actual full label/date/amount Range checks in both themes and masked/revealed states, direct320 proof.",
       "rationale": "Scoped masked baseline: complete three saving methods and explanatory copy, actual current period and masked numeric/percentage values, separate source labels, recent note/type/date/amount fully readable with independent lanes, common-balance goal explanation and period history disclosure. Intentional fixed navigation marks viewport fold; expanded history, all tasks/states/profile and whole criteria remain separate.",
+      "findingIds": [
+        "FP-104"
+      ]
+    },
+    {
+      "ids": [
+        "route:transactions:mobile:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Prior direct complete Transactions route images and native top/row/footer crops from exact18319436639 reviewed in #655 comment8251114055; current #784 focused full matrix18333048058 checkout ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17, CRC and all96 SHA/dimensions/observed viewport/nontruncated/settled collection receipts independently verified. Direct current native-size top/row/footer crops inspected in both themes and at320/375. #784 protected/postmerge complete rendered gates PASS.",
+      "rationale": "Scoped baseline: named stacked filters, date range and sorting, cards retain title/masked amount/type/account/running-balance meaning, contextual edit/delete or credit navigation, read-only history labels, visible20-of78 footer and load action. Sticky navigation intentionally overlays initial viewport; other states, scroll/focus reachability and computed contrast remain separate. Search placeholder truncates at320 but named search remains; no universal reflow or task verdict.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:transactions:mobile:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Prior direct complete Transactions route images and native top/row/footer crops from exact18319436639 reviewed in #655 comment8251114055; current #784 focused full matrix18333048058 checkout ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17, CRC and all96 SHA/dimensions/observed viewport/nontruncated/settled collection receipts independently verified. Direct current native-size top/row/footer crops inspected in both themes and at320/375. #784 protected/postmerge complete rendered gates PASS.",
+      "rationale": "Scoped baseline: named stacked filters, date range and sorting, cards retain title/masked amount/type/account/running-balance meaning, contextual edit/delete or credit navigation, read-only history labels, visible20-of78 footer and load action. Sticky navigation intentionally overlays initial viewport; other states, scroll/focus reachability and computed contrast remain separate. Search placeholder truncates at320 but named search remains; no universal reflow or task verdict.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:transactions:small-mobile:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Prior direct complete Transactions route images and native top/row/footer crops from exact18319436639 reviewed in #655 comment8251114055; current #784 focused full matrix18333048058 checkout ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17, CRC and all96 SHA/dimensions/observed viewport/nontruncated/settled collection receipts independently verified. Direct current native-size top/row/footer crops inspected in both themes and at320/375. #784 protected/postmerge complete rendered gates PASS.",
+      "rationale": "Scoped baseline: named stacked filters, date range and sorting, cards retain title/masked amount/type/account/running-balance meaning, contextual edit/delete or credit navigation, read-only history labels, visible20-of78 footer and load action. Sticky navigation intentionally overlays initial viewport; other states, scroll/focus reachability and computed contrast remain separate. Search placeholder truncates at320 but named search remains; no universal reflow or task verdict.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:transactions:small-mobile:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Prior direct complete Transactions route images and native top/row/footer crops from exact18319436639 reviewed in #655 comment8251114055; current #784 focused full matrix18333048058 checkout ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17, CRC and all96 SHA/dimensions/observed viewport/nontruncated/settled collection receipts independently verified. Direct current native-size top/row/footer crops inspected in both themes and at320/375. #784 protected/postmerge complete rendered gates PASS.",
+      "rationale": "Scoped baseline: named stacked filters, date range and sorting, cards retain title/masked amount/type/account/running-balance meaning, contextual edit/delete or credit navigation, read-only history labels, visible20-of78 footer and load action. Sticky navigation intentionally overlays initial viewport; other states, scroll/focus reachability and computed contrast remain separate. Search placeholder truncates at320 but named search remains; no universal reflow or task verdict.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/styles/transactions-approved.css"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Prior direct complete Transactions route images and native top/row/footer crops from exact18319436639 reviewed in #655 comment8251114055; current #784 focused full matrix18333048058 checkout ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17, CRC and all96 SHA/dimensions/observed viewport/nontruncated/settled collection receipts independently verified. Direct current native-size top/row/footer crops inspected in both themes and at320/375. #784 protected/postmerge complete rendered gates PASS. Complete exact source@6fcbec94e4d1ea2a4226735386021e46cad9b441 and actual52938780121 source68/68, full96 matrix and prior dedicated scanability PASS.",
+      "rationale": "Existing local scroll containment, readable intrinsic tablet columns, two-column tablet summaries, alternate mobile cards, separate date and monetary semantics, preserved desktop rail, scoped shared tokens/focus; duplicate geometry consolidated. Existing FP099 already fixed, no universal task/contrast claim.",
+      "findingIds": [
+        "FP-099"
+      ]
+    },
+    {
+      "ids": [
+        "file:src/styles/savings-workflow-history.css"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Complete exact source@5280e014ef495d5136260c42ba314341651d1e2e directly read, matching exact accepted focused ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d. Actual #784 focused52973612912 all3 SUCCESS, 16 masked/revealed history observations, actual text geometry >=4px separation; protected and postmerge all8. Direct actual 320/375 history proof previously inspected.",
+      "rationale": "Scoped style owner with intrinsic date/amount lanes, wrapped source text, bounded responsive action/breakdown composition. Existing FP104 fixed; all interaction, contrast and motion criteria remain separate.",
       "findingIds": [
         "FP-104"
       ]

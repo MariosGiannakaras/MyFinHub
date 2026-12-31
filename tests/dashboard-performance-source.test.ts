@@ -8,6 +8,15 @@ const visualEvidence=readFileSync(new URL('../scripts/ui-ux-visual-evidence-qa.m
 const shellDashboard=readFileSync(new URL('../scripts/shell-dashboard-hierarchy-qa.mjs',import.meta.url),'utf8');
 
 describe('Dashboard first-paint performance contract',()=>{
+  it('keeps generated performance fixtures and diagnostic source maps out of Git',()=>{
+    const config=readFileSync(new URL('../vite.performance.config.ts',import.meta.url),'utf8');
+    const ignore=readFileSync(new URL('../.gitignore',import.meta.url),'utf8');
+    expect(config).toContain("outDir: '.performance-dist'");
+    expect(config).toContain("sourcemap: 'hidden'");
+    expect(ignore.split(/\r?\n/)).toContain('/.performance-dist/');
+    expect(ignore.split(/\r?\n/)).not.toContain('!/.performance-dist/');
+  });
+
   it('reuses fixed UTC formatters while retaining exact Greek date labels across dates and years',()=>{
     for(const date of ['2024-02-29','2026-01-01','2026-09-30','2026-12-31','2027-01-01','2024-02-29']){
       const value=new Date(`${date}T12:00:00Z`);
