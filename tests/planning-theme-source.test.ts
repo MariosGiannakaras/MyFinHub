@@ -3,7 +3,18 @@ import { describe, expect, it } from 'vitest';
 
 const css=readFileSync(new URL('../src/styles/planning-approved-target.css',import.meta.url),'utf8');
 
-describe('Planning desktop theme surfaces',()=>{
+describe('Planning theme surfaces',()=>{
+  it('uses the existing semantic theme and readable scheduled names in responsive Planning',()=>{
+    const responsive=readFileSync(new URL('../src/styles/planning-forecast-workspace.css',import.meta.url),'utf8');
+    const qa=readFileSync(new URL('../scripts/planning-forecast-qa.mjs',import.meta.url),'utf8');
+    expect(responsive).toContain('.scheduled-title b{min-width:0;overflow-wrap:anywhere}');
+    expect(responsive).toContain('@media(max-width:1099px){.scheduled-row{grid-template-columns:minmax(0,1fr) auto;gap:10px}.scheduled-actions{grid-column:1/-1');
+    expect(responsive).toContain('background:var(--neutral-bg);color:var(--finance-neutral)}.scheduled-status.due{background:var(--error-bg);color:var(--error)}');
+    expect(responsive).toContain('.scheduled-status.completed{background:var(--success-bg);color:var(--success)}');
+    expect(responsive).toContain('.forecast-account.warning>span{color:var(--warning)}.forecast-account.danger>span{color:var(--error)}');
+    expect(qa).toContain('responsive Planning scheduled names are complete and actions contained');
+    expect(qa).toContain('responsive Planning scheduled and forecast status text contrast >=4.5:1');
+  });
   it('uses semantic surfaces for scheduled and forecast content',()=>{
     expect(css).toContain(':is(.planning-approved-desktop,.planning-wide-main)>.panel{border:1px solid var(--border-subtle);background:var(--surface)');
     expect(css).toContain('background:var(--surface-inset)');
