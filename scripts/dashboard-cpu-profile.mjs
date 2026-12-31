@@ -7,7 +7,11 @@ import { basename, join } from 'node:path';
 // Diagnostic only: a fresh synthetic QA navigation after the scored audits.
 // This profile is not a Lighthouse sample or a replacement for any gate.
 const baseUrl=process.env.MYFINHUB_PERF_URL||'http://127.0.0.1:4173/qa.html';
-const url=new URL(baseUrl);url.search=new URLSearchParams({page:'dashboard',motion:'reduced'}).toString();
+const fixture=process.env.MYFINHUB_CPU_FIXTURE||'normal';
+const motion=process.env.MYFINHUB_CPU_MOTION||'reduced';
+if(!['normal','extreme'].includes(fixture)||!['full','reduced'].includes(motion))throw new Error('Unsupported CPU diagnostic case.');
+const url=new URL(baseUrl);
+url.search=new URLSearchParams({page:'dashboard',...(fixture==='extreme'?{state:'extreme'}:{}),...(motion==='reduced'?{motion:'reduced'}:{})}).toString();
 if(url.protocol!=='http:'||url.hostname!=='127.0.0.1')throw new Error('CPU profiling requires the isolated loopback QA fixture.');
 const evidenceDir=process.env.MYFINHUB_PERF_EVIDENCE_DIR||'/tmp/myfinhub-performance';
 const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
@@ -34,6 +38,7 @@ try{
   socket.onmessage=event=>{const message=JSON.parse(event.data);const request=pending.get(message.id);if(!request)return;pending.delete(message.id);clearTimeout(request.timer);message.error?request.reject(new Error(message.error.message)):request.resolve(message.result)};
   await send('Page.enable');await send('Runtime.enable');await send('Profiler.enable');
   await send('Emulation.setDeviceMetricsOverride',{width:375,height:812,deviceScaleFactor:1,mobile:true});
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:motion==='reduced'?'reduce':'no-preference'}]});
   await send('Emulation.setCPUThrottlingRate',{rate:4});
   await send('Profiler.start');const navigation=await send('Page.navigate',{url:url.href});if(navigation.errorText)throw new Error(navigation.errorText);
   let ready=false;
@@ -42,6 +47,9 @@ try{
     if(result.result?.value===true){ready=true;break}await sleep(100);
   }
   await sleep(1000);
+  const observed=(await send('Runtime.evaluate',{expression:"JSON.stringify({href:location.href,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,heading:document.querySelector('#main-workspace h1')?.textContent})",returnByValue:true})).result?.value;
+  const proof=JSON.parse(observed||'null');
+  if(!proof||proof.href!==url.href||proof.reduced!==(motion==='reduced'))throw new Error('CPU diagnostic case did not match requested fixture/motion.');
   const {profile}=await send('Profiler.stop');
   const maps=new Map();
   function original(frame){
@@ -58,7 +66,7 @@ try{
   const frames=profile.nodes.map(node=>({id:node.id,frame:node.callFrame,original:original(node.callFrame),selfMs:(selfUs.get(node.id)??0)/1000}));
   const hottest=frames.filter(frame=>frame.selfMs>0).sort((a,b)=>b.selfMs-a.selfMs).slice(0,40);
   mkdirSync(evidenceDir,{recursive:true});
-  writeFileSync(join(evidenceDir,'mobile-dashboard-cpu-diagnostic.json'),JSON.stringify({url:url.href,ready,cpuThrottle:4,profile,frames,hottest}));
+  writeFileSync(join(evidenceDir,`mobile-dashboard-${fixture}-${motion}-cpu.json`),JSON.stringify({url:url.href,fixture,motion,observed:proof,ready,cpuThrottle:4,profile,frames,hottest}));
   console.log(`Dashboard CPU diagnostic: ready=${ready}; ${profile.samples?.length??0} samples; ${frames.filter(frame=>frame.original).length} mapped frames.`);
   if(!ready||!frames.some(frame=>frame.original))throw new Error('CPU diagnostic incomplete; raw evidence retained.');
 }finally{
