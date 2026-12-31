@@ -122,7 +122,49 @@ try{
   const dateControlState=()=>c.call("function(){const range=document.querySelector('.transactions-approved-filters .transactions-approved-date');const shells=[...document.querySelectorAll('.transactions-approved-filters .transactions-approved-date .owned-date-shell')];const separator=[...document.querySelectorAll('.transactions-approved-filters .transactions-approved-date>span')].find(node=>!node.classList.contains('owned-date-shell'));const rect=node=>node?.getBoundingClientRect()||null;const first=rect(shells[0]),second=rect(shells[1]),middle=rect(separator);return {rangeWidth:range?.getBoundingClientRect().width||0,shellWidths:shells.map(node=>node.getBoundingClientRect().width),ordered:Boolean(first&&middle&&second&&first.right<=middle.left+1&&middle.right<=second.left+1),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");
   let dateControls=await dateControlState();assert(dateControls.rangeWidth>=229.5&&dateControls.shellWidths.length===2&&dateControls.shellWidths.every(width=>width>=104)&&dateControls.ordered&&!dateControls.overflow,'desktop date range keeps both full date controls separated and readable');
   await viewport(1112,834);await sleep(180);dateControls=await dateControlState();assert(dateControls.rangeWidth>=229.5&&dateControls.shellWidths.every(width=>width>=104)&&dateControls.ordered&&!dateControls.overflow,'tablet-width desktop filters reflow without crowding the date range');
-  await viewport(834,1112);await sleep(180);const tabletTable=await c.call("function(){const ledger=document.querySelector('.transactions-ledger-panel'),detail=document.querySelector('.transactions-detail-panel'),table=document.querySelector('.transactions-approved-table'),wrap=document.querySelector('.transactions-approved-table-wrap');const headers=[...document.querySelectorAll('.transactions-approved-table thead th')].filter(node=>node.getClientRects().length>0);const lr=ledger?.getBoundingClientRect(),dr=detail?.getBoundingClientRect(),tr=table?.getBoundingClientRect(),wr=wrap?.getBoundingClientRect();return {stacked:Boolean(lr&&dr&&dr.top>=lr.bottom-1),tableContained:Boolean(tr&&wr&&tr.left>=wr.left-1&&tr.right<=wr.right+1),headerFits:headers.every(node=>node.scrollWidth<=node.clientWidth+1),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");assert(tabletTable.stacked&&tabletTable.headerFits&&!tabletTable.overflow,'tablet transaction table stacks details, scrolls inside its own region when needed, and keeps headers readable');await shot('transactions-tablet-desktop');
+  await viewport(834,1112);await sleep(180);const tabletTable=await c.call("function(){const ledger=document.querySelector('.transactions-ledger-panel'),detail=document.querySelector('.transactions-detail-panel'),table=document.querySelector('.transactions-approved-table'),wrap=document.querySelector('.transactions-approved-table-wrap');const headers=[...document.querySelectorAll('.transactions-approved-table thead th')].filter(node=>node.getClientRects().length>0);const lr=ledger?.getBoundingClientRect(),dr=detail?.getBoundingClientRect(),tr=table?.getBoundingClientRect(),wr=wrap?.getBoundingClientRect();return {stacked:Boolean(lr&&dr&&dr.top>=lr.bottom-1),tableContained:Boolean(tr&&wr&&tr.left>=wr.left-1&&tr.right<=wr.right+1),headerFits:headers.every(node=>node.scrollWidth<=node.clientWidth+1),headers:headers.map(node=>({text:node.textContent,client:node.clientWidth,scroll:node.scrollWidth,rect:node.getBoundingClientRect().toJSON()})),ledger:lr?.toJSON(),detail:dr?.toJSON(),table:tr?.toJSON(),wrap:wr?.toJSON(),wrapScroll:wrap.scrollWidth,viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");writeFileSync(`${evidenceDir}/tablet-geometry.json`,JSON.stringify(tabletTable,null,2));await shot('transactions-tablet-desktop');assert(tabletTable.stacked&&tabletTable.headerFits&&!tabletTable.overflow,'tablet transaction table stacks details, scrolls inside its own region when needed, and keeps headers readable: '+JSON.stringify(tabletTable));
+  // Positioned visually-hidden labels must remain inside the scrollport
+  // containing block; exercise the old boundary as a diagnostic negative.
+  const containment=await c.call("function(){const wrap=document.querySelector('.transactions-approved-table-wrap');const original=wrap.style.position;const before=document.documentElement.scrollWidth;const labels=[...wrap.querySelectorAll('.sr-only')].filter(n=>n.getClientRects().length).map(n=>({position:getComputedStyle(n).position,contained:wrap.contains(n.offsetParent),right:n.getBoundingClientRect().right}));let uncontained;try{wrap.style.position='static';uncontained=document.documentElement.scrollWidth}finally{wrap.style.position=original}return {before,uncontained,restored:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,labels,position:getComputedStyle(wrap).position}}");
+  writeFileSync(`${evidenceDir}/tablet-scroll-containment.json`,JSON.stringify(containment,null,2));
+  assert(containment.position==='relative'&&containment.before<=containment.viewport+2&&containment.restored===containment.before&&containment.labels.some(label=>label.position==='absolute'&&label.contained),'tablet scrollport contains positioned accessible labels: '+JSON.stringify(containment));
+  // A fitting outer table is insufficient if ordinary Greek words split
+  // into orphan letters. Inspect actual text ranges, scroll ownership and
+  // keyboard access to the existing rightmost row actions.
+  for(const [width,height,theme] of [[768,1024,'light'],[768,1024,'dark'],[834,1112,'light']]){
+    await viewport(width,height);
+    await c.call("async function(theme){const {applyThemePreference}=await import('/src/lib/theme.ts');applyThemePreference(theme);await document.fonts.ready;await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}",[theme]);
+    const summary=await c.call(`function(){const cards=[...document.querySelectorAll('.transactions-approved-summary .transactions-summary-card')];const failures=[];const values=cards.map(card=>{const amount=card.querySelector('.transactions-summary-copy strong');const bounds=card.getBoundingClientRect();const range=document.createRange();range.selectNodeContents(amount);for(const r of range.getClientRects())if(r.left<bounds.left-1||r.right>bounds.right+1||r.top<bounds.top-1||r.bottom>bounds.bottom+1)failures.push(amount.textContent);return amount.textContent});return {count:cards.length,columns:new Set(cards.map(card=>Math.round(card.getBoundingClientRect().left))).size,values,failures}}`);
+    assert(summary.count===4&&summary.columns===2&&summary.values.every(value=>value&&!value.includes('••••••'))&&summary.failures.length===0,'tablet revealed summary amounts stay within their own cards '+width+'/'+theme+': '+JSON.stringify(summary));
+    const readable=await c.call(`function(){
+      const wrap=document.querySelector('.transactions-approved-table-wrap'),hint=document.querySelector('.transactions-ledger-scroll-hint');
+      const labels=[...wrap.querySelectorAll('tbody .transactions-category-cell>span:not(.finance-icon)')];
+      const failures=[];let words=0;
+      for(const label of labels){
+        const node=label.firstChild;
+        if(!node||node.nodeType!==Node.TEXT_NODE)continue;
+        for(const match of node.textContent.matchAll(/\\p{L}{4,20}/gu)){
+          if((node.textContent[match.index-1]||'').match(/\\p{L}/u)||(node.textContent[match.index+match[0].length]||'').match(/\\p{L}/u))continue;
+          words++;
+          const range=document.createRange();range.setStart(node,match.index);range.setEnd(node,match.index+match[0].length);
+          const lines=new Set([...range.getClientRects()].filter(rect=>rect.width>0).map(rect=>Math.round(rect.top)));
+          if(lines.size!==1)failures.push(match[0]);
+        }
+      }
+      wrap.scrollLeft=0;wrap.focus({preventScroll:true});
+      const right=wrap.scrollWidth-wrap.clientWidth;
+      return {words,failures,right,focused:document.activeElement===wrap,region:wrap.getAttribute('role'),hint:Boolean(hint?.getClientRects().length),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2};
+    }`);
+    assert(readable.words>=15&&readable.failures.length===0&&readable.right>0&&readable.focused&&readable.region==='region'&&readable.hint&&!readable.overflow,'tablet ordinary category words stay whole in a named bounded scrollport '+width+'/'+theme+': '+JSON.stringify(readable));
+    await c.send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+    await c.send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+    await waitFor("function(){return document.querySelector('.transactions-approved-table-wrap').scrollLeft>0}",'tablet keyboard horizontal scrolling');
+    const actions=await c.call("function(){const wrap=document.querySelector('.transactions-approved-table-wrap');wrap.scrollLeft=wrap.scrollWidth;const action=wrap.querySelector('tbody .row-context-button');const bounds=wrap.getBoundingClientRect(),r=action?.getBoundingClientRect();return Boolean(r&&r.left>=bounds.left-1&&r.right<=bounds.right+1&&wrap.scrollLeft>0)}");
+    assert(actions,'tablet rightmost transaction actions remain reachable in '+theme);
+    await shot('transactions-tablet-right-'+width+'-'+theme);
+    await c.call("function(){const wrap=document.querySelector('.transactions-approved-table-wrap');wrap.scrollLeft=0;wrap.blur();wrap.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'})}");
+    await shot('transactions-tablet-readable-'+width+'-'+theme);
+  }
   await viewport(1280,900);await sleep(180);
   await shot('transactions-baseline-desktop');
   for(const [width,theme] of [[1442,'light'],[1343,'dark']]){

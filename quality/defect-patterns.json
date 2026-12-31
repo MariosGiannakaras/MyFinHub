@@ -2090,6 +2090,25 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-099",
+      "title": "Tablet ledger must preserve readable words and local scroll containment",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Actual settled Transactions tablet captures split ordinary Greek category words into orphan letters when the eight columns are compressed. Reusing the intrinsic table width exposed absolutely positioned accessible labels outside the local scrollport (834 viewport document width986); revealed amounts also overflowed four narrow summary cards.",
+      "prevention": "Keep intermediate tablet ledger intrinsic readable width inside a positioned named keyboard-focusable scrollport; preserve all eight semantic columns, existing mobile cards and desktop table/detail behavior. Reflow summary cards into two columns at tablet widths without reducing typography. Assert actual category-word Range geometry, document vs scrollport widths including diagnostic old containment, keyboard scrolling, reachable rightmost row actions and actual revealed amount/card bounds. Verify canonical route raster proof and exact M4a CSS reduction before protected integration.",
+      "paths": [
+        "src/styles/transactions-approved.css",
+        "src/pages/TransactionsPage.tsx",
+        "scripts/transactions-scanability-qa.mjs"
+      ],
+      "guards": [
+        "tests/transactions-scanability-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

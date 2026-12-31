@@ -1417,6 +1417,13 @@
       "verdict": "FIXED",
       "evidence": "Original settled Planning dark full image18286982409 and checkpoint8240349231 show white Revolut on light plate. Actual owning markup and base gradient prove mismatch. Candidate6e12e6a21ea819c1e31a59814865b04040b04d95 uses existing surfaceTone light in Planning and Settings fixed picker, keeps theme-backed Dashboard/account rows and card tone. Five actual rendered siblings PASS52883482748; actual Planning assertion verifies loaded matching registered light image both themes. Source guard failed invalid registry URL, corrected in current tracking-only continuation. Final source/build, scrolled actual dark forecast-card image and protected acceptance pending. Source-only52886180920 SUCCESS,42/42 across4,98 patterns/108 guards, guarded build main522.7/startup556.0/CSS554.7KiB hard budgets pass. Direct actual 1440 dark scrolled forecast screenshot planning-empty-scenario-explanation-1440-dark.png from18296645182 exact checkout6e12e6a21ea819c1e31a59814865b04040b04d95/tree4db9b06f76627621cd303116a6487f2e03a8e0f3 inspected at native size: black Revolut mark clearly visible on light backing, all 11 forecast account identities readable, note and hypothetical explanation intact. Focused proof accepted; protected acceptance remains pending.",
       "resolution": "Existing explicit light surfaceTone at actual fixed light-backed Planning/Settings picker marks; actual registered image and five sibling rendered suites pass. No asset modification or blanket inversion; exact protected gates and final artifacts pending."
+    },
+    {
+      "id": "FP-099",
+      "severity": "medium",
+      "verdict": "OPEN",
+      "evidence": "Original settled tablet light/dark matrix18286982409 directly reviewed orphan category words. Actual diagnostic52889141029/18297908818: document986 at834, table900 within wrap699. Containing-block correction52889650367 actual before819/uncontained986/restored819, keyboard and label geometry PASS, then additional summary overflow corrected in exact38b322ebba2013068fc3ad80bb1630bf5d891ccd/tree23ce55f45c944226a601cc89e238534bfdf573ed focused52890685194 both jobs SUCCESS,59/59. Artifact18299701478 CRC/exact checkout/tree/66 PNGs; directly inspected768 dark ledger,768 light right actions and two-column readable revealed summary,834 light category rows. Exact four compatible blobs transferred from validated branch. Combined96 route matrix and exact raw CSS reduction remain pending.",
+      "resolution": "Intrinsic readable ledger and positioned local keyboard scrollport, explicit scroll hint, two-column tablet summaries; preserve desktop/mobile semantics and all original guards. Complete combined evidence and exact budget before FIXED."
     }
   ]
 }
