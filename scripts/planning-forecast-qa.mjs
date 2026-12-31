@@ -88,6 +88,11 @@ try{
     assert(result.label==='Ληξιπρόθεσμη'&&result.fits,`WIN-07 full overdue label at ${width}/${theme}: ${JSON.stringify(result)}`);
     assert(result.kindFit&&result.menuFit,`WIN-07 Planning movement type and action remain contained at ${width}/${textSize}: ${JSON.stringify(result)}`);
     assert(result.halos.length===2&&result.halos.every(shadow=>shadow==='none'),`WIN-08 provider marks without halos: ${JSON.stringify(result.halos)}`);
+    // Planning retains light logo plates even in dark mode. Check actual
+    // registered image selection on both the scheduled table and forecast cards.
+    await waitFor("function(theme){const marks=[...document.querySelectorAll('.planning-approved [data-bank-logo-source=provider-storage],.planning-account-cards [data-bank-logo-source=provider-storage],.planning-approved-table [data-bank-logo-source=provider-storage]')].filter(node=>node.getClientRects().length);return document.documentElement.dataset.theme===theme&&marks.length>0&&marks.every(node=>node.dataset.bankBrandTone==='light'&&node.querySelector('img')?.complete&&node.querySelector('img')?.naturalWidth>0)}",'Planning fixed light provider artwork loads',[theme]);
+    const art=await c.call("function(){const marks=[...document.querySelectorAll('.planning-account-cards [data-bank-brand=revolut][data-bank-logo-source=provider-storage]')].filter(node=>node.getClientRects().length);return marks.map(node=>({url:new URL(node.querySelector('img').src).pathname,background:getComputedStyle(node).backgroundImage,filter:getComputedStyle(node.querySelector('img')).filter}))}");
+    assert(art.length>0&&art.every(mark=>mark.url.endsWith('/revolut-logo-light.svg')&&mark.background!=='none'&&mark.filter==='none'),'Planning Revolut uses matching light plate artwork '+width+'/'+theme+': '+JSON.stringify(art));
     const labels=await c.call(inspectIconPresentation.toString(),['.planning-account-route>span>b,.planning-account-card>header>b,.planning-account-horizons small','label']);
     assert(labels.count>=4&&labels.failures.length===0,`Planning account names and horizon labels remain fully readable at ${width}/${theme}/${textSize}: ${JSON.stringify(labels)}`);
     await noOverflow('Planning account identity '+width);

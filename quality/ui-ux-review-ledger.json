@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "cb02b13dd5c27191729b00a804d3ea4864075449f791f1f3171a36fc7dc6a77a",
+  "reviewedSourceDigest": "e1a98b129a6ecbd93a0ce55937a762e74d127447a213b964275495ab2451a691",
   "reviews": [
     {
       "ids": [
@@ -73,9 +73,11 @@
         "file:src/components/IconButton.tsx"
       ],
       "verdict": "REVIEWED",
-      "evidence": "Full exact blobs BankBrandMark.tsx@4710ad8549a2554df94fa7695cbfe60c45a605af; IconButton.tsx@8befc48ab0fed90675b3073d394ab12a03955999; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52749384510/artifacts/18240651223 directly inspected provider marks dark desktop, extreme names desktop/mobile, masked Dashboard and tablet; actual hierarchy and IBAN copy/AX checks pass.",
+      "evidence": "Full exact blobs BankBrandMark.tsx@4710ad8549a2554df94fa7695cbfe60c45a605af; IconButton.tsx@8befc48ab0fed90675b3073d394ab12a03955999; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52749384510/artifacts/18240651223 directly inspected provider marks dark desktop, extreme names desktop/mobile, masked Dashboard and tablet; actual hierarchy and IBAN copy/AX checks pass. Re-reviewed exact changed BankBrandMark.tsx@8db0c4fe50aecbe0867ae1ea803b63070505d8a3 (resolved existing tone emitted on loaded provider mark), five sibling suites52883482748 and source42/42 52886180920. Other IconButton blob unchanged.",
       "rationale": "Provider registry/asset fallback and tone remain derived from existing catalog and theme; decorative account mark is hidden from AT where the owning account label is present. IconButton uses native button/ref, mandatory accessible label, native props and shared variant classes; reviewed Dashboard quiet copy, focus/hit target and actual rejection presentation. Other consumers and global icon/contrast criteria remain pending.",
-      "findingIds": []
+      "findingIds": [
+        "FP-098"
+      ]
     },
     {
       "ids": [
@@ -93,10 +95,11 @@
         "file:src/components/AccountManagementSettings.tsx"
       ],
       "verdict": "FIXED",
-      "evidence": "Full exact blob 1e8540a5d38f254d18ed21c5f61e44f9a2ff2b2d; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52764163743 source/readback tests and https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52767665006/artifacts/18248441624 actual account metadata browser suite; direct review of unavailable editor desktop/mobile.",
+      "evidence": "Full exact blob 1e8540a5d38f254d18ed21c5f61e44f9a2ff2b2d; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52764163743 source/readback tests and https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52767665006/artifacts/18248441624 actual account metadata browser suite; direct review of unavailable editor desktop/mobile. Re-reviewed changed consumer@da2800f3bdf269994185e5dca4c0daa111efb8c8; existing fixed light plate picker explicitly selects light authentic artwork. Actual account metadata/provider suites52883482748 PASS; source/build52886180920 PASS. Previous finance/IBAN guards retained.",
       "rationale": "Reviewed editor initialization, normalized value and verified revision, unknown-field disable/explanation, no unchanged/unknown metadata dispatch, finance receipt before ancillary write, custom deletion guard and existing late-reference/uncertain/busy gates, shared controls and focus/feedback use. New actual tests show blocked deletion with zero writes, recovery without overwriting original IBAN, exact reopened formatted value, and no redundant unchanged write. Distributed atomicity, other account reference domains and complete route/task coverage are not certified by this review.",
       "findingIds": [
-        "FP-091"
+        "FP-091",
+        "FP-098"
       ]
     },
     {
@@ -1270,6 +1273,71 @@
       "evidence": "Complete exact blob src/components/ExpenseAnalysisPanel.css@d92cef3e9cabd0edbcbc3439bbc76e703dc45863 directly read on 9cf3195acaafa295c0fdf27dbb5655424872d073, OID independently matched protected source18276865383. Actual #778 protected52836440770 tests and selected image evidence as noted. No changed runtime owner since protected source.",
       "rationale": "Complete component-owned layout stylesheet: actual panel container-width query, minmax zero tracks and long text wrapping, one column below500, no parallel page-specific override. Protected expense-analysis-source1 and Reports source/runtime gates. Scoped layout-owner source review; complete rendered analysis rows, data semantics and accessibility/contrast tasks remain separate.",
       "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/bankBrands.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact blob src/lib/bankBrands.ts@65baaf5b5fdb7ff275adedd969ff48d57b4b5f3a directly read from current develop c208344a66726f549347ec90318a3c2bc09c8800; exact OID independently matched protected source18291804686. Candidate52883482748 five actual rendered siblings PASS; provider dark list artifact18296241093 directly inspected. Scoped source disposition only.",
+      "rationale": "Complete local asset registry and normalized supported identity inference, deliberate unsupported/generic fallback and canonical card labels; authentic local assets and named provider catalog take precedence. Existing provider-brand, card and Dashboard rendered siblings PASS; full official asset provenance and every custom-name inference remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/providerBrandAssets.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact blob src/lib/providerBrandAssets.ts@a218e21162134066833dc3b10ddaa34d4892f9a1 directly read from current develop c208344a66726f549347ec90318a3c2bc09c8800; exact OID independently matched protected source18291804686. Candidate52883482748 five actual rendered siblings PASS; provider dark list artifact18296241093 directly inspected. Scoped source disposition only.",
+      "rationale": "Complete explicit surface-tone binding and role-specific fallback order, opposite variant excluded from legacy ranked candidates, stable sort and independent card surface selection. Existing provider tile and candidate Planning actual registered asset assertions, provider management/cards/QA PASS. Legacy default URL fallback and every external catalog/asset failure remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:planning:desktop:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Independent checkpoint8240349231 directly reviewed original settled full desktop light PNG from18286982409 (exact checkout9cf3195acaafa295c0fdf27dbb5655424872d073, SHA51cc6b040370e83970a04283d2f35d5503917743bb92223a25a8b872ee53f1ee). Full matrix CRC/SHA/dimensions/settled paint reverified. Explicit light tone matches prior light theme selection; current actual Planning QA52883482748 PASS.",
+      "rationale": "Scoped baseline light: two readable scheduled rows, explicit projected liquidity horizons, eleven bounded account cards, masking and no-posting hypothetical action. Dark route still pending corrected full/scroll visual evidence; other tasks and universal contrast separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:planning:desktop:dark"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Original settled full desktop dark baseline18286982409 directly reviewed, exact source and manifest verified previously. Corrected actual dark 1343 upper and 1440 scrolled forecast/empty scenario images18296645182 exact candidate directly inspected; all 11 cards and authentic black Revolut on light plate visible, registered matching light image assertion passes both themes. Source42/42 and five rendered siblings PASS.",
+      "rationale": "Scoped desktop baseline composition; original affected identity contrast restored, no data meaning, motion or other state acceptance inferred. Final full protected proof still required.",
+      "findingIds": [
+        "FP-098"
+      ]
+    },
+    {
+      "ids": [
+        "file:src/components/AccountManagementProvider.css"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full exact unchanged source src/components/AccountManagementProvider.css@2fc5cf9750166655cc48dcbaf5c241d7b512f99b directly read at 0f9bf69512cc862f5ec659716225edd39816edfd; prior protected #779 source18291804686 and actual relevant protected QA; candidate provider sibling QA52883482748 where applicable.",
+      "rationale": "Full style owner reviewed: explicit fixed light picker plate versus theme-dependent account icon container and bounded preview, two-column picker below620 and single column below340, wrapping provider names and mobile dimensions. Actual account metadata/provider suites pass; corrected picker explicit surfaceTone aligns with existing backing. Other keyboard, hover and contrast tasks remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/styles/transactions-desktop-shell.css"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full exact unchanged source src/styles/transactions-desktop-shell.css@33efc08a38a156f20f57a44bcb6099aef2fa9484 directly read at 0f9bf69512cc862f5ec659716225edd39816edfd; prior protected #779 source18291804686 and actual relevant protected QA; candidate provider sibling QA52883482748 where applicable.",
+      "rationale": "Complete bounded heading refinement only at981px+, no shell/nav override, min-width zero and 68ch description limit. Actual original protected Transactions desktop composition and prior source/rendered shell invariance tests passed; tablet ledger defect belongs to different owner.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/styles/taxonomy-transactions-mobile-layout.css"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Full exact unchanged source src/styles/taxonomy-transactions-mobile-layout.css@d9b726e63a4bd300efd5f4ea699b24c87d232eb7 directly read at 0f9bf69512cc862f5ec659716225edd39816edfd; prior protected #779 source18291804686 and actual relevant protected QA; candidate provider sibling QA52883482748 where applicable.",
+      "rationale": "Full responsive layout file: taxonomy actions and inputs bounded, 44px mobile action targets, one-column editable forms and filters, extra narrow360 breakpoint. Prior protected actual taxonomy/transaction mobile suites passed; individual action focus, all settings tasks and contrast remain separate.",
+      "findingIds": []
     }
   ],
   "findings": [
@@ -1342,6 +1410,13 @@
       "verdict": "FIXED",
       "evidence": "Actual settled matrix18265422991 original full Savings tablet light/dark images directly inspected and all96 source PNG hashes/paint receipts reverified; no-goal title touches next sentence as 'στόχοΤο'. Exact SavingsPage.tsx@f1c164daf6e9f3666dc24e35561d1f5d9da51ffb confirms adjacent b/span with no whitespace or punctuation. Desktop block styling in savings-desktop-composition.css masks issue. Candidate adds sentence punctuation and explicit whitespace in same shared JSX; source and visible canonical matrix guard prepared. Exact candidate9cf3195acaafa295c0fdf27dbb5655424872d073/tree3b07243ccaac6397a3137143dfe0a947b1cc54ae focused52861410688 SUCCESS,92/92 tests across7,97 patterns/106 guards. Artifact18286982409 CRC/exact checkout/tree/full manifest and all96 PNG SHA/dimensions/observed viewport/settled paint verified. Actual no-goal explanation boundary assertion passes at all eight Savings cells. Direct corrected full tablet light/dark and desktop light/dark images inspected; sentence boundary readable, amounts masked.",
       "resolution": "Shared JSX terminal punctuation and explicit whitespace; no finance, privacy, layout or style change. Actual focused proof accepted, normal protected review pending."
+    },
+    {
+      "id": "FP-098",
+      "severity": "medium",
+      "verdict": "FIXED",
+      "evidence": "Original settled Planning dark full image18286982409 and checkpoint8240349231 show white Revolut on light plate. Actual owning markup and base gradient prove mismatch. Candidate6e12e6a21ea819c1e31a59814865b04040b04d95 uses existing surfaceTone light in Planning and Settings fixed picker, keeps theme-backed Dashboard/account rows and card tone. Five actual rendered siblings PASS52883482748; actual Planning assertion verifies loaded matching registered light image both themes. Source guard failed invalid registry URL, corrected in current tracking-only continuation. Final source/build, scrolled actual dark forecast-card image and protected acceptance pending. Source-only52886180920 SUCCESS,42/42 across4,98 patterns/108 guards, guarded build main522.7/startup556.0/CSS554.7KiB hard budgets pass. Direct actual 1440 dark scrolled forecast screenshot planning-empty-scenario-explanation-1440-dark.png from18296645182 exact checkout6e12e6a21ea819c1e31a59814865b04040b04d95/tree4db9b06f76627621cd303116a6487f2e03a8e0f3 inspected at native size: black Revolut mark clearly visible on light backing, all 11 forecast account identities readable, note and hypothetical explanation intact. Focused proof accepted; protected acceptance remains pending.",
+      "resolution": "Existing explicit light surfaceTone at actual fixed light-backed Planning/Settings picker marks; actual registered image and five sibling rendered suites pass. No asset modification or blanket inversion; exact protected gates and final artifacts pending."
     }
   ]
 }

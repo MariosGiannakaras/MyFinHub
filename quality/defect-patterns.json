@@ -2070,6 +2070,26 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-098",
+      "title": "Provider artwork tone must match its actual backing surface",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Direct settled Planning desktop dark screenshot shows white Revolut artwork on a light logo plate. The shared mark defaults to app theme while Planning scheduled and forecast identities and the Settings provider picker retain the light plate. Existing provider-list and payment-card consumers already specify the actual surface tone.",
+      "prevention": "Use the existing explicit BankBrandMark surfaceTone contract for fixed light plates; retain app tone for transparent Dashboard and theme-dependent account rows, and actual card tone for card art. Keep original authentic assets and no blanket inversion. Check actual loaded registered light Revolut image and plate in both themes with existing Planning browser suite; run relevant sibling provider, Dashboard, card and account suites independently.",
+      "paths": [
+        "src/components/BankBrandMark.tsx",
+        "src/components/PlanningApprovedDesktop.tsx",
+        "src/components/AccountManagementSettings.tsx",
+        "scripts/planning-forecast-qa.mjs"
+      ],
+      "guards": [
+        "tests/bank-brands.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
