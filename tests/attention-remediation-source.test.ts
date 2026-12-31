@@ -8,8 +8,10 @@ const qa=readFileSync(new URL('../scripts/action-center-context-qa.mjs',import.m
 
 describe('Attention post-v1.4 remediation contracts',()=>{
   it('keeps the responsive legacy confirmation action intrinsic and checks both real label states',()=>{
-    expect(target).toContain('.legacy-confirmation-panel .attention-approved-group-link{min-height:44px;flex:none;white-space:nowrap;display:flex;');
+    expect(target).toContain('.legacy-confirmation-panel .attention-approved-group-link{min-height:44px;flex:none;margin-inline-start:auto;white-space:nowrap;display:flex;');
     expect(target).toContain('.legacy-confirmation-panel .attention-approved-group-title>div{min-width:0;overflow-wrap:anywhere}');
+    expect(target).toContain('.legacy-confirmation-panel .attention-approved-group-title{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1 1 200px}');
+    expect(target).toContain('.legacy-confirmation-panel .attention-approved-group-head{display:flex;flex-wrap:wrap;');
     expect(qa).toContain('legacy confirmation toggle label contained');
     expect(qa).toContain('for(const expanded of [false,true])');
   });

@@ -126,12 +126,12 @@
   .attention-approved-desktop{display:none!important}
   .attention-canonical-mobile{display:block}
   .legacy-confirmation-panel{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
-  .legacy-confirmation-panel .attention-approved-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px}
-  .legacy-confirmation-panel .attention-approved-group-title{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1}
+  .legacy-confirmation-panel .attention-approved-group-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px}
+  .legacy-confirmation-panel .attention-approved-group-title{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1 1 200px}
   .legacy-confirmation-panel .attention-approved-group-title>div{min-width:0;overflow-wrap:anywhere}
   .legacy-confirmation-panel .attention-approved-group-icon{width:36px;height:36px;display:grid;place-items:center;flex:0 0 36px;border-radius:10px;background:color-mix(in srgb,var(--blue) 10%,var(--surface));color:var(--blue)}
   .legacy-confirmation-panel .attention-approved-group-title h2{margin:0;font-size:13px;color:var(--ink)}
   .legacy-confirmation-panel .attention-approved-group-title p{margin:4px 0 0;font-size:11px;line-height:1.45;color:var(--muted)}
-  .legacy-confirmation-panel .attention-approved-group-link{min-height:44px;flex:none;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--blue-2);font-weight:800;cursor:pointer}
+  .legacy-confirmation-panel .attention-approved-group-link{min-height:44px;flex:none;margin-inline-start:auto;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--blue-2);font-weight:800;cursor:pointer}
   .legacy-confirmation-panel.is-collapsed .attention-approved-group-head{border-bottom:0}
 }
