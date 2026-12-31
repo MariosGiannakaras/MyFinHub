@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { shortDate, formatShortDay, formatMonthLabel, formatShortDayWithYear } from '../src/lib/format.js';
+import { money, shortDate, formatShortDay, formatMonthLabel, formatShortDayWithYear } from '../src/lib/format.js';
 
 const dashboard=readFileSync(new URL('../src/pages/DashboardPage.tsx',import.meta.url),'utf8');
 const recharts=readFileSync(new URL('../src/components/DashboardRecharts.tsx',import.meta.url),'utf8');
@@ -8,6 +8,19 @@ const visualEvidence=readFileSync(new URL('../scripts/ui-ux-visual-evidence-qa.m
 const shellDashboard=readFileSync(new URL('../scripts/shell-dashboard-hierarchy-qa.mjs',import.meta.url),'utf8');
 
 describe('Dashboard first-paint performance contract',()=>{
+  it('initializes the exact EUR formatter only on use and preserves detached formatting',()=>{
+    const source=readFileSync(new URL('../src/lib/format.ts',import.meta.url),'utf8');
+    expect(source).toContain('let moneyFormatter: Intl.NumberFormat | undefined');
+    expect(source).toContain('get format(): Intl.NumberFormat');
+    expect(source).toContain('moneyFormatter ??= new Intl.NumberFormat');
+    expect(source).not.toContain('export const money = new Intl.NumberFormat');
+    const original=new Intl.NumberFormat('el-GR',{style:'currency',currency:'EUR'}).format;
+    const detached=money.format;
+    expect(money.format).toBe(detached);
+    for(const value of [0,-0,1.005,-1.005,999999.99,-1234567.89,Number.MAX_SAFE_INTEGER,Infinity,-Infinity,NaN,1234567890123456789n]){
+      expect(detached(value)).toBe(original(value));
+    }
+  });
   it('reuses fixed UTC formatters while retaining exact Greek date labels across dates and years',()=>{
     for(const date of ['2024-02-29','2026-01-01','2026-09-30','2026-12-31','2027-01-01','2024-02-29']){
       const value=new Date(`${date}T12:00:00Z`);

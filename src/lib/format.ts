@@ -1,4 +1,11 @@
-export const money = new Intl.NumberFormat('el-GR', { style: 'currency', currency: 'EUR' });
+// The masked initial view does not need a currency formatter. Preserve the
+// exact bound Intl format method and initialize its immutable owner on demand.
+let moneyFormatter: Intl.NumberFormat | undefined;
+export const money = {
+  get format(): Intl.NumberFormat['format'] {
+    return (moneyFormatter ??= new Intl.NumberFormat('el-GR', { style: 'currency', currency: 'EUR' })).format;
+  },
+};
 
 
 // A ledger date is a calendar label, independent of the host time zone.
