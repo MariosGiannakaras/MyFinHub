@@ -18,7 +18,7 @@
     "electron": "43.10.1",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
-    "js-yaml": "4.3.2",
+    "js-yaml": "4.3.3",
     "rheomiq": "file:.."
   },
   "build": {
@@ -94,8 +94,8 @@
     ]
   },
   "overrides": {
-    "tar@<8.1.6": "8.1.6",
-    "minimatch@>=7.0.0 <=11.0.7": "11.0.10",
+    "tar@<8.2.2": "8.2.2",
+    "minimatch@>=7.0.0 <11.0.25": "11.0.25",
     "app-builder-lib@26.18.0": {
       "semver@~7.7.3": "7.8.6"
     }
