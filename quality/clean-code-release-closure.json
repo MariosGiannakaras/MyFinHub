@@ -1,7 +1,80 @@
 {
   "schemaVersion": 1,
   "reviewedSourceDigest": null,
-  "coverage": [],
+  "coverage": [
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/dateOnly.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop c208344a66726f549347ec90318a3c2bc09c8800; protected #779 52876637665 job163694959469 actual tests and exact source inventory18291804686; review covers this file's own responsibilities, invariants, boundary/error handling, dependency direction, duplication, resource lifetime and relevant tests. Whole-surface criterion verdicts remain pending. src/lib/dateOnly.ts@2b4617a6878ad7d85fd1765ed158d770079273be. Bounded Gregorian date/month grammar, leap-year arithmetic, explicit invalid/null vs throwing boundary, safe integer offsets and UTC noon avoid host timezone/1900 offset. No mutation of caller state; no Date normalization of invalid parsed dates. Timestamp grammar intentionally rejects leap seconds; supported contract 0001–9999, no unsupported calendar claim. Reporting-period6 and dashboard civil-bounds tests pass."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/reportingPeriod.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop c208344a66726f549347ec90318a3c2bc09c8800; protected #779 52876637665 job163694959469 actual tests and exact source inventory18291804686; review covers this file's own responsibilities, invariants, boundary/error handling, dependency direction, duplication, resource lifetime and relevant tests. Whole-surface criterion verdicts remain pending. src/lib/reportingPeriod.ts@8db15435ce1d0f8b2df459ead7c9200abae20738. Shared dateOnly validation/range, safe integer month shifts and unavailable adjacency, explicit local-current vs historical month-end, future advancement fails closed. Public helper assumes valid Date for localMonthKey and consumer guards future selection; no claim of external untrusted date parsing. Six boundary tests directly read and passed."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/format.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop c208344a66726f549347ec90318a3c2bc09c8800; protected #779 52876637665 job163694959469 actual tests and exact source inventory18291804686; review covers this file's own responsibilities, invariants, boundary/error handling, dependency direction, duplication, resource lifetime and relevant tests. Whole-surface criterion verdicts remain pending. src/lib/format.ts@e93e99e7ca6bb6e66a8ff19f7799e39dfc6c3c08. Presentation only, immutable Greek EUR formatter, four lazily reused fixed UTC date formatters, no finance-value cache, explicit legacy note cleanup. Date-only input assumed validated, malformed date throws per existing contract, preserve timestamp semantics elsewhere. Dashboard performance source10 passes with exact civil bounds. Isolated lazy money experiment rejected (52884094926), no speculative runtime change."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/saveProgressModel.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop c208344a66726f549347ec90318a3c2bc09c8800; protected #779 52876637665 job163694959469 actual tests and exact source inventory18291804686; review covers this file's own responsibilities, invariants, boundary/error handling, dependency direction, duplication, resource lifetime and relevant tests. Whole-surface criterion verdicts remain pending. src/lib/saveProgressModel.ts@6414e7de6466d8009a458b3de1913befd635458f. Small pure finite phase model with explicit error/conflict priority, pending aggregate work precedence, success requires new receipt from saving state, no timeout fabricated success. Type-only dependency, deterministic, no global side effects. Existing model4/source4 and rendered persistence suite pass; actual receipt producers and auth-scope lifecycle separately reviewed."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/tooltipPlacement.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop c208344a66726f549347ec90318a3c2bc09c8800; protected #779 52876637665 job163694959469 actual tests and exact source inventory18291804686; review covers this file's own responsibilities, invariants, boundary/error handling, dependency direction, duplication, resource lifetime and relevant tests. Whole-surface criterion verdicts remain pending. src/lib/tooltipPlacement.ts@1d13f76161f2f8ffe2897dcc4157e500b7e9e1e9. Bounded placement uses actual viewport and ancestor scrollports, measures before clamping, explicit hidden/inert Escape guard, tracks side/focus/pointer, removes listeners/observer/inline properties on cleanup. Shared shortcut contract. No raw HTML/data persistence. Existing keyboard/semantic and UI-hardening trusted Escape/pointer tests pass; per-consumer and all zoom/AT outcomes separate."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/providerBrandAssets.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop c208344a66726f549347ec90318a3c2bc09c8800; protected #779 52876637665 job163694959469 actual tests and exact source inventory18291804686; review covers this file's own responsibilities, invariants, boundary/error handling, dependency direction, duplication, resource lifetime and relevant tests. Whole-surface criterion verdicts remain pending. src/lib/providerBrandAssets.ts@a218e21162134066833dc3b10ddaa34d4892f9a1. Explicit typed surface/role bindings, deterministic stable legacy ranking on copied array, opposite legacy variant rejected, nullable/legacy URL fallbacks and card-specific tone kept separate. Catalog validator owns external URL and binding integrity; not a new auth or asset-provenance certification. Provider-brand43/financial-providers11/bank-brands4 and actual sibling suites pass."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/bankBrands.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop c208344a66726f549347ec90318a3c2bc09c8800; protected #779 52876637665 job163694959469 actual tests and exact source inventory18291804686; review covers this file's own responsibilities, invariants, boundary/error handling, dependency direction, duplication, resource lifetime and relevant tests. Whole-surface criterion verdicts remain pending. src/lib/bankBrands.ts@65baaf5b5fdb7ff275adedd969ff48d57b4b5f3a. Local asset URLs, typed asset discrimination, explicit supported registry and generic fallback, Greek accent normalization, deterministic legacy ID/name matching, no third-party fetch, no ledger identity mutation. Named catalog and explicit identity are separate consumers; substring fallback not authoritative bank classification. Bank-brands4 pass."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/reporting-period.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop c208344a66726f549347ec90318a3c2bc09c8800; protected #779 52876637665 job163694959469 actual tests and exact source inventory18291804686; review covers this file's own responsibilities, invariants, boundary/error handling, dependency direction, duplication, resource lifetime and relevant tests. Whole-surface criterion verdicts remain pending. tests/reporting-period.test.ts@54af2f1becebeddb41a0673dca49fc158b7c165d. Six deterministic boundary tests explicitly exercise local calendar vs UTC, leap month, invalid dates, future navigation, earliest/latest year and unavailable adjacency. No external I/O, no shared fixture mutation, assertions check actual helper results rather than only strings. All six pass protected."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/save-progress-model.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop c208344a66726f549347ec90318a3c2bc09c8800; protected #779 52876637665 job163694959469 actual tests and exact source inventory18291804686; review covers this file's own responsibilities, invariants, boundary/error handling, dependency direction, duplication, resource lifetime and relevant tests. Whole-surface criterion verdicts remain pending. tests/save-progress-model.test.ts@11fac0382c5b43e89f68e769554a018d72e24021. Four actual async/model tests use deferred promises for receipt ordering, multiple concurrent writes/failure, unverified readback, recovery and no false green. Deterministic awaits, no sleeps or weakened expectations; subscription cleanup in normal path. Actual test isolation and subscriber exception behavior need separate coverage in activity owner; no blanket concurrent-session certification. Four pass protected."
+    }
+  ],
   "criteria": [],
   "findings": []
 }
