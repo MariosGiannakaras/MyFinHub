@@ -785,6 +785,126 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Exact unchanged src/styles/savings-workflow-history.css@5280e014ef495d5136260c42ba314341651d1e2e, verified current develop 5ef22578f103db91cfd114795a60232decf61528 against source inventory18335354232; actual #784 postmerge52980789965. Complete shared Savings workflow and source-history style owner; intrinsic date and amount lanes, copy wrap, bounded responsive breakdown/action layout. Exact focused52973612912 all3 and actual text Range spacing receipts, direct320 light/dark evidence; #784 protected and postmerge PASS. No global motion/contrast or every state claim. Complete source re-read, scoped existing visual/test proof as stated."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/account-metadata.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/account-metadata.ts@92b0d679b90578bd61957e93fa6a9d62a5336edb; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. Thin single-handler adapter; preserves raw body parsing ownership through bodyParser:false, with no duplicate auth or persistence. Inspected shared handler entry and its explicit method, bearer provenance, owner/AAL2 and mutation-origin gates. Native-bearer-api15 and metadata suites PASS. Full handler resources/storage semantics separate."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/auth/login.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/auth/login.ts@59f94901dbc46cdcc5438b619ce900353bc9d367; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. POST only, same-origin before bounded16KiB body and parsed credentials, explicit upstream rejection classification, owner check before session-cookie issue, actual AAL and verified factor status control authenticated flag. Shared no-store/error handling. Factor read after cookie issue is existing sequencing; full Auth refresh/enrollment lifecycle remains separate. HTTP error13 and profile-session-provenance7 PASS."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/auth/logout.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/auth/logout.ts@615b883de3b50327b8a40fe2323369858a54cbfb; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. POST/same-origin before session access; cookie-oriented intentional idempotent local logout clears credentials even if registry/upstream revocation fails. Does not report remote revocation guarantee; remote lifecycle and downstream registry semantics require separate review. Provenance7 PASS."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/auth/mfa/enroll.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/auth/mfa/enroll.ts@a0812502492d77fea07ea1e4363af4ab43fdbda5; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. POST/same-origin, cookie session plus owner check before enrollment. Shared beginTotpEnrollment refuses verified-factor replacement and validates upstream QR/secret response; no-store response. Scoped entrypoint and delegated contract reviewed; full secret lifetime and enrollment race review separate. Provenance7 PASS."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/auth/session.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/auth/session.ts@2661f4216ea4f4ff18e640136ac3bb4551946434; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. Exact strict string route markers delegate to owning account/app-lock/native/device handlers, ordinary status GET remains cookie-only and owner-checked, AAL1 reports MFA pending rather than authenticated. Reviewed dispatch and shared query/no-store contract. Delegated Android-compatible handlers not edited; separate full authorization review. Provenance7 and HTTP error13 PASS."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/backup.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/backup.ts@ed516145878939020eba2421d1ccdba72ba236ce; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. POST only, explicit bearer opt-in, authenticated provenance-origin check, owner/AAL2 before backupStore. Cookie clearing only for cookie session. Response is scoped backup path not complete recovery proof. Native bearer15 and backup-scope3 PASS; backend storage/retention separate."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/card-secrets.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/card-secrets.ts@152c3145267deb7f0bea662d4e5451e0eadfc317; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. Thin adapter preserves single owning vault handler and server boundary. Reviewed handler entry authorization, provenance, method, owner/AAL2 and bounded parser plus desktop proxy split. Native-bearer-card-vault8 PASS. Full cryptographic/storage/deletion lifecycle separate."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/data.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/data.ts@7996ac1a58e56bc840454341c7423d4dee80a59c; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. Strict compatibility marker dispatch, ordinary GET/PUT, explicit bearer and owner/AAL2 before storage, PUT provenance-origin and parsed revision/history generation plus bounded validated mutable payload, no seed replacement; server-timing reports durations only. Existing native-bearer-api15 covers owner/AAL2/revision/cookie negatives. Header duplication policy and delegated storage/update handler remain separate."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/health.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/health.ts@8d94d0ee9c045c10cba024ed6673ac0011bd0069; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. Minimal static GET health and strict API-not-found JSON404, no data/session/secret access; stable shared error/no-store response. Routing-not-found6 and HTTP error13 PASS."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/history.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/history.ts@106636d2b3f638d32767fd2db6d0d9645d2ff9d8; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. Explicit GET/POST, bearer owner/AAL2 before reads/writes; mutation-origin, bounded4KiB JSON, exact undo/redo/date shape rejecting extraneous keys; revision/generation forwarded to canonical storage. Native-bearer15 and history cross-boundary6 PASS. Storage traversal/atomicity separate."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/import.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/import.ts@3a8acd600f639e13a1a9c49530a55b63f4990017; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. POST, explicit bearer provenance, owner/AAL2, explicit replace confirmation before bounded complete-document validation and guarded writeStore. Preserves approved legacy header-less native compatibility while forwarding newer revision precondition. Native-bearer15, revision guard3, import history partial10 and backup scope3 PASS. Actual storage atomicity/backup/history/compatibility closure separate."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/tsconfig.json"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/tsconfig.json@c5fb5987960b668c74114d01d5174265908943c9; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. Strict NodeNext ES2022 server/API boundary; first-party type checking preserved, script uses noEmit, explicit source dependencies and node types. Actual API check/build gates PASS; separate compiler dependency lock review."
+    },
+    {
+      "surface": "server-and-api",
+      "paths": [
+        "api/package.json"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, api/package.json@4d22c5cd99ef2a5041655a7fc91f5022e7cd66f9; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. Private ESM Node24 package, canonical common source-quality precheck and strict noEmit type check, pinned Node types and TypeScript dev dependencies. Actual API precheck/audit and protected CI PASS. Lockfile package-by-package review remains separate."
+    },
+    {
+      "surface": "root-and-other",
+      "paths": [
+        ".gitignore"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, .gitignore@ff23365b239ec709c4faf074449c598782d671c2; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. Complete ignore contract reviewed: dependency/build/runtime/local QA, generated OCR, Supabase local metadata, real finance/backup exclusions, explicit examples allowed, root .performance-dist anchored. Prior isolated actual Git check-ignore/status before/after and accepted #785 guard. Ignore is not substitute for secret scanner or tracked-file review."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/dashboard-performance-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, tests/dashboard-performance-source.test.ts@bde097ed1184eb8de002e4b97d0008b0417ab966; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. Complete eleven-test file reviewed: actual exact civil-date formatter parity across boundaries plus static guards for local generated output, non-retry diagnostics, lazy dialogs/charts, masked history, memoized projection and deferred readiness. All11 passed #785; source guards do not establish measured LCP or actual interaction by themselves. M4b remains unmet."
     }
   ],
   "criteria": [],
