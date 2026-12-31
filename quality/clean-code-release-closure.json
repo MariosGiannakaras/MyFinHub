@@ -521,6 +521,134 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact source read at integrated 6cb922df79d9f7b174d4e73d7347505eebaefe21; unchanged candidate be3e693fc9f9960f3946cb3360ae421fccb1666e tests/user-message-source.test.ts@e9c165eecf54ac3b45cc9786f8177b44fb128e6f. Actual protected #782 validate job163965927434 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52958693408 passed tests/user-message-source.test.ts (2 tests). Scoped semantic disposition, no full criterion verdict. Complete source-only guard recursively examines UI TS/TSX, flags known implementation jargon and direct raw Error.message sinks; intentionally bounded regex smoke guard, not a sanitizer or full taint/secret proof. Actual passing test output verified."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/receiptPurchaseMatches.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d src/lib/receiptPurchaseMatches.ts@71580d42ff51c944aa2549dd241a3adb6dd1f526. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/receipt-purchase-matches.test.ts (5 tests). Scoped semantic disposition, no full criterion verdict. Complete advisory local-only candidate selector; exact positive cents, valid calendar date, +/-3 days, bounded 12 hints, canonical source identity, actual flow impact and effective legacy decisions/tombstones, deterministic ranking, no association or mutation. ReceiptInbox passes reviewed currency/total and exposes independent confirmation. Extreme numeric precision lead remains tracked separately."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/receipt-purchase-matches.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d tests/receipt-purchase-matches.test.ts@11721606b00aef842c0f2ad9723f059f9c7c8088. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/receipt-purchase-matches.test.ts (5 tests). Scoped semantic disposition, no full criterion verdict. Complete fixtures assert invalid currency/date/amount, no mutation, purchase-only filters and exact amount, legacy overrides/tombstones/reclassified semantics, separate IDs, split composition and bounded stable sort. Scope advisory behavior, not whole finance matching."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/receiptQr.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d src/lib/receiptQr.ts@9c71d8c82623d104b4ab0a87466a2ca1b12a88c6. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/receipt-qr.test.ts (4 tests). Scoped semantic disposition, no full criterion verdict. Strict fixed-prefix grammar, bounded 256 chars and 12 whole digits, valid dates/time, safe integer cents, exact fields only; capped/ambiguous symbols fail closed. External links classified without retaining/requesting raw content, no authenticity claim; QR/OCR disagreements and foreign line currency preserved for review. Actual ReceiptInbox requires independent review."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/receipt-qr.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d tests/receipt-qr.test.ts@0469ee95cff023d68b7970aebddbb75b76eb7d2b. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/receipt-qr.test.ts (4 tests). Scoped semantic disposition, no full criterion verdict. Complete tests exercise fixed-width fields, valid leap date, malformed scheme/host/userinfo/port/extra fields/precision, product/unsupported/external/multiple/cap/invalid symbols, conflict and foreign currency preservation, no authenticity claim."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/receiptQrImage.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d src/lib/receiptQrImage.ts@a8781165e3513cd2e61ecc4a24626dcd6b64070b. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/receipt-qr-source.test.ts (2 tests). Scoped semantic disposition, no full criterion verdict. Single in-flight local worker, bounded normalized 2400-side pixel buffer and 12-second decode timer, abort/timeout terminate and settle callback, bitmap/worker/listener cleanup in finally. ReceiptInbox uses normalized local stored draft (receiptImage caps normalized output); live camera scales to1280 and stops tracks/worker. Whole input JPEG normalization and browser resource limits remain separate review."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/receiptQr.worker.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d src/lib/receiptQr.worker.ts@9d4ded4db2172526894ff71e3605503a4ef37135. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/receipt-qr-image.test.ts (5 tests). Scoped semantic disposition, no full criterion verdict. Complete local worker: pinned build-emitted WASM resolver, bounded symbol formats/cap, maps only classifier result, generic unavailable on failure; no decoded URL fetch or proxy. Exact protected browser QR/OCR suite and actual WASM image fixtures passed."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/receipt-qr-image.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d tests/receipt-qr-image.test.ts@837ffce079685f200eefee50c6470c8b4777516a. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/receipt-qr-image.test.ts (5 tests). Scoped semantic disposition, no full criterion verdict. Complete independent synthetic PNG fixture tests use installed pinned WASM bytes without CDN/network, five expected classifications and exact fiscal fields. No claim camera or every device compatibility from these unit images."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/receipt-qr-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d tests/receipt-qr-source.test.ts@0ac723af36c433ee37eb8512c837932c77e263d9. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/receipt-qr-source.test.ts (2 tests). Scoped semantic disposition, no full criterion verdict. Complete bounded source assertions cover local/lazy worker, decode timeout/abort, explicit QR and duplicate review, camera permission/cancellation/tracks, foreign lines and no finance before explicit write. Actual protected receipt-local-ocr browser suite passed; source strings not sole runtime proof."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/eventEditProvenance.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d src/lib/eventEditProvenance.ts@812522da76591e982c8c1c499ddb5414a1a9079b. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/649-entry-edit-provenance.test.ts (9 tests). Scoped semantic disposition, no full criterion verdict. Complete fresh-draft provenance preservation: preserve historical origin, retain noneditable lending return date and saving source only within same kind, reject inconsistent date, reviewed updatedAt existence check and own-writeoff exclusion before liability bound. QuickAdd uses rebuilt draft, App invokes current-state durable assertion. No historical mutation or independent finance rewrite."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/649-entry-edit-provenance.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d tests/649-entry-edit-provenance.test.ts@9c9925a967d71b2188c1d52c0dccd9659ba98f08. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/649-entry-edit-provenance.test.ts (9 tests). Scoped semantic disposition, no full criterion verdict. Complete synthetic tests preserve source/return-date/saving origin and exact legs, allow valid date, reject inconsistent date, explicit kind change and missing metadata, stale/removed event and own-writeoff amount limit. Input history unchanged."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/csvExport.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d src/lib/csvExport.ts@0502e9b4cc96c5ef0ce3555faef3bc41d0c4710d. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/transaction-export.test.ts (4 tests). Scoped semantic disposition, no full criterion verdict. Complete local CSV writer: text cell escaping for delimiter/quote/newline and formula prefixes, finite numeric amounts kept signed and fixed cents, Greek BOM/headers/source; explicit Blob download and finally remove anchor/revoke URL. TransactionsPage checks shared reveal before and after lazy export loading and maps complete filtered rows. No upload or write."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/transactionExport.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d src/lib/transactionExport.ts@3529d1fec72171819036b5e36a270e84376afc03. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/transaction-export.test.ts (4 tests). Scoped semantic disposition, no full criterion verdict. Complete local TXT/OOXML writers; escape delimiters/formula-like text, fixed XML paths/inline strings (not formulas/external parts), preserve signed numeric cells, bounds rows/cell length/ZIP32, CRC and little-endian offsets. Reuses CSV export contract and explicit Blob download, no filesystem/cloud/dependency expansion. Large local export resource profile remains separate."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/transaction-export.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d tests/transaction-export.test.ts@00f6f10e34d7ff6fbb282f313b5188b0b080f01b. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/transaction-export.test.ts (4 tests). Scoped semantic disposition, no full criterion verdict. Complete tests independently verify stored ZIP CRC/member/directory offsets, fixed OOXML package members, inline text and numeric cells/no formulas, Greek/TXT escapes and CSV signed numbers, invalid amounts/limits/empty workbook and reveal recheck source assertions. Actual protected Transactions browser suite passed."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/receipt-item-review.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d tests/receipt-item-review.test.ts@e2266ccbbe7152f2ae58047b234bb6eab024406e. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/receipt-item-review.test.ts (4 tests). Scoped semantic disposition, no full criterion verdict. Complete tests check exact ordinary cent sums, live taxonomy, original immutable draft, genuine gap without invented discounts, invalid duplicate/blank/negative/sub-cent values and bounded count/unsafe amounts. ReceiptItemReview source not credited pending upper-range numeric precision review."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/receipt-split-review.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d tests/receipt-split-review.test.ts@5d36e1e1cd2ee823e28f99ca8c2cdedcf19b85bf. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/receipt-split-review.test.ts (3 tests). Scoped semantic disposition, no full criterion verdict. Complete tests verify owner-reviewed balanced EUR parts against live taxonomy, preserve OCR IDs, reject mismatch/foreign or unknown currency/retired taxonomy/one or duplicate/sub-cent/blank/excess rows. Source helper upper-range review remains pending; no full finance verdict."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/loan-liability-contract.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source read at integrated 367d5238bd428249c0afd54dacdf12691c3edde8; unchanged candidate ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d tests/loan-liability-contract.test.ts@db670e661f14fc093c200d636db293219b0102af. Actual protected #783 validate job164001862579 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52969547178 passed tests/loan-liability-contract.test.ts (5 tests). Scoped semantic disposition, no full criterion verdict. Complete synthetic tests distinguish gross/principal/spending exact ordinary cents, reject invalid components, use evidenced closing-day baseline and date-scoped later payments, preserve unknowns/reject duplicate/excess principal, no input mutation. Related finance helper upper-range numeric review remains open, not credited."
     }
   ],
   "criteria": [],

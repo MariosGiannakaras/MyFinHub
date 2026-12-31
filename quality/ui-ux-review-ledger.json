@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "2ad435f767d3490cb829fd7a2455eabbed548a455e59ebdc33b0956c363f2937",
+  "reviewedSourceDigest": "fa66cc732d3e6593342515694e230eea86c8efe3bfdf8cc6ad65df80b71b607e",
   "reviews": [
     {
       "ids": [
@@ -1586,6 +1586,50 @@
       "findingIds": [
         "FP-101"
       ]
+    },
+    {
+      "ids": [
+        "route:savings:small-mobile:light"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333048058; complete small-mobile light Savings route capture directly inspected in native-resolution sections; CRC/SHA/dimensions/observed viewport/settled paint and masked state verified. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333296685 actual full label/date/amount Range checks in both themes and masked/revealed states, direct320 proof.",
+      "rationale": "Scoped masked baseline: complete three saving methods and explanatory copy, actual current period and masked numeric/percentage values, separate source labels, recent note/type/date/amount fully readable with independent lanes, common-balance goal explanation and period history disclosure. Intentional fixed navigation marks viewport fold; expanded history, all tasks/states/profile and whole criteria remain separate.",
+      "findingIds": [
+        "FP-104"
+      ]
+    },
+    {
+      "ids": [
+        "route:savings:small-mobile:dark"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333048058; complete small-mobile dark Savings route capture directly inspected in native-resolution sections; CRC/SHA/dimensions/observed viewport/settled paint and masked state verified. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333296685 actual full label/date/amount Range checks in both themes and masked/revealed states, direct320 proof.",
+      "rationale": "Scoped masked baseline: complete three saving methods and explanatory copy, actual current period and masked numeric/percentage values, separate source labels, recent note/type/date/amount fully readable with independent lanes, common-balance goal explanation and period history disclosure. Intentional fixed navigation marks viewport fold; expanded history, all tasks/states/profile and whole criteria remain separate.",
+      "findingIds": [
+        "FP-104"
+      ]
+    },
+    {
+      "ids": [
+        "route:savings:mobile:light"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333048058; complete mobile light Savings route capture directly inspected in native-resolution sections; CRC/SHA/dimensions/observed viewport/settled paint and masked state verified. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333296685 actual full label/date/amount Range checks in both themes and masked/revealed states, direct320 proof.",
+      "rationale": "Scoped masked baseline: complete three saving methods and explanatory copy, actual current period and masked numeric/percentage values, separate source labels, recent note/type/date/amount fully readable with independent lanes, common-balance goal explanation and period history disclosure. Intentional fixed navigation marks viewport fold; expanded history, all tasks/states/profile and whole criteria remain separate.",
+      "findingIds": [
+        "FP-104"
+      ]
+    },
+    {
+      "ids": [
+        "route:savings:mobile:dark"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Exact ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333048058; complete mobile dark Savings route capture directly inspected in native-resolution sections; CRC/SHA/dimensions/observed viewport/settled paint and masked state verified. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333296685 actual full label/date/amount Range checks in both themes and masked/revealed states, direct320 proof.",
+      "rationale": "Scoped masked baseline: complete three saving methods and explanatory copy, actual current period and masked numeric/percentage values, separate source labels, recent note/type/date/amount fully readable with independent lanes, common-balance goal explanation and period history disclosure. Intentional fixed navigation marks viewport fold; expanded history, all tasks/states/profile and whole criteria remain separate.",
+      "findingIds": [
+        "FP-104"
+      ]
     }
   ],
   "findings": [
@@ -1700,6 +1744,13 @@
       "verdict": "FIXED",
       "evidence": "Actual https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330038084 attention-confirmation-toggle-320-light-normal-true.png shows 394,01 EUR synthetic historical amount despite default hidden workspace. Code at e15ca03dc9408b445c684e39971a56b65d9c86b7 formats inline money directly and both Attention consumers omit visibility. Existing common money-visibility owner contract applies; the explicit editor is a separate deliberate edit context. Corrected source prepared; focused exact candidate privacy validation pending. Exact be3e693fc9f9960f3946cb3360ae421fccb1666e/tree7b31f67ec7cc7c64886eedb27cf28291267ca9a8 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52966456156: source36/36 across6,103 patterns/109 guards, build/hard budgets PASS, CSS568270 reduction5132 >=5120. Attention/Lending full focused suites PASS; https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52966456156/artifacts/18330261950 CRC exact checkout/tree and66 PNGs decoded, six privacy receipts each one visible historical row in masked/revealed/remasked states (18 observations), exact masked text/aria label and absence of digit/currency, unchanged row counts. Direct actual 320 light and1440 dark remasked captures inspected: inline amount masked, readable controls and copy. Route-matrix first attempt timed out at Chromium CDP startup before assertion; failed-job-only rerun at identical head SUCCESS, https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52966456156/artifacts/18331298044 CRC exact checkout/tree and all96 PNG SHA/dimensions/observed viewport/settled paint/coverage identities verified. #782 postmerge52965003701 all8 PASS.",
       "resolution": "Both responsive callers pass the existing common visibility state and shared StaticAmount masks historical inline amounts. Actual six viewport/theme masked/revealed/remasked cases passed; preserve deliberate split editing semantics, finance and auth boundaries. Protected integration remains pending."
+    },
+    {
+      "id": "FP-104",
+      "severity": "medium",
+      "verdict": "FIXED",
+      "evidence": "Original https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330865230 direct 320 light/dark Savings type label clipped. First candidate https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52970003731 actual Savings/matrix PASS but direct images18332176223 and revealed320 focused18331781840 showed date glyphs touching copy; source failed temporary workflow blank EOF. Final exact ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912 all3 jobs SUCCESS: source30/30 across4,103 prior patterns/109 guards, build/hard budgets PASS, CSS568157 bytes reduction5245 >=5120. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333296685 CRC exact checkout/tree,38 PNGs decoded, eight actual viewport/theme receipts with16 masked/revealed rows, full labels, single-line date/amount Range containment, >=4px separation and stable identity. Direct320 light revealed/dark masked inspected. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333048058 CRC exact checkout/tree, all96 SHA/dimensions/observed viewport/settled paint/coverage verified; all four complete 320/375 light/dark Savings captures directly inspected in native-resolution sections.",
+      "resolution": "Remove forced label ellipsis, wrap copy, use intrinsic date and amount tracks and remove redundant fixed responsive tracks. Preserve finance/privacy/history semantics and original task guards; actual source and full rendered proof passed. Protected integration remains pending."
     }
   ]
 }

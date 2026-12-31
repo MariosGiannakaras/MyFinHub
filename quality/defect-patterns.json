@@ -2187,6 +2187,26 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-104",
+      "title": "Savings history must preserve full source text and independent date/amount lanes",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Direct 320px Savings light/dark route images showed clipped source type because shared history small forced nowrap/hidden/ellipsis. First wrapping correction revealed actual date glyphs touching adjacent copy at320/375 because fixed 58px mobile and62px compact tracks did not reflect text widths; original guard checked element boxes, not actual text.",
+      "prevention": "Use intrinsic max-content date and amount tracks in shared history owner; allow note/type lane wrapping, remove duplicate fixed responsive tracks without changing financial semantics. Require actual full label Range geometry, one-line contained date and amount text and at least4px gap to copy lane, stable row/label identity and masked/revealed values at320/375/768/1440 both themes; inspect complete affected route captures and preserve CSS budget.",
+      "paths": [
+        "src/styles/savings-workflow-history.css",
+        "src/styles/savings-desktop-composition.css",
+        "src/styles/mobile-finance-domain-layouts.css",
+        "scripts/savings-remediation-qa.mjs"
+      ],
+      "guards": [
+        "tests/savings-page-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
