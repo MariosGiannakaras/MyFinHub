@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        method: [cdp]
+        method: [reversed, scrollbars, compositor]
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -47,7 +47,8 @@ jobs:
         env:
           RHEOMIQ_QA_URL: http://127.0.0.1:5173/qa.html
           MYFINHUB_UX_FULL_ROUTE_MATRIX: '1'
-          MYFINHUB_UX_DASHBOARD_COMPOSITOR_DIAGNOSTIC: ${{ matrix.method }}
+          MYFINHUB_UX_DASHBOARD_COMPOSITOR_DIAGNOSTIC: 'cdp'
+          MYFINHUB_UX_DASHBOARD_COMPOSITOR_VARIANT: ${{ matrix.method }}
           MYFINHUB_UX_EVIDENCE_ROOT: ${{ runner.temp }}/dashboard-raster-diagnostic
         run: |
           mkdir -p "$MYFINHUB_UX_EVIDENCE_ROOT"

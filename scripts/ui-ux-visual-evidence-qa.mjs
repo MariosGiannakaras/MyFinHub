@@ -14,16 +14,19 @@ const matrix=process.env.MYFINHUB_UX_FULL_ROUTE_MATRIX==='1'?'route-theme':'base
 const diagnosticStrategy=process.env.MYFINHUB_UX_DASHBOARD_COMPOSITOR_DIAGNOSTIC||null;
 if(diagnosticStrategy!==null&&!['hint','cdp'].includes(diagnosticStrategy))throw new Error('Invalid diagnostic compositor strategy');
 const diagnosticFailures=[];
+const diagnosticVariant=process.env.MYFINHUB_UX_DASHBOARD_COMPOSITOR_VARIANT||null;
+if(diagnosticVariant!==null&&(!diagnosticStrategy||!['reversed','scrollbars','compositor'].includes(diagnosticVariant)))throw new Error('Invalid diagnostic compositor variant');
+const diagnosticChromeFlags=diagnosticVariant==='scrollbars'?['--hide-scrollbars']:diagnosticVariant==='compositor'?['--run-all-compositor-stages-before-draw']:[];
 const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
 if(!chrome)throw new Error('Chrome/Chromium is required for visual evidence QA.');
 const port=9231;
-const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1','--user-data-dir=/tmp/myfinhub-ui-visual-evidence-chrome','--no-sandbox','--disable-gpu','about:blank'],{stdio:'ignore'});
+const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1','--user-data-dir=/tmp/myfinhub-ui-visual-evidence-chrome','--no-sandbox','--disable-gpu',...diagnosticChromeFlags,'about:blank'],{stdio:'ignore'});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitHttp(url){for(let i=0;i<80;i++){try{const response=await fetch(url);if(response.ok)return}catch{}await sleep(150)}throw new Error(`Timed out waiting for ${url}`)}
 class Cdp{constructor(url){this.url=url;this.id=0;this.pending=new Map()}async open(){await new Promise((resolve,reject)=>{this.ws=new WebSocket(this.url);this.ws.onopen=resolve;this.ws.onerror=reject;this.ws.onmessage=event=>{const message=JSON.parse(event.data);if(!message.id)return;const pending=this.pending.get(message.id);if(!pending)return;this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}})}send(method,params={}){const id=++this.id;return new Promise((resolve,reject)=>{this.pending.set(id,{resolve,reject});this.ws.send(JSON.stringify({id,method,params}))})}async call(functionDeclaration,args=[]){const root=await this.send('Runtime.evaluate',{expression:'globalThis'});const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.text||'Runtime function call failed');return result.result.value}close(){this.ws?.close()}}
 const pages={dashboard:'Οι λογαριασμοί μου',transactions:'Συναλλαγές',savings:'Αποταμίευση',cards:'Κάρτες',credit:'Πιστωτική Κάρτα',loans:'Δόσεις & Δάνεια',lending:'Δανεικά / Οφειλές',recurring:'Πάγια & Συνδρομές',planning:'Προγραμματισμός & πρόβλεψη ρευστότητας',attention:'Έλεγχος',reports:'Αναφορές',settings:'Ρυθμίσεις'};
 const viewports=matrix==='route-theme'?coverage.routeMatrix.requiredViewports.map(({id,width,height})=>({mode:id,width,height})):[{mode:'desktop',width:1440,height:1000},{mode:'mobile',width:375,height:812}];
-const themes=matrix==='route-theme'?coverage.routeMatrix.themes:[null];
+const themes=matrix==='route-theme'?(diagnosticVariant==='reversed'?[...coverage.routeMatrix.themes].reverse():coverage.routeMatrix.themes):[null];
 const screenshots=[];
 // Exact retired composition classes, not prefixes of active semantic roles.
 const retiredWorkspaceClasses=["report-kpis","useful-report-kpis","report-comparison","account-report-list","category-icon-list","report-pressure-card","dashboard-grid","lower-grid","chart-panel","pie-layout","quick-panel"];
@@ -290,7 +293,7 @@ try{
   }
   c.close();
   if(diagnosticStrategy){
-    writeFileSync(resolve(evidenceRoot,'compositor-diagnostic.json'),JSON.stringify({kind:'diagnostic-only-no-acceptance',strategy:diagnosticStrategy,source:context.source,screenshots,failures:diagnosticFailures},null,2)+'\n');
+    writeFileSync(resolve(evidenceRoot,'compositor-diagnostic.json'),JSON.stringify({kind:'diagnostic-only-no-acceptance',strategy:diagnosticStrategy,variant:diagnosticVariant,chromeFlags:diagnosticChromeFlags,themeOrder:themes,source:context.source,screenshots,failures:diagnosticFailures},null,2)+'\n');
     if(diagnosticFailures.length||screenshots.length!==4)throw new Error('Diagnostic compositor cells not all proven: '+JSON.stringify(diagnosticFailures));
     console.log('Four diagnostic cells passed; no routine or route-theme receipt emitted.');
   }else{
