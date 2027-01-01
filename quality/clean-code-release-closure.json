@@ -905,6 +905,142 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact source manually read at 10998f7699214b6449559bedd39dc5280214c446, tests/dashboard-performance-source.test.ts@bde097ed1184eb8de002e4b97d0008b0417ab966; independently matched actual #785 postmerge source inventory18342837247. Protected52992744588 job164079204723 actual named tests and postmerge52997550310 all8 SUCCESS. Complete eleven-test file reviewed: actual exact civil-date formatter parity across boundaries plus static guards for local generated output, non-retry diagnostics, lazy dialogs/charts, masked history, memoized projection and deferred readiness. All11 passed #785; source guards do not establish measured LCP or actual interaction by themselves. M4b remains unmet."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/backend-resilience-contracts.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/backend-resilience-contracts.test.ts@fd5b8bf62049973367684b1a8b17ed242c79da85; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 16/16 tests. Synthetic transport failure, abort before fetch resolution, explicit retry, data rate limit and redaction, checked revisions and supported legacy import normalization. Not proof of a deadline for response-body consumption or live service behavior. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/http-error-contracts.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/http-error-contracts.test.ts@0fcc56d5fb14df5154c19fe0bd1f5deef6700b54; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 13/13 tests. Request ID and redacted generic 500, typed errors, no-store, bounded body parsing, route fallback and invalid login/MFA input before upstream calls. Post-session MFA operational classification remains an open finding, not covered by this test file. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/mfa-auto-verify-contracts.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/mfa-auto-verify-contracts.test.ts@9696cff0bd70c3ae83b7bf5b30600499e0909c99; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 6/6 tests. Source guards for exactly six digits, one in-flight request, paste, retry/focus, zoom QA hooks, owner/AAL2 and deliberate enrollment/login. Not a substitute for runtime auth or all accessibility states. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/desktop-loopback-auth-integration.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/desktop-loopback-auth-integration.test.ts@2080d2a4895b7a8523ea44be3a51f77eb9b7f79f; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 1/1 test. Actual spawned production-mode synthetic loopback server, readiness, health, malformed credentials, logout and origin/port rejection; no valid upstream MFA receipt covered. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/categories.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/categories.test.ts@1b64f6c26119b9ece59f4dff461f308c0d684490; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 3/3 tests. Legacy vehicle fallback, generic expense filtering, parent/child parsing and breadcrumb; no complete normalization or mutation isolation claim. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/owner-approved-taxonomy.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/owner-approved-taxonomy.test.ts@e49821bdaab45dae139a7c07faf73158fb9a796a; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 10/10 tests. Exact 20/6 categories and 71 children, collision checks, explicit migration, aliases, immutability, repeatability, active dependency rejection and retained retired identities. Known-provider fixtures do not prove every possible provider string. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/owner-category-taxonomy-compat.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/owner-category-taxonomy-compat.test.ts@00bb65a722671e5dfffda64296b3797edbf037e4; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 7/7 tests. Neutral default, linked payment purpose, actual interest/fee versus principal, owner-confirmed save and editable child selection source wiring. No runtime UI or general ledger proof. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/product-migration-category-trees.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/product-migration-category-trees.test.ts@6440fab6c716c3e0d9007409783161a410023b15; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 3/3 tests. Persisted category trees, legacy flat list fallback, savings goals and previous effective credit statement rule. Limited additive migration fixture, not complete schema or import proof. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-identity-import-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/category-identity-import-source.test.ts@aea97e214f7902bb32a092c2615abdfca5132361; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 1/1 test. Source wiring checks complete document versus scoped mutable validation, category/card/cadence/finance guards and storage/import revalidation. Not execution proof of every path. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-identity-validation.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/category-identity-validation.test.ts@907fb64b28a3ad77ba2266b9ed8441c64b786af0; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 3/3 tests. Actual accepted unique current/historical paths and rejected duplicate label/alias and historical child path collisions. Other validation shapes remain separate. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-select-completeness.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/category-select-completeness.test.ts@d7862a451e8b1354a0492e7c8181b5144740e655; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 3/3 tests. Actual synthetic add/rename/child and JSON reload; source guards for full shared selectors, ledger filtering, category-only budgets, authoritative revision queue and rendered task hooks. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-icon-adoption-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/category-icon-adoption-source.test.ts@1f4078df97a84a98dc48fbee32c1e9b1539a10c4; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 5/5 tests. Source adoption of canonical settings, explicit icon/fallback semantics, presentation-only resolver, deterministic fixtures and wait-for-icon hooks. Actual component and rendered states separate. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-icon-packs-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/category-icon-packs-source.test.ts@c541903b0356c40158e2eb4c512cf7ade0f67708; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 3/3 tests. Namespaced pack dispatch, local SVG attribution/absence of img and one global selector source guards; not independent license or all visual proof. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-icon-picker-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/category-icon-picker-source.test.ts@f88e190c6641532c692b0acb4ed4569069517111; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 4/4 tests. Source guard native pressed buttons, named search/status, inherited choice, workspace-controlled pack and dark 320px rendered QA hooks; actual keyboard, contrast and focus state separate. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-icon-unified-workspace-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/category-icon-unified-workspace-source.test.ts@e5661e56b31194440ffcc6feb3b84e574b4558f0; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 6/6 tests. Source checks unified expense/income workspace, identity-aware preferences, shared picker, persistent pack/color, preview and Settings wiring. Not complete task or accessibility verdict. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/ownerApprovedTaxonomyTree.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, src/lib/ownerApprovedTaxonomyTree.ts@4cb183c8be3f9c2f24f469d1e06d8285060292c5; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. Canonical 20 expense/6 income ordered data, 52+19 children, explicit owner provenance, no transaction mutation or classification logic. Exact arrays/counts and normalized uniqueness covered by owner-approved-taxonomy10; no proof of original private workbook or every downstream identity. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/linkedPaymentPurpose.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, src/lib/linkedPaymentPurpose.ts@1c6879e055b21f8a98a7fa87b8e84bcafdee86ef; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. Small pure purpose projection, explicit recurring category/optional child and neutral installment fallback with trimming. No independent posting, no revival of retired installment category; owner-category-taxonomy-compat7 passed. Callers must validate applicable taxonomy and preserve canonical finance allocation. Scoped file disposition only; whole-surface criterion verdicts remain pending."
     }
   ],
   "criteria": [],
