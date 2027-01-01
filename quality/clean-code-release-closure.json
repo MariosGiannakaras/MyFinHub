@@ -1019,14 +1019,6 @@
       "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/category-icon-picker-source.test.ts@f88e190c6641532c692b0acb4ed4569069517111; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 4/4 tests. Source guard native pressed buttons, named search/status, inherited choice, workspace-controlled pack and dark 320px rendered QA hooks; actual keyboard, contrast and focus state separate. Scoped file disposition only; whole-surface criterion verdicts remain pending."
     },
     {
-      "surface": "tests",
-      "paths": [
-        "tests/category-icon-unified-workspace-source.test.ts"
-      ],
-      "disposition": "REVIEWED",
-      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/category-icon-unified-workspace-source.test.ts@e5661e56b31194440ffcc6feb3b84e574b4558f0; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 6/6 tests. Source checks unified expense/income workspace, identity-aware preferences, shared picker, persistent pack/color, preview and Settings wiring. Not complete task or accessibility verdict. Scoped file disposition only; whole-surface criterion verdicts remain pending."
-    },
-    {
       "surface": "domain-and-state",
       "paths": [
         "src/lib/ownerApprovedTaxonomyTree.ts"
@@ -1321,6 +1313,14 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact reviewed tests/category-icon-preferences.test.ts@68c089adbdf5050dd406be0ac0e352f3b15073a7. Exact initial Draft f29fee5eed8f2dbb88958acda5cbdbfbd38d0495/treef6be440dd4045112154d77f7321f9a05a869c784 source CI53156966188 validate164608653036 SUCCESS3066/3066,111 patterns/114 guards, zero root/API vulnerabilities, direct CodeQL53156966203 SUCCESS. Source18409165504 CRC, exact checkout929c0bd1828909f1541b0b3dfafe13c1d931ca91/treef6be440dd4045112154d77f7321f9a05a869c784,1505 tracked, independently recomputed digest f2f2894eace1c7a0a729f1b10f9bd2771815c12faa90e7e58a1c0d115d5db7e8, current/no stale/355 pending, exact four changed code/test identities verified. Complete11/11 actual tests, pack-specific icon selection/color and old fallback, same-key parent/subcategory helpers preserve all six maps. Existing persisted delimiter ambiguity is not covered or resolved. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/components/CategoryIconAssignmentWorkspace.css"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at d24366e33655f8f2e981f19f1c739d02b2619cae, src/components/CategoryIconAssignmentWorkspace.css@65a529677ceff772f7fff40b3e921b810726b7aa. Exact integrated #794 protected CI53158309116 validate164612925443 SUCCESS3066/3066, all8 mandatory and direct CodeQL53158185993 SUCCESS; actual icon-packs and taxonomy rendered QA pass. Source artifact18409276472 CRC, exact checkout8fd82999690f8d977469033881bdd0a28c7add97/tree8805daea34d784f1996aef21e79effbdce6f8f52,1505 tracked, independently matched unchanged CSS OID. Visual18409383512 CRC; original screenshots directly inspected approved-taxonomy-icons-desktop1440x1000 SHA f4d79924f246fbf282bc4213c82b2f94558c66445027b2684ea66f4a43f35992, approved-taxonomy-icon-picker-dark-mobile-320320x700 SHA fe0cfdd809262ad2919d2d4f988f162da510aaf7889d8973f85be307416118a4, icon-family-color-mobile375x812 SHA3d3c7ae9f4650780a3f032794b3474c11bf2746728f74c86959cdbb66240a28e. Scoped layout source and displayed slices: one/two columns, minmax(0,1fr) grid and wrapping, 44px mobile row/option and swatch layout, horizontal overflow bounds, focused search, actual native icon artwork. Desktop list and narrow dark search slice/375 pack list directly reviewed. Sticky nav overlay/scroll reachability, keyboard order, long target title clamping, individual contrast and all control sizes remain separate; no whole-task or WCAG verdict."
     }
   ],
   "criteria": [],

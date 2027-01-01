@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "d017e129b18593e4592501c2c822e83a67f2df830a2eba6181bd8e87c714294a",
+  "reviewedSourceDigest": "ae16a8e275a68ced9281b82ff39c6d86f66b48c46f8acd925f9d937a0d631fe7",
   "reviews": [
     {
       "ids": [
@@ -1973,6 +1973,15 @@
       "verdict": "REVIEWED",
       "evidence": "Complete exact source src/lib/categoryIconInference.ts@5eb2969257e910a4d0c7bf170d591e972830f188. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed.",
       "rationale": "Ordered exact-first deterministic heuristic with income scope and neutral fallback. Actual semantic coverage5/5, 97 approved paths (83 direct/14 inherited), all five packs. Arbitrary custom-label heuristic accuracy not universally proven. Scoped file evidence, not whole-task acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/CategoryIconAssignmentWorkspace.css"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact source src/components/CategoryIconAssignmentWorkspace.css@65a529677ceff772f7fff40b3e921b810726b7aa. Exact integrated #794 protected CI53158309116 validate164612925443 SUCCESS3066/3066, all8 mandatory and direct CodeQL53158185993 SUCCESS; actual icon-packs and taxonomy rendered QA pass. Source artifact18409276472 CRC, exact checkout8fd82999690f8d977469033881bdd0a28c7add97/tree8805daea34d784f1996aef21e79effbdce6f8f52,1505 tracked, independently matched unchanged CSS OID. Visual18409383512 CRC; original screenshots directly inspected approved-taxonomy-icons-desktop1440x1000 SHA f4d79924f246fbf282bc4213c82b2f94558c66445027b2684ea66f4a43f35992, approved-taxonomy-icon-picker-dark-mobile-320320x700 SHA fe0cfdd809262ad2919d2d4f988f162da510aaf7889d8973f85be307416118a4, icon-family-color-mobile375x812 SHA3d3c7ae9f4650780a3f032794b3474c11bf2746728f74c86959cdbb66240a28e.",
+      "rationale": "Scoped layout source and displayed slices: one/two columns, minmax(0,1fr) grid and wrapping, 44px mobile row/option and swatch layout, horizontal overflow bounds, focused search, actual native icon artwork. Desktop list and narrow dark search slice/375 pack list directly reviewed. Sticky nav overlay/scroll reachability, keyboard order, long target title clamping, individual contrast and all control sizes remain separate; no whole-task or WCAG verdict.",
       "findingIds": []
     }
   ],

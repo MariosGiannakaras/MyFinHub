@@ -21,6 +21,16 @@ describe('unified category icon assignment workspace',()=>{
     expect(workspace).toContain('resolvedCategoryIcon(settings,row.kind,row.name,subcategory)');
   });
 
+  it('uses distinct transient tuple keys for every parent and child editor target',()=>{
+    expect(workspace).toContain('JSON.stringify([kind,name,subcategory??null])');
+    expect(workspace).toContain("target?rowKey(target.kind,target.category,target.subcategory):''");
+    expect(workspace).toContain('const key=rowKey(row.kind,row.name)');
+    expect(workspace).toContain('const subKey=rowKey(row.kind,row.name,subcategory)');
+    expect(workspace).toContain('const isOpen=targetKey(editor)===key');
+    expect(workspace).toContain('const subOpen=targetKey(editor)===subKey');
+    expect(workspace).not.toContain('const subKey=\x60${key}:${subcategory}\x60');
+  });
+
   it('uses one shared contextual picker instead of expanding a picker inside a single taxonomy card',()=>{
     expect(workspace).toContain('data-icon-selection-panel');
     expect(workspace).toContain('category-icon-selection-head');
