@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "7c526c60c2e611dcec4ecab9a22fbe315e35fe6a032ef4c811d0e59b2a0bbe0b",
+  "reviewedSourceDigest": "1b3ceaa392f1c516006558511b8efb9334708fa211323793f3b10ffdd894a83f",
   "reviews": [
     {
       "ids": [
@@ -1934,9 +1934,18 @@
       "ids": [
         "file:src/lib/creditRates.ts"
       ],
-      "verdict": "PENDING",
-      "evidence": "Exact corrected Draft b42a0d0639652d9c90930cf7e35342e8f9b9b4e9 source CI53148838386 validate164583155589 3063/3063 actual tests and direct CodeQL53148838356 SUCCESS. Source artifact18405506380 CRC, exact checkout0a3dd1f6275e23980635634db7488895af3bc0c9/treeba09f7292fba4c161265411a6bf1d7dc229cf44f, actual five code/test identities verified. Reconciled exact unchanged blobs onto current integrated #791. Actual focused Credit advisory consumer pending; no acceptance credit yet.",
-      "rationale": "Reopen previously reviewed advisory owner after confirmed high-range monthly interest and unsafe accumulation defect. Require exact fixed-point rate/cents computation, canonical output roundtrip and real consumer evidence; preserve rate history and ordinary behavior.",
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact corrected src/lib/creditRates.ts@ea90c0ec87a6dda1bcff4ade427b01b0679e5397, shared lexical and canonical cents dependencies and direct consumer reviewed. Reconciled exact Draft ec332b80b4d6507e2b735bacd962eea770167a6f/tree778ae317a2ad4b9431ffb954aab8ab4f7db4288b, source CI53150535065 validate164588479643 SUCCESS3063/3063 (credit-rates4/4,categories5/5,migration4/4,identity5/5),111 patterns/114 guards, zero root/API vulnerabilities, direct CodeQL53150535008 SUCCESS. Source artifact18405478234 CRC exact checkout9daf2799161092ab75a15f5990e385488e60486b/tree778ae317a2ad4b9431ffb954aab8ab4f7db4288b,1505 tracked, independently recomputed digest7c526c60c2e611dcec4ecab9a22fbe315e35fe6a032ef4c811d0e59b2a0bbe0b/current/no stale. Exact five changed code/test identities verified. Focused FB53150535026 job164588482625 SUCCESS credit-statements, zero failed suites. Artifact18406191222 CRC,20 original PNGs decoded and hashed; direct actual advisory panel 1131x414 SHA4b753be1d7bc63b0b0a1962f4bf931c50781f625d4b558058a775b118bae51a2 and masked panel1131x405 SHA5bf358ded029640827e124371b14f59ba5b66a68ac989a30fbee0b8f0a2b7cd1 inspected. Synthetic 135 EUR balance,15.125% annual,50 EUR/month ->3 months,3.27 EUR interest,138.27 EUR total; hidden derived output replaced with reveal prompt. Existing actual rate/statement suite verifies malformed input, mask/reveal, unchanged purchase row count, effective dates, duplicate and failed persistence and single-flight pending receipt. No new finance events.",
+      "rationale": "Scoped advisory source and actual consumer review: preserve nonretroactive dated rates, ordinary aggregate tolerance, bounded exact monthly/cumulative cents and representable output boundary. High-range and four-decimal ties proven by actual unit tests; normal projection, masking and unchanged purchase rows proven by registered browser suite. No entire task, all numeric inputs, WCAG, or production posting certification.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/categories.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact corrected src/lib/categories.ts@eeadef0c9168875a84b2c111ed525c5f28b77cbc and existing migration/identity direct dependencies reviewed. Reconciled exact Draft ec332b80b4d6507e2b735bacd962eea770167a6f/tree778ae317a2ad4b9431ffb954aab8ab4f7db4288b, source CI53150535065 validate164588479643 SUCCESS3063/3063 (credit-rates4/4,categories5/5,migration4/4,identity5/5),111 patterns/114 guards, zero root/API vulnerabilities, direct CodeQL53150535008 SUCCESS. Source artifact18405478234 CRC exact checkout9daf2799161092ab75a15f5990e385488e60486b/tree778ae317a2ad4b9431ffb954aab8ab4f7db4288b,1505 tracked, independently recomputed digest7c526c60c2e611dcec4ecab9a22fbe315e35fe6a032ef4c811d0e59b2a0bbe0b/current/no stale. Exact five changed code/test identities verified. Actual category5/5 and product migration4/4 include arbitrary legacy flat labels, independent defaults, stable reread identity, unchanged input and historical events/transactions. Configured tree and generic chooser normalization contracts unchanged. Current protected taxonomy browser suite remains required.",
+      "rationale": "Scoped source review of tree normalization/deduplication, own-key private legacy vehicle defaults with fresh arrays, display path, generic filtering and default preference. Exact legacy compatibility proven through actual migration; no claim all category tasks, historical migrations or browser acceptance.",
       "findingIds": []
     }
   ],

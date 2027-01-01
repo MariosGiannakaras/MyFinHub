@@ -2334,7 +2334,7 @@
       "category": "domain-data",
       "severity": "medium",
       "rootCause": "Binary Number monthly-interest product and unsafe principal-plus-interest or cumulative totals can lose cents even with safe initial integer cents. Independently reproduced one-cent difference at the high representable boundary.",
-      "prevention": "Keep persisted four-decimal annual percent contract and ordinary aggregate tolerance. Use fixed-point units and exact BigInt half-up monthly interest/cumulative cents, bounded months; shared canonical/lexical display roundtrip at the result boundary, null for unrepresentable output. Four actual rate tests pass, including safe one-month result with unsafe intermediate, invalid final total and ordinary controls. Existing actual advisory visibility/non-posting regression retained; new exact focused consumer proof pending. Do not modify booked events or canonical arithmetic.",
+      "prevention": "Keep persisted four-decimal annual percent contract and ordinary aggregate tolerance. Use fixed-point units and exact BigInt half-up monthly interest/cumulative cents, bounded months; shared canonical/lexical display roundtrip at the result boundary, null for unrepresentable output. Four actual rate tests pass, including safe one-month result with unsafe intermediate, invalid final total and ordinary controls. Existing actual advisory visibility/non-posting regression retained; new exact focused consumer proof passed on reconciled Draft (ordinary projection, masking/reveal, unchanged purchase rows). Do not modify booked events or canonical arithmetic.",
       "paths": [
         "src/lib/creditRates.ts",
         "src/pages/CreditCardPage.tsx",
