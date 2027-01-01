@@ -6,7 +6,7 @@ import {
   renameSubcategoryIdentity,
   resolveCategoryIdentity,
   resolveSubcategoryIdentity,
-  retireCategoryIdentity, retireSubcategoryIdentity, restoreCategoryIdentity, restoreSubcategoryIdentity,
+  retireCategoryIdentity, retireSubcategoryIdentity, restoreCategoryIdentity, restoreSubcategoryIdentity, retiredSubcategoryIdentities,
 } from '../src/lib/categoryIdentity.js';
 import { categoryIconPreferenceKey, subcategoryIconPreferenceKey } from '../src/lib/categoryIconPreferences.js';
 import { migrateProductData } from '../src/lib/productMigration.js';
@@ -60,6 +60,39 @@ describe('stable category identities',()=>{
     expect(restored.expenseCategoryTree).toEqual(initial.expenseCategoryTree);
     expect(resolveCategoryIdentity(restored,'expense','Καφές')?.id).toBe(coffee.id);
     expect(resolveSubcategoryIdentity(restored,'expense','Όχημα','Service')?.id).toBe(service.id);
+  });
+
+  it('keeps retired children discoverable when distinct category paths contain separators',()=>{
+    const initial=ensureCategoryIdentities({...settings(),expenseCategories:['A::B','A'],expenseCategoryTree:[
+      {name:'A::B',subcategories:['C']},{name:'A',subcategories:['B::C']},
+    ]});
+    const child=resolveSubcategoryIdentity(initial,'expense','A::B','C')!;
+    const sibling=resolveSubcategoryIdentity(initial,'expense','A','B::C')!;
+    expect(child.id).not.toBe(sibling.id);
+    const retired=retireSubcategoryIdentity(initial,'expense',child.id);
+    const reloaded=JSON.parse(JSON.stringify(retired)) as FinanceSettings;
+    expect(retiredSubcategoryIdentities(reloaded,'expense').map(item=>item.record.id)).toEqual([child.id]);
+    const restored=restoreSubcategoryIdentity(reloaded,'expense',child.id);
+    expect(restored.expenseCategoryTree).toEqual(initial.expenseCategoryTree);
+    expect(resolveSubcategoryIdentity(restored,'expense','A::B','C')?.id).toBe(child.id);
+    expect(resolveSubcategoryIdentity(restored,'expense','A','B::C')?.id).toBe(sibling.id);
+    expect(retiredSubcategoryIdentities(restored,'expense')).toEqual([]);
+  });
+
+  it('preserves all saved icon preferences when an identity is renamed to its existing label',()=>{
+    const initial=ensureCategoryIdentities({...settings(),
+      categoryIconPackSelections:{'expense:Φαγητό':{lucide:'dining',tabler:'shopping'}},
+      subcategoryIconPackSelections:{'expense:Φαγητό:Supermarket':{lucide:'shopping',tabler:'shopping'}},
+      categoryIconColors:{'expense:Φαγητό':'#123456'},
+      subcategoryIconColors:{'expense:Φαγητό:Supermarket':'#654321'},
+    });
+    const category=resolveCategoryIdentity(initial,'expense','Φαγητό')!;
+    const child=resolveSubcategoryIdentity(initial,'expense','Φαγητό','Supermarket')!;
+    const renamed=renameCategoryIdentity(initial,'expense',category.id,'  Φαγητό  ');
+    const result=renameSubcategoryIdentity(renamed,'expense',child.id,' Supermarket ');
+    expect(result).toEqual(initial);
+    expect(resolveCategoryIdentity(result,'expense','Φαγητό')?.id).toBe(category.id);
+    expect(resolveSubcategoryIdentity(result,'expense','Φαγητό','Supermarket')?.id).toBe(child.id);
   });
 
   it('assigns deterministic category and subcategory ids and remains idempotent',()=>{

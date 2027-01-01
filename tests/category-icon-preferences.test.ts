@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeCategoryIconPack, explicitCategoryIconColor, explicitSubcategoryIcon, removeCategoryIconPreferences, renameCategoryIconPreferences, resolvedCategoryIcon, resolvedCategoryIconColor, withCategoryIcon, withCategoryIconColor, withCategoryIconPack, withSubcategoryIconOverride } from '../src/lib/categoryIconPreferences.js';
+import { activeCategoryIconPack, explicitCategoryIconColor, explicitSubcategoryIcon, moveSubcategoryIconPreferences, removeCategoryIconPreferences, renameCategoryIconPreferences, resolvedCategoryIcon, resolvedCategoryIconColor, withCategoryIcon, withCategoryIconColor, withCategoryIconPack, withSubcategoryIconOverride } from '../src/lib/categoryIconPreferences.js';
 import type { FinanceSettings } from '../src/types.js';
 
 const settings=():FinanceSettings=>({excludedFromAvailable:[],accountNames:{},expenseCategories:['Φαγητό'],incomeCategories:['Μισθός'],expenseCategoryTree:[{name:'Φαγητό',subcategories:['Καφές']}],incomeCategoryTree:[{name:'Μισθός',subcategories:[]}],customPresets:[],pinnedPresets:[],defaultExpenseAccount:'cash',defaultIncomeAccount:'cash',defaultLoanAccount:'cash'});
@@ -27,6 +27,15 @@ describe('category icon preferences',()=>{
     next=removeCategoryIconPreferences(next,'expense','Εστίαση');
     expect(resolvedCategoryIcon(next,'expense','Εστίαση','Καφές')).toBe('lucide:icon/coffee');
     expect(resolvedCategoryIcon(next,'expense','Εστίαση')).toBe('lucide:icon/utensils');
+  });
+
+  it('preserves same-key rename and subcategory move preferences across all stored maps',()=>{
+    const initial={...settings(),categoryIcons:{'expense:Φαγητό':'gift'},subcategoryIcons:{'expense:Φαγητό:Καφές':'coffee'},
+      categoryIconPackSelections:{'expense:Φαγητό':{lucide:'gift',tabler:'shopping'}},
+      subcategoryIconPackSelections:{'expense:Φαγητό:Καφές':{lucide:'coffee',tabler:'coffee'}},
+      categoryIconColors:{'expense:Φαγητό':'#123456'},subcategoryIconColors:{'expense:Φαγητό:Καφές':'#654321'}};
+    expect(renameCategoryIconPreferences(initial,'expense','Φαγητό',' Φαγητό ')).toEqual(initial);
+    expect(moveSubcategoryIconPreferences(initial,'expense','Φαγητό','Καφές','Φαγητό',' Καφές ')).toEqual(initial);
   });
 
   it('maps common finance taxonomy labels to distinct semantic defaults',()=>{

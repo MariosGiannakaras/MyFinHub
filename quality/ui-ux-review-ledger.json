@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "1b3ceaa392f1c516006558511b8efb9334708fa211323793f3b10ffdd894a83f",
+  "reviewedSourceDigest": "f2f2894eace1c7a0a729f1b10f9bd2771815c12faa90e7e58a1c0d115d5db7e8",
   "reviews": [
     {
       "ids": [
@@ -1946,6 +1946,33 @@
       "verdict": "REVIEWED",
       "evidence": "Complete exact corrected src/lib/categories.ts@eeadef0c9168875a84b2c111ed525c5f28b77cbc and existing migration/identity direct dependencies reviewed. Reconciled exact Draft ec332b80b4d6507e2b735bacd962eea770167a6f/tree778ae317a2ad4b9431ffb954aab8ab4f7db4288b, source CI53150535065 validate164588479643 SUCCESS3063/3063 (credit-rates4/4,categories5/5,migration4/4,identity5/5),111 patterns/114 guards, zero root/API vulnerabilities, direct CodeQL53150535008 SUCCESS. Source artifact18405478234 CRC exact checkout9daf2799161092ab75a15f5990e385488e60486b/tree778ae317a2ad4b9431ffb954aab8ab4f7db4288b,1505 tracked, independently recomputed digest7c526c60c2e611dcec4ecab9a22fbe315e35fe6a032ef4c811d0e59b2a0bbe0b/current/no stale. Exact five changed code/test identities verified. Actual category5/5 and product migration4/4 include arbitrary legacy flat labels, independent defaults, stable reread identity, unchanged input and historical events/transactions. Configured tree and generic chooser normalization contracts unchanged. Current protected taxonomy browser suite remains required.",
       "rationale": "Scoped source review of tree normalization/deduplication, own-key private legacy vehicle defaults with fresh arrays, display path, generic filtering and default preference. Exact legacy compatibility proven through actual migration; no claim all category tasks, historical migrations or browser acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/categoryIconCatalog.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact source src/lib/categoryIconCatalog.ts@59f869c387bd525e1f9d6eba6912d74e2c76bb1f. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed.",
+      "rationale": "Five closed static same-origin asset paths and strict native key syntax. Actual catalog7/7 and pack source3/3; syntax does not establish membership for every persisted key. Scoped file evidence, not whole-task acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/categoryIconRegistry.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact source src/lib/categoryIconRegistry.ts@4f1e21492259966f9be32c45a15908642c965d2c. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed.",
+      "rationale": "82 distinct stable semantic keys, five pack metadata entries, Greek normalized search, legacy/new encoding and unknown lookup. Actual registry4/4 and catalog7/7; arbitrary glyph availability separate. Scoped file evidence, not whole-task acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/categoryIconInference.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact source src/lib/categoryIconInference.ts@5eb2969257e910a4d0c7bf170d591e972830f188. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed.",
+      "rationale": "Ordered exact-first deterministic heuristic with income scope and neutral fallback. Actual semantic coverage5/5, 97 approved paths (83 direct/14 inherited), all five packs. Arbitrary custom-label heuristic accuracy not universally proven. Scoped file evidence, not whole-task acceptance.",
       "findingIds": []
     }
   ],
