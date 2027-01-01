@@ -2388,6 +2388,25 @@
         "https://github.com/MariosGiannakaras/MyFinHub/pull/794",
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-114",
+      "title": "Transient icon editor targets must distinguish complete category and child tuples",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "CategoryIconAssignmentWorkspace concatenated kind, category and optional child with colon. Distinct category/child paths with the same string key could report multiple aria-expanded rows and treat switching target as closing the current editor.",
+      "prevention": "Use a JSON tuple of kind, category and child-or-null for React keys and editor comparison only. Source guard7/7 and independent old/new exact collision reproduction pass. Actual registered taxonomy browser regression creates three colliding old keys, sequentially selects each exact target and requires exactly one matching expanded row, correct panel heading and clean close; three targeted captures, actual rendered proof pending. Do not change persisted icon preference format until coordinated compatibility.",
+      "paths": [
+        "src/components/CategoryIconAssignmentWorkspace.tsx",
+        "scripts/taxonomy-management-qa.mjs"
+      ],
+      "guards": [
+        "tests/category-icon-unified-workspace-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/795",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

@@ -1321,6 +1321,30 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact source manually read at d24366e33655f8f2e981f19f1c739d02b2619cae, src/components/CategoryIconAssignmentWorkspace.css@65a529677ceff772f7fff40b3e921b810726b7aa. Exact integrated #794 protected CI53158309116 validate164612925443 SUCCESS3066/3066, all8 mandatory and direct CodeQL53158185993 SUCCESS; actual icon-packs and taxonomy rendered QA pass. Source artifact18409276472 CRC, exact checkout8fd82999690f8d977469033881bdd0a28c7add97/tree8805daea34d784f1996aef21e79effbdce6f8f52,1505 tracked, independently matched unchanged CSS OID. Visual18409383512 CRC; original screenshots directly inspected approved-taxonomy-icons-desktop1440x1000 SHA f4d79924f246fbf282bc4213c82b2f94558c66445027b2684ea66f4a43f35992, approved-taxonomy-icon-picker-dark-mobile-320320x700 SHA fe0cfdd809262ad2919d2d4f988f162da510aaf7889d8973f85be307416118a4, icon-family-color-mobile375x812 SHA3d3c7ae9f4650780a3f032794b3474c11bf2746728f74c86959cdbb66240a28e. Scoped layout source and displayed slices: one/two columns, minmax(0,1fr) grid and wrapping, 44px mobile row/option and swatch layout, horizontal overflow bounds, focused search, actual native icon artwork. Desktop list and narrow dark search slice/375 pack list directly reviewed. Sticky nav overlay/scroll reachability, keyboard order, long target title clamping, individual contrast and all control sizes remain separate; no whole-task or WCAG verdict."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-icon-unified-workspace-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/category-icon-unified-workspace-source.test.ts@ee8b37c3d49aff129572b2dd97626175daab16a6. Exact initial Draft c4b3b4b318b31ded858270aa7b3d1d16d3e04d07/tree e389b4201aba909a91cfb6f42d635ef0562728ff source CI53166743173 validate164639398174 SUCCESS3067/3067,113 patterns/116 guards, zero root/API vulnerabilities, direct CodeQL53166743158 SUCCESS. Source18412222086 CRC exact checkoutf8454015b8516f9651355b9cf90dd2ecf30f6165/tree e389b4201aba909a91cfb6f42d635ef0562728ff,1505 tracked,818 source/254 config/27 platform/412 UI OIDs matched, independently recomputed digest ae16a8e275a68ced9281b82ff39c6d86f66b48c46f8acd925f9d937a0d631fe7/current/no stale/354 pending, exact three changed code/test/runner identities verified. Complete7/7 actual tests; six existing workspace contracts retained, new exact JSON transient tuple-key and same owner parent/child target comparison source guards. Actual triple-collision browser proof pending. Persisted preference storage remains separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/functional-bugs-regression.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/functional-bugs-regression.test.ts@029d762366eeb304e1d66215ba0e9148d746a7bb. Exact initial Draft c4b3b4b318b31ded858270aa7b3d1d16d3e04d07/tree e389b4201aba909a91cfb6f42d635ef0562728ff source CI53166743173 validate164639398174 SUCCESS3067/3067,113 patterns/116 guards, zero root/API vulnerabilities, direct CodeQL53166743158 SUCCESS. Source18412222086 CRC exact checkoutf8454015b8516f9651355b9cf90dd2ecf30f6165/tree e389b4201aba909a91cfb6f42d635ef0562728ff,1505 tracked,818 source/254 config/27 platform/412 UI OIDs matched, independently recomputed digest ae16a8e275a68ced9281b82ff39c6d86f66b48c46f8acd925f9d937a0d631fe7/current/no stale/354 pending, exact three changed code/test/runner identities verified. Complete10/10 actual tests: lending writeoff no-account semantics, scheduled child preservation, non-destructive retired identities including hidden historic references, linked fees/edit wiring, legacy account override and visibility, self-loan direction, selected-day balances, linked edit refusal. Some assertions are source contracts; not whole behavioral coverage. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/loanLegacyBaseline.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/loanLegacyBaseline.ts@7b6b2cb8965a59195831eb4f42d914f5b403e379. Exact initial Draft c4b3b4b318b31ded858270aa7b3d1d16d3e04d07/tree e389b4201aba909a91cfb6f42d635ef0562728ff source CI53166743173 validate164639398174 SUCCESS3067/3067,113 patterns/116 guards, zero root/API vulnerabilities, direct CodeQL53166743158 SUCCESS. Source18412222086 CRC exact checkoutf8454015b8516f9651355b9cf90dd2ecf30f6165/tree e389b4201aba909a91cfb6f42d635ef0562728ff,1505 tracked,818 source/254 config/27 platform/412 UI OIDs matched, independently recomputed digest ae16a8e275a68ced9281b82ff39c6d86f66b48c46f8acd925f9d937a0d631fe7/current/no stale/354 pending, exact three changed code/test/runner identities verified. Complete source and actual App withLoan, LoansPage predispatch and QA caller inspected. Existing override/custom/seed lookup precedence, preserve explicit frozen legacy amount, fallback pre-edit count/rate rather than reprice old payments. Actual loans12/12 includes frozen75 then exact linked31.47 and later rate change. Existing historical numeric fallback retained; extreme/invalid legacy aggregates, all accounting paths and API authorization separate. Scoped file review, whole criterion pending."
     }
   ],
   "criteria": [],
