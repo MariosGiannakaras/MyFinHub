@@ -12,6 +12,7 @@ const workflow=readFileSync(new URL('../.github/workflows/final-visual-qa.yml',i
 const finalCapture=readFileSync(new URL('../scripts/final-screenshots-qa.mjs',import.meta.url),'utf8');
 const routineCapture=readFileSync(new URL('../scripts/ui-ux-visual-evidence-qa.mjs',import.meta.url),'utf8');
 const settledPaint={nodes:2,pending:0,faded:0,workspacePainted:true,pendingImages:0};
+const settledDashboardCharts={summary:{expected:2,sectors:2,samples:144,covered:144},category:{expected:6,sectors:6,samples:144,covered:144},flowShapes:4,stableSamples:3};
 
 describe('visual evidence provenance',()=>{
   it('captures final screenshot evidence only from the isolated loopback synthetic QA route (#649 I22.07)',()=>{
@@ -96,7 +97,7 @@ describe('routine visual evidence integrity',()=>{
       const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2kAAAAASUVORK5CYII=','base64');
       const sha=createHash('sha256').update(bytes).digest('hex'),dimensions={width:1,height:1};
       const file='evidence/dashboard/focused.png',focused={schemaVersion:2,suite:'probe',surface:'dashboard',source,screenshots:[file],checksums:{[file]:sha},dimensions:{[file]:dimensions}};
-      const full={schemaVersion:2,matrix:'baseline',source,screenshots:['desktop','mobile'].map((mode,index)=>({file:'visual-qa/dashboard/'+mode+'.png',page:'dashboard',viewport:{mode,width:index?375:1440,height:index?812:1000},observedViewport:{width:index?375:1440,height:index?812:1000},fixture:{path:'/qa.html',page:'dashboard',visual:true},truncated:false,capture:dimensions,theme:'light',motionPreference:'no-preference',privacyControls:[],collectionPaint:settledPaint,sha256:sha}))};
+      const full={schemaVersion:2,matrix:'baseline',source,screenshots:['desktop','mobile'].map((mode,index)=>({file:'visual-qa/dashboard/'+mode+'.png',page:'dashboard',viewport:{mode,width:index?375:1440,height:index?812:1000},observedViewport:{width:index?375:1440,height:index?812:1000},fixture:{path:'/qa.html',page:'dashboard',visual:true},truncated:false,capture:dimensions,theme:'light',motionPreference:'no-preference',privacyControls:[],collectionPaint:settledPaint,dashboardChartPaint:index?undefined:settledDashboardCharts,sha256:sha}))};
       const manifest=join(evidenceRoot,'dashboard','qa-probe.json'),fullPath=join(evidenceRoot,'manifest.json');
       const json=(path:string,data:unknown)=>writeFileSync(path,JSON.stringify(data));
       writeFileSync(join(root,file),bytes);
@@ -116,7 +117,14 @@ describe('routine visual evidence integrity',()=>{
         json(fullPath,{...full,screenshots:[{...full.screenshots[0],collectionPaint:paint},full.screenshots[1]]});
         expect(()=>verifyRoutineEvidence(input)).toThrow(/collection paint proof/);
       }
+      for(const chartPaint of [undefined,{...settledDashboardCharts,stableSamples:1},{...settledDashboardCharts,flowShapes:0},{...settledDashboardCharts,summary:{...settledDashboardCharts.summary,covered:36}},{...settledDashboardCharts,category:{...settledDashboardCharts.category,sectors:5}},{...settledDashboardCharts,category:{...settledDashboardCharts.category,samples:0,covered:0}}]){
+        json(fullPath,{...full,screenshots:[{...full.screenshots[0],dashboardChartPaint:chartPaint},full.screenshots[1]]});
+        expect(()=>verifyRoutineEvidence(input)).toThrow(/Dashboard chart paint proof/);
+      }
       json(fullPath,full);
+      expect(routineCapture).toContain('path.isPointInFill');
+      expect(routineCapture).toContain('Dashboard capture guard accepted an incomplete ring');
+      expect(routineCapture).toContain('stable>=3');
       json(manifest,{...focused,source:{...source,sha:'d'.repeat(40)}});expect(()=>verifyRoutineEvidence(input)).toThrow(/source identity/);
       json(manifest,{...focused,screenshots:[file,file]});expect(()=>verifyRoutineEvidence(input)).toThrow(/incomplete|duplicate/);
       json(manifest,focused);json(fullPath,{...full,screenshots:full.screenshots.slice(0,1)});expect(()=>verifyRoutineEvidence(input)).toThrow(/missing full-page/);
@@ -124,7 +132,7 @@ describe('routine visual evidence integrity',()=>{
       writeFileSync(join(root,file),bytes);writeFileSync(join(evidenceRoot,'unlisted.png'),bytes);expect(()=>verifyRoutineEvidence(input)).toThrow(/unlisted/);
       rmSync(join(evidenceRoot,'unlisted.png'));rmSync(join(root,file));expect(()=>verifyRoutineEvidence(input)).toThrow(/missing PNG/);
       const views=[{id:'desktop',width:1440,height:1000},{id:'mobile',width:375,height:812},{id:'tablet',width:768,height:1024},{id:'small-mobile',width:320,height:740}],themes=['light','dark'];
-      const expanded=views.flatMap(({id,width,height})=>themes.map(theme=>({...full.screenshots[0],file:'visual-qa/dashboard/'+id+'-'+theme+'.png',viewport:{mode:id,width,height},observedViewport:{width,height},theme})));
+      const expanded=views.flatMap(({id,width,height})=>themes.map(theme=>({...full.screenshots[0],file:'visual-qa/dashboard/'+id+'-'+theme+'.png',viewport:{mode:id,width,height},observedViewport:{width,height},theme,dashboardChartPaint:width>680?settledDashboardCharts:undefined})));
       for(const row of expanded)writeFileSync(join(evidenceRoot,row.file.slice('visual-qa/'.length)),bytes);
       const matrixInput={context:input.context,coverage:{routeIds:['dashboard'],routeMatrix:{requiredViewports:views,themes}},matrix:'route-theme'};
       json(fullPath,{...full,matrix:'route-theme',screenshots:expanded});expect(verifyFullPageEvidence(matrixInput)).toMatchObject({captures:8});

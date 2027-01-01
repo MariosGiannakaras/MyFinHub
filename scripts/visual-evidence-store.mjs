@@ -126,6 +126,14 @@ function addCapture(root,seen,path,checksum,dimensions){
 // Routine captures retain their independently verified live motion and geometry.
 export const requiresRoutineTablePixelProof=(page,width)=>width>680&&(page==='transactions'||page==='recurring');
 
+// The standard revealed Dashboard fixture has two positive summary slices
+// and multiple positive category slices. The live browser samples complete
+// annuli, while the verifier rejects missing/partial receipt metadata.
+export function validDashboardChartPaint(proof){
+  const ring=value=>Number.isInteger(value?.expected)&&value.expected>=2&&value.sectors===value.expected&&value.samples===144&&value.covered===value.samples;
+  return ring(proof?.summary)&&proof.summary.expected===2&&ring(proof?.category)&&Number.isInteger(proof.flowShapes)&&proof.flowShapes>0;
+}
+
 export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=new Set()}){
   const root=resolve(context.evidenceRoot),source=evidenceSource(context);
   const full=readManifest(resolve(root,'manifest.json'));
@@ -148,6 +156,9 @@ export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=
     const paint=row.collectionPaint;
     requireEvidence(Number.isInteger(paint?.nodes)&&paint.nodes>=0&&paint.pending===0&&paint.faded===0&&
       paint.workspacePainted===true&&paint.pendingImages===0,'missing or unsettled collection paint proof');
+    if(row.page==='dashboard'&&width>680){
+      requireEvidence(validDashboardChartPaint(row.dashboardChartPaint)&&row.dashboardChartPaint.stableSamples===3,'missing or incomplete Dashboard chart paint proof');
+    }
     if(requiresRoutineTablePixelProof(row.page,width)){
       const proof=row.rowPixelProof;
       requireEvidence(Number.isInteger(proof?.count)&&proof.count>=2&&Array.isArray(proof.failures)&&

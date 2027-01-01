@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng, requiresRoutineTablePixelProof } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng, requiresRoutineTablePixelProof, validDashboardChartPaint } from './visual-evidence-store.mjs';
 import { transactionPaintState, settleTransactionCapture, releaseTransactionCapture } from './transaction-paint-probe.mjs';
 
 const context=visualEvidenceContext();
@@ -28,7 +28,76 @@ for(const page of Object.keys(pages)){const dir=resolve(evidenceRoot,page);mkdir
 try{
   await waitHttp(`http://127.0.0.1:${port}/json/version`);const target=await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(baseUrl)}`,{method:'PUT'}).then(r=>r.json());const c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');
   const viewport=(width,height)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<=680});
-  const waitForDashboardSteadyState=async()=>{const mobile=await c.call("function(){return matchMedia('(max-width:680px)').matches}");if(mobile){for(let i=0;i<120;i++){const ready=await c.call("function(){const disclosure=document.querySelector('.dashboard-mobile-disclosure');const charts=document.querySelector('.approved-chart-grid');return disclosure?.getAttribute('aria-expanded')==='false'&&charts?.classList.contains('mobile-collapsed')&&Boolean(document.querySelector('.dashboard-mobile-summary-donut'))}");if(ready)return;await sleep(100)}throw new Error('Timed out waiting for collapsed mobile Dashboard analytics')}for(let i=0;i<120;i++){const ready=await c.call("function(){const selectors=['.summary-donut .recharts-surface','.approved-bar-wrap .recharts-surface','.approved-category-donut .recharts-surface'];const visibleShape=selector=>[...document.querySelectorAll(selector)].some(node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}});return selectors.every(selector=>Boolean(document.querySelector(selector)))&&visibleShape('.approved-bar-wrap .recharts-rectangle')&&visibleShape('.summary-donut .recharts-sector')&&visibleShape('.approved-category-donut .recharts-sector')}");if(ready)return;await sleep(100)}throw new Error('Timed out waiting for painted desktop Dashboard charts')};
+  // Recharts uses JS-driven SVG geometry animation, not CSS collection
+  // animations. A nonempty path can still be a partially drawn donut.
+  // The revealed synthetic Dashboard fixture has two positive summary
+  // sectors and positive category rows. Sample the configured annulus
+  // mid-radii (21–31 and 45–67 CSS/SVG units) across the entire circle.
+  function dashboardChartPaint(){
+    const visibleShape=node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}};
+    const samples=144;
+    const ring=(selector,radius,expected)=>{
+      const svg=document.querySelector(selector);
+      const paths=[...svg?.querySelectorAll('path.recharts-sector')??[]].filter(visibleShape);
+      let covered=0;
+      if(svg&&paths.length){
+        const view=svg.viewBox.baseVal,transform=svg.getScreenCTM();
+        const inverses=paths.map(path=>path.getScreenCTM()?.inverse());
+        if(view.width>0&&view.height>0&&transform&&inverses.every(Boolean)){
+          for(let i=0;i<samples;i++){
+            const angle=(i+.5)*2*Math.PI/samples;
+            const screen=new DOMPoint(view.x+view.width/2+radius*Math.cos(angle),view.y+view.height/2+radius*Math.sin(angle)).matrixTransform(transform);
+            if(paths.some((path,j)=>path.isPointInFill(screen.matrixTransform(inverses[j]))))covered++;
+          }
+        }
+      }
+      return {expected,sectors:paths.length,samples,covered};
+    };
+    const summary=ring('.summary-donut .recharts-surface',26,2);
+    const category=ring('.approved-category-donut .recharts-surface',56,document.querySelectorAll('.approved-category-table .category-table-row').length);
+    const flow=[...document.querySelectorAll('.approved-bar-wrap .recharts-rectangle')].filter(visibleShape);
+    const signature=[...document.querySelectorAll('.summary-donut path.recharts-sector,.approved-category-donut path.recharts-sector,.approved-bar-wrap .recharts-rectangle')].filter(visibleShape).map(node=>{const box=node.getBBox();return [node.getAttribute('d'),box.x,box.y,box.width,box.height]});
+    return {summary,category,flowShapes:flow.length,signature};
+  }
+  const waitForDashboardSteadyState=async()=>{
+    const mobile=await c.call("function(){return matchMedia('(max-width:680px)').matches}");
+    if(mobile){
+      for(let i=0;i<120;i++){
+        const ready=await c.call("function(){const disclosure=document.querySelector('.dashboard-mobile-disclosure');const charts=document.querySelector('.approved-chart-grid');return disclosure?.getAttribute('aria-expanded')==='false'&&charts?.classList.contains('mobile-collapsed')&&Boolean(document.querySelector('.dashboard-mobile-summary-donut'))}");
+        if(ready)return;
+        await sleep(100);
+      }
+      throw new Error('Timed out waiting for collapsed mobile Dashboard analytics');
+    }
+    let previous='',stable=0,last=null;
+    for(let i=0;i<120;i++){
+      last=await c.call(dashboardChartPaint.toString());
+      if(validDashboardChartPaint(last)){
+        const signature=JSON.stringify(last.signature);
+        stable=signature===previous?stable+1:1;
+        previous=signature;
+        if(stable>=3)return {summary:last.summary,category:last.category,flowShapes:last.flowShapes,stableSamples:stable};
+      }else{previous='';stable=0}
+      await sleep(100);
+    }
+    throw new Error('Timed out waiting for fully painted desktop Dashboard charts: '+JSON.stringify(last&&{summary:last.summary,category:last.category,flowShapes:last.flowShapes,stable}));
+  };
+  let checkedDashboardChartGuard=false;
+  const assertDashboardChartGuard=async()=>{
+    if(checkedDashboardChartGuard)return;
+    // Demonstrate the actual browser probe rejects a missing sector, then
+    // restore the live synthetic chart before capture. No production motion
+    // override, fixed delay, or forced chart completion.
+    const original=await c.call("function(){const path=document.querySelector('.summary-donut path.recharts-sector');const d=path?.getAttribute('d');if(!d)throw new Error('Missing settled Dashboard sector');path.setAttribute('d','');return d}");
+    try{
+      if(validDashboardChartPaint(await c.call(dashboardChartPaint.toString())))throw new Error('Dashboard capture guard accepted an incomplete ring');
+    }finally{
+      await c.call("function(d){document.querySelector('.summary-donut path.recharts-sector').setAttribute('d',d)}",[original]);
+    }
+    await waitForDashboardSteadyState();
+    checkedDashboardChartGuard=true;
+    console.log('Dashboard capture guard: incomplete ring rejected; live chart restored');
+  };
   // Capture both essential states: private on fresh load, then deliberate reveal for money-bearing visual evidence.
   // Never require Recharts to render while privacy hides the underlying numeric series.
   const revealDashboardForVisualEvidence=async()=>{
@@ -116,7 +185,7 @@ try{
     checkedCollectionGuard=true;
     console.log('Route capture guard: paused transparent entrance rejected; live collection restored');
   };
-  const navigate=async(page,heading,theme)=>{const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');await c.send('Page.navigate',{url:url.href});for(let i=0;i<100;i++){if(await c.call("function(text){return document.readyState==='complete'&&(document.querySelector('#main-workspace h1')?.textContent||'').includes(text)}",[heading]))break;if(i===99)throw new Error(`Timed out waiting for visual route ${page}`);await sleep(100)}if(theme){const resolved=await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.setThemePreference(theme);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return document.documentElement.dataset.theme}",[theme]);if(resolved!==theme)throw new Error('Requested route theme did not resolve: '+theme)}await waitForVisualPaint(page);if(page==='dashboard'){await revealDashboardForVisualEvidence();await waitForDashboardSteadyState()}if(page==='reports')await assertReportCreditLayout();const visibleQaControl=await c.call("function(){const node=document.querySelector('[data-qa-crash]');if(!node)return false;const style=getComputedStyle(node),rect=node.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0}");if(visibleQaControl)throw new Error(`QA-only crash control is visible in visual capture for ${page}`)};
+  const navigate=async(page,heading,theme)=>{const url=new URL(baseUrl);url.searchParams.set('page',page);url.searchParams.set('visual','1');await c.send('Page.navigate',{url:url.href});for(let i=0;i<100;i++){if(await c.call("function(text){return document.readyState==='complete'&&(document.querySelector('#main-workspace h1')?.textContent||'').includes(text)}",[heading]))break;if(i===99)throw new Error(`Timed out waiting for visual route ${page}`);await sleep(100)}if(theme){const resolved=await c.call("async function(theme){const mod=await import('/src/lib/theme.ts');mod.setThemePreference(theme);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return document.documentElement.dataset.theme}",[theme]);if(resolved!==theme)throw new Error('Requested route theme did not resolve: '+theme)}await waitForVisualPaint(page);if(page==='dashboard'){await revealDashboardForVisualEvidence();const proof=await waitForDashboardSteadyState();if(proof)await assertDashboardChartGuard()}if(page==='reports')await assertReportCreditLayout();const visibleQaControl=await c.call("function(){const node=document.querySelector('[data-qa-crash]');if(!node)return false;const style=getComputedStyle(node),rect=node.getBoundingClientRect();return style.display!=='none'&&style.visibility!=='hidden'&&rect.width>0&&rect.height>0}");if(visibleQaControl)throw new Error(`QA-only crash control is visible in visual capture for ${page}`)};
   const assertMobileCreditHistory=async()=>{
     const state=await c.call(`function(){
       const rows=[...document.querySelectorAll('.credit-purchases-table tbody tr,.credit-payments-table tbody tr')];
@@ -164,6 +233,8 @@ try{
       }
       const retired=await c.call("function(names){return names.filter(name=>document.getElementsByClassName(name).length>0)}",[retiredWorkspaceClasses]);
       if(retired.length)throw new Error('Retired workspace composition class mounted in '+page+'/'+mode+': '+retired.join(', '));
+      const dashboardChartPaintProof=page==='dashboard'&&width>680?await waitForDashboardSteadyState():undefined;
+      if(dashboardChartPaintProof)console.log('Settled Dashboard chart proof '+mode+'/'+(theme??'observed')+': '+JSON.stringify(dashboardChartPaintProof));
       const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;
       const captureWidth=Math.max(1,Math.ceil(size.width)),captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
       const observed=await c.call("function(){const url=new URL(location.href);return {theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',observedViewport:{width:innerWidth,height:innerHeight},fixture:{path:url.pathname,page:url.searchParams.get('page'),visual:url.searchParams.get('visual')==='1'},privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>node.getAttribute('aria-pressed')==='true')}}");
@@ -176,7 +247,7 @@ try{
       const fileName=`${appVersion}__${timestamp}__full-page__${mode}-${width}x${height}${theme?'-'+theme:''}.png`;
       const bytes=Buffer.from(shot.data,'base64');
       const surfaceDir=resolve(evidenceRoot,page);writeFileSync(resolve(surfaceDir,fileName),bytes);
-      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,rowPixelProof,collectionPaint:{nodes:painted.nodes,pending:painted.pending,faded:painted.collectionFaded,workspacePainted:painted.workspacePainted,pendingImages:painted.pendingImages},truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
+      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,rowPixelProof,dashboardChartPaint:dashboardChartPaintProof,collectionPaint:{nodes:painted.nodes,pending:painted.pending,faded:painted.collectionFaded,workspacePainted:painted.workspacePainted,pendingImages:painted.pendingImages},truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
       if(theme&&observed.theme!==theme)throw new Error('Route capture theme mismatch: '+page+'/'+mode+'/'+theme);
     }finally{
       if(captureOverride)await c.call(releaseTransactionCapture.toString());
