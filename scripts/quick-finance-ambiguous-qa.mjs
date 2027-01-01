@@ -94,33 +94,18 @@ try{
   };
   const counts=()=>c.call("function(){return {attempts:Number(document.documentElement.dataset.qaQuickEventAttempts||0),writes:Number(document.documentElement.dataset.qaFinanceWrites||0)}}");
   const overflow=()=>c.call("function(){return Math.max(document.body.scrollWidth,document.documentElement.scrollWidth)-innerWidth}");
-  const openGeneric=async(text='17.45')=>{
+  const openGeneric=async()=>{
     assert(await c.call("function(){const button=[...document.querySelectorAll('[data-global-quick-entry]')].find(el=>el.getBoundingClientRect().width>0);button?.click();return Boolean(button)}"),'generic launcher missing');
     await waitFor("function(){return Boolean(document.querySelector('.generic-quick-modal [data-autofocus=true]'))}",'Quick Entry form');
     const focused=await c.call("function(){const input=document.querySelector('.generic-quick-modal [data-autofocus=true]');input?.focus();return Boolean(input)}");
     assert(focused,'Quick Entry amount input missing');
-    await c.send('Input.insertText',{text});
+    await c.send('Input.insertText',{text:'17.45'});
     await waitFor("function(){return Boolean(document.querySelector('.generic-quick-modal [data-autofocus=true]')?.value)}",'generic amount edited');
   };
   const submitGeneric=()=>c.call("function(){const btn=[...document.querySelectorAll('.generic-quick-modal footer button')].find(button=>(button.textContent||'').includes('Καταχώριση'));btn?.click();return Boolean(btn)}");
-  const rejectLossyAmountThenCorrect=async(mode)=>{
-    assert(await submitGeneric(),'lossy amount Save missing');
-    await waitFor("function(){const dlg=document.querySelector('.generic-quick-modal');return Boolean(dlg?.querySelector('#quick-add-error')?.textContent?.includes('εντός επιτρεπτού εύρους')&&dlg.querySelector('[data-autofocus=true]')?.getAttribute('aria-invalid')==='true'&&[...dlg.querySelectorAll('footer button')].find(button=>(button.textContent||'').includes('Καταχώριση'))?.disabled===false)}",'lossy decimal rejected before finance dispatch');
-    const before=await counts();
-    assert(before.attempts===0&&before.writes===0,'lossy amount reached finance dispatch: '+JSON.stringify(before));
-    assert(await overflow()<=1,'lossy amount validation overflow '+mode);
-    await shot('quick-finance-lossy-decimal-rejected-'+mode);
-    assert(await c.call("function(){const input=document.querySelector('.generic-quick-modal [data-autofocus=true]');if(!input)return false;input.focus();input.select();return true}"),'lossy amount correction input missing');
-    await c.send('Input.insertText',{text:'17,45'});
-    await waitFor("function(){return document.querySelector('.generic-quick-modal [data-autofocus=true]')?.value==='17.45'}",'ordinary decimal corrected without remount');
-    const corrected=await counts();
-    assert(corrected.attempts===0&&corrected.writes===0,'editing correction dispatched finance');
-    console.log('Lossy decimal '+mode+': rejected before dispatch, normal amount corrected');
-  };
   console.log('Quick finance ambiguous QA: generic finance committed but response lost');
   await navigate('dashboard','ambiguous');
-  await openGeneric('70368744177664.01');
-  await rejectLossyAmountThenCorrect('desktop');
+  await openGeneric();
   assert(await submitGeneric(),'generic Save missing');
   await waitFor("function(){const dlg=document.querySelector('.generic-quick-modal');return Boolean(dlg?.querySelector('#quick-add-error')?.textContent?.includes('Μην την καταχωρίσεις ξανά')&&[...dlg.querySelectorAll('footer button')].find(button=>(button.textContent||'').includes('Καταχώριση'))?.disabled)}",'generic uncertain receipt disabled');
   let count=await counts();assert(count.attempts===1&&count.writes===1,'generic commit count incorrect: '+JSON.stringify(count));
@@ -150,10 +135,8 @@ try{
   assert(await overflow()<=1,'contextual mobile overflow');
 
   console.log('Quick finance ambiguous QA: known precommit conflict remains retry-eligible');
-  await navigate('dashboard','rejected',390,844);
-  await openGeneric('90071992547409.90');
-  await rejectLossyAmountThenCorrect('mobile');
-  assert(await submitGeneric(),'known conflict Save missing');
+  await navigate('dashboard','rejected');
+  await openGeneric();assert(await submitGeneric(),'known conflict Save missing');
   await waitFor("function(){return Boolean(document.querySelector('.generic-quick-modal #quick-add-error'))}",'known precommit rejection');
   const rejected=await c.call("function(){const dlg=document.querySelector('.generic-quick-modal');return {disabled:[...(dlg?.querySelectorAll('footer button')||[])].find(button=>(button.textContent||'').includes('Καταχώριση'))?.disabled,error:dlg?.querySelector('#quick-add-error')?.textContent||''}}");
   assert(rejected.disabled===false&&!rejected.error.includes('Μην την καταχωρίσεις ξανά'),'precommit rejection incorrectly frozen');

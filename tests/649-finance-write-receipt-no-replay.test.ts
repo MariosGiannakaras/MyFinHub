@@ -61,5 +61,11 @@ describe('#649 I19.04 fail closed after uncertain finance write acknowledgments'
     expect(budgets).not.toContain("contextualFailureUrl.searchParams.set('quick-event-save-failure'");
     expect(budgets).not.toContain("quickEntryReceiptUrl('quick-event-save-failure')");
     expect(budgets).toContain('corrected contextual draft attempted exactly one precommit rejected save and no finance write');
+    const coordinator=readFileSync('scripts/run-rendered-qa.mjs','utf8');
+    expect(coordinator).toContain("path:'scripts/budget-rules-qa.mjs',key:'budget-rules'");
+    expect(budgets).toContain("await rejectLossyDecimal('70368744177664.01','desktop')");
+    expect(budgets).toContain("await rejectLossyDecimal('90071992547409.90','mobile')");
+    expect(budgets).toContain('count.attempts===0&&count.writes===0');
+    expect(budgets).toContain('rejectedUndo.attempts===1&&rejectedUndo.writeCount===0');
   });
 });

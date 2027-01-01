@@ -402,14 +402,30 @@ try{
   await waitFor("function(){return Boolean(document.querySelector('#main-workspace h1'))}",'rejected Quick Entry receipt fixture');
   await clickAria('Γρήγορη κίνηση');
   await waitForGenericQuickEntry('rejected receipt Quick Entry ready');
-  await setLabelInput('Ποσό','26');
+  // Exercise the real registered browser owner before any synthetic write.
+  const rejectLossyDecimal=async(amount,mode)=>{
+    await setLabelInput('Ποσό',amount);
+    await clickText('.generic-quick-modal footer button','Καταχώριση');
+    await waitFor("function(){const dlg=document.querySelector('.generic-quick-modal');return Boolean(dlg?.querySelector('#quick-add-error[role=alert]')?.textContent?.includes('εντός επιτρεπτού εύρους')&&dlg.querySelector('[data-autofocus=true]')?.getAttribute('aria-invalid')==='true'&&[...dlg.querySelectorAll('footer button')].find(button=>(button.textContent||'').includes('Καταχώριση'))?.disabled===false)}",'lossy decimal rejected before finance dispatch '+mode);
+    const count=await c.call("function(){return {attempts:Number(document.documentElement.dataset.qaQuickEventAttempts||0),writes:Number(document.documentElement.dataset.qaFinanceWrites||0)}}");
+    assert(count.attempts===0&&count.writes===0,'lossy amount reached finance dispatch '+mode+': '+JSON.stringify(count));
+    await noOverflow('lossy amount validation '+mode);
+    await screenshot('quick-finance-lossy-decimal-rejected-'+mode);
+    console.log('Lossy decimal '+mode+': rejected before dispatch');
+  };
+  await rejectLossyDecimal('70368744177664.01','desktop');
+  await viewport(390,844);
+  await rejectLossyDecimal('90071992547409.90','mobile');
+  await viewport(1440,1000);
+  await setLabelInput('Ποσό','26,00');
+  await waitFor("function(){return document.querySelector('.generic-quick-modal [data-autofocus=true]')?.value==='26.00'}",'valid decimal corrected in original draft');
   await setLabelInput('Σχόλιο','QA Failed Durable Entry');
   await clickText('.generic-quick-modal footer button','Καταχώριση');
   await waitFor("function(){return (document.querySelector('#quick-add-error[role=alert]')?.textContent||'').includes('Η αναθεώρηση άλλαξε πριν από την αποθήκευση.')}",'rejected Quick Entry receipt error');
   await waitFor("function(){const error=document.getElementById('quick-add-error');return Boolean(error&&error.tabIndex===-1&&document.activeElement===error)}",'rejected Quick Entry focuses the visible error without losing draft');
   assert(await c.call("function(){return Boolean(document.querySelector('.generic-quick-modal'))&&[...document.querySelectorAll('.generic-quick-modal label')].some(label=>(label.querySelector(':scope > span')?.textContent||'').includes('Σχόλιο')&&label.querySelector('input')?.value==='QA Failed Durable Entry')}"),'rejected receipt keeps current unsaved Quick Entry draft');
-  const rejectedUndo=await c.call("function(){const undo=document.querySelector('.top-actions button[aria-label=\"Αναίρεση τελευταίας αλλαγής\"]');return {writeCount:Number(document.documentElement.dataset.qaFinanceWrites||0),undoDisabled:undo?.disabled===true,modalOpen:Boolean(document.querySelector('.generic-quick-modal'))}}");
-  assert(rejectedUndo.writeCount===0&&rejectedUndo.undoDisabled&&rejectedUndo.modalOpen,'rejected finance receipt cannot create a finance write or unlock synthetic Undo: '+JSON.stringify(rejectedUndo));
+  const rejectedUndo=await c.call("function(){const undo=document.querySelector('.top-actions button[aria-label=\"Αναίρεση τελευταίας αλλαγής\"]');return {attempts:Number(document.documentElement.dataset.qaQuickEventAttempts||0),writeCount:Number(document.documentElement.dataset.qaFinanceWrites||0),undoDisabled:undo?.disabled===true,modalOpen:Boolean(document.querySelector('.generic-quick-modal'))}}");
+  assert(rejectedUndo.attempts===1&&rejectedUndo.writeCount===0&&rejectedUndo.undoDisabled&&rejectedUndo.modalOpen,'rejected finance receipt cannot create a finance write or unlock synthetic Undo: '+JSON.stringify(rejectedUndo));
   await screenshot('quick-entry-finance-receipt-failure-desktop');
   await viewport(390,844);
   await noOverflow('Quick Entry rejected receipt mobile');
