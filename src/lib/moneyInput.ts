@@ -1,14 +1,25 @@
-import { isSafeMoneyValue } from './money.js';
+import { isSafeMoneyValue, moneyToCents } from './money.js';
 
 export function normalizeMoneyInputText(value:string){return value.replace(/,/g,'.')}
+
+// Read exact lexical integer cents before converting to a JS Number.
+function decimalTextCents(text:string):number|null{
+  const match=/^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(text);
+  if(!match)return null;
+  const magnitude=Number(match[2]+(match[3]??'').padEnd(2,'0'));
+  return Number.isSafeInteger(magnitude)?(match[1]?-magnitude:magnitude):null;
+}
 
 /** Reject exponent/hex/grouping and overprecision rather than silently coercing money. */
 export function parseMoneyInputAmount(value:string,allowNegative=false):number|null{
   const trimmed=value.trim();
   const pattern=allowNegative?/^-?\d+(?:[.,]\d{1,2})?$/:/^\d+(?:[.,]\d{1,2})?$/;
   if(!pattern.test(trimmed))return null;
-  const amount=Number(trimmed.replace(',','.'));
-  return isSafeMoneyValue(amount)?amount:null;
+  const normalized=trimmed.replace(',','.');
+  const intended=decimalTextCents(normalized),amount=Number(normalized);
+  // Check both the canonical posted cents and the serialized/displayable
+  // decimal identity. Near the safe-cent boundary distinct inputs can alias.
+  return intended!==null&&moneyToCents(amount)===intended&&decimalTextCents(String(amount))===intended?amount:null;
 }
 
 /** No financial subtotal may be displayed from unverified lexical inputs. */
@@ -17,10 +28,11 @@ export function sumValidMoneyInputAmounts(values:readonly string[]):number|null{
   for(const text of values){
     const amount=parseMoneyInputAmount(text);
     if(amount===null||amount<=0)return null;
-    cents+=Math.round(amount*100);
+    cents+=moneyToCents(amount);
     if(!Number.isSafeInteger(cents))return null;
   }
-  return cents/100;
+  const total=cents/100;
+  return moneyToCents(total)===cents&&decimalTextCents(String(total))===cents?total:null;
 }
 
 /** Preserve an untouched imported amount; any changed draft must be exact cents. */

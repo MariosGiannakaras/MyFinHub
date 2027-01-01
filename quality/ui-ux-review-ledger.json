@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "91e7d818b53438b62babaf0d73ef540a0a3825e3ea3e52f83fcf408ca6ea3633",
+  "reviewedSourceDigest": "a72c949b87876e62e0689a2158fa65f5a12c2271d745ceba3d4254d2ebf50abd",
   "reviews": [
     {
       "ids": [
@@ -230,12 +230,11 @@
     },
     {
       "ids": [
-        "file:src/components/MoneyInput.tsx",
-        "file:src/lib/moneyInput.ts"
+        "file:src/components/MoneyInput.tsx"
       ],
       "verdict": "REVIEWED",
-      "evidence": "Exact unchanged tracked blobs src/components/MoneyInput.tsx@1c9d764a1dd279393f61bf7e739b2033d527e820; src/lib/moneyInput.ts@86be9ae41e143c09ae9f3143615f38d722e71176. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
-      "rationale": "Reviewed native decimal text input, decorative currency, invalid semantics, comma normalization, strict lexical cents and safe subtotal; unchanged imported money and separate percentage parsing. Existing amount regression and actual credit limit validation/readback; each financial consumer remains separate.",
+      "evidence": "Unchanged exact MoneyInput.tsx@1c9d764a1dd279393f61bf7e739b2033d527e820; source artifact18252182546 compared against protected #774 artifact18247568924; prior protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237. Shared component unchanged; separate parsing owner reopened.",
+      "rationale": "Native decimal text input, decorative currency, invalid semantics and unchanged comma presentation. Parsing owner now has a separate pending review; do not infer its acceptance from unchanged presentation.",
       "findingIds": []
     },
     {
@@ -1813,6 +1812,15 @@
       "verdict": "REVIEWED",
       "evidence": "Canonical actual route-theme matrix run53132625161 artifact18398727054, exact checkout a45a77f401836820398f24997a6aea755cecb89a/tree cf9b1071532333241e67b8022c041d36b1f79b85. Verified ZIP CRC and all96 original PNG SHA/dimensions/observed viewport/theme/settled collection receipts; this PNG af391e7671d56ade945ff0e0cb26f95de4b64fb2acf82249fdc5cfcbadb885dc 1440x1604. Directly inspected full original desktop image or all successive native-width vertical crops. Actual normal-motion and independent reduced-motion viewport and complete top-document raster: both annuli144/144 all2+6 sectors, all6 bars, original top shell/rects stable and exact client/document width. Final Ready source only removes temporary workflow and updates review/registry tracking.",
       "rationale": "Scoped revealed baseline composition: three primary accounts and masked IBAN suffixes, secondary account lane, date-scoped financial position and known-net-worth caveat, monthly and upcoming rows, complete summary/flow/category graphs and footer; correct top navigation. Tablet intended stacked composition and scrollable secondary rail. Individual task/state/contrast and accessibility proof remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/moneyInput.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Exact fully read accepted blob d585f5e10848e54066273c3ec9b9401d3146c598. Integrated #790 463f2d86f70b51db9d0766e7547909b2c7baddf8, protected CI53133163609 all8 required and direct CodeQL53133163591 SUCCESS, exact checkout e5fd663740710522bf916323986a4de6eaab46d9/tree4d4a0b1b74f68c6c9b2fc477b235d5fd057f6d5f. Source artifact18398714769 CRC, exact inventory/current digest; visual18399831695 CRC, all51 manifests and1439 PNG SHA/dimensions/source matched. Actual registered Budget/Rules lossy desktop/mobile cases both rejected before dispatch (0 attempts/writes) and valid correction proceeded to exactly one known rejected attempt, 0 writes; separate existing acknowledged receipt proof retained. Directly inspected both original rejection PNGs e97bf56f8531ebe2a357c2cc55e4860f5fe2413a5948586eec3b920b85aa928f and 5cd99bb98290eb3e24a2ed2120ed64dfe07d9cbcbf2980e188e7e2d5c7d6e5d1. Desktop alert visible/focused; mobile input invalid, alert lower in scrollable form in captured frame; same error string across resize means this is not independent proof of mobile alert focus, separate fresh-draft review pending. Existing shared focus hook scrolls alert before focusing; no persistent focus defect established. 49/49 money-input tests, 11/11 receipt tests; prior local12012 BigInt-oracle boundary cases passed.",
+      "rationale": "Exact integer cents from lexical digits, safe integer/canonical posted cents and shortest serialized decimal must agree; subtotal roundtrips too. Preserve untouched imported numeric identity, separate percentage contract and ordinary comma/signed inputs. Scoped parser review, not blanket all finance consumers or task/AT acceptance.",
       "findingIds": []
     }
   ],

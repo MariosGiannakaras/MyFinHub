@@ -2264,7 +2264,28 @@
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/pull/788",
-        "https://github.com/MariosGiannakaras/MyFinHub/actions/runs/53132625161"
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-108",
+      "title": "Decimal money drafts must round-trip to exact intended integer cents",
+      "category": "domain-data",
+      "severity": "high",
+      "rootCause": "Distinct large two-decimal input strings can alias to the same binary Number while canonical moneyToCents still returns a safe integer with different intended cents; a safe subtotal may also fail decimal representation. Existing lexical syntax and safe integer check alone missed this loss.",
+      "prevention": "Parse lexical integer cents first, require canonical posted cents and serialized decimal identity to agree before accepting new drafts; enforce same roundtrip for subtotal. Retain representable amounts and untouched imported precision, do not rewrite stored history. Guard actual high-boundary signed/unsigned and subtotal cases, and real registered Quick Entry desktop/mobile rejection before any dispatch or write plus valid correction. Exact #790 protected proof passed.",
+      "paths": [
+        "src/lib/moneyInput.ts",
+        "src/lib/money.ts",
+        "scripts/budget-rules-qa.mjs"
+      ],
+      "guards": [
+        "tests/money-input.test.ts",
+        "tests/649-finance-write-receipt-no-replay.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/790",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
     }
   ]
