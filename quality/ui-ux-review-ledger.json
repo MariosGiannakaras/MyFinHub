@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "37b940e5efc888411b4d3740db9f8f6ac6e5f8795c5ce1a031e6a5d6409f363f",
+  "reviewedSourceDigest": "91e7d818b53438b62babaf0d73ef540a0a3825e3ea3e52f83fcf408ca6ea3633",
   "reviews": [
     {
       "ids": [
@@ -1741,6 +1741,78 @@
       "verdict": "REVIEWED",
       "evidence": "Exact canonical settled matrix artifact18333048058, source ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17. Verified ZIP CRC, original PNG 506b87d35b72790797b369caa06a683717d82ee3840bb17b7c2209a171bad784 375x3451, correct observed viewport/theme, settled collection and actual mobile history semantic-label reorder/containment checks. Directly inspected entire native-width original in four successive vertical crops, paired light/dark. Compared complete tracked trees to current #788; sole product delta DashboardCompletion.css compact account header media rule, no Credit owner change. Pending independent #790 changes not incorporated.",
       "rationale": "Scoped default masked Credit mobile composition: primary and secondary actions contained, masked card credentials and last4, two purchase and two repayment history cards with correct labels and actions, statement cycle/period/settlement disclosure and unknown-interest caveat visible. Fixed bottom navigation overlays the initial viewport slice of a lower metric in the full-page image; scrolled interaction/accessibility/secret reveal/modals remain separate. No claim of global WCAG or all task acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:dashboard:small-mobile:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Canonical actual route-theme matrix run53132625161 artifact18398727054, exact checkout a45a77f401836820398f24997a6aea755cecb89a/tree cf9b1071532333241e67b8022c041d36b1f79b85. Verified ZIP CRC and all96 original PNG SHA/dimensions/observed viewport/theme/settled collection receipts; this PNG 02b5dfaf1438a404ad12f0a1a245461bcd9b013f9318b587785cdbda91b7ba61 320x2814. Directly inspected full original desktop image or all successive native-width vertical crops. Actual focused compact account-header QA previously passed all four 320 light/dark/default/extreme cases, eight images inspected. Final Ready source only removes temporary workflow and updates review/registry tracking.",
+      "rationale": "Scoped revealed mobile baseline: primary account cards and complete masked IBAN suffixes, horizontal secondary-account rail, date-scoped assets/liabilities and truthful incomplete net-worth caveat, recent/upcoming lists, complete lightweight summary donut and collapsed heavy analytics disclosure. Fixed bottom navigation overlays initial viewport slice by design; scroll interaction and all states/AT separately reviewed. No global WCAG or finance-domain acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:dashboard:small-mobile:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Canonical actual route-theme matrix run53132625161 artifact18398727054, exact checkout a45a77f401836820398f24997a6aea755cecb89a/tree cf9b1071532333241e67b8022c041d36b1f79b85. Verified ZIP CRC and all96 original PNG SHA/dimensions/observed viewport/theme/settled collection receipts; this PNG 0a8a34820edf0164d91a64cdb042bfd8e9f0638c03db1471e83cdbc6cb4560f4 320x2814. Directly inspected full original desktop image or all successive native-width vertical crops. Actual focused compact account-header QA previously passed all four 320 light/dark/default/extreme cases, eight images inspected. Final Ready source only removes temporary workflow and updates review/registry tracking.",
+      "rationale": "Scoped revealed mobile baseline: primary account cards and complete masked IBAN suffixes, horizontal secondary-account rail, date-scoped assets/liabilities and truthful incomplete net-worth caveat, recent/upcoming lists, complete lightweight summary donut and collapsed heavy analytics disclosure. Fixed bottom navigation overlays initial viewport slice by design; scroll interaction and all states/AT separately reviewed. No global WCAG or finance-domain acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:dashboard:mobile:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Canonical actual route-theme matrix run53132625161 artifact18398727054, exact checkout a45a77f401836820398f24997a6aea755cecb89a/tree cf9b1071532333241e67b8022c041d36b1f79b85. Verified ZIP CRC and all96 original PNG SHA/dimensions/observed viewport/theme/settled collection receipts; this PNG 4e9018526e063b21b69897b4ac301332d927e91e72d4ddc38fead25f46b09b17 375x2659. Byte-identical to prior canonical matrix18333048058, directly inspected all native-width crops in checkpoint8270641249. Actual focused compact account-header QA previously passed all four 320 light/dark/default/extreme cases, eight images inspected. Final Ready source only removes temporary workflow and updates review/registry tracking.",
+      "rationale": "Scoped revealed mobile baseline: primary account cards and complete masked IBAN suffixes, horizontal secondary-account rail, date-scoped assets/liabilities and truthful incomplete net-worth caveat, recent/upcoming lists, complete lightweight summary donut and collapsed heavy analytics disclosure. Fixed bottom navigation overlays initial viewport slice by design; scroll interaction and all states/AT separately reviewed. No global WCAG or finance-domain acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:dashboard:mobile:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Canonical actual route-theme matrix run53132625161 artifact18398727054, exact checkout a45a77f401836820398f24997a6aea755cecb89a/tree cf9b1071532333241e67b8022c041d36b1f79b85. Verified ZIP CRC and all96 original PNG SHA/dimensions/observed viewport/theme/settled collection receipts; this PNG a1f4142b6f5d0925de91a288988a4bce140d09a8250c75139434ab3932b69fe5 375x2659. Byte-identical to prior canonical matrix18333048058, directly inspected all native-width crops in checkpoint8270641249. Actual focused compact account-header QA previously passed all four 320 light/dark/default/extreme cases, eight images inspected. Final Ready source only removes temporary workflow and updates review/registry tracking.",
+      "rationale": "Scoped revealed mobile baseline: primary account cards and complete masked IBAN suffixes, horizontal secondary-account rail, date-scoped assets/liabilities and truthful incomplete net-worth caveat, recent/upcoming lists, complete lightweight summary donut and collapsed heavy analytics disclosure. Fixed bottom navigation overlays initial viewport slice by design; scroll interaction and all states/AT separately reviewed. No global WCAG or finance-domain acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:dashboard:tablet:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Canonical actual route-theme matrix run53132625161 artifact18398727054, exact checkout a45a77f401836820398f24997a6aea755cecb89a/tree cf9b1071532333241e67b8022c041d36b1f79b85. Verified ZIP CRC and all96 original PNG SHA/dimensions/observed viewport/theme/settled collection receipts; this PNG daaafbd21cd65845c6fe4ebc6d1a6cff0bf5e353899ab424db173b768222925a 768x2622. Directly inspected full original desktop image or all successive native-width vertical crops. Actual normal-motion and independent reduced-motion viewport and complete top-document raster: both annuli144/144 all2+6 sectors, all6 bars, original top shell/rects stable and exact client/document width. Final Ready source only removes temporary workflow and updates review/registry tracking.",
+      "rationale": "Scoped revealed baseline composition: three primary accounts and masked IBAN suffixes, secondary account lane, date-scoped financial position and known-net-worth caveat, monthly and upcoming rows, complete summary/flow/category graphs and footer; correct top navigation. Tablet intended stacked composition and scrollable secondary rail. Individual task/state/contrast and accessibility proof remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:dashboard:tablet:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Canonical actual route-theme matrix run53132625161 artifact18398727054, exact checkout a45a77f401836820398f24997a6aea755cecb89a/tree cf9b1071532333241e67b8022c041d36b1f79b85. Verified ZIP CRC and all96 original PNG SHA/dimensions/observed viewport/theme/settled collection receipts; this PNG 8c0acc934237852cca99e86d9433a47fe9d8b153921a2ff52d7080f05dc126de 768x2622. Directly inspected full original desktop image or all successive native-width vertical crops. Actual normal-motion and independent reduced-motion viewport and complete top-document raster: both annuli144/144 all2+6 sectors, all6 bars, original top shell/rects stable and exact client/document width. Final Ready source only removes temporary workflow and updates review/registry tracking.",
+      "rationale": "Scoped revealed baseline composition: three primary accounts and masked IBAN suffixes, secondary account lane, date-scoped financial position and known-net-worth caveat, monthly and upcoming rows, complete summary/flow/category graphs and footer; correct top navigation. Tablet intended stacked composition and scrollable secondary rail. Individual task/state/contrast and accessibility proof remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:dashboard:desktop:light"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Canonical actual route-theme matrix run53132625161 artifact18398727054, exact checkout a45a77f401836820398f24997a6aea755cecb89a/tree cf9b1071532333241e67b8022c041d36b1f79b85. Verified ZIP CRC and all96 original PNG SHA/dimensions/observed viewport/theme/settled collection receipts; this PNG 530dd2324a0af657a4a54430b058fb940729595104ec52030e2fcea055f8ae21 1440x1604. Directly inspected full original desktop image or all successive native-width vertical crops. Actual normal-motion and independent reduced-motion viewport and complete top-document raster: both annuli144/144 all2+6 sectors, all6 bars, original top shell/rects stable and exact client/document width. Final Ready source only removes temporary workflow and updates review/registry tracking.",
+      "rationale": "Scoped revealed baseline composition: three primary accounts and masked IBAN suffixes, secondary account lane, date-scoped financial position and known-net-worth caveat, monthly and upcoming rows, complete summary/flow/category graphs and footer; correct top navigation. Tablet intended stacked composition and scrollable secondary rail. Individual task/state/contrast and accessibility proof remain separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "route:dashboard:desktop:dark"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Canonical actual route-theme matrix run53132625161 artifact18398727054, exact checkout a45a77f401836820398f24997a6aea755cecb89a/tree cf9b1071532333241e67b8022c041d36b1f79b85. Verified ZIP CRC and all96 original PNG SHA/dimensions/observed viewport/theme/settled collection receipts; this PNG af391e7671d56ade945ff0e0cb26f95de4b64fb2acf82249fdc5cfcbadb885dc 1440x1604. Directly inspected full original desktop image or all successive native-width vertical crops. Actual normal-motion and independent reduced-motion viewport and complete top-document raster: both annuli144/144 all2+6 sectors, all6 bars, original top shell/rects stable and exact client/document width. Final Ready source only removes temporary workflow and updates review/registry tracking.",
+      "rationale": "Scoped revealed baseline composition: three primary accounts and masked IBAN suffixes, secondary account lane, date-scoped financial position and known-net-worth caveat, monthly and upcoming rows, complete summary/flow/category graphs and footer; correct top navigation. Tablet intended stacked composition and scrollable secondary rail. Individual task/state/contrast and accessibility proof remain separate.",
       "findingIds": []
     }
   ],
