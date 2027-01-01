@@ -1,5 +1,5 @@
 # Temporary focused review owner for #655 / #788. Remove before Ready review.
-name: Dashboard route matrix focused 655
+name: Dashboard compositor diagnostic 655
 on:
   pull_request:
     branches: [develop]
@@ -12,6 +12,10 @@ concurrency:
 jobs:
   diagnose:
     if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/655-dashboard-chart-evidence' && contains(github.event.pull_request.body, '<!-- run-dashboard-raster-diagnostic-655 -->')
+    strategy:
+      fail-fast: false
+      matrix:
+        method: [hint, cdp]
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -38,11 +42,12 @@ jobs:
           done
           cat /tmp/myfinhub-dashboard-raster-vite.log
           exit 1
-      - name: Validate canonical 96-cell route matrix with real Dashboard raster proof
+      - name: Compare one controlled compositor method at four Dashboard cells
         shell: bash
         env:
           RHEOMIQ_QA_URL: http://127.0.0.1:5173/qa.html
           MYFINHUB_UX_FULL_ROUTE_MATRIX: '1'
+          MYFINHUB_UX_DASHBOARD_COMPOSITOR_DIAGNOSTIC: ${{ matrix.method }}
           MYFINHUB_UX_EVIDENCE_ROOT: ${{ runner.temp }}/dashboard-raster-diagnostic
         run: |
           mkdir -p "$MYFINHUB_UX_EVIDENCE_ROOT"
@@ -59,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: myfinhub-route-matrix-focused-${{ github.event.pull_request.head.sha }}
+          name: myfinhub-dashboard-compositor-${{ matrix.method }}-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/dashboard-raster-diagnostic/
           if-no-files-found: error
           retention-days: 7

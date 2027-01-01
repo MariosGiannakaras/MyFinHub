@@ -11,6 +11,9 @@ const baseUrl=assertSyntheticVisualQaUrl(process.env.RHEOMIQ_QA_URL||'http://127
 mkdirSync(evidenceRoot,{recursive:true});
 const coverage=JSON.parse(readFileSync('docs/audits/WHOLE_APP_RENDERED_STATE_COVERAGE_649.json','utf8'));
 const matrix=process.env.MYFINHUB_UX_FULL_ROUTE_MATRIX==='1'?'route-theme':'baseline';
+const diagnosticStrategy=process.env.MYFINHUB_UX_DASHBOARD_COMPOSITOR_DIAGNOSTIC||null;
+if(diagnosticStrategy!==null&&!['hint','cdp'].includes(diagnosticStrategy))throw new Error('Invalid diagnostic compositor strategy');
+const diagnosticFailures=[];
 const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
 if(!chrome)throw new Error('Chrome/Chromium is required for visual evidence QA.');
 const port=9231;
@@ -210,7 +213,7 @@ try{
       }
       const retired=await c.call("function(names){return names.filter(name=>document.getElementsByClassName(name).length>0)}",[retiredWorkspaceClasses]);
       if(retired.length)throw new Error('Retired workspace composition class mounted in '+page+'/'+mode+': '+retired.join(', '));
-      const dashboardCapture=page==='dashboard'&&width>680?await captureSettledDashboardFullDocument(c,width,height):undefined;
+      const dashboardCapture=page==='dashboard'&&width>680?(diagnosticStrategy?await captureSettledDashboardFullDocument(c,width,height,diagnosticStrategy):await captureSettledDashboardFullDocument(c,width,height)):undefined;
       const dashboardChartPaintProof=dashboardCapture?.geometry;
       const dashboardCapturePreparation=dashboardCapture?.preparation;
       const settledCollection=dashboardCapture?await c.call(routeCollectionPaint.toString()):painted;
@@ -248,6 +251,7 @@ try{
     }
   };
   for(const item of viewports){
+    if(diagnosticStrategy&&item.width<=680)continue;
     // Never carry Chromium mobile emulation/compositor state into a desktop
     // target. The original matrix failed on the first tablet after 48 mobile
     // cells while isolated desktop/tablet diagnostics passed.
@@ -255,6 +259,7 @@ try{
     await viewport(item.width,item.height);
     console.log('Isolated route viewport target '+item.mode+' '+target.id);
     for(const theme of themes)for(const [page,heading] of Object.entries(pages)){
+      if(diagnosticStrategy&&page!=='dashboard')continue;
       const staticDashboard=page==='dashboard'&&item.width>680;
       if(staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
       try{
@@ -274,11 +279,21 @@ try{
         if(item.width<=680&&page==='credit')await assertMobileCreditHistory();
         await fullPage(page,item.mode,item.width,item.height,theme,natural);
         console.log('Captured route cell '+page+'/'+item.mode+'/'+(theme??'observed'));
+      }catch(error){
+        if(!diagnosticStrategy)throw error;
+        diagnosticFailures.push({page,width:item.width,height:item.height,theme,error:String(error.message||error)});
+        console.error('Diagnostic compositor cell rejected '+JSON.stringify(diagnosticFailures.at(-1)));
       }finally{
         if(staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[]});
       }
     }
   }
   c.close();
+  if(diagnosticStrategy){
+    writeFileSync(resolve(evidenceRoot,'compositor-diagnostic.json'),JSON.stringify({kind:'diagnostic-only-no-acceptance',strategy:diagnosticStrategy,source:context.source,screenshots,failures:diagnosticFailures},null,2)+'\n');
+    if(diagnosticFailures.length||screenshots.length!==4)throw new Error('Diagnostic compositor cells not all proven: '+JSON.stringify(diagnosticFailures));
+    console.log('Four diagnostic cells passed; no routine or route-theme receipt emitted.');
+  }else{
   const manifest={schemaVersion:2,layout:'surface-first-latest-only',matrix,appVersion,captureId:`${timestamp}__${shortSha}`,generatedAt,timeZone,source:context.source,baseUrl,screenshots};writeFileSync(resolve(evidenceRoot,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);const receipt=verifyFullPageEvidence({context,coverage,matrix});writeFileSync(resolve(evidenceRoot,'route-coverage.json'),JSON.stringify(receipt,null,2)+'\n');console.log(`Full-page visual evidence QA passed: ${appVersion} (${receipt.captures} verified ${matrix} screenshots across ${Object.keys(pages).length} surfaces).`);
+  }
 }finally{child.kill('SIGTERM')}

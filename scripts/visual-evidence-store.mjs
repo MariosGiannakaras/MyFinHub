@@ -273,7 +273,7 @@ export async function captureNaturalDashboardChartPixels(c,geometry){
 
 function dashboardDocumentCaptureState(){
   const selectors=['.summary-donut .recharts-surface','.approved-bar-wrap .recharts-surface','.approved-category-donut .recharts-surface'];
-  return {viewport:{width:innerWidth,height:innerHeight},document:{width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight},scroll:{x:scrollX,y:scrollY},theme:document.documentElement.dataset.theme,motion:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',chartRects:selectors.map(selector=>{
+  return {viewport:{width:innerWidth,height:innerHeight},document:{width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight},scroll:{x:scrollX,y:scrollY},theme:document.documentElement.dataset.theme,motion:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',shellRects:[...document.querySelectorAll('.app-shell aside,.app-shell header,.app-shell nav')].filter(node=>node.getBoundingClientRect().width>0).map(node=>{const r=node.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height]}),chartRects:selectors.map(selector=>{
     const rect=document.querySelector(selector)?.getBoundingClientRect();
     if(!rect)throw new Error('Missing Dashboard capture chart '+selector);
     return [rect.x+scrollX,rect.y+scrollY,rect.width,rect.height];
@@ -286,7 +286,8 @@ function dashboardDocumentCaptureState(){
 // in both themes. Preparation captures are not acceptance images. The final
 // capture is taken once, at the original viewport and top scroll, and every
 // raster/geometry assertion fails closed; no retry or composited image.
-export async function captureSettledDashboardFullDocument(c,width,height){
+export async function captureSettledDashboardFullDocument(c,width,height,diagnosticStrategy=null){
+  if(diagnosticStrategy!==null&&!['hint','cdp'].includes(diagnosticStrategy))throw new Error('Invalid diagnostic compositor strategy');
   const readState=()=>c.call(dashboardDocumentCaptureState.toString());
   const top=()=>c.call("async function(){window.scrollTo({top:0,left:0,behavior:'instant'});await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return true}");
   const options=async()=>{
@@ -341,13 +342,40 @@ export async function captureSettledDashboardFullDocument(c,width,height){
   };
   const scrolled=await captureStable(false);
   await top();
-  const accepted=await captureStable(true);
-  return {...accepted,preparation:{strategy:'viewport-warm-full-document',viewport:{width,height},initialCapture:initial.capture,scrolledCapture:scrolled.capture,capture:accepted.capture,staticViewportPixels:viewportProof.pixels,scrolledPixels:scrolled.pixels,layoutStable:true,scrollRestored:true}};
+  let accepted;
+  if(diagnosticStrategy){
+    // Diagnostic-only controlled intervention. No routine acceptance receipt
+    // can be issued by the isolated diagnostic runner. A real top-of-document
+    // PNG is still required; no stitching, redraw or failed assertion retry.
+    const before=await readState(),beforeGeometry=await c.call(dashboardChartPaint.toString());
+    const request=await options();
+    try{
+      if(diagnosticStrategy==='hint'){
+        await c.call("async function(){const style=document.createElement('style');style.id='dashboard-capture-diagnostic';style.textContent='.dashboard-approved :is(.summary-donut,.approved-bar-wrap,.approved-category-donut) .recharts-surface{will-change:transform}';document.head.append(style);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return true}");
+      }else{
+        // CDP's capture viewport override does not change the page's
+        // responsive viewport. Verify that contract against the actual app.
+        await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false,viewport:{x:0,y:0,width:request.capture.width,height:request.capture.height,scale:1}});
+        await c.call("async function(){await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return true}");
+      }
+      const prepared=await readState(),preparedGeometry=await c.call(dashboardChartPaint.toString());
+      if(JSON.stringify(before)!==JSON.stringify(prepared)||JSON.stringify(beforeGeometry)!==JSON.stringify(preparedGeometry))throw new Error('Diagnostic compositor preparation changed responsive, shell or chart geometry');
+      accepted=await captureStable(true);
+      console.log('Diagnostic compositor top raster PASS '+diagnosticStrategy+' '+width+' '+before.theme+' '+JSON.stringify(accepted.pixels));
+    }finally{
+      if(diagnosticStrategy==='hint')await c.call("function(){document.getElementById('dashboard-capture-diagnostic')?.remove();return true}");
+      else await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+      await top();
+    }
+  }else{
+    accepted=await captureStable(true);
+  }
+  return {...accepted,preparation:{strategy:'viewport-warm-full-document',diagnosticStrategy,viewport:{width,height},initialCapture:initial.capture,scrolledCapture:scrolled.capture,capture:accepted.capture,staticViewportPixels:viewportProof.pixels,scrolledPixels:scrolled.pixels,layoutStable:true,scrollRestored:true}};
 }
 
 export function validDashboardCapturePreparation(proof,geometry,viewport,capture){
   const matches=size=>size?.width===capture?.width&&size?.height===capture?.height;
-  return proof?.strategy==='viewport-warm-full-document'&&proof.viewport?.width===viewport.width&&proof.viewport?.height===viewport.height&&
+  return proof?.strategy==='viewport-warm-full-document'&&!proof.diagnosticStrategy&&proof.viewport?.width===viewport.width&&proof.viewport?.height===viewport.height&&
     Number.isInteger(proof.initialCapture?.width)&&proof.initialCapture.width>0&&proof.initialCapture.width<=viewport.width&&
     Number.isInteger(proof.initialCapture?.height)&&proof.initialCapture.height>=viewport.height&&proof.initialCapture.height<=16000&&
     capture?.width===viewport.width&&Number.isInteger(capture.height)&&capture.height>=viewport.height&&capture.height<=16000&&
