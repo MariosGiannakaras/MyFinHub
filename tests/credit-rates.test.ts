@@ -27,4 +27,20 @@ describe('effective-dated credit interest (advisory, never posted)',()=>{
     expect(estimateCreditPayoff(100,12,30)).toMatchObject({feasible:true,months:4,totalInterest:2.25,totalPaid:102.25,remaining:0});
     expect(estimateCreditPayoff(100,12,0)).toBeNull();
   });
+
+  it('rounds contractual four-decimal monthly rates and half-cent ties exactly',()=>{
+    expect(estimateCreditPayoff(1000,12.3456,100,1)).toEqual({feasible:false,months:1,totalInterest:10.29,totalPaid:100,remaining:910.29});
+    expect(estimateCreditPayoff(0.06,100,0.07)).toEqual({feasible:true,months:1,totalInterest:0.01,totalPaid:0.07,remaining:0});
+    expect(estimateCreditPayoff(0.1+0.2,0,0.2)).toEqual({feasible:true,months:2,totalInterest:0,totalPaid:0.3,remaining:0});
+    expect(estimateCreditPayoff(100,12.34567,30)).toBeNull();
+  });
+
+  it('keeps safe cents exact even when the intermediate due exceeds safe integer range',()=>{
+    const high=90071992547409.89;
+    // Independent integer oracle: 9007199254740989 * 100 / 1200 rounds to 750599937895082 cents.
+    expect(estimateCreditPayoff(high,100,high,1)).toEqual({feasible:false,months:1,totalInterest:7505999378950.82,totalPaid:high,remaining:7505999378950.82});
+    // The full payoff total exceeds the Number cents contract; never display an inexact result.
+    expect(estimateCreditPayoff(high,100,high)).toBeNull();
+    expect(estimateCreditPayoff(90071992547409.90,0,1,1)).toBeNull();
+  });
 });

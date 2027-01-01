@@ -1137,6 +1137,62 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Exact accepted source tests/money-input.test.ts@04de37b631fb91122c5ba5e6c46e8bd92edb87c7. Integrated #790 463f2d86f70b51db9d0766e7547909b2c7baddf8, protected CI53133163609 all8 required and direct CodeQL53133163591 SUCCESS, exact checkout e5fd663740710522bf916323986a4de6eaab46d9/tree4d4a0b1b74f68c6c9b2fc477b235d5fd057f6d5f. Source artifact18398714769 CRC, exact inventory/current digest; visual18399831695 CRC, all51 manifests and1439 PNG SHA/dimensions/source matched. Actual registered Budget/Rules lossy desktop/mobile cases both rejected before dispatch (0 attempts/writes) and valid correction proceeded to exactly one known rejected attempt, 0 writes; separate existing acknowledged receipt proof retained. Directly inspected both original rejection PNGs e97bf56f8531ebe2a357c2cc55e4860f5fe2413a5948586eec3b920b85aa928f and 5cd99bb98290eb3e24a2ed2120ed64dfe07d9cbcbf2980e188e7e2d5c7d6e5d1. Desktop alert visible/focused; mobile input invalid, alert lower in scrollable form in captured frame; same error string across resize means this is not independent proof of mobile alert focus, separate fresh-draft review pending. Existing shared focus hook scrolls alert before focusing; no persistent focus defect established. 49/49 money-input tests, 11/11 receipt tests; prior local12012 BigInt-oracle boundary cases passed. 49/49 actual tests; complete source inspected: ordinary commas, syntax rejects, exact signed/negative-zero, high alias negative/positive controls, subtotal representability, legacy and percentages. Scoped file review, criterion verdict pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/categories.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 791f358b0bdc398babd6e25678258f8a15a7757e, src/lib/categories.ts@eeadef0c9168875a84b2c111ed525c5f28b77cbc. Exact unchanged tracked OID verified in candidate tree00c48ebe4f6b7547ef39b6595a1205759e98fa1a. Draft CI53146746855 validate164576589888 3061/3061 actual tests and direct CodeQL53146746890 SUCCESS; exact checkout0b08607290ece818029a47d883f03c2ecf56e986/tree00c48ebe4f6b7547ef39b6595a1205759e98fa1a; source artifact18404018161 CRC and actual source identities verified. Corrected known vehicle alias Map and fresh child arrays, configured-tree normalization/deduplication and fallback semantics retained. Actual category5/5, product migration4/4, identity5/5. No blanket taxonomy migration/authorization verdict. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/categories.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 791f358b0bdc398babd6e25678258f8a15a7757e, tests/categories.test.ts@f469acce03af7af2cbabdcfb6945663389b1c8c1. Exact unchanged tracked OID verified in candidate tree00c48ebe4f6b7547ef39b6595a1205759e98fa1a. Draft CI53146746855 validate164576589888 3061/3061 actual tests and direct CodeQL53146746890 SUCCESS; exact checkout0b08607290ece818029a47d883f03c2ecf56e986/tree00c48ebe4f6b7547ef39b6595a1205759e98fa1a; source artifact18404018161 CRC and actual source identities verified. 5/5 actual tests. Existing three taxonomy and generic/parse cases plus arbitrary legacy labels and independent child array reads/aliases. No general prototype-mutation or full import proof. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/product-migration-category-trees.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 791f358b0bdc398babd6e25678258f8a15a7757e, tests/product-migration-category-trees.test.ts@3a2d23e30986b5e534b543dfc5e8939b24e6ae24. Exact unchanged tracked OID verified in candidate tree00c48ebe4f6b7547ef39b6595a1205759e98fa1a. Draft CI53146746855 validate164576589888 3061/3061 actual tests and direct CodeQL53146746890 SUCCESS; exact checkout0b08607290ece818029a47d883f03c2ecf56e986/tree00c48ebe4f6b7547ef39b6595a1205759e98fa1a; source artifact18404018161 CRC and actual source identities verified. 4/4 actual tests. Existing tree/additive goal/card rule/flat compatibility and new arbitrary labels, real read-time migration, stable reread identity and exact unchanged input/historical transaction/event lists. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/productMigration.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 791f358b0bdc398babd6e25678258f8a15a7757e, src/lib/productMigration.ts@1f28d2170adad64164663f288815afe4f2fd4a1c. Exact unchanged tracked OID verified in candidate tree00c48ebe4f6b7547ef39b6595a1205759e98fa1a. Draft CI53146746855 validate164576589888 3061/3061 actual tests and direct CodeQL53146746890 SUCCESS; exact checkout0b08607290ece818029a47d883f03c2ecf56e986/tree00c48ebe4f6b7547ef39b6595a1205759e98fa1a; source artifact18404018161 CRC and actual source identities verified. Unchanged wrapper and migrateData source examined; additive state/settings retention, card statement-boundary compatibility and ensureCategoryIdentities on normalized settings. Actual migration4/4 and identity5/5 on corrected dependency; scoped legacy read contract, not all schema fields/backup or server authorization proof. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/creditEventEdit.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 3d83399e3249f1cf510f305594a8ca078b78e60f, src/lib/creditEventEdit.ts@350a9cb98d55d96690cd2ab512c4c92a1721cfd3. Exact unchanged tracked OID verified in candidate tree00c48ebe4f6b7547ef39b6595a1205759e98fa1a. Protected CI53137762976 validate164548389604 3058/3058 and all8 gates SUCCESS, actual named test logs. Exact fresh event caller in QuickAdd inspected; mutates newly created draft intentionally, same kind/card only, retains chosen repayment/same-date purchase statement, moved purchase delegates statement assignment. Actual credit-statements14/14 includes move, repayment, kind change and legacy no invented card. Contract assumes fresh event, not arbitrary prepopulated object. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/loanLiabilityContract.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 3d83399e3249f1cf510f305594a8ca078b78e60f, src/lib/loanLiabilityContract.ts@66daaecd36c0db335ffa3a90cdc71ece23bdcc2c. Exact unchanged tracked OID verified in candidate tree00c48ebe4f6b7547ef39b6595a1205759e98fa1a. Protected CI53137762976 validate164548389604 3058/3058 and all8 gates SUCCESS, actual named test logs. Money/date dependencies and existing loan liability tests inspected; exact positive gross and explicit nonnegative allocation, safe total, one matching outflow, rejects cross-domain metadata. Actual loan-liability-contract5/5 plus financial-position4/4. Existing tolerance and legacy numeric model retained; no all-input numeric or API/RLS certification. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/loanPrincipalEvidence.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at 3d83399e3249f1cf510f305594a8ca078b78e60f, src/lib/loanPrincipalEvidence.ts@5a1703f7c00e61252f2b4221ed262a265c4f03d8. Exact unchanged tracked OID verified in candidate tree00c48ebe4f6b7547ef39b6595a1205759e98fa1a. Protected CI53137762976 validate164548389604 3058/3058 and all8 gates SUCCESS, actual named test logs. EvidencedLoanPrincipal caller mapping inspected. Baseline closing-day and date cutoff, later missing allocation unknown, duplicate/excess/invalid rejection, immutable principal subtraction, no future interest. Actual loan-liability-contract5/5; historical evidence/authorization and aggregate extremes separate. Scoped file review, whole criterion pending."
     }
   ],
   "criteria": [],

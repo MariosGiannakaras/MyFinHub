@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "56fae60d074f2a246c7012e01a6d6cf65bd6066d74caf78b54db3e4769fb13f3",
+  "reviewedSourceDigest": "c829eb91df016afbcf9ed7555a431a50cca8b444ca58a61a7dedebe48dde67d1",
   "reviews": [
     {
       "ids": [
@@ -585,12 +585,11 @@
     },
     {
       "ids": [
-        "file:src/lib/creditRates.ts",
         "file:src/lib/creditEventEdit.ts"
       ],
       "verdict": "REVIEWED",
-      "evidence": "Full source read on 87e62161f3183aa2b3bbec94bdeccaff6677d318; exact unchanged OIDs verified against focused inventory18258679469: src/lib/creditRates.ts@5b674918d7a388c9e908a91ec4c71ffb7c43a8e7; src/lib/creditEventEdit.ts@350a9cb98d55d96690cd2ab512c4c92a1721cfd3. Protected #775 validate163377507923/52783305703 and focused52794300640.",
-      "rationale": "Unknown rates remain unknown, unique effective non-retroactive dates and four-decimal range, preserve versions; bounded advisory payoff only. Card/payment statement identity preserved and moved purchase date uses statement engine; no irrelevant kind metadata. Credit-rates2, #775 rate and current transaction lifecycle QA. Scoped file review, not universal task acceptance.",
+      "evidence": "Unchanged exact src/lib/creditEventEdit.ts@350a9cb98d55d96690cd2ab512c4c92a1721cfd3; prior full source review and exact focused18258679469, protected #775 and current #788 credit-statements14/14. Fresh QuickAdd draft caller reviewed. Separate creditRates owner reopened.",
+      "rationale": "Card/payment statement identity preserved and moved purchase date uses statement engine; no irrelevant kind metadata. Scoped source review, not universal task acceptance.",
       "findingIds": []
     },
     {
@@ -1821,6 +1820,15 @@
       "verdict": "REVIEWED",
       "evidence": "Exact fully read accepted blob d585f5e10848e54066273c3ec9b9401d3146c598. Integrated #790 463f2d86f70b51db9d0766e7547909b2c7baddf8, protected CI53133163609 all8 required and direct CodeQL53133163591 SUCCESS, exact checkout e5fd663740710522bf916323986a4de6eaab46d9/tree4d4a0b1b74f68c6c9b2fc477b235d5fd057f6d5f. Source artifact18398714769 CRC, exact inventory/current digest; visual18399831695 CRC, all51 manifests and1439 PNG SHA/dimensions/source matched. Actual registered Budget/Rules lossy desktop/mobile cases both rejected before dispatch (0 attempts/writes) and valid correction proceeded to exactly one known rejected attempt, 0 writes; separate existing acknowledged receipt proof retained. Directly inspected both original rejection PNGs e97bf56f8531ebe2a357c2cc55e4860f5fe2413a5948586eec3b920b85aa928f and 5cd99bb98290eb3e24a2ed2120ed64dfe07d9cbcbf2980e188e7e2d5c7d6e5d1. Desktop alert visible/focused; mobile input invalid, alert lower in scrollable form in captured frame; same error string across resize means this is not independent proof of mobile alert focus, separate fresh-draft review pending. Existing shared focus hook scrolls alert before focusing; no persistent focus defect established. 49/49 money-input tests, 11/11 receipt tests; prior local12012 BigInt-oracle boundary cases passed.",
       "rationale": "Exact integer cents from lexical digits, safe integer/canonical posted cents and shortest serialized decimal must agree; subtotal roundtrips too. Preserve untouched imported numeric identity, separate percentage contract and ordinary comma/signed inputs. Scoped parser review, not blanket all finance consumers or task/AT acceptance.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/creditRates.ts"
+      ],
+      "verdict": "PENDING",
+      "evidence": "Exact candidate src/lib/creditRates.ts@c587e003c6371ec69cbf2d2f4bad9ddeeb08dc43; ten local arithmetic cases passed, actual repository and rendered acceptance pending. #655.",
+      "rationale": "Reopen previously reviewed advisory owner after confirmed high-range monthly interest and unsafe accumulation defect. Require exact fixed-point rate/cents computation, canonical output roundtrip and real consumer evidence; preserve rate history and ordinary behavior.",
       "findingIds": []
     }
   ],
