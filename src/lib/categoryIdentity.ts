@@ -234,13 +234,13 @@ export function retiredSubcategoryIdentities(settings:FinanceSettings,kind:Categ
   const activePairs=new Set<string>();
   for(const parentItem of tree){
     const pKey=categoryKey(parentItem.name);
-    for(const childLabel of parentItem.subcategories)activePairs.add(`${pKey}::${categoryKey(childLabel)}`);
+    for(const childLabel of parentItem.subcategories)activePairs.add(JSON.stringify([pKey,categoryKey(childLabel)]));
   }
   return Object.values(recordsById)
     .flatMap(record=>{
       if(record.kind!==kind||!record.parentId)return [];
       const parent=recordsById[record.parentId];
-      if(!parent||activePairs.has(`${categoryKey(parent.label)}::${categoryKey(record.label)}`))return [];
+      if(!parent||activePairs.has(JSON.stringify([categoryKey(parent.label),categoryKey(record.label)])))return [];
       return [{record,parent}];
     })
     .sort((a,b)=>a.parent.label.localeCompare(b.parent.label,'el')||a.record.label.localeCompare(b.record.label,'el'));

@@ -1225,6 +1225,102 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Exact fully read tests/reports-remediation-source.test.ts@4dd1547ef6292192ebcb26680b9525b0259288a3. Exact integrated #791 protected CI53146249534 validate164575040324 19/19, complete source inspected: retired styles, report period/budget/category contracts, AX/nonvisual chart alternatives, bounded responsive layout, compact no-budget controls, sticky keyboard nav and actual registered runner contracts. Actual8 empty-budget geometry cases and all Reports suite passed; source literals not independent proof of all tasks or criteria. Scoped file review; no whole-criterion verdict."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/categoryIconCatalog.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated #791/#792; src/lib/categoryIconCatalog.ts@59f869c387bd525e1f9d6eba6912d74e2c76bb1f. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed. Five closed static same-origin asset paths and strict native key syntax. Actual catalog7/7 and pack source3/3; syntax does not establish membership for every persisted key. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/categoryIconRegistry.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated #791/#792; src/lib/categoryIconRegistry.ts@4f1e21492259966f9be32c45a15908642c965d2c. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed. 82 distinct stable semantic keys, five pack metadata entries, Greek normalized search, legacy/new encoding and unknown lookup. Actual registry4/4 and catalog7/7; arbitrary glyph availability separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/categoryIconPackSupport.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated #791/#792; src/lib/categoryIconPackSupport.ts@deaa0eb5e135e13d780fc9c8bc7a96f5c390888d. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed. Curated legacy supported key sets and distinct pack previews; native catalog syntax deliberately not symbol membership. Actual catalog7/7 and pack source3/3. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/categoryIconInference.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated #791/#792; src/lib/categoryIconInference.ts@5eb2969257e910a4d0c7bf170d591e972830f188. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed. Ordered exact-first deterministic heuristic with income scope and neutral fallback. Actual semantic coverage5/5, 97 approved paths (83 direct/14 inherited), all five packs. Arbitrary custom-label heuristic accuracy not universally proven. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/categoryFinanceIcon.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated #791/#792; src/lib/categoryFinanceIcon.ts@1199abdc857b9ae80406aa5159baf702ad0fb8c4. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed. Exact category/child alias/current-parent resolution and explicit preference/color selection. Actual finance icon5/5 and cross-app rendered suite pass. Underlying persisted preference delimiter ambiguity remains a separate open defect; not task acceptance. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-icon-catalog.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated #791/#792; tests/category-icon-catalog.test.ts@f32785a44d0772ebc0ed207f81bef105056d899b. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed. Complete 7/7 test source: pinned source and license, exact catalog counts/distinct SVG bodies, closed URLs, 82 distinct mappings for five packs, family-specific roundtrip and renderer source guards. Not exhaustive malicious SVG security proof. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-icon-registry.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated #791/#792; tests/category-icon-registry.test.ts@b7496f69854fb2b379b17bd3763e3938b62519fa. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed. Complete4/4 test source: unique stable keys, pack/license metadata, Greek/English normalized search, legacy encoding, unknown safe lookup. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-finance-icon.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated #791/#792; tests/category-finance-icon.test.ts@4fe5c35ae3170064a47e2a8679f10de168672031. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed. Complete5/5 tests: explicit child precedence, category/child historical aliases, moved parent and no explicit fallback. Does not cover persisted key delimiter collision. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-icon-semantic-coverage.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated #791/#792; tests/category-icon-semantic-coverage.test.ts@7e91e4a0c6faa6937d8c47b9e60a8fe19f6d14e7. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed. Complete5/5 tests: all97 owner-approved paths across five packs, exact/inherited resolution, specific ambiguous Greek labels, vehicle subcategories and income scope. Not universal arbitrary-label or visual contrast proof. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/taxonomy-management.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated #791/#792; tests/taxonomy-management.test.ts@27641dab69ef251f746b9c36f77b3d7a14f5a185. Exact integrated #792 protected CI53152054905 attempt2 validate164595271372 SUCCESS3063/3063, all8 mandatory and direct CodeQL53152055560 SUCCESS. Source artifact18407361555 CRC, checkout7f27e4ed6282c52af5a9f7265d0ac1aa884010fc/treea74f5b1d6c2a30a236d7a2ced96e843fe91a4899,1505 tracked, exact unchanged OID independently verified. Actual named tests and taxonomy/cross-app icon rendered suites passed. Complete8/8 tests: stable add/reorder, active/future rename and move propagation, retained historic records, reserved aliases, explicit dependency blockers and dependency-free retirement. Does not cover no-op preference preservation or all restore cases. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-identity.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/category-identity.test.ts@ae1d5480845c5691e4818191a2ba2e6f36a2a655. Exact initial Draft f29fee5eed8f2dbb88958acda5cbdbfbd38d0495/treef6be440dd4045112154d77f7321f9a05a869c784 source CI53156966188 validate164608653036 SUCCESS3066/3066,111 patterns/114 guards, zero root/API vulnerabilities, direct CodeQL53156966203 SUCCESS. Source18409165504 CRC, exact checkout929c0bd1828909f1541b0b3dfafe13c1d931ca91/treef6be440dd4045112154d77f7321f9a05a869c784,1505 tracked, independently recomputed digest f2f2894eace1c7a0a729f1b10f9bd2771815c12faa90e7e58a1c0d115d5db7e8, current/no stale/355 pending, exact four changed code/test identities verified. Complete7/7 actual tests, stable identities and aliases, ordinary rename/move, existing canonical order restoration, unchanged icon/pack/color maps on same normalized label, distinct separator paths with retired child discover/restore across JSON reload. No stored preference key format change or global task acceptance. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/category-icon-preferences.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/category-icon-preferences.test.ts@68c089adbdf5050dd406be0ac0e352f3b15073a7. Exact initial Draft f29fee5eed8f2dbb88958acda5cbdbfbd38d0495/treef6be440dd4045112154d77f7321f9a05a869c784 source CI53156966188 validate164608653036 SUCCESS3066/3066,111 patterns/114 guards, zero root/API vulnerabilities, direct CodeQL53156966203 SUCCESS. Source18409165504 CRC, exact checkout929c0bd1828909f1541b0b3dfafe13c1d931ca91/treef6be440dd4045112154d77f7321f9a05a869c784,1505 tracked, independently recomputed digest f2f2894eace1c7a0a729f1b10f9bd2771815c12faa90e7e58a1c0d115d5db7e8, current/no stale/355 pending, exact four changed code/test identities verified. Complete11/11 actual tests, pack-specific icon selection/color and old fallback, same-key parent/subcategory helpers preserve all six maps. Existing persisted delimiter ambiguity is not covered or resolved. Scoped file review, whole criterion pending."
     }
   ],
   "criteria": [],

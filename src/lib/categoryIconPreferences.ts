@@ -180,7 +180,7 @@ export function withSubcategoryIconColor(settings:FinanceSettings,kind:CategoryK
 
 function renameKey<T>(source:Record<string,T>|undefined,from:string,to:string){
   const next={...(source??{})};
-  if(next[from]!==undefined){next[to]=next[from];delete next[from]}
+  if(from!==to&&next[from]!==undefined){next[to]=next[from];delete next[from]}
   return next;
 }
 function renamePrefix<T>(source:Record<string,T>|undefined,fromPrefix:string,toPrefix:string){
