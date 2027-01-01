@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "c829eb91df016afbcf9ed7555a431a50cca8b444ca58a61a7dedebe48dde67d1",
+  "reviewedSourceDigest": "7dbfa4a5438bfa36445756c18491d9024bd5986a42dc6737843d01064d7aca43",
   "reviews": [
     {
       "ids": [
@@ -1827,7 +1827,7 @@
         "file:src/lib/creditRates.ts"
       ],
       "verdict": "PENDING",
-      "evidence": "Exact candidate src/lib/creditRates.ts@c587e003c6371ec69cbf2d2f4bad9ddeeb08dc43; ten local arithmetic cases passed, actual repository and rendered acceptance pending. #655.",
+      "evidence": "Exact corrected candidate src/lib/creditRates.ts@ea90c0ec87a6dda1bcff4ade427b01b0679e5397; prior ten local arithmetic cases passed; TypeScript loop narrowing corrected after CI53147953229 hygiene failure. Actual repository and rendered acceptance pending. #655.",
       "rationale": "Reopen previously reviewed advisory owner after confirmed high-range monthly interest and unsafe accumulation defect. Require exact fixed-point rate/cents computation, canonical output roundtrip and real consumer evidence; preserve rate history and ordinary behavior.",
       "findingIds": []
     }

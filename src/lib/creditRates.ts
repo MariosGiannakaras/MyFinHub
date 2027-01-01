@@ -63,8 +63,9 @@ function payoffResult(feasible:boolean,months:number,interest:bigint,paid:bigint
 export function estimateCreditPayoff(balance:number,annualPercent:number,monthlyPayment:number,maxMonths=360):CreditPayoffEstimate|null{
   if(!Number.isInteger(maxMonths)||maxMonths<1||maxMonths>600)return null;
   const units=annualRateUnits(annualPercent),fixedPayment=estimateCents(monthlyPayment);
-  let remaining=estimateCents(balance);
-  if(units===null||fixedPayment===null||fixedPayment<=0n||remaining===null)return null;
+  const initialBalance=estimateCents(balance);
+  if(units===null||fixedPayment===null||fixedPayment<=0n||initialBalance===null)return null;
+  let remaining:bigint=initialBalance;
   if(remaining===0n)return payoffResult(true,0,0n,0n,0n);
   const rate=BigInt(units),monthlyDenominator=12000000n;
   let interestPaid=0n,amountPaid=0n;
