@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext, assertRowsInPng, waitForStableDashboardCharts, assertDashboardChartsInPng, validDashboardChartPixels } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, assertRowsInPng, waitForStableDashboardCharts, captureSettledDashboardFullDocument, validDashboardCapturePreparation } from './visual-evidence-store.mjs';
 
 if(process.argv.includes('--validate-only')){
   console.log('Final screenshot harness module validation passed.');
@@ -306,20 +306,21 @@ try{
   const capture=async(surface,state,theme,mode,width,height)=>{
     await settleCapture(surface,state,mode);
     await assertCaptureContrast(surface,state,mode);
-    const dashboardChartPaint=surface==='dashboard'&&state==='page'&&width>680?await waitForStableDashboardCharts(c,'final Dashboard painted charts'):undefined;
+    const dashboardCapture=surface==='dashboard'&&state==='page'&&width>680?await captureSettledDashboardFullDocument(c,width,height):undefined;
+    const dashboardChartPaint=dashboardCapture?.geometry;
+    const dashboardCapturePreparation=dashboardCapture?.preparation;
     const evidence=await c.call("function(){const url=new URL(location.href);return {fixturePath:url.pathname,fixtureQuery:url.search,theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>({label:node.getAttribute('aria-label')||node.textContent?.trim()||'',pressed:node.getAttribute('aria-pressed')==='true'}))}}");
     if(evidence.theme!==theme)throw new Error(`Final capture theme mismatch for ${surface}/${state}: ${evidence.theme}`);
     const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;
-    const captureWidth=Math.max(1,Math.ceil(size.width));const captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
-    const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:captureWidth,height:captureHeight,scale:1}});
+    const captureWidth=dashboardCapture?.capture.width??Math.max(1,Math.ceil(size.width));const captureHeight=dashboardCapture?.capture.height??Math.max(1,Math.min(16000,Math.ceil(size.height)));
+    const shot=dashboardCapture?.shot??await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:captureWidth,height:captureHeight,scale:1}});
     const dir=resolve(evidenceRoot,clean(surface));mkdirSync(dir,{recursive:true});
     const fileName=`${appVersion}__${timestamp}__${clean(state)}-${theme}__${mode}-${width}x${height}.png`;
     const path=resolve(dir,fileName);const bytes=Buffer.from(shot.data,'base64');writeFileSync(path,bytes);
-    let dashboardChartPixels;
+    const dashboardChartPixels=dashboardCapture?.pixels;
     if(dashboardChartPaint){
       if(evidence.motionPreference!=='reduce')throw new Error('Final Dashboard static capture requires actual reduced-motion preference');
-      dashboardChartPixels=await c.call(assertDashboardChartsInPng.toString(),[shot.data,'document']);
-      if(!validDashboardChartPixels(dashboardChartPixels,dashboardChartPaint))throw new Error('Final Dashboard PNG has missing chart pixels: '+JSON.stringify(dashboardChartPixels));
+      if(!validDashboardCapturePreparation(dashboardCapturePreparation,dashboardChartPaint,{width,height},{width:captureWidth,height:captureHeight}))throw new Error('Final Dashboard PNG has missing capture preparation proof');
     }
     let rowPixelProof=null;
     if(requiresStaticTableCapture(surface,state,mode)){
@@ -328,7 +329,7 @@ try{
       if(!rowPixelProof||rowPixelProof.count<2||rowPixelProof.failures.length)throw new Error(`Final PNG has missing synthetic table row text: ${surface}/${theme}/${mode} ${JSON.stringify(rowPixelProof)}`);
     }
     console.log(`Captured ${surface}/${state} ${theme} ${mode} (${screenshots.length+1})`);
-    screenshots.push({file:relative(repositoryRoot,path).replaceAll('\\','/'),surface,state,theme,viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery},privacyControls:evidence.privacyControls,motionPreference:evidence.motionPreference,dashboardChartPixels,rowPixelProof,dashboardChartPaint,sha256:createHash('sha256').update(bytes).digest('hex')});
+    screenshots.push({file:relative(repositoryRoot,path).replaceAll('\\','/'),surface,state,theme,viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery},privacyControls:evidence.privacyControls,motionPreference:evidence.motionPreference,dashboardCapturePreparation,dashboardChartPixels,rowPixelProof,dashboardChartPaint,sha256:createHash('sha256').update(bytes).digest('hex')});
   };
 
   for(const theme of themes){

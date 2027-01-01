@@ -1,5 +1,5 @@
-# Temporary diagnostic owner for #655 / #788. Remove before Ready review.
-name: Dashboard raster diagnostic 655
+# Temporary focused review owner for #655 / #788. Remove before Ready review.
+name: Dashboard route matrix focused 655
 on:
   pull_request:
     branches: [develop]
@@ -24,7 +24,8 @@ jobs:
       - name: Check exact diagnostic modules and start synthetic fixture
         shell: bash
         run: |
-          node --check scripts/dashboard-raster-diagnostic-655.mjs
+          node --check scripts/visual-evidence-store.mjs
+          node --check scripts/final-screenshots-qa.mjs
           node --check scripts/ui-ux-visual-evidence-qa.mjs
           PRIMARY_BROWSER="$(command -v chromium || command -v chromium-browser || true)"
           if [ -z "$PRIMARY_BROWSER" ]; then echo "Primary Chromium required"; exit 1; fi
@@ -37,11 +38,11 @@ jobs:
           done
           cat /tmp/myfinhub-dashboard-raster-vite.log
           exit 1
-      - name: Compare real Dashboard rasterization at desktop and tablet both themes
+      - name: Validate canonical 96-cell route matrix with real Dashboard raster proof
         shell: bash
         env:
           RHEOMIQ_QA_URL: http://127.0.0.1:5173/qa.html
-          MYFINHUB_UX_DASHBOARD_RASTER_DIAGNOSTIC: '1'
+          MYFINHUB_UX_FULL_ROUTE_MATRIX: '1'
           MYFINHUB_UX_EVIDENCE_ROOT: ${{ runner.temp }}/dashboard-raster-diagnostic
         run: |
           mkdir -p "$MYFINHUB_UX_EVIDENCE_ROOT"
@@ -58,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: myfinhub-dashboard-raster-diagnostic-${{ github.event.pull_request.head.sha }}
+          name: myfinhub-route-matrix-focused-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/dashboard-raster-diagnostic/
           if-no-files-found: error
           retention-days: 7

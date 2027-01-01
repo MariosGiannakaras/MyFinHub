@@ -1081,6 +1081,62 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/selectors.test.ts@d9cf961cb8e783ffa018575f0fcf1c130d25cedb; exact unchanged tracked OID verified on #788 candidate tree23c2738dbf8abb14dda03b2e0550e3ff66e0f48f. Prior protected CI53072019699 all8 SUCCESS and exact named tests. Review checkpoint #655 comment8271145800. 3/3 PASS exact protected job164341486158; canonical result equality, future date exclusion and key/identity reuse. No proof of in-place mutation safety or unbounded historical key cardinality. Scoped file disposition only; whole-surface criterion verdicts pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/iban.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; src/lib/iban.ts@27d738195b7f510d0d654f02f0fc4c8fd5b63116; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). Pure whitespace/case normalization, generic ISO-shaped modulus-97 validation, optional empty metadata, four-character outer mask and grouped formatting; account-metadata 9 actual tests. No issuer-country length promise or separate metadata authorization certification. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/limits.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; src/lib/limits.ts@e0d2ad94c32fe7e89e60f4dcc855e28693dbfbaa; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). Single shared 4 MiB constant; exact direct Vercel data/import, Express JSON, UTF-8 validation and Settings file-size consumers inspected; existing validation/historical-defect/settings source guards. UI file limit alone does not guarantee request envelope fits; server remains authoritative. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/money-edit-dialog-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/money-edit-dialog-source.test.ts@59c31bed9b4682419d19d0c9c991aa3bc554aee6; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). 3/3 PASS; shared DialogShell/MoneyInput, focus and error association, busy/reduced-motion ownership, mobile bounds/touch source checks; not runtime accessibility certification. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/shared-money-draft-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/shared-money-draft-source.test.ts@d17dee9a843bd06061ec5cd56b96382377570151; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). 2/2 PASS; reviewed raw loan amount parsing and durable legacy correction/restoration lock source ownership, not independent exhaustive numeric or persistence proof. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/temporal-money-boundaries.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/temporal-money-boundaries.test.ts@18ee6f83d35e1bd47630b5dac20e4248a7f6d127; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). 11/11 PASS; calendar bounds/leap offsets, canonical factory and input range constraints, legacy fractional-read vs new-write separation. Independent lexical cent-roundtrip gap discovered in moneyInput; do not claim complete money criterion. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/dashboard-reporting-period-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/dashboard-reporting-period-source.test.ts@87f8d94241d1675e14b7030cf07c8abb02c4e8d2; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). 4/4 PASS; selected as-of owner and history/delta/flow scoping, period controls, actual existing cross-route historical navigation guard. Source contract, not all financial-date cases. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/account-metadata.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/account-metadata.test.ts@c2f45c925b5319891ea9dfe0ffa9a82543ad9473; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). 9/9 PASS; checksum/mask, stable ID and optimistic revision, migration/RLS source guards, contextual copy feedback and durable removal test linkage. Actual database enforcement and broader metadata lifecycle separately governed. Scoped file review only; criterion verdict pending."
     }
   ],
   "criteria": [],

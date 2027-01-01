@@ -254,17 +254,90 @@ export function validDashboardChartPixels(proof,geometry){
 // Prove normal-motion pixels in the ordinary visible viewport before a
 // separate static full-document capture. Center each chart independently
 // so tablet stacking and sticky navigation cannot hide part of the proof.
-export async function captureNaturalDashboardChartPixels(c,geometry){
+async function captureDashboardViewportChartPixels(c,geometry,expectedPreference){
   const preference=await c.call("function(){return matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference'}");
-  if(preference!=='no-preference')throw new Error('Dashboard natural chart proof requires actual normal-motion preference');
+  if(preference!==expectedPreference)throw new Error('Dashboard viewport chart proof has incorrect motion preference: '+preference);
   const pixels={};
   for(const [group,selector] of [['summary','.summary-donut .recharts-surface'],['flow','.approved-bar-wrap .recharts-surface'],['category','.approved-category-donut .recharts-surface']]){
     await c.call("async function(selector){const node=document.querySelector(selector);if(!node)throw new Error('Missing chart for viewport raster proof');node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return true}",[selector]);
     const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
     Object.assign(pixels,await c.call(assertDashboardChartsInPng.toString(),[image.data,'viewport',group]));
   }
-  if(!validDashboardChartPixels(pixels,geometry))throw new Error('Dashboard normal-motion viewport chart pixels missing: '+JSON.stringify(pixels));
+  if(!validDashboardChartPixels(pixels,geometry))throw new Error('Dashboard viewport chart pixels missing ('+expectedPreference+'): '+JSON.stringify(pixels));
   return {motionPreference:preference,geometry,pixels};
+}
+
+export async function captureNaturalDashboardChartPixels(c,geometry){
+  return captureDashboardViewportChartPixels(c,geometry,'no-preference');
+}
+
+function dashboardDocumentCaptureState(){
+  const selectors=['.summary-donut .recharts-surface','.approved-bar-wrap .recharts-surface','.approved-category-donut .recharts-surface'];
+  return {viewport:{width:innerWidth,height:innerHeight},document:{width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight},scroll:{x:scrollX,y:scrollY},motion:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',chartRects:selectors.map(selector=>{
+    const rect=document.querySelector(selector)?.getBoundingClientRect();
+    if(!rect)throw new Error('Missing Dashboard capture chart '+selector);
+    return [rect.x+scrollX,rect.y+scrollY,rect.width,rect.height];
+  })};
+}
+
+// Chromium can change scrollbar/client width and Recharts geometry on the
+// first full-document capture. #788 diagnostic proves the top-full -> visible
+// viewport chart paints -> scrolled-full -> top-full sequence at 768 and 1440
+// in both themes. Preparation captures are not acceptance images. The final
+// capture is taken once, at the original viewport and top scroll, and every
+// raster/geometry assertion fails closed; no retry or composited image.
+export async function captureSettledDashboardFullDocument(c,width,height){
+  const readState=()=>c.call(dashboardDocumentCaptureState.toString());
+  const top=()=>c.call("async function(){window.scrollTo({top:0,left:0,behavior:'instant'});await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return true}");
+  const options=async()=>{
+    const metrics=await c.send('Page.getLayoutMetrics'),size=metrics.cssContentSize||metrics.contentSize;
+    const capture={width:Math.ceil(size.width),height:Math.ceil(size.height)};
+    if(capture.width<1||capture.width>width||capture.height<height||capture.height>16000)throw new Error('Invalid Dashboard full-document capture dimensions '+JSON.stringify(capture));
+    return {capture,params:{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,...capture,scale:1}}};
+  };
+  const requireContext=state=>{
+    if(state.viewport.width!==width||state.viewport.height!==height||state.motion!=='reduce')throw new Error('Dashboard static capture changed responsive viewport or OS motion preference');
+  };
+  await top();
+  const original=await readState();requireContext(original);
+  if(original.scroll.x!==0||original.scroll.y!==0)throw new Error('Dashboard preparation did not start at document top');
+  await waitForStableDashboardCharts(c,'initial static Dashboard geometry');
+  const initial=await options();
+  // Deterministic compositor/layout preparation, never a failed acceptance
+  // assertion retried. Discard these raw bytes before measuring settled layout.
+  await c.send('Page.captureScreenshot',initial.params);
+  const viewportGeometry=await waitForStableDashboardCharts(c,'prepared static Dashboard geometry');
+  const viewportProof=await captureDashboardViewportChartPixels(c,viewportGeometry,'reduce');
+  const captureStable=async(requireTop)=>{
+    const geometry=await waitForStableDashboardCharts(c,'settled full-document Dashboard geometry');
+    const before=await readState();requireContext(before);
+    if(requireTop&&(before.scroll.x!==0||before.scroll.y!==0))throw new Error('Dashboard full-document acceptance must start at top');
+    const request=await options();
+    if(request.capture.width!==width||before.document.width!==width)throw new Error('Dashboard capture preparation did not settle to original viewport width');
+    const beforeGeometry=await c.call(dashboardChartPaint.toString());
+    const shot=await c.send('Page.captureScreenshot',request.params);
+    const dimensions=pngDimensions(Buffer.from(shot.data,'base64'));
+    if(dimensions.width!==request.capture.width||dimensions.height!==request.capture.height)throw new Error('Dashboard full-document PNG dimensions changed');
+    const after=await readState(),afterGeometry=await c.call(dashboardChartPaint.toString());
+    if(JSON.stringify(before)!==JSON.stringify(after)||JSON.stringify(beforeGeometry)!==JSON.stringify(afterGeometry))throw new Error('Dashboard full-document capture changed settled layout or chart geometry');
+    const pixels=await c.call(assertDashboardChartsInPng.toString(),[shot.data,'document']);
+    if(!validDashboardChartPixels(pixels,geometry))throw new Error('Dashboard full-document PNG has missing chart pixels: '+JSON.stringify(pixels));
+    return {shot,geometry,pixels,capture:request.capture};
+  };
+  const scrolled=await captureStable(false);
+  await top();
+  const accepted=await captureStable(true);
+  return {...accepted,preparation:{strategy:'viewport-warm-full-document',viewport:{width,height},initialCapture:initial.capture,scrolledCapture:scrolled.capture,capture:accepted.capture,staticViewportPixels:viewportProof.pixels,scrolledPixels:scrolled.pixels,layoutStable:true,scrollRestored:true}};
+}
+
+export function validDashboardCapturePreparation(proof,geometry,viewport,capture){
+  const matches=size=>size?.width===capture?.width&&size?.height===capture?.height;
+  return proof?.strategy==='viewport-warm-full-document'&&proof.viewport?.width===viewport.width&&proof.viewport?.height===viewport.height&&
+    Number.isInteger(proof.initialCapture?.width)&&proof.initialCapture.width>0&&proof.initialCapture.width<=viewport.width&&
+    Number.isInteger(proof.initialCapture?.height)&&proof.initialCapture.height>=viewport.height&&proof.initialCapture.height<=16000&&
+    capture?.width===viewport.width&&Number.isInteger(capture.height)&&capture.height>=viewport.height&&capture.height<=16000&&
+    matches(proof.capture)&&matches(proof.scrolledCapture)&&proof.layoutStable===true&&proof.scrollRestored===true&&
+    validDashboardChartPixels(proof.staticViewportPixels,geometry)&&validDashboardChartPixels(proof.scrolledPixels,geometry);
 }
 
 export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=new Set()}){
@@ -292,6 +365,7 @@ export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=
     if(row.page==='dashboard'&&width>680){
       requireEvidence(validDashboardChartPaint(row.dashboardChartPaint)&&row.dashboardChartPaint.stableSamples===3,'missing or incomplete Dashboard chart paint proof');
       requireEvidence(row.motionPreference==='reduce'&&validDashboardChartPixels(row.dashboardChartPixels,row.dashboardChartPaint),'missing or incomplete Dashboard full-document raster proof');
+      requireEvidence(validDashboardCapturePreparation(row.dashboardCapturePreparation,row.dashboardChartPaint,row.viewport,row.capture),'missing or incomplete Dashboard capture preparation proof');
       const natural=row.dashboardNaturalCharts;
       requireEvidence(natural?.motionPreference==='no-preference'&&natural.geometry?.stableSamples===3&&validDashboardChartPixels(natural.pixels,natural.geometry),'missing or incomplete Dashboard natural-motion raster proof');
     }

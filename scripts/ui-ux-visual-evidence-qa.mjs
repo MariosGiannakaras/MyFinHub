@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng, requiresRoutineTablePixelProof, dashboardChartPaint, validDashboardChartPaint, waitForStableDashboardCharts, assertDashboardChartsInPng, validDashboardChartPixels, captureNaturalDashboardChartPixels } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng, requiresRoutineTablePixelProof, dashboardChartPaint, validDashboardChartPaint, waitForStableDashboardCharts, assertDashboardChartsInPng, validDashboardChartPixels, captureNaturalDashboardChartPixels, captureSettledDashboardFullDocument } from './visual-evidence-store.mjs';
 import { transactionPaintState, settleTransactionCapture, releaseTransactionCapture } from './transaction-paint-probe.mjs';
 
 const context=visualEvidenceContext();
@@ -11,8 +11,6 @@ const baseUrl=assertSyntheticVisualQaUrl(process.env.RHEOMIQ_QA_URL||'http://127
 mkdirSync(evidenceRoot,{recursive:true});
 const coverage=JSON.parse(readFileSync('docs/audits/WHOLE_APP_RENDERED_STATE_COVERAGE_649.json','utf8'));
 const matrix=process.env.MYFINHUB_UX_FULL_ROUTE_MATRIX==='1'?'route-theme':'baseline';
-const rasterDiagnostic=process.env.MYFINHUB_UX_DASHBOARD_RASTER_DIAGNOSTIC==='1';
-const diagnoseDashboardRaster=rasterDiagnostic?(await import('./dashboard-raster-diagnostic-655.mjs')).diagnoseDashboardRaster:null;
 const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
 if(!chrome)throw new Error('Chrome/Chromium is required for visual evidence QA.');
 const port=9231;
@@ -21,8 +19,8 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitHttp(url){for(let i=0;i<80;i++){try{const response=await fetch(url);if(response.ok)return}catch{}await sleep(150)}throw new Error(`Timed out waiting for ${url}`)}
 class Cdp{constructor(url){this.url=url;this.id=0;this.pending=new Map()}async open(){await new Promise((resolve,reject)=>{this.ws=new WebSocket(this.url);this.ws.onopen=resolve;this.ws.onerror=reject;this.ws.onmessage=event=>{const message=JSON.parse(event.data);if(!message.id)return;const pending=this.pending.get(message.id);if(!pending)return;this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}})}send(method,params={}){const id=++this.id;return new Promise((resolve,reject)=>{this.pending.set(id,{resolve,reject});this.ws.send(JSON.stringify({id,method,params}))})}async call(functionDeclaration,args=[]){const root=await this.send('Runtime.evaluate',{expression:'globalThis'});const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.text||'Runtime function call failed');return result.result.value}close(){this.ws?.close()}}
 const pages={dashboard:'Οι λογαριασμοί μου',transactions:'Συναλλαγές',savings:'Αποταμίευση',cards:'Κάρτες',credit:'Πιστωτική Κάρτα',loans:'Δόσεις & Δάνεια',lending:'Δανεικά / Οφειλές',recurring:'Πάγια & Συνδρομές',planning:'Προγραμματισμός & πρόβλεψη ρευστότητας',attention:'Έλεγχος',reports:'Αναφορές',settings:'Ρυθμίσεις'};
-const viewports=rasterDiagnostic?coverage.routeMatrix.requiredViewports.filter(v=>v.width>680).map(({id,width,height})=>({mode:id,width,height})):matrix==='route-theme'?coverage.routeMatrix.requiredViewports.map(({id,width,height})=>({mode:id,width,height})):[{mode:'desktop',width:1440,height:1000},{mode:'mobile',width:375,height:812}];
-const themes=rasterDiagnostic||matrix==='route-theme'?coverage.routeMatrix.themes:[null];
+const viewports=matrix==='route-theme'?coverage.routeMatrix.requiredViewports.map(({id,width,height})=>({mode:id,width,height})):[{mode:'desktop',width:1440,height:1000},{mode:'mobile',width:375,height:812}];
+const themes=matrix==='route-theme'?coverage.routeMatrix.themes:[null];
 const screenshots=[];
 // Exact retired composition classes, not prefixes of active semantic roles.
 const retiredWorkspaceClasses=["report-kpis","useful-report-kpis","report-comparison","account-report-list","category-icon-list","report-pressure-card","dashboard-grid","lower-grid","chart-panel","pie-layout","quick-panel"];
@@ -180,7 +178,9 @@ try{
       const after=await c.call(transactionPaintState.toString());
       if(!after.ready||after.expected!==before.expected||after.total!==before.total)
         throw new Error('Screenshot entrance stabilization changed Transactions ledger state: '+JSON.stringify({before,after}));
-    }else if(painted.nodes){
+    }else if(painted.nodes&&!(page==='dashboard'&&width>680)){
+      // Static Dashboard already uses OS reduced motion; the verified shared
+      // capture preparation leaves its actual collection styles untouched.
       // Chromium full-page rasterization can resurrect completed backwards-fill
       // entrance layers. Apply only the existing shared collection animation
       // scope, after live paint is proven. Preserve measured geometry/opacity;
@@ -197,16 +197,19 @@ try{
       }
       const retired=await c.call("function(names){return names.filter(name=>document.getElementsByClassName(name).length>0)}",[retiredWorkspaceClasses]);
       if(retired.length)throw new Error('Retired workspace composition class mounted in '+page+'/'+mode+': '+retired.join(', '));
-      const dashboardChartPaintProof=page==='dashboard'&&width>680?await waitForDashboardSteadyState():undefined;
+      const dashboardCapture=page==='dashboard'&&width>680?await captureSettledDashboardFullDocument(c,width,height):undefined;
+      const dashboardChartPaintProof=dashboardCapture?.geometry;
+      const dashboardCapturePreparation=dashboardCapture?.preparation;
+      const settledCollection=dashboardCapture?await c.call(routeCollectionPaint.toString()):painted;
+      if(!collectionReady(settledCollection)||settledCollection.nodes!==painted.nodes)throw new Error('Dashboard capture changed settled collection inventory or paint');
       if(dashboardChartPaintProof)console.log('Settled Dashboard chart proof '+mode+'/'+(theme??'observed')+': '+JSON.stringify(dashboardChartPaintProof));
       const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;
-      const captureWidth=Math.max(1,Math.ceil(size.width)),captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
+      const captureWidth=dashboardCapture?.capture.width??Math.max(1,Math.ceil(size.width)),captureHeight=dashboardCapture?.capture.height??Math.max(1,Math.min(16000,Math.ceil(size.height)));
       const observed=await c.call("function(){const url=new URL(location.href);return {theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',observedViewport:{width:innerWidth,height:innerHeight},fixture:{path:url.pathname,page:url.searchParams.get('page'),visual:url.searchParams.get('visual')==='1'},privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>node.getAttribute('aria-pressed')==='true')}}");
-      const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:captureWidth,height:captureHeight,scale:1}});
-      let dashboardChartPixels;
+      const shot=dashboardCapture?.shot??await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:captureWidth,height:captureHeight,scale:1}});
+      const dashboardChartPixels=dashboardCapture?.pixels;
       if(dashboardChartPaintProof){
         if(observed.motionPreference!=='reduce')throw new Error('Dashboard static full-page evidence requires actual reduced-motion preference');
-        dashboardChartPixels=await c.call(assertDashboardChartsInPng.toString(),[shot.data,'document']);
         if(!validDashboardChartPixels(dashboardChartPixels,dashboardChartPaintProof))throw new Error('Dashboard full-page PNG has missing chart pixels: '+JSON.stringify(dashboardChartPixels));
         if(!checkedDashboardRasterGuard){
           const blank=await c.call("function(width,height){const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,width,height);return canvas.toDataURL('image/png').split(',')[1]}",[captureWidth,captureHeight]);
@@ -214,7 +217,7 @@ try{
           checkedDashboardRasterGuard=true;
           console.log('Dashboard raster guard rejected blank PNG with complete live geometry');
         }
-        console.log('Dashboard raster proof '+mode+'/'+(theme??'observed')+': '+JSON.stringify(dashboardChartPixels));
+        console.log('Dashboard raster proof '+mode+'/'+(theme??'observed')+': '+JSON.stringify({pixels:dashboardChartPixels,preparation:dashboardCapturePreparation}));
       }
       // Reuse the final-capture pixel probe after actual settled live paint.
       const needsPixelProof=requiresRoutineTablePixelProof(page,width);
@@ -224,7 +227,7 @@ try{
       const fileName=`${appVersion}__${timestamp}__full-page__${mode}-${width}x${height}${theme?'-'+theme:''}.png`;
       const bytes=Buffer.from(shot.data,'base64');
       const surfaceDir=resolve(evidenceRoot,page);writeFileSync(resolve(surfaceDir,fileName),bytes);
-      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,rowPixelProof,dashboardChartPaint:dashboardChartPaintProof,dashboardChartPixels,dashboardNaturalCharts,collectionPaint:{nodes:painted.nodes,pending:painted.pending,faded:painted.collectionFaded,workspacePainted:painted.workspacePainted,pendingImages:painted.pendingImages},truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
+      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,rowPixelProof,dashboardChartPaint:dashboardChartPaintProof,dashboardChartPixels,dashboardNaturalCharts,dashboardCapturePreparation,collectionPaint:{nodes:settledCollection.nodes,pending:settledCollection.pending,faded:settledCollection.collectionFaded,workspacePainted:settledCollection.workspacePainted,pendingImages:settledCollection.pendingImages},truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
       if(theme&&observed.theme!==theme)throw new Error('Route capture theme mismatch: '+page+'/'+mode+'/'+theme);
     }finally{
       if(captureOverride)await c.call(releaseTransactionCapture.toString());
@@ -234,7 +237,6 @@ try{
   for(const item of viewports){
     await viewport(item.width,item.height);
     for(const theme of themes)for(const [page,heading] of Object.entries(pages)){
-      if(rasterDiagnostic&&page!=='dashboard')continue;
       const staticDashboard=page==='dashboard'&&item.width>680;
       if(staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
       try{
@@ -245,16 +247,11 @@ try{
           const geometry=await waitForDashboardSteadyState();
           natural=await captureNaturalDashboardChartPixels(c,geometry);
           console.log('Dashboard normal-motion viewport raster proof '+item.mode+'/'+(theme??'observed')+': '+JSON.stringify(natural.pixels));
-          if(rasterDiagnostic)await diagnoseDashboardRaster(c,{...item,theme,phase:'natural',context});
           // Re-navigate the same synthetic fixture with the actual OS media
           // override before chart mount. This is static evidence, not a
           // retry of a failed natural-motion assertion or a product change.
           await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
           await navigate(page,heading,theme);
-        }
-        if(rasterDiagnostic){
-          await diagnoseDashboardRaster(c,{...item,theme,phase:'static',context});
-          continue;
         }
         if(item.width<=680&&page==='credit')await assertMobileCreditHistory();
         await fullPage(page,item.mode,item.width,item.height,theme,natural);
@@ -265,9 +262,5 @@ try{
     }
   }
   c.close();
-  if(rasterDiagnostic){
-    console.log('Dashboard raster diagnostics complete; no baseline or route-theme acceptance receipt emitted.');
-  }else{
   const manifest={schemaVersion:2,layout:'surface-first-latest-only',matrix,appVersion,captureId:`${timestamp}__${shortSha}`,generatedAt,timeZone,source:context.source,baseUrl,screenshots};writeFileSync(resolve(evidenceRoot,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);const receipt=verifyFullPageEvidence({context,coverage,matrix});writeFileSync(resolve(evidenceRoot,'route-coverage.json'),JSON.stringify(receipt,null,2)+'\n');console.log(`Full-page visual evidence QA passed: ${appVersion} (${receipt.captures} verified ${matrix} screenshots across ${Object.keys(pages).length} surfaces).`);
-  }
 }finally{child.kill('SIGTERM')}

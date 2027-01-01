@@ -73,7 +73,8 @@ describe('Dashboard hierarchy and painted-chart contracts',()=>{
     expect(store).toContain('value.covered===value.samples');
     expect(store).toContain('stable>=3');
     expect(visual).toContain("return waitForStableDashboardCharts(c,'fully painted desktop Dashboard charts')");
-    expect(final).toContain("await waitForStableDashboardCharts(c,'final Dashboard painted charts')");
+    expect(final).toContain('await captureSettledDashboardFullDocument(c,width,height)');
+    expect(store).toContain('Dashboard full-document capture changed settled layout or chart geometry');
     expect(visual).toContain('dashboardChartPaint:dashboardChartPaintProof');
     expect(final).toContain('rowPixelProof,dashboardChartPaint,sha256:');
     expect(focused).toContain('dark Dashboard paints the flow bars and both donut visualizations before evidence capture');
