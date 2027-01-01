@@ -1,10 +1,11 @@
 import type { CategoryDefinition, FinanceSettings } from '../types.js';
 
-const seedSubcategories: Record<string,string[]> = {
-  'οχημα':['Καύσιμα','Συντήρηση & Service','Ασφάλεια','Parking & Διόδια'],
-  'αυτοκινητο':['Καύσιμα','Συντήρηση & Service','Ασφάλεια','Parking & Διόδια'],
-  'μηχανη':['Καύσιμα','Συντήρηση & Service','Ασφάλεια','Parking & Διόδια'],
-};
+const vehicleSubcategories: readonly string[] = ['Καύσιμα','Συντήρηση & Service','Ασφάλεια','Parking & Διόδια'];
+const seedSubcategories: ReadonlyMap<string,readonly string[]> = new Map([
+  ['οχημα',vehicleSubcategories],
+  ['αυτοκινητο',vehicleSubcategories],
+  ['μηχανη',vehicleSubcategories],
+]);
 const DOMAIN_CATEGORY_PATTERNS=[/συνδρομ/i,/πάγι/i,/δόσ/i,/δάνει/i,/πιστωτικ/i];
 const clean=(value:string)=>value.trim().replace(/\s+/g,' ');
 export const categoryKey=(value:string)=>clean(value).normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('el-GR');
@@ -28,7 +29,7 @@ export function categoryTree(settings:FinanceSettings,kind:'expense'|'income'):C
   const configured=kind==='expense'?settings.expenseCategoryTree:settings.incomeCategoryTree;
   if(configured?.length)return normalizeCategoryTree(configured);
   const flat=kind==='expense'?settings.expenseCategories:settings.incomeCategories;
-  return unique(flat).map(name=>({name,subcategories:seedSubcategories[categoryKey(name)]??[]}));
+  return unique(flat).map(name=>({name,subcategories:[...(seedSubcategories.get(categoryKey(name))??[])]}));
 }
 
 export function genericCategoryTree(settings:FinanceSettings,kind:'expense'|'income'){
