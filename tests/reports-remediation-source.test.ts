@@ -119,6 +119,14 @@ describe('Reports post-v1.4 remediation contracts',()=>{
     expect(page).toContain("budgetRows.length?'Διαχείριση προϋπολογισμών':'Ορισμός προϋπολογισμού'");
     expect(css).toContain('.report-budget-overview.is-empty{grid-template-columns:minmax(0,1fr) auto');
     expect(css).toContain('.report-budget-overview.is-empty .report-budget-management>summary{min-height:44px');
+    const mobile=css.slice(css.indexOf('@media(max-width:680px){'));
+    expect(mobile).toContain('.report-budget-overview.is-empty{grid-template-columns:minmax(0,1fr);align-items:stretch}');
+    expect(mobile).toContain('.report-budget-overview.is-empty>.report-rules-link{justify-self:stretch;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}');
+    const browser=readFileSync('scripts/reports-visual-qa.mjs','utf8');
+    expect(browser).toContain("for(const [width,height] of [[320,740],[375,812]])for(const theme of ['light','dark'])for(const textSize of ['normal','large'])");
+    expect(browser).toContain('geometry.copyFull&&geometry.managementFull&&geometry.rulesFull&&geometry.copyTextFits&&geometry.summaryTextFits&&geometry.rulesTextFits');
+    expect(browser).toContain('geometry.summaryHeight>=44&&geometry.rulesHeight>=44');
+    expect(browser).toContain('empty budget opens actual existing editor');
   });
 
   it('subordinates secondary analysis without removing existing analytical sections',()=>{

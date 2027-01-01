@@ -78,6 +78,12 @@
 
 .report-mobile-disclosure{display:none}
 @media(max-width:680px){
+  /* The compact desktop two-column empty budget is too narrow for the
+     explanation and Rules action on phones. Keep each complete control. */
+  .report-budget-overview.is-empty{grid-template-columns:minmax(0,1fr);align-items:stretch}
+  .report-budget-overview.is-empty .report-budget-management{align-self:stretch;min-width:0}
+  .report-budget-overview.is-empty .report-budget-management>summary{justify-content:center;text-align:center;padding:8px 10px;white-space:normal}
+  .report-budget-overview.is-empty>.report-rules-link{justify-self:stretch;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
   .report-section-nav{top:62px}
   .report-mobile-disclosure{display:flex;width:100%;min-height:44px;justify-content:center}
   .report-support-grid.mobile-collapsed>article:not(#report-obligations){display:none!important}
