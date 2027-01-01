@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 const require = createRequire(import.meta.url);
-const { assertSyntheticVisualQaUrl, verifyRoutineEvidence, verifyFullPageEvidence } = require('../scripts/visual-evidence-store.mjs') as {assertSyntheticVisualQaUrl:(value:string)=>string;verifyRoutineEvidence:(input:unknown)=>{captures:number;baselineCells:number};verifyFullPageEvidence:(input:unknown)=>{captures:number}};
+const { assertSyntheticVisualQaUrl, verifyRoutineEvidence, verifyFullPageEvidence, waitForStableDashboardCharts } = require('../scripts/visual-evidence-store.mjs') as {assertSyntheticVisualQaUrl:(value:string)=>string;verifyRoutineEvidence:(input:unknown)=>{captures:number;baselineCells:number};verifyFullPageEvidence:(input:unknown)=>{captures:number};waitForStableDashboardCharts:(client:{call:(fn:string)=>Promise<unknown>})=>Promise<unknown>};
 
 const store=readFileSync(new URL('../scripts/visual-evidence-store.mjs',import.meta.url),'utf8');
 const workflow=readFileSync(new URL('../.github/workflows/final-visual-qa.yml',import.meta.url),'utf8');
@@ -54,6 +54,22 @@ describe('visual evidence provenance',()=>{
 });
 
 describe('routine visual evidence integrity',()=>{
+  it('requires three consecutive identical complete geometry samples after incomplete and moving rings',async()=>{
+    const {stableSamples,...receipt}=settledDashboardCharts;
+    expect(stableSamples).toBe(3);
+    const a={...receipt,signature:[['first-path',0,0,10,10]]};
+    const b={...receipt,signature:[['final-path',0,0,10,10]]};
+    const partial={...a,summary:{...a.summary,covered:36}};
+    const samples=[a,a,partial,a,b,b,b];
+    let reads=0;
+    const proof=await waitForStableDashboardCharts({call:async fn=>{
+      expect(fn).toContain('path.isPointInFill');
+      if(reads>=samples.length)throw new Error('Unexpected extra chart sample');
+      return samples[reads++];
+    }});
+    expect(reads).toBe(samples.length);
+    expect(proof).toEqual(settledDashboardCharts);
+  });
   it('shares the final raster probe and rejects missing or failed routine table pixel receipts',()=>{
     expect(store).toContain('export async function assertRowsInPng');
     expect(store).toContain('Expected exactly one visible Recurring composition');
@@ -122,9 +138,10 @@ describe('routine visual evidence integrity',()=>{
         expect(()=>verifyRoutineEvidence(input)).toThrow(/Dashboard chart paint proof/);
       }
       json(fullPath,full);
-      expect(routineCapture).toContain('path.isPointInFill');
+      expect(store).toContain('path.isPointInFill');
       expect(routineCapture).toContain('Dashboard capture guard accepted an incomplete ring');
-      expect(routineCapture).toContain('stable>=3');
+      expect(store).toContain('stable>=3');
+      expect(finalCapture).toContain("await waitForStableDashboardCharts(c,'final Dashboard painted charts')");
       json(manifest,{...focused,source:{...source,sha:'d'.repeat(40)}});expect(()=>verifyRoutineEvidence(input)).toThrow(/source identity/);
       json(manifest,{...focused,screenshots:[file,file]});expect(()=>verifyRoutineEvidence(input)).toThrow(/incomplete|duplicate/);
       json(manifest,focused);json(fullPath,{...full,screenshots:full.screenshots.slice(0,1)});expect(()=>verifyRoutineEvidence(input)).toThrow(/missing full-page/);

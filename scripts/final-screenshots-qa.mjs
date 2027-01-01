@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext, assertRowsInPng } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, assertRowsInPng, waitForStableDashboardCharts } from './visual-evidence-store.mjs';
 
 if(process.argv.includes('--validate-only')){
   console.log('Final screenshot harness module validation passed.');
@@ -123,7 +123,7 @@ try{
       }
       await waitFor("function(){const control=document.querySelector('.dashboard-approved .privacy-toggle[aria-pressed=true]'),cards=[...document.querySelectorAll('.dashboard-approved [data-balance-visibility]')];return !!control&&cards.length>0&&cards.every(card=>card.dataset.balanceVisibility==='visible')}",[],'Dashboard synthetic amounts explicitly revealed');
       await waitFor("function(){if(innerWidth<=680)return true;const selectors=['.summary-donut .recharts-surface','.approved-bar-wrap .recharts-surface','.approved-category-donut .recharts-surface'];return selectors.every(selector=>Boolean(document.querySelector(selector)))}",[],'Dashboard deferred charts');
-      await waitFor("function(){if(innerWidth<=680)return true;const visibleShape=selector=>[...document.querySelectorAll(selector)].some(node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}});return visibleShape('.approved-bar-wrap .recharts-rectangle')&&visibleShape('.summary-donut .recharts-sector')&&visibleShape('.approved-category-donut .recharts-sector')}",[],'Dashboard painted charts');
+      if(await c.call("function(){return innerWidth>680}"))await waitForStableDashboardCharts(c,'Dashboard painted charts');
       // Mobile retains its intentional collapsed heavy analytics and
       // lightweight summary. Do not turn the default capture into a
       // different expansion state merely to satisfy desktop selectors.
@@ -306,6 +306,7 @@ try{
   const capture=async(surface,state,theme,mode,width,height)=>{
     await settleCapture(surface,state,mode);
     await assertCaptureContrast(surface,state,mode);
+    const dashboardChartPaint=surface==='dashboard'&&state==='page'&&width>680?await waitForStableDashboardCharts(c,'final Dashboard painted charts'):undefined;
     const evidence=await c.call("function(){const url=new URL(location.href);return {fixturePath:url.pathname,fixtureQuery:url.search,theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>({label:node.getAttribute('aria-label')||node.textContent?.trim()||'',pressed:node.getAttribute('aria-pressed')==='true'}))}}");
     if(evidence.theme!==theme)throw new Error(`Final capture theme mismatch for ${surface}/${state}: ${evidence.theme}`);
     const metrics=await c.send('Page.getLayoutMetrics');const size=metrics.cssContentSize||metrics.contentSize;
@@ -321,7 +322,7 @@ try{
       if(!rowPixelProof||rowPixelProof.count<2||rowPixelProof.failures.length)throw new Error(`Final PNG has missing synthetic table row text: ${surface}/${theme}/${mode} ${JSON.stringify(rowPixelProof)}`);
     }
     console.log(`Captured ${surface}/${state} ${theme} ${mode} (${screenshots.length+1})`);
-    screenshots.push({file:relative(repositoryRoot,path).replaceAll('\\','/'),surface,state,theme,viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery},privacyControls:evidence.privacyControls,motionPreference:evidence.motionPreference,rowPixelProof,sha256:createHash('sha256').update(bytes).digest('hex')});
+    screenshots.push({file:relative(repositoryRoot,path).replaceAll('\\','/'),surface,state,theme,viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery},privacyControls:evidence.privacyControls,motionPreference:evidence.motionPreference,rowPixelProof,dashboardChartPaint,sha256:createHash('sha256').update(bytes).digest('hex')});
   };
 
   for(const theme of themes){

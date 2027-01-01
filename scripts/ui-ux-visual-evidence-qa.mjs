@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng, requiresRoutineTablePixelProof, validDashboardChartPaint } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng, requiresRoutineTablePixelProof, dashboardChartPaint, validDashboardChartPaint, waitForStableDashboardCharts } from './visual-evidence-store.mjs';
 import { transactionPaintState, settleTransactionCapture, releaseTransactionCapture } from './transaction-paint-probe.mjs';
 
 const context=visualEvidenceContext();
@@ -28,37 +28,6 @@ for(const page of Object.keys(pages)){const dir=resolve(evidenceRoot,page);mkdir
 try{
   await waitHttp(`http://127.0.0.1:${port}/json/version`);const target=await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(baseUrl)}`,{method:'PUT'}).then(r=>r.json());const c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');
   const viewport=(width,height)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<=680});
-  // Recharts uses JS-driven SVG geometry animation, not CSS collection
-  // animations. A nonempty path can still be a partially drawn donut.
-  // The revealed synthetic Dashboard fixture has two positive summary
-  // sectors and positive category rows. Sample the configured annulus
-  // mid-radii (21–31 and 45–67 CSS/SVG units) across the entire circle.
-  function dashboardChartPaint(){
-    const visibleShape=node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}};
-    const samples=144;
-    const ring=(selector,radius,expected)=>{
-      const svg=document.querySelector(selector);
-      const paths=[...svg?.querySelectorAll('path.recharts-sector')??[]].filter(visibleShape);
-      let covered=0;
-      if(svg&&paths.length){
-        const view=svg.viewBox.baseVal,transform=svg.getScreenCTM();
-        const inverses=paths.map(path=>path.getScreenCTM()?.inverse());
-        if(view.width>0&&view.height>0&&transform&&inverses.every(Boolean)){
-          for(let i=0;i<samples;i++){
-            const angle=(i+.5)*2*Math.PI/samples;
-            const screen=new DOMPoint(view.x+view.width/2+radius*Math.cos(angle),view.y+view.height/2+radius*Math.sin(angle)).matrixTransform(transform);
-            if(paths.some((path,j)=>path.isPointInFill(screen.matrixTransform(inverses[j]))))covered++;
-          }
-        }
-      }
-      return {expected,sectors:paths.length,samples,covered};
-    };
-    const summary=ring('.summary-donut .recharts-surface',26,2);
-    const category=ring('.approved-category-donut .recharts-surface',56,document.querySelectorAll('.approved-category-table .category-table-row').length);
-    const flow=[...document.querySelectorAll('.approved-bar-wrap .recharts-rectangle')].filter(visibleShape);
-    const signature=[...document.querySelectorAll('.summary-donut path.recharts-sector,.approved-category-donut path.recharts-sector,.approved-bar-wrap .recharts-rectangle')].filter(visibleShape).map(node=>{const box=node.getBBox();return [node.getAttribute('d'),box.x,box.y,box.width,box.height]});
-    return {summary,category,flowShapes:flow.length,signature};
-  }
   const waitForDashboardSteadyState=async()=>{
     const mobile=await c.call("function(){return matchMedia('(max-width:680px)').matches}");
     if(mobile){
@@ -69,18 +38,7 @@ try{
       }
       throw new Error('Timed out waiting for collapsed mobile Dashboard analytics');
     }
-    let previous='',stable=0,last=null;
-    for(let i=0;i<120;i++){
-      last=await c.call(dashboardChartPaint.toString());
-      if(validDashboardChartPaint(last)){
-        const signature=JSON.stringify(last.signature);
-        stable=signature===previous?stable+1:1;
-        previous=signature;
-        if(stable>=3)return {summary:last.summary,category:last.category,flowShapes:last.flowShapes,stableSamples:stable};
-      }else{previous='';stable=0}
-      await sleep(100);
-    }
-    throw new Error('Timed out waiting for fully painted desktop Dashboard charts: '+JSON.stringify(last&&{summary:last.summary,category:last.category,flowShapes:last.flowShapes,stable}));
+    return waitForStableDashboardCharts(c,'fully painted desktop Dashboard charts');
   };
   let checkedDashboardChartGuard=false;
   const assertDashboardChartGuard=async()=>{
@@ -88,11 +46,12 @@ try{
     // Demonstrate the actual browser probe rejects a missing sector, then
     // restore the live synthetic chart before capture. No production motion
     // override, fixed delay, or forced chart completion.
-    const original=await c.call("function(){const path=document.querySelector('.summary-donut path.recharts-sector');const d=path?.getAttribute('d');if(!d)throw new Error('Missing settled Dashboard sector');path.setAttribute('d','');return d}");
+    const summarySvgSelector='.summary-donut .recharts-surface';
+    const original=await c.call("function(selector){const path=document.querySelector(selector)?.querySelector('path.recharts-sector');const d=path?.getAttribute('d');if(!d)throw new Error('Missing settled Dashboard sector');path.setAttribute('d','');return d}",[summarySvgSelector]);
     try{
       if(validDashboardChartPaint(await c.call(dashboardChartPaint.toString())))throw new Error('Dashboard capture guard accepted an incomplete ring');
     }finally{
-      await c.call("function(d){document.querySelector('.summary-donut path.recharts-sector').setAttribute('d',d)}",[original]);
+      await c.call("function(selector,d){document.querySelector(selector).querySelector('path.recharts-sector').setAttribute('d',d)}",[summarySvgSelector,original]);
     }
     await waitForDashboardSteadyState();
     checkedDashboardChartGuard=true;

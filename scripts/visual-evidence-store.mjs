@@ -126,6 +126,53 @@ function addCapture(root,seen,path,checksum,dimensions){
 // Routine captures retain their independently verified live motion and geometry.
 export const requiresRoutineTablePixelProof=(page,width)=>width>680&&(page==='transactions'||page==='recurring');
 
+// Recharts uses JS-driven SVG geometry animation, not CSS collection
+// animations. A nonempty path can still be a partially drawn donut.
+// The revealed synthetic Dashboard fixture has two positive summary
+// sectors and positive category rows. Sample the configured annulus
+// mid-radii (21–31 and 45–67 CSS/SVG units) across the entire circle.
+export function dashboardChartPaint(){
+  const visibleShape=node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}};
+  const samples=144;
+  const ring=(selector,radius,expected)=>{
+    const svg=document.querySelector(selector);
+    const paths=[...svg?.querySelectorAll('path.recharts-sector')??[]].filter(visibleShape);
+    let covered=0;
+    if(svg&&paths.length){
+      const view=svg.viewBox.baseVal,transform=svg.getScreenCTM();
+      const inverses=paths.map(path=>path.getScreenCTM()?.inverse());
+      if(view.width>0&&view.height>0&&transform&&inverses.every(Boolean)){
+        for(let i=0;i<samples;i++){
+          const angle=(i+.5)*2*Math.PI/samples;
+          const screen=new DOMPoint(view.x+view.width/2+radius*Math.cos(angle),view.y+view.height/2+radius*Math.sin(angle)).matrixTransform(transform);
+          if(paths.some((path,j)=>path.isPointInFill(screen.matrixTransform(inverses[j]))))covered++;
+        }
+      }
+    }
+    return {expected,sectors:paths.length,samples,covered};
+  };
+  const summary=ring('.summary-donut .recharts-surface',26,2);
+  const category=ring('.approved-category-donut .recharts-surface',56,document.querySelectorAll('.approved-category-table .category-table-row').length);
+  const flow=[...document.querySelectorAll('.approved-bar-wrap .recharts-rectangle')].filter(visibleShape);
+  const signature=[...document.querySelectorAll('.summary-donut path.recharts-sector,.approved-category-donut path.recharts-sector,.approved-bar-wrap .recharts-rectangle')].filter(visibleShape).map(node=>{const box=node.getBBox();return [node.getAttribute('d'),box.x,box.y,box.width,box.height]});
+  return {summary,category,flowShapes:flow.length,signature};
+}
+
+export async function waitForStableDashboardCharts(c,label='painted desktop Dashboard charts'){
+  let previous='',stable=0,last=null;
+  for(let i=0;i<120;i++){
+    last=await c.call(dashboardChartPaint.toString());
+    if(validDashboardChartPaint(last)&&Array.isArray(last.signature)&&last.signature.length>0){
+      const signature=JSON.stringify(last.signature);
+      stable=signature===previous?stable+1:1;
+      previous=signature;
+      if(stable>=3)return {summary:last.summary,category:last.category,flowShapes:last.flowShapes,stableSamples:stable};
+    }else{previous='';stable=0}
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  throw new Error('Timed out waiting for '+label+': '+JSON.stringify(last&&{summary:last.summary,category:last.category,flowShapes:last.flowShapes,stable}));
+}
+
 // The standard revealed Dashboard fixture has two positive summary slices
 // and multiple positive category slices. The live browser samples complete
 // annuli, while the verifier rejects missing/partial receipt metadata.
