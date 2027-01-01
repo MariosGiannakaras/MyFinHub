@@ -29,7 +29,7 @@ function solidPng(width:number,height:number){
   return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',ihdr),chunk('IDAT',deflateSync(Buffer.alloc(height*(1+width*3)))),chunk('IEND',Buffer.alloc(0))]);
 }
 function dashboardPreparation(width:number,height:number,capture:{width:number;height:number}){
-  return {strategy:'viewport-warm-full-document',viewport:{width,height},initialCapture:{width:width-15,height:capture.height},scrolledCapture:capture,capture,staticViewportPixels:dashboardPixels,scrolledPixels:dashboardPixels,layoutStable:true,scrollRestored:true};
+  return {strategy:'scrollbar-free-static-cdp',viewport:{width,height},initialCapture:capture,capture,clientWidth:width,staticViewportPixels:dashboardPixels,layoutStable:true,scrollRestored:true};
 }
 
 describe('visual evidence provenance',()=>{
@@ -186,7 +186,7 @@ describe('routine visual evidence integrity',()=>{
         expect(()=>verifyRoutineEvidence(input)).toThrow(/Dashboard full-document raster proof/);
       }
       const preparation=full.screenshots[0]!.dashboardCapturePreparation!;
-      for(const bad of [undefined,{...preparation,layoutStable:false},{...preparation,scrollRestored:false},{...preparation,capture:{width:1425,height:1100}},{...preparation,staticViewportPixels:{...dashboardPixels,summary:{...dashboardPixels.summary,matched:0}}},{...preparation,scrolledPixels:{...dashboardPixels,flow:{...dashboardPixels.flow,matched:3}}}]){
+      for(const bad of [undefined,{...preparation,layoutStable:false},{...preparation,scrollRestored:false},{...preparation,capture:{width:1425,height:1100}},{...preparation,staticViewportPixels:{...dashboardPixels,summary:{...dashboardPixels.summary,matched:0}}},{...preparation,clientWidth:1425},{...preparation,initialCapture:{width:1425,height:1100}},{...preparation,strategy:'viewport-warm-full-document'},{...preparation,staticViewportPixels:{...dashboardPixels,flow:{...dashboardPixels.flow,matched:3}}}]){
         json(fullPath,{...full,screenshots:[{...full.screenshots[0],dashboardCapturePreparation:bad},full.screenshots[1]]});
         expect(()=>verifyRoutineEvidence(input)).toThrow(/Dashboard capture preparation proof/);
       }
@@ -206,10 +206,14 @@ describe('routine visual evidence integrity',()=>{
       expect(store).toContain('path.isPointInFill');
       expect(routineCapture).toContain('Dashboard capture guard accepted an incomplete ring');
       expect(store).toContain('stable>=3');
-      expect(store).toContain("const scrolled=diagnosticStrategy==='cdp'?null:await captureStable(false)");
-      expect(store).toContain('accepted=await captureStable(true)');
-      expect(store).toContain("proof?.strategy==='viewport-warm-full-document'&&!proof.diagnosticStrategy");
-      expect(routineCapture).toContain("kind:'diagnostic-only-no-acceptance'");
+      expect(store).toContain("startRemediationBrowser('dashboard-static-capture',{binary,hideScrollbars:true})");
+      expect(store).toContain('Dashboard preparation changed settled layout or chart geometry');
+      expect(store).toContain('Dashboard capture viewport restoration changed settled layout or chart geometry');
+      expect(store).toContain("proof?.strategy==='scrollbar-free-static-cdp'");
+      expect(routineCapture).toContain('c=ordinaryClient');
+      expect(routineCapture).toContain('await openDashboardStaticCaptureTarget(dashboardSession,Cdp,baseUrl,item.width,item.height)');
+      expect(finalCapture).toContain('await openDashboardStaticCaptureTarget(dashboardSession,Cdp,baseUrl,item.width,item.height)');
+      expect(routineCapture).not.toContain('MYFINHUB_UX_DASHBOARD_COMPOSITOR_DIAGNOSTIC');
       json(manifest,{...focused,source:{...source,sha:'d'.repeat(40)}});expect(()=>verifyRoutineEvidence(input)).toThrow(/source identity/);
       json(manifest,{...focused,screenshots:[file,file]});expect(()=>verifyRoutineEvidence(input)).toThrow(/incomplete|duplicate/);
       json(manifest,focused);json(fullPath,{...full,screenshots:full.screenshots.slice(0,1)});expect(()=>verifyRoutineEvidence(input)).toThrow(/missing full-page/);

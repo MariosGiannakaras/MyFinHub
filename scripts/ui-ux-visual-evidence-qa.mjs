@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng, requiresRoutineTablePixelProof, dashboardChartPaint, validDashboardChartPaint, waitForStableDashboardCharts, assertDashboardChartsInPng, validDashboardChartPixels, captureNaturalDashboardChartPixels, captureSettledDashboardFullDocument } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng, requiresRoutineTablePixelProof, dashboardChartPaint, validDashboardChartPaint, waitForStableDashboardCharts, assertDashboardChartsInPng, validDashboardChartPixels, captureNaturalDashboardChartPixels, captureSettledDashboardFullDocument, startDashboardStaticCaptureBrowser, openDashboardStaticCaptureTarget } from './visual-evidence-store.mjs';
 import { transactionPaintState, settleTransactionCapture, releaseTransactionCapture } from './transaction-paint-probe.mjs';
 
 const context=visualEvidenceContext();
@@ -11,22 +11,17 @@ const baseUrl=assertSyntheticVisualQaUrl(process.env.RHEOMIQ_QA_URL||'http://127
 mkdirSync(evidenceRoot,{recursive:true});
 const coverage=JSON.parse(readFileSync('docs/audits/WHOLE_APP_RENDERED_STATE_COVERAGE_649.json','utf8'));
 const matrix=process.env.MYFINHUB_UX_FULL_ROUTE_MATRIX==='1'?'route-theme':'baseline';
-const diagnosticStrategy=process.env.MYFINHUB_UX_DASHBOARD_COMPOSITOR_DIAGNOSTIC||null;
-if(diagnosticStrategy!==null&&!['hint','cdp'].includes(diagnosticStrategy))throw new Error('Invalid diagnostic compositor strategy');
-const diagnosticFailures=[];
-const diagnosticVariant=process.env.MYFINHUB_UX_DASHBOARD_COMPOSITOR_VARIANT||null;
-if(diagnosticVariant!==null&&(!diagnosticStrategy||!['reversed','scrollbars','compositor'].includes(diagnosticVariant)))throw new Error('Invalid diagnostic compositor variant');
-const diagnosticChromeFlags=diagnosticVariant==='scrollbars'?['--hide-scrollbars']:diagnosticVariant==='compositor'?['--run-all-compositor-stages-before-draw']:[];
 const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
 if(!chrome)throw new Error('Chrome/Chromium is required for visual evidence QA.');
 const port=9231;
-const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1','--user-data-dir=/tmp/myfinhub-ui-visual-evidence-chrome','--no-sandbox','--disable-gpu',...diagnosticChromeFlags,'about:blank'],{stdio:'ignore'});
+const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1','--user-data-dir=/tmp/myfinhub-ui-visual-evidence-chrome','--no-sandbox','--disable-gpu','about:blank'],{stdio:'ignore'});
+let dashboardSession=null;
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitHttp(url){for(let i=0;i<80;i++){try{const response=await fetch(url);if(response.ok)return}catch{}await sleep(150)}throw new Error(`Timed out waiting for ${url}`)}
 class Cdp{constructor(url){this.url=url;this.id=0;this.pending=new Map()}async open(){await new Promise((resolve,reject)=>{this.ws=new WebSocket(this.url);this.ws.onopen=resolve;this.ws.onerror=reject;this.ws.onmessage=event=>{const message=JSON.parse(event.data);if(!message.id)return;const pending=this.pending.get(message.id);if(!pending)return;this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}})}send(method,params={}){const id=++this.id;return new Promise((resolve,reject)=>{this.pending.set(id,{resolve,reject});this.ws.send(JSON.stringify({id,method,params}))})}async call(functionDeclaration,args=[]){const root=await this.send('Runtime.evaluate',{expression:'globalThis'});const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.text||'Runtime function call failed');return result.result.value}close(){this.ws?.close()}}
 const pages={dashboard:'Οι λογαριασμοί μου',transactions:'Συναλλαγές',savings:'Αποταμίευση',cards:'Κάρτες',credit:'Πιστωτική Κάρτα',loans:'Δόσεις & Δάνεια',lending:'Δανεικά / Οφειλές',recurring:'Πάγια & Συνδρομές',planning:'Προγραμματισμός & πρόβλεψη ρευστότητας',attention:'Έλεγχος',reports:'Αναφορές',settings:'Ρυθμίσεις'};
 const viewports=matrix==='route-theme'?coverage.routeMatrix.requiredViewports.map(({id,width,height})=>({mode:id,width,height})):[{mode:'desktop',width:1440,height:1000},{mode:'mobile',width:375,height:812}];
-const themes=matrix==='route-theme'?(diagnosticVariant==='reversed'?[...coverage.routeMatrix.themes].reverse():coverage.routeMatrix.themes):[null];
+const themes=matrix==='route-theme'?coverage.routeMatrix.themes:[null];
 const screenshots=[];
 // Exact retired composition classes, not prefixes of active semantic roles.
 const retiredWorkspaceClasses=["report-kpis","useful-report-kpis","report-comparison","account-report-list","category-icon-list","report-pressure-card","dashboard-grid","lower-grid","chart-panel","pie-layout","quick-panel"];
@@ -216,7 +211,7 @@ try{
       }
       const retired=await c.call("function(names){return names.filter(name=>document.getElementsByClassName(name).length>0)}",[retiredWorkspaceClasses]);
       if(retired.length)throw new Error('Retired workspace composition class mounted in '+page+'/'+mode+': '+retired.join(', '));
-      const dashboardCapture=page==='dashboard'&&width>680?(diagnosticStrategy?await captureSettledDashboardFullDocument(c,width,height,diagnosticStrategy):await captureSettledDashboardFullDocument(c,width,height)):undefined;
+      const dashboardCapture=page==='dashboard'&&width>680?await captureSettledDashboardFullDocument(c,width,height):undefined;
       const dashboardChartPaintProof=dashboardCapture?.geometry;
       const dashboardCapturePreparation=dashboardCapture?.preparation;
       const settledCollection=dashboardCapture?await c.call(routeCollectionPaint.toString()):painted;
@@ -254,7 +249,6 @@ try{
     }
   };
   for(const item of viewports){
-    if(diagnosticStrategy&&item.width<=680)continue;
     // Never carry Chromium mobile emulation/compositor state into a desktop
     // target. The original matrix failed on the first tablet after 48 mobile
     // cells while isolated desktop/tablet diagnostics passed.
@@ -262,8 +256,9 @@ try{
     await viewport(item.width,item.height);
     console.log('Isolated route viewport target '+item.mode+' '+target.id);
     for(const theme of themes)for(const [page,heading] of Object.entries(pages)){
-      if(diagnosticStrategy&&page!=='dashboard')continue;
       const staticDashboard=page==='dashboard'&&item.width>680;
+      const ordinaryClient=c;
+      let staticTarget=null;
       if(staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
       try{
         await navigate(page,heading,theme);
@@ -273,30 +268,29 @@ try{
           const geometry=await waitForDashboardSteadyState();
           natural=await captureNaturalDashboardChartPixels(c,geometry);
           console.log('Dashboard normal-motion viewport raster proof '+item.mode+'/'+(theme??'observed')+': '+JSON.stringify(natural.pixels));
-          // Re-navigate the same synthetic fixture with the actual OS media
-          // override before chart mount. This is static evidence, not a
-          // retry of a failed natural-motion assertion or a product change.
+          // Isolate only the static Dashboard capture from the ordinary
+          // scrollbar-bearing browser and every other route. Same fixture,
+          // theme, responsive viewport and actual reduced-motion preference.
+          const observedTheme=await c.call("function(){return document.documentElement.dataset.theme}");
+          if(!dashboardSession)dashboardSession=await startDashboardStaticCaptureBrowser(chrome);
+          staticTarget=await openDashboardStaticCaptureTarget(dashboardSession,Cdp,baseUrl,item.width,item.height);
+          c=staticTarget.client;
           await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-          await navigate(page,heading,theme);
+          await navigate(page,heading,theme??observedTheme);
         }
         if(item.width<=680&&page==='credit')await assertMobileCreditHistory();
         await fullPage(page,item.mode,item.width,item.height,theme,natural);
         console.log('Captured route cell '+page+'/'+item.mode+'/'+(theme??'observed'));
-      }catch(error){
-        if(!diagnosticStrategy)throw error;
-        diagnosticFailures.push({page,width:item.width,height:item.height,theme,error:String(error.message||error)});
-        console.error('Diagnostic compositor cell rejected '+JSON.stringify(diagnosticFailures.at(-1)));
       }finally{
-        if(staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[]});
+        c=ordinaryClient;
+        try{if(staticTarget)await staticTarget.close()}
+        finally{if(staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[]})}
       }
     }
   }
   c.close();
-  if(diagnosticStrategy){
-    writeFileSync(resolve(evidenceRoot,'compositor-diagnostic.json'),JSON.stringify({kind:'diagnostic-only-no-acceptance',strategy:diagnosticStrategy,variant:diagnosticVariant,chromeFlags:diagnosticChromeFlags,themeOrder:themes,source:context.source,screenshots,failures:diagnosticFailures},null,2)+'\n');
-    if(diagnosticFailures.length||screenshots.length!==4)throw new Error('Diagnostic compositor cells not all proven: '+JSON.stringify(diagnosticFailures));
-    console.log('Four diagnostic cells passed; no routine or route-theme receipt emitted.');
-  }else{
   const manifest={schemaVersion:2,layout:'surface-first-latest-only',matrix,appVersion,captureId:`${timestamp}__${shortSha}`,generatedAt,timeZone,source:context.source,baseUrl,screenshots};writeFileSync(resolve(evidenceRoot,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);const receipt=verifyFullPageEvidence({context,coverage,matrix});writeFileSync(resolve(evidenceRoot,'route-coverage.json'),JSON.stringify(receipt,null,2)+'\n');console.log(`Full-page visual evidence QA passed: ${appVersion} (${receipt.captures} verified ${matrix} screenshots across ${Object.keys(pages).length} surfaces).`);
-  }
-}finally{child.kill('SIGTERM')}
+}finally{
+  try{if(dashboardSession)await dashboardSession.stop()}
+  finally{child.kill('SIGTERM')}
+}

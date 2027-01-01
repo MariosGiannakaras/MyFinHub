@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext, assertRowsInPng, waitForStableDashboardCharts, captureSettledDashboardFullDocument, validDashboardCapturePreparation } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, assertRowsInPng, waitForStableDashboardCharts, captureSettledDashboardFullDocument, validDashboardCapturePreparation, startDashboardStaticCaptureBrowser, openDashboardStaticCaptureTarget } from './visual-evidence-store.mjs';
 
 if(process.argv.includes('--validate-only')){
   console.log('Final screenshot harness module validation passed.');
@@ -51,7 +51,7 @@ async function launchBrowser(){
   }
   throw lastError??new Error('Final screenshot browser bootstrap failed.');
 }
-let browserSession=null;
+let browserSession=null,dashboardSession=null;
 class Cdp{
   constructor(url){this.url=url;this.id=0;this.pending=new Map()}
   async open(){await new Promise((resolve,reject)=>{this.ws=new WebSocket(this.url);this.ws.onopen=resolve;this.ws.onerror=reject;this.ws.onmessage=event=>{const message=JSON.parse(event.data);if(!message.id)return;const pending=this.pending.get(message.id);if(!pending)return;this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}})}
@@ -83,7 +83,7 @@ try{
   browserSession=await launchBrowser();
   const {port}=browserSession;
   const target=await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(baseUrl)}`,{method:'PUT'}).then(r=>r.json());
-  const c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');
+  let c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');
   let activeTheme='light';
   const applyTheme=async preference=>{const resolved=await c.call(`async function(pref){localStorage.setItem('myfinhub.theme',pref);const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(pref);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return document.documentElement.dataset.theme}`,[preference]);if(resolved!==preference)throw new Error(`Theme ${preference} did not resolve before final capture (got ${resolved}).`);activeTheme=preference};
   const viewport=(width,height)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<=680});
@@ -342,12 +342,20 @@ try{
         // mandatory and independently proves first/mid/settled viewport frames.
         const staticTable=requiresStaticTableCapture(page,'page',item.mode);
         const staticDashboard=page==='dashboard'&&item.width>680;
-        if(staticTable||staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+        const ordinaryClient=c;
+        let staticTarget=null;
         try{
+          if(staticDashboard){
+            if(!dashboardSession)dashboardSession=await startDashboardStaticCaptureBrowser(browser);
+            staticTarget=await openDashboardStaticCaptureTarget(dashboardSession,Cdp,baseUrl,item.width,item.height);
+            c=staticTarget.client;
+          }
+          if(staticTable||staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
           await navigatePage(page,heading);
           await capture(page,'page',theme,item.mode,item.width,item.height);
         }finally{
-          if(staticTable||staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[]});
+          try{if(staticTable||staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[]})}
+          finally{c=ordinaryClient;if(staticTarget)await staticTarget.close()}
         }
         if(page==='settings'){
           for(const tab of settingsTabs){
@@ -372,8 +380,9 @@ try{
   writeFileSync(resolve(evidenceRoot,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);
   console.log(`Final screenshot QA passed: ${screenshots.length} screenshots across light/dark application pages, Settings tabs and nested editors, auth success/failure states and the 404 surface.`);
 }finally{
-  if(browserSession){
+  try{if(dashboardSession)await dashboardSession.stop()}
+  finally{if(browserSession){
     await stopBrowser(browserSession.child);
     cleanProfile(browserSession.profile);
-  }
+  }}
 }
