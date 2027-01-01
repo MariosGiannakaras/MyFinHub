@@ -11,6 +11,8 @@ const baseUrl=assertSyntheticVisualQaUrl(process.env.RHEOMIQ_QA_URL||'http://127
 mkdirSync(evidenceRoot,{recursive:true});
 const coverage=JSON.parse(readFileSync('docs/audits/WHOLE_APP_RENDERED_STATE_COVERAGE_649.json','utf8'));
 const matrix=process.env.MYFINHUB_UX_FULL_ROUTE_MATRIX==='1'?'route-theme':'baseline';
+const rasterDiagnostic=process.env.MYFINHUB_UX_DASHBOARD_RASTER_DIAGNOSTIC==='1';
+const diagnoseDashboardRaster=rasterDiagnostic?(await import('./dashboard-raster-diagnostic-655.mjs')).diagnoseDashboardRaster:null;
 const chrome=execFileSync('bash',['-lc','command -v google-chrome || command -v chromium || command -v chromium-browser'],{encoding:'utf8'}).trim();
 if(!chrome)throw new Error('Chrome/Chromium is required for visual evidence QA.');
 const port=9231;
@@ -19,8 +21,8 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitHttp(url){for(let i=0;i<80;i++){try{const response=await fetch(url);if(response.ok)return}catch{}await sleep(150)}throw new Error(`Timed out waiting for ${url}`)}
 class Cdp{constructor(url){this.url=url;this.id=0;this.pending=new Map()}async open(){await new Promise((resolve,reject)=>{this.ws=new WebSocket(this.url);this.ws.onopen=resolve;this.ws.onerror=reject;this.ws.onmessage=event=>{const message=JSON.parse(event.data);if(!message.id)return;const pending=this.pending.get(message.id);if(!pending)return;this.pending.delete(message.id);message.error?pending.reject(new Error(message.error.message)):pending.resolve(message.result)}})}send(method,params={}){const id=++this.id;return new Promise((resolve,reject)=>{this.pending.set(id,{resolve,reject});this.ws.send(JSON.stringify({id,method,params}))})}async call(functionDeclaration,args=[]){const root=await this.send('Runtime.evaluate',{expression:'globalThis'});const result=await this.send('Runtime.callFunctionOn',{objectId:root.result.objectId,functionDeclaration,arguments:args.map(value=>({value})),returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.text||'Runtime function call failed');return result.result.value}close(){this.ws?.close()}}
 const pages={dashboard:'Οι λογαριασμοί μου',transactions:'Συναλλαγές',savings:'Αποταμίευση',cards:'Κάρτες',credit:'Πιστωτική Κάρτα',loans:'Δόσεις & Δάνεια',lending:'Δανεικά / Οφειλές',recurring:'Πάγια & Συνδρομές',planning:'Προγραμματισμός & πρόβλεψη ρευστότητας',attention:'Έλεγχος',reports:'Αναφορές',settings:'Ρυθμίσεις'};
-const viewports=matrix==='route-theme'?coverage.routeMatrix.requiredViewports.map(({id,width,height})=>({mode:id,width,height})):[{mode:'desktop',width:1440,height:1000},{mode:'mobile',width:375,height:812}];
-const themes=matrix==='route-theme'?coverage.routeMatrix.themes:[null];
+const viewports=rasterDiagnostic?coverage.routeMatrix.requiredViewports.filter(v=>v.width>680).map(({id,width,height})=>({mode:id,width,height})):matrix==='route-theme'?coverage.routeMatrix.requiredViewports.map(({id,width,height})=>({mode:id,width,height})):[{mode:'desktop',width:1440,height:1000},{mode:'mobile',width:375,height:812}];
+const themes=rasterDiagnostic||matrix==='route-theme'?coverage.routeMatrix.themes:[null];
 const screenshots=[];
 // Exact retired composition classes, not prefixes of active semantic roles.
 const retiredWorkspaceClasses=["report-kpis","useful-report-kpis","report-comparison","account-report-list","category-icon-list","report-pressure-card","dashboard-grid","lower-grid","chart-panel","pie-layout","quick-panel"];
@@ -232,6 +234,7 @@ try{
   for(const item of viewports){
     await viewport(item.width,item.height);
     for(const theme of themes)for(const [page,heading] of Object.entries(pages)){
+      if(rasterDiagnostic&&page!=='dashboard')continue;
       const staticDashboard=page==='dashboard'&&item.width>680;
       if(staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
       try{
@@ -242,11 +245,16 @@ try{
           const geometry=await waitForDashboardSteadyState();
           natural=await captureNaturalDashboardChartPixels(c,geometry);
           console.log('Dashboard normal-motion viewport raster proof '+item.mode+'/'+(theme??'observed')+': '+JSON.stringify(natural.pixels));
+          if(rasterDiagnostic)await diagnoseDashboardRaster(c,{...item,theme,phase:'natural',context});
           // Re-navigate the same synthetic fixture with the actual OS media
           // override before chart mount. This is static evidence, not a
           // retry of a failed natural-motion assertion or a product change.
           await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
           await navigate(page,heading,theme);
+        }
+        if(rasterDiagnostic){
+          await diagnoseDashboardRaster(c,{...item,theme,phase:'static',context});
+          continue;
         }
         if(item.width<=680&&page==='credit')await assertMobileCreditHistory();
         await fullPage(page,item.mode,item.width,item.height,theme,natural);
@@ -257,5 +265,9 @@ try{
     }
   }
   c.close();
+  if(rasterDiagnostic){
+    console.log('Dashboard raster diagnostics complete; no baseline or route-theme acceptance receipt emitted.');
+  }else{
   const manifest={schemaVersion:2,layout:'surface-first-latest-only',matrix,appVersion,captureId:`${timestamp}__${shortSha}`,generatedAt,timeZone,source:context.source,baseUrl,screenshots};writeFileSync(resolve(evidenceRoot,'manifest.json'),`${JSON.stringify(manifest,null,2)}\n`);const receipt=verifyFullPageEvidence({context,coverage,matrix});writeFileSync(resolve(evidenceRoot,'route-coverage.json'),JSON.stringify(receipt,null,2)+'\n');console.log(`Full-page visual evidence QA passed: ${appVersion} (${receipt.captures} verified ${matrix} screenshots across ${Object.keys(pages).length} surfaces).`);
+  }
 }finally{child.kill('SIGTERM')}
