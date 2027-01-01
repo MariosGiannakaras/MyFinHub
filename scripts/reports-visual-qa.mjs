@@ -129,6 +129,35 @@ try{
  writeFileSync(`${evidenceDir}/reports-long-greek-labels-mobile-320.png`,Buffer.from(shot.data,'base64'));
 
  console.log('Reports visual QA: empty state');await navigate('empty',1440,1000,false,true);const empty=await c.call("function(){const budget=document.querySelector('.report-budget-overview'),history=document.querySelector('.report-account-history'),placeholder=document.querySelector('.private-report-placeholder');return {category:document.body.textContent.includes('Δεν υπάρχουν έξοδα για την επιλεγμένη περίοδο.'),budgetEmpty:budget?.classList.contains('is-empty')||false,budgetHeight:budget?.getBoundingClientRect().height||0,budgetAction:(budget?.querySelector('.report-budget-management>summary')?.textContent||''),privateState:history?.classList.contains('is-private')||false,privateHeight:history?.getBoundingClientRect().height||0,placeholderHeight:placeholder?.getBoundingClientRect().height||0}}");assert(empty.category,'empty category state remains explicit');assert(empty.budgetEmpty&&empty.budgetAction.includes('Ορισμός προϋπολογισμού')&&empty.budgetHeight<190,`empty budget state remains compact and actionable: ${JSON.stringify(empty)}`);assert(empty.privateState&&empty.placeholderHeight<=90&&empty.privateHeight<190,`privacy-hidden account history remains compact: ${JSON.stringify(empty)}`);shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/reports-empty-compact.png`,Buffer.from(shot.data,'base64'));
+ console.log('Reports empty budget: readable mobile explanation and actions');
+ for(const [width,height] of [[320,740],[375,812]])for(const theme of ['light','dark'])for(const textSize of ['normal','large']){
+   await navigate('empty',width,height,true,true,textSize);
+   const resolved=await c.call("async function(theme){localStorage.setItem('myfinhub.theme',theme);const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(theme);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return document.documentElement.dataset.theme}",[theme]);
+   assert(resolved===theme,'empty budget actual theme '+theme);
+   const geometry=await c.call(`async function(){
+     const panel=document.querySelector('.report-budget-overview.is-empty'),copy=panel?.querySelector('.report-budget-empty'),management=panel?.querySelector('.report-budget-management'),summary=management?.querySelector(':scope > summary'),rules=panel?.querySelector(':scope > .report-rules-link');
+     if(!panel||!copy||!management||!summary||!rules)return null;
+     panel.scrollIntoView({block:'center',behavior:'instant'});await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+     const rect=node=>node.getBoundingClientRect(),p=rect(panel),a=rect(copy),b=rect(summary),d=rect(rules),style=getComputedStyle(panel);
+     const contentWidth=p.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth);
+     const fullWidth=r=>r.width>=contentWidth-2&&r.left>=p.left&&r.right<=p.right;
+     const textFits=node=>{
+       const bounds=rect(node),walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let text;
+       while(text=walker.nextNode()){if(!text.textContent.trim())continue;const range=document.createRange();range.selectNodeContents(text);for(const r of range.getClientRects())if(r.left<bounds.left-1||r.right>bounds.right+1||r.top<bounds.top-1||r.bottom>bounds.bottom+1)return false}
+       return node.scrollWidth<=node.clientWidth+1;
+     };
+     const stickyBottom=Math.max(document.querySelector('.topbar')?.getBoundingClientRect().bottom??0,document.querySelector('.report-section-nav')?.getBoundingClientRect().bottom??0);
+     return {width:innerWidth,theme:document.documentElement.dataset.theme,textSize:document.documentElement.dataset.textSize,columns:style.gridTemplateColumns.split(/\\s+/).length,copyFull:fullWidth(a),managementFull:fullWidth(b),rulesFull:fullWidth(d),copyTextFits:textFits(copy),summaryTextFits:textFits(summary),rulesTextFits:textFits(rules),ordered:a.bottom<=b.top&&b.bottom<=d.top,summaryHeight:b.height,rulesHeight:d.height,scrollOverflow:document.documentElement.scrollWidth>innerWidth+1,visible:p.top>=stickyBottom&&p.bottom<=innerHeight-76,summaryLabel:summary.textContent.trim(),rulesLabel:rules.textContent.trim(),closed:!management.open};
+   }`);
+   assert(geometry&&geometry.width===width&&geometry.theme===theme&&geometry.textSize===textSize&&geometry.columns===1&&geometry.copyFull&&geometry.managementFull&&geometry.rulesFull&&geometry.copyTextFits&&geometry.summaryTextFits&&geometry.rulesTextFits&&geometry.ordered&&geometry.summaryHeight>=44&&geometry.rulesHeight>=44&&!geometry.scrollOverflow&&geometry.closed&&geometry.summaryLabel.includes('Ορισμός προϋπολογισμού')&&geometry.rulesLabel.includes('Διαχείριση κανόνων'),'mobile empty budget geometry '+width+' '+theme+' '+textSize+': '+JSON.stringify(geometry));
+   console.log('Reports empty budget geometry '+width+' '+theme+' '+textSize+': '+JSON.stringify(geometry));
+   if(textSize==='normal'){
+     assert(geometry.visible,'mobile empty budget screenshot must show complete panel: '+JSON.stringify(geometry));
+     const emptyShot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+     writeFileSync(`${evidenceDir}/reports-empty-budget-${width}-${theme}.png`,Buffer.from(emptyShot.data,'base64'));
+   }
+   assert(await c.call("function(){const details=document.querySelector('.report-budget-overview.is-empty .report-budget-management');details?.querySelector('summary')?.click();return Boolean(details?.open&&details.querySelector('.budget-settings-panel')?.getClientRects().length)}"),'empty budget opens actual existing editor '+width+' '+theme+' '+textSize);
+ }
  console.log('Reports visual QA: wide desktop bounded measure');for(const [width,height,label] of [[1920,1080,'1920'],[2560,1440,'2560']]){await navigate('budget-rules',width,height,false);const wide=await c.call("function(){const root=document.querySelector('.reports-dashboard'),analytics=document.querySelector('.report-analytics-grid');return {root:root?.getBoundingClientRect().width||0,analytics:analytics?.getBoundingClientRect().width||0,overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+2}}");const bound=width>=2400?2240:1680;assert(wide.root<=bound+1&&wide.analytics<=bound+1&&!wide.overflow,`${label}px Reports keeps bounded analytical measure: ${JSON.stringify(wide)}`);shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/reports-wide-${label}.png`,Buffer.from(shot.data,'base64'))}
  console.log('Reports visual QA: category legend follows actual card measure, not window breakpoint');
  for(const [width,height,mobile,theme] of [[1281,900,false,'light'],[1440,1000,false,'light'],[820,1180,false,'dark'],[375,812,true,'dark'],[2560,1440,false,'light']]){

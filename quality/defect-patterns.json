@@ -2287,6 +2287,66 @@
         "https://github.com/MariosGiannakaras/MyFinHub/pull/790",
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-109",
+      "title": "Compact empty-budget layout must not squeeze explanatory copy and secondary actions on phones",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Actual 320/375 Reports default masked route images showed no-budget description squeezed by the desktop two-column auto management track; Rules secondary action occupied the narrow first column, wrapping excessively.",
+      "prevention": "Keep desktop compact layout; at <=680 use a single minmax(0,1fr) grid track, stretch existing explanation/management/Rules controls, preserve semantics and shared button styling. Actual 320/375 light/dark normal/large text proof requires full available width, glyph Range and scroll containment, ordered controls, >=44px heights, no document overflow, actual management opening. All eight focused cases and four actual panel images passed; full current route review pending.",
+      "paths": [
+        "src/pages/ReportsPage.css",
+        "scripts/reports-visual-qa.mjs"
+      ],
+      "guards": [
+        "tests/reports-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/791",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-110",
+      "title": "Legacy category fallback must return owned arrays for arbitrary labels",
+      "category": "domain-data",
+      "severity": "high",
+      "rootCause": "Normal-object dictionary indexed by normalized legacy category strings can return inherited non-array properties; actual read-time category identity creation iterates the result. Shared mutable vehicle defaults also leak across independent reads.",
+      "prevention": "Private readonly Map for known vehicle aliases, fresh returned child arrays, preserve arbitrary valid labels and existing configured taxonomy. Real migration regression checks stable identity, input/history immutability and roundtrip, plus isolated default arrays and arbitrary labels. Actual category5/5, migration4/4 and identity5/5 pass. No stored-data rewrite or existing consumer mutation claim.",
+      "paths": [
+        "src/lib/categories.ts",
+        "src/lib/productMigration.ts",
+        "src/lib/categoryIdentity.ts"
+      ],
+      "guards": [
+        "tests/categories.test.ts",
+        "tests/product-migration-category-trees.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/792",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-111",
+      "title": "Advisory credit payoff must not lose cents in rate products or accumulated totals",
+      "category": "domain-data",
+      "severity": "medium",
+      "rootCause": "Binary Number monthly-interest product and unsafe principal-plus-interest or cumulative totals can lose cents even with safe initial integer cents. Independently reproduced one-cent difference at the high representable boundary.",
+      "prevention": "Keep persisted four-decimal annual percent contract and ordinary aggregate tolerance. Use fixed-point units and exact BigInt half-up monthly interest/cumulative cents, bounded months; shared canonical/lexical display roundtrip at the result boundary, null for unrepresentable output. Four actual rate tests pass, including safe one-month result with unsafe intermediate, invalid final total and ordinary controls. Existing actual advisory visibility/non-posting regression retained; new exact focused consumer proof pending. Do not modify booked events or canonical arithmetic.",
+      "paths": [
+        "src/lib/creditRates.ts",
+        "src/pages/CreditCardPage.tsx",
+        "scripts/credit-statements-qa.mjs"
+      ],
+      "guards": [
+        "tests/credit-rates.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/792",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
