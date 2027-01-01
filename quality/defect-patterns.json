@@ -2347,6 +2347,47 @@
         "https://github.com/MariosGiannakaras/MyFinHub/pull/792",
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-112",
+      "title": "Same-key preference moves must not erase the existing selection",
+      "category": "domain-data",
+      "severity": "medium",
+      "rootCause": "Shared renameKey assigned a preference to the same normalized source/target key and then deleted it. Same-label category or subcategory rename could discard existing icon, pack-specific and color choices.",
+      "prevention": "Move only if normalized source and target keys differ. Preserve all six stored maps, same stable identity and existing label normalization. Actual identity7/7 and preference11/11 pass; registered taxonomy browser regression exercises the real same-label save and explicit icon status before/after. Rendered proof pending.",
+      "paths": [
+        "src/lib/categoryIdentity.ts",
+        "src/lib/categoryIconPreferences.ts",
+        "scripts/taxonomy-management-qa.mjs"
+      ],
+      "guards": [
+        "tests/category-identity.test.ts",
+        "tests/category-icon-preferences.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/794",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-113",
+      "title": "Transient taxonomy path membership must distinguish complete label tuples",
+      "category": "domain-data",
+      "severity": "medium",
+      "rootCause": "Retired child discovery composed normalized parent and child with a literal double-colon separator. Distinct legal paths could collide and incorrectly hide a retired child while another path remained active.",
+      "prevention": "Use unambiguous in-memory JSON tuple membership, preserving existing stored labels, identities and preference keys. Actual identity7/7 includes distinct paths, JSON reload, correct retired discovery and restoration of both stable IDs. Registered actual taxonomy UI regression creates both paths, retires one and restores it; rendered result pending. Persisted icon preference format ambiguity is a separate unresolved compatibility finding.",
+      "paths": [
+        "src/lib/categoryIdentity.ts",
+        "src/components/CategoryIconsWorkspace.tsx",
+        "scripts/taxonomy-management-qa.mjs"
+      ],
+      "guards": [
+        "tests/category-identity.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/794",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
