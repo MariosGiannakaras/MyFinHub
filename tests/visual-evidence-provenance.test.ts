@@ -88,6 +88,15 @@ describe('routine visual evidence integrity',()=>{
     expect(reads).toBe(samples.length);
     expect(proof).toEqual(settledDashboardCharts);
   });
+  it('isolates responsive browser targets and preserves actual failed raster images without acceptance',()=>{
+    const loop=routineCapture.slice(routineCapture.indexOf('  for(const item of viewports)'));
+    expect(loop.indexOf('await openViewportTarget()')).toBeLessThan(loop.indexOf('await viewport(item.width,item.height)'));
+    expect(routineCapture).toContain('/json/close/\${target.id}');
+    expect(routineCapture).toContain("method:'PUT'");
+    expect(store).toContain("kind:'failed-diagnostic-not-acceptance'");
+    expect(store).toContain("writeFileSync(resolve(dir,stage+'-failed.png'),failed)");
+    expect(store).toContain("throw new Error('Dashboard '+stage+' capture rejected:");
+  });
   it('runs the actual paused collection negative control before switching to static Dashboard capture',()=>{
     const loop=routineCapture.slice(routineCapture.indexOf('  for(const item of viewports)'));
     const control=loop.indexOf('await assertCollectionGuard(page)');

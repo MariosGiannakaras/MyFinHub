@@ -273,7 +273,7 @@ export async function captureNaturalDashboardChartPixels(c,geometry){
 
 function dashboardDocumentCaptureState(){
   const selectors=['.summary-donut .recharts-surface','.approved-bar-wrap .recharts-surface','.approved-category-donut .recharts-surface'];
-  return {viewport:{width:innerWidth,height:innerHeight},document:{width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight},scroll:{x:scrollX,y:scrollY},motion:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',chartRects:selectors.map(selector=>{
+  return {viewport:{width:innerWidth,height:innerHeight},document:{width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight},scroll:{x:scrollX,y:scrollY},theme:document.documentElement.dataset.theme,motion:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',chartRects:selectors.map(selector=>{
     const rect=document.querySelector(selector)?.getBoundingClientRect();
     if(!rect)throw new Error('Missing Dashboard capture chart '+selector);
     return [rect.x+scrollX,rect.y+scrollY,rect.width,rect.height];
@@ -305,7 +305,7 @@ export async function captureSettledDashboardFullDocument(c,width,height){
   const initial=await options();
   // Deterministic compositor/layout preparation, never a failed acceptance
   // assertion retried. Discard these raw bytes before measuring settled layout.
-  await c.send('Page.captureScreenshot',initial.params);
+  const preliminaryShot=await c.send('Page.captureScreenshot',initial.params);
   const viewportGeometry=await waitForStableDashboardCharts(c,'prepared static Dashboard geometry');
   const viewportProof=await captureDashboardViewportChartPixels(c,viewportGeometry,'reduce');
   const captureStable=async(requireTop)=>{
@@ -316,13 +316,28 @@ export async function captureSettledDashboardFullDocument(c,width,height){
     if(request.capture.width!==width||before.document.width!==width)throw new Error('Dashboard capture preparation did not settle to original viewport width');
     const beforeGeometry=await c.call(dashboardChartPaint.toString());
     const shot=await c.send('Page.captureScreenshot',request.params);
-    const dimensions=pngDimensions(Buffer.from(shot.data,'base64'));
-    if(dimensions.width!==request.capture.width||dimensions.height!==request.capture.height)throw new Error('Dashboard full-document PNG dimensions changed');
-    const after=await readState(),afterGeometry=await c.call(dashboardChartPaint.toString());
-    if(JSON.stringify(before)!==JSON.stringify(after)||JSON.stringify(beforeGeometry)!==JSON.stringify(afterGeometry))throw new Error('Dashboard full-document capture changed settled layout or chart geometry');
-    const pixels=await c.call(assertDashboardChartsInPng.toString(),[shot.data,'document']);
-    if(!validDashboardChartPixels(pixels,geometry))throw new Error('Dashboard full-document PNG has missing chart pixels: '+JSON.stringify(pixels));
-    return {shot,geometry,pixels,capture:request.capture};
+    const stage=requireTop?'top':'scrolled';
+    let dimensions,after,afterGeometry,pixels;
+    try{
+      dimensions=pngDimensions(Buffer.from(shot.data,'base64'));
+      if(dimensions.width!==request.capture.width||dimensions.height!==request.capture.height)throw new Error('Dashboard full-document PNG dimensions changed');
+      after=await readState();
+      pixels=await c.call(assertDashboardChartsInPng.toString(),[shot.data,'document']);
+      afterGeometry=await c.call(dashboardChartPaint.toString());
+      if(JSON.stringify(before)!==JSON.stringify(after)||JSON.stringify(beforeGeometry)!==JSON.stringify(afterGeometry))throw new Error('Dashboard full-document capture changed settled layout or chart geometry');
+      if(!validDashboardChartPixels(pixels,geometry))throw new Error('Dashboard full-document PNG has missing chart pixels: '+JSON.stringify(pixels));
+      return {shot,geometry,pixels,capture:request.capture};
+    }catch(error){
+      // Preserve actual failed pixels for diagnosis, never an acceptance row.
+      // This runner is restricted to the synthetic loopback fixture.
+      const context=visualEvidenceContext(),dir=resolve(context.evidenceRoot,'dashboard-capture-failure',width+'x'+height+'-'+before.theme);
+      mkdirSync(dir,{recursive:true});
+      const preliminary=Buffer.from(preliminaryShot.data,'base64'),failed=Buffer.from(shot.data,'base64');
+      writeFileSync(resolve(dir,'preparation.png'),preliminary);
+      writeFileSync(resolve(dir,stage+'-failed.png'),failed);
+      writeFileSync(resolve(dir,stage+'-failure.json'),JSON.stringify({kind:'failed-diagnostic-not-acceptance',source:context.source,stage,initial:initial.capture,original,before,after,beforeGeometry,afterGeometry,dimensions,geometry,pixels,staticViewportPixels:viewportProof.pixels,sha256:{preparation:createHash('sha256').update(preliminary).digest('hex'),failed:createHash('sha256').update(failed).digest('hex')},message:String(error.message||error)},null,2)+'\n');
+      throw new Error('Dashboard '+stage+' capture rejected: '+String(error.message||error));
+    }
   };
   const scrolled=await captureStable(false);
   await top();

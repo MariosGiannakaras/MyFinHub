@@ -26,7 +26,20 @@ const screenshots=[];
 const retiredWorkspaceClasses=["report-kpis","useful-report-kpis","report-comparison","account-report-list","category-icon-list","report-pressure-card","dashboard-grid","lower-grid","chart-panel","pie-layout","quick-panel"];
 for(const page of Object.keys(pages)){const dir=resolve(evidenceRoot,page);mkdirSync(dir,{recursive:true});for(const name of readdirSync(dir))if(name.includes('__full-page__')&&name.endsWith('.png'))rmSync(resolve(dir,name),{force:true})}
 try{
-  await waitHttp(`http://127.0.0.1:${port}/json/version`);const target=await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(baseUrl)}`,{method:'PUT'}).then(r=>r.json());const c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');
+  await waitHttp(`http://127.0.0.1:${port}/json/version`);
+  let target=null,c=null;
+  const openViewportTarget=async()=>{
+    if(target){
+      c.close();
+      const closed=await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`);
+      if(!closed.ok)throw new Error('Failed to close previous viewport CDP target');
+    }
+    const response=await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(baseUrl)}`,{method:'PUT'});
+    if(!response.ok)throw new Error('Failed to create isolated viewport CDP target');
+    target=await response.json();
+    if(!target.id||!target.webSocketDebuggerUrl)throw new Error('Missing isolated viewport CDP identity');
+    c=new Cdp(target.webSocketDebuggerUrl);await c.open();await c.send('Page.enable');
+  };
   const viewport=(width,height)=>c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<=680});
   const waitForDashboardSteadyState=async()=>{
     const mobile=await c.call("function(){return matchMedia('(max-width:680px)').matches}");
@@ -235,7 +248,12 @@ try{
     }
   };
   for(const item of viewports){
+    // Never carry Chromium mobile emulation/compositor state into a desktop
+    // target. The original matrix failed on the first tablet after 48 mobile
+    // cells while isolated desktop/tablet diagnostics passed.
+    await openViewportTarget();
     await viewport(item.width,item.height);
+    console.log('Isolated route viewport target '+item.mode+' '+target.id);
     for(const theme of themes)for(const [page,heading] of Object.entries(pages)){
       const staticDashboard=page==='dashboard'&&item.width>680;
       if(staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
