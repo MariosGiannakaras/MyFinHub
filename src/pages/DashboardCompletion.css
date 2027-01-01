@@ -14,6 +14,39 @@
   .dashboard-approved .approved-chart-grid.mobile-collapsed,.dashboard-approved .approved-kpi-strip.mobile-collapsed{display:none!important}
 }
 
+/* On the narrowest mobile cards, the masked identifier and its touch
+   target need the full identity row. Move the delta onto its own row
+   instead of truncating the account suffix or overlapping the copy hitbox. */
+@media(max-width:360px){
+  .dashboard-approved .approved-account-card .approved-account-head{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:start;
+    gap:4px;
+  }
+  .dashboard-approved .approved-account-card .approved-account-identity{
+    align-items:flex-start;
+  }
+  .dashboard-approved .approved-account-card .approved-account-identity>div{
+    flex:1 1 auto;
+    min-width:0;
+  }
+  .dashboard-approved .approved-account-card .approved-account-delta{
+    justify-self:end;
+    max-width:100%;
+    white-space:normal;
+    flex-wrap:wrap;
+    overflow-wrap:anywhere;
+  }
+  .dashboard-approved .approved-account-card .account-iban-dashboard:has(.account-iban-copy){
+    height:auto;
+    min-height:49px;
+  }
+  .dashboard-approved .approved-account-card .account-iban-dashboard .account-iban-copy{
+    margin:0;
+  }
+}
+
 .dashboard-mobile-summary-donut{position:relative;width:72px;height:72px;flex:0 0 72px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(49,76,115,.08)}
 .dashboard-mobile-summary-donut::after{content:"";position:absolute;inset:15px;border-radius:50%;background:var(--surface)}
 

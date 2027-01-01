@@ -109,7 +109,9 @@ describe('#649 cohesive Settings and rendered evidence regression',()=>{
     expect(screenshots).toContain('await assertCollectionGuard(page)');
     expect(screenshots).toContain('Route collection capture override changed live paint or geometry');
     expect(screenshots).toContain("style.dataset.routeCollectionCaptureOnly='true'");
-    expect(screenshots).toContain('collectionPaint:{nodes:painted.nodes');
+    expect(screenshots).toContain('const settledCollection=dashboardCapture?await c.call(routeCollectionPaint.toString()):painted');
+    expect(screenshots).toContain('!collectionReady(settledCollection)||settledCollection.nodes!==painted.nodes');
+    expect(screenshots).toContain('collectionPaint:{nodes:settledCollection.nodes');
     expect(screenshots).not.toContain('opacity:1!important');
     expect(screenshots).toContain('await waitForVisualPaint(page)');
     expect(screenshots).not.toContain('await sleep(120);if(page=');

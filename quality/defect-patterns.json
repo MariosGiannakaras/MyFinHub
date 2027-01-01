@@ -2225,6 +2225,87 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-106",
+      "title": "Compact Dashboard account headers must keep the entire masked IBAN visible",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Direct canonical 320px route captures in both themes lost distinguishing masked IBAN suffix digits because the account identity, fixed copy touch target and balance delta competed in one row. The underlying masked value remained complete; prior masked-text checks did not verify glyph containment.",
+      "prevention": "In the unique narrow Dashboard account-card header, allocate the full identity/copy row and a separate delta row at <=360px; reserve the real 49px copy height. Preserve existing masking and clipboard semantics. Verify actual masked glyph range, scroll width, card containment, >=48px target and no delta/title/body overlaps at320px in both themes and default/extreme fixtures. Actual protected browser checks passed all four variants with two accounts each; eight native-width PNGs inspected. Full combined integration remains pending.",
+      "paths": [
+        "src/pages/DashboardCompletion.css",
+        "scripts/shell-dashboard-hierarchy-qa.mjs"
+      ],
+      "guards": [
+        "tests/dashboard-primary-cards-ux-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/788",
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/789"
+      ]
+    },
+    {
+      "id": "FP-107",
+      "title": "Dashboard full-document evidence must prove chart raster and stable capture geometry",
+      "category": "ci-tooling",
+      "severity": "high",
+      "rootCause": "Direct protected/canonical screenshots omitted SVG chart sectors, later entire SVG layers, despite nonempty and settled DOM geometry. Full-page Chromium capture changed document content width by the 15px scrollbar gutter; ordinary viewport images remained complete. A controlled scrollbar-free capture browser with CDP viewport override eliminated that measured width change and passed all four desktop/tablet theme cells and the real 96-cell matrix. Exact Chromium internal compositor mechanism is not independently established.",
+      "prevention": "Verify actual normal-motion chart viewport pixels and complete SVG annuli/positive sector count and bars; exercise missing-sector and blank-PNG negatives. For static Dashboard full-page evidence use isolated scrollbar-free capture-only browser with same synthetic fixture/theme/responsive viewport, actual OS reduced motion, stable original content width and original top shell/chart geometry before/after CDP surface override, exact PNG dimensions and actual full-document chart pixels. Preserve natural viewport browser, other routes, product styles, original layout and thresholds. Reject missing/partial/stale receipts and save actual rejected images; no composited image, assertion retry or fake completion. Both routine and final runners share capture owner; real canonical96 passed.",
+      "paths": [
+        "scripts/visual-evidence-store.mjs",
+        "scripts/ui-ux-visual-evidence-qa.mjs",
+        "scripts/final-screenshots-qa.mjs",
+        "scripts/remediation-browser-bootstrap.mjs"
+      ],
+      "guards": [
+        "tests/visual-evidence-provenance.test.ts",
+        "tests/dashboard-hierarchy-density-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/788",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-108",
+      "title": "Decimal money drafts must round-trip to exact intended integer cents",
+      "category": "domain-data",
+      "severity": "high",
+      "rootCause": "Distinct large two-decimal input strings can alias to the same binary Number while canonical moneyToCents still returns a safe integer with different intended cents; a safe subtotal may also fail decimal representation. Existing lexical syntax and safe integer check alone missed this loss.",
+      "prevention": "Parse lexical integer cents first, require canonical posted cents and serialized decimal identity to agree before accepting new drafts; enforce same roundtrip for subtotal. Retain representable amounts and untouched imported precision, do not rewrite stored history. Guard actual high-boundary signed/unsigned and subtotal cases, and real registered Quick Entry desktop/mobile rejection before any dispatch or write plus valid correction. Exact #790 protected proof passed.",
+      "paths": [
+        "src/lib/moneyInput.ts",
+        "src/lib/money.ts",
+        "scripts/budget-rules-qa.mjs"
+      ],
+      "guards": [
+        "tests/money-input.test.ts",
+        "tests/649-finance-write-receipt-no-replay.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/790",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-109",
+      "title": "Compact empty-budget layout must not squeeze explanatory copy and secondary actions on phones",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Actual 320/375 Reports default masked route images showed no-budget description squeezed by the desktop two-column auto management track; Rules secondary action occupied the narrow first column, wrapping excessively.",
+      "prevention": "Keep desktop compact layout; at <=680 use a single minmax(0,1fr) grid track, stretch existing explanation/management/Rules controls, preserve semantics and shared button styling. Actual 320/375 light/dark normal/large text proof requires full available width, glyph Range and scroll containment, ordered controls, >=44px heights, no document overflow, actual management opening. All eight focused cases and four actual panel images passed; full current route review pending.",
+      "paths": [
+        "src/pages/ReportsPage.css",
+        "scripts/reports-visual-qa.mjs"
+      ],
+      "guards": [
+        "tests/reports-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/791",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }

@@ -8,9 +8,10 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 // Use the same isolated CDP strategy as the existing Reports suite. A fresh
 // profile and port for every launch prevent stale state poisoning a retry.
-export async function startRemediationBrowser(label){
+export async function startRemediationBrowser(label,{binary,hideScrollbars=false}={}){
+  if(typeof hideScrollbars!=='boolean')throw new Error('Invalid capture scrollbar policy');
   const configured=process.env.MYFINHUB_QA_USE_FALLBACK==='1'?process.env.MYFINHUB_QA_FALLBACK_BROWSER:process.env.MYFINHUB_QA_PRIMARY_BROWSER;
-  const chrome=configured||execFileSync('bash',['-lc','command -v chromium || command -v chromium-browser || command -v google-chrome'],{encoding:'utf8'}).trim();
+  const chrome=binary||configured||execFileSync('bash',['-lc','command -v chromium || command -v chromium-browser || command -v google-chrome'],{encoding:'utf8'}).trim();
   if(!chrome)throw new Error('Chrome/Chromium is required for '+label+' remediation QA.');
   const port=await new Promise((resolve,reject)=>{
     const listener=createServer();
@@ -25,7 +26,7 @@ export async function startRemediationBrowser(label){
     });
   });
   const profile=mkdtempSync(join(tmpdir(),'myfinhub-'+label+'-remediation-qa-chrome-'));
-  const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1',`--user-data-dir=${profile}`,'--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check','about:blank'],{stdio:['ignore','ignore','pipe'],env:{...process.env,DBUS_SESSION_BUS_ADDRESS:''}});
+  const child=spawn(chrome,['--headless=new',`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1',`--user-data-dir=${profile}`,'--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check',...(hideScrollbars?['--hide-scrollbars']:[]),'about:blank'],{stdio:['ignore','ignore','pipe'],env:{...process.env,DBUS_SESSION_BUS_ADDRESS:''}});
   let diagnostics='',spawnError='';
   child.stderr?.on('data',chunk=>{diagnostics=(diagnostics+chunk.toString()).slice(-4000)});
   child.on('error',error=>{spawnError=error.message});
