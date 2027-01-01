@@ -72,6 +72,18 @@ describe('routine visual evidence integrity',()=>{
     expect(reads).toBe(samples.length);
     expect(proof).toEqual(settledDashboardCharts);
   });
+  it('runs the actual paused collection negative control before switching to static Dashboard capture',()=>{
+    const loop=routineCapture.slice(routineCapture.indexOf('  for(const item of viewports)'));
+    const control=loop.indexOf('await assertCollectionGuard(page)');
+    const staticOverride=loop.indexOf("name:'prefers-reduced-motion',value:'reduce'");
+    expect(control).toBeGreaterThan(loop.indexOf('await navigate(page,heading,theme)'));
+    expect(staticOverride).toBeGreaterThan(control);
+    expect(loop.indexOf('await fullPage(page,item.mode,item.width,item.height,theme,natural)')).toBeGreaterThan(staticOverride);
+    expect(routineCapture).toContain('Paused collection negative control requires normal motion before any static capture override');
+    expect(routineCapture).toContain('Collection negative control must pass before any full-page capture');
+    expect(routineCapture).toContain('blocked.pending<=before.pending||blocked.collectionFaded<=before.collectionFaded');
+    expect(routineCapture).toContain('if(restored.nodes!==before.nodes)');
+  });
   it('shares the final raster probe and rejects missing or failed routine table pixel receipts',()=>{
     expect(store).toContain('export async function assertRowsInPng');
     expect(store).toContain('Expected exactly one visible Recurring composition');

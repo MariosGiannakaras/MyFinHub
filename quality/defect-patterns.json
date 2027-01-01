@@ -2225,6 +2225,25 @@
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-106",
+      "title": "Compact Dashboard account headers must keep the entire masked IBAN visible",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Direct canonical 320px route captures in both themes lost distinguishing masked IBAN suffix digits because the account identity, fixed copy touch target and balance delta competed in one row. The underlying masked value remained complete; prior masked-text checks did not verify glyph containment.",
+      "prevention": "In the unique narrow Dashboard account-card header, allocate the full identity/copy row and a separate delta row at <=360px; reserve the real 49px copy height. Preserve existing masking and clipboard semantics. Verify actual masked glyph range, scroll width, card containment, >=48px target and no delta/title/body overlaps at320px in both themes and default/extreme fixtures. Actual protected browser checks passed all four variants with two accounts each; eight native-width PNGs inspected. Full combined integration remains pending.",
+      "paths": [
+        "src/pages/DashboardCompletion.css",
+        "scripts/shell-dashboard-hierarchy-qa.mjs"
+      ],
+      "guards": [
+        "tests/dashboard-primary-cards-ux-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/788",
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/789"
+      ]
     }
   ]
 }

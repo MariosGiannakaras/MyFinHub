@@ -130,6 +130,8 @@ try{
   let checkedCollectionGuard=false;
   const assertCollectionGuard=async page=>{
     if(checkedCollectionGuard)return;
+    const reduced=await c.call("function(){return matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.motion==='reduced'}");
+    if(reduced)throw new Error('Paused collection negative control requires normal motion before any static capture override');
     const before=await waitForVisualPaint(page);
     try{
       await c.call("async function(){const root=document.createElement('div');root.id='qa-route-collection-probe';root.dataset.contentEntrance='list';root.style.cssText='position:fixed;top:0;left:0;pointer-events:none';const child=document.createElement('div');child.style.cssText='width:16px;height:16px;animation:rh-bank-in 190ms ease 1s backwards paused';root.append(child);document.body.append(root);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)}");
@@ -166,7 +168,7 @@ try{
   let checkedDashboardRasterGuard=false;
   const fullPage=async(page,mode,width,height,theme,dashboardNaturalCharts)=>{
     let captureOverride=false,collectionOverride=false;
-    await assertCollectionGuard(page);
+    if(!checkedCollectionGuard)throw new Error('Collection negative control must pass before any full-page capture');
     const painted=await waitForVisualPaint(page);
     try{
     if(page==='transactions'){
@@ -234,6 +236,7 @@ try{
       if(staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
       try{
         await navigate(page,heading,theme);
+        await assertCollectionGuard(page);
         let natural;
         if(staticDashboard){
           const geometry=await waitForDashboardSteadyState();

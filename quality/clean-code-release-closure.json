@@ -1041,6 +1041,46 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, src/lib/linkedPaymentPurpose.ts@1c6879e055b21f8a98a7fa87b8e84bcafdee86ef; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. Small pure purpose projection, explicit recurring category/optional child and neutral installment fallback with trimming. No independent posting, no revival of retired installment category; owner-category-taxonomy-compat7 passed. Callers must validate applicable taxonomy and preserve canonical finance allocation. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/financialPosition.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; src/lib/financialPosition.ts@0d148073f036f80ae0008605ec45fb9e5b479176; exact unchanged tracked OID verified on #788 candidate tree23c2738dbf8abb14dda03b2e0550e3ff66e0f48f. Prior protected CI53072019699 all8 SUCCESS and exact named tests. Review checkpoint #655 comment8271145800. Canonical date-scoped balances, receivables and loan evidence; exact cent partition of card legs and residual legacy debt, positive-card uncertainty, self-loan exclusion and truthful unknown principal/net-worth result. Financial-position four tests passed. Aggregate numeric extremes and delegated ownership/RLS separate. Scoped file disposition only; whole-surface criterion verdicts pending."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/components/FinancialPositionSummary.tsx"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; src/components/FinancialPositionSummary.tsx@108c3ba1c06358fbfaf5b7778589940705ec0f17; exact unchanged tracked OID verified on #788 candidate tree23c2738dbf8abb14dda03b2e0550e3ff66e0f48f. Prior protected CI53072019699 all8 SUCCESS and exact named tests. Review checkpoint #655 comment8271145800. One canonical selector and shared Surface; definition-list labels, masked displayed amounts, incomplete known subtotal plus explicit caveat. Prior native-width protected desktop and mobile summary captures reviewed; focus, AT and all states separate. Scoped file disposition only; whole-surface criterion verdicts pending."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/components/FinancialPositionSummary.css"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; src/components/FinancialPositionSummary.css@1f3741bd38d6c94ba29ea1e51c437c85ceb100bc; exact unchanged tracked OID verified on #788 candidate tree23c2738dbf8abb14dda03b2e0550e3ff66e0f48f. Prior protected CI53072019699 all8 SUCCESS and exact named tests. Review checkpoint #655 comment8271145800. Complete three rules, adaptive intrinsic grid and value/detail weights, no fixed pixel width or parallel design system. Prior protected desktop and mobile captures show bounded structure; no global text-size/contrast certification. Scoped file disposition only; whole-surface criterion verdicts pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/financial-position.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/financial-position.test.ts@a75181ff0c8bbaaa730a9bcef28112124518e82e; exact unchanged tracked OID verified on #788 candidate tree23c2738dbf8abb14dda03b2e0550e3ff66e0f48f. Prior protected CI53072019699 all8 SUCCESS and exact named tests. Review checkpoint #655 comment8271145800. 4/4 PASS exact protected job164341486158; date cutoff, receivable/internal neutrality, interest/fee only expense, missing/prior principal uncertainty, positive card isolation, immutability and cache replacement. Scoped fixtures, not all finance invariants. Scoped file disposition only; whole-surface criterion verdicts pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/selectors.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/selectors.test.ts@d9cf961cb8e783ffa018575f0fcf1c130d25cedb; exact unchanged tracked OID verified on #788 candidate tree23c2738dbf8abb14dda03b2e0550e3ff66e0f48f. Prior protected CI53072019699 all8 SUCCESS and exact named tests. Review checkpoint #655 comment8271145800. 3/3 PASS exact protected job164341486158; canonical result equality, future date exclusion and key/identity reuse. No proof of in-place mutation safety or unbounded historical key cardinality. Scoped file disposition only; whole-surface criterion verdicts pending."
     }
   ],
   "criteria": [],
