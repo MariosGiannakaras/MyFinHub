@@ -941,14 +941,6 @@
     {
       "surface": "tests",
       "paths": [
-        "tests/categories.test.ts"
-      ],
-      "disposition": "REVIEWED",
-      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/categories.test.ts@1b64f6c26119b9ece59f4dff461f308c0d684490; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 3/3 tests. Legacy vehicle fallback, generic expense filtering, parent/child parsing and breadcrumb; no complete normalization or mutation isolation claim. Scoped file disposition only; whole-surface criterion verdicts remain pending."
-    },
-    {
-      "surface": "tests",
-      "paths": [
         "tests/owner-approved-taxonomy.test.ts"
       ],
       "disposition": "REVIEWED",
@@ -961,14 +953,6 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/owner-category-taxonomy-compat.test.ts@00bb65a722671e5dfffda64296b3797edbf037e4; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 7/7 tests. Neutral default, linked payment purpose, actual interest/fee versus principal, owner-confirmed save and editable child selection source wiring. No runtime UI or general ledger proof. Scoped file disposition only; whole-surface criterion verdicts remain pending."
-    },
-    {
-      "surface": "tests",
-      "paths": [
-        "tests/product-migration-category-trees.test.ts"
-      ],
-      "disposition": "REVIEWED",
-      "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, tests/product-migration-category-trees.test.ts@6440fab6c716c3e0d9007409783161a410023b15; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. 3/3 tests. Persisted category trees, legacy flat list fallback, savings goals and previous effective credit statement rule. Limited additive migration fixture, not complete schema or import proof. Scoped file disposition only; whole-surface criterion verdicts remain pending."
     },
     {
       "surface": "tests",
