@@ -13,6 +13,8 @@ const finalCapture=readFileSync(new URL('../scripts/final-screenshots-qa.mjs',im
 const routineCapture=readFileSync(new URL('../scripts/ui-ux-visual-evidence-qa.mjs',import.meta.url),'utf8');
 const settledPaint={nodes:2,pending:0,faded:0,workspacePainted:true,pendingImages:0};
 const settledDashboardCharts={summary:{expected:2,sectors:2,samples:144,covered:144},category:{expected:6,sectors:6,samples:144,covered:144},flowShapes:4,stableSamples:3};
+const dashboardPixels={summary:{samples:144,matched:144,expected:2,painted:2},category:{samples:144,matched:143,expected:6,painted:6},flow:{samples:4,matched:4,expected:4,painted:4}};
+const dashboardNaturalCharts={motionPreference:'no-preference',geometry:settledDashboardCharts,pixels:dashboardPixels};
 
 describe('visual evidence provenance',()=>{
   it('captures final screenshot evidence only from the isolated loopback synthetic QA route (#649 I22.07)',()=>{
@@ -113,7 +115,7 @@ describe('routine visual evidence integrity',()=>{
       const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2kAAAAASUVORK5CYII=','base64');
       const sha=createHash('sha256').update(bytes).digest('hex'),dimensions={width:1,height:1};
       const file='evidence/dashboard/focused.png',focused={schemaVersion:2,suite:'probe',surface:'dashboard',source,screenshots:[file],checksums:{[file]:sha},dimensions:{[file]:dimensions}};
-      const full={schemaVersion:2,matrix:'baseline',source,screenshots:['desktop','mobile'].map((mode,index)=>({file:'visual-qa/dashboard/'+mode+'.png',page:'dashboard',viewport:{mode,width:index?375:1440,height:index?812:1000},observedViewport:{width:index?375:1440,height:index?812:1000},fixture:{path:'/qa.html',page:'dashboard',visual:true},truncated:false,capture:dimensions,theme:'light',motionPreference:'no-preference',privacyControls:[],collectionPaint:settledPaint,dashboardChartPaint:index?undefined:settledDashboardCharts,sha256:sha}))};
+      const full={schemaVersion:2,matrix:'baseline',source,screenshots:['desktop','mobile'].map((mode,index)=>({file:'visual-qa/dashboard/'+mode+'.png',page:'dashboard',viewport:{mode,width:index?375:1440,height:index?812:1000},observedViewport:{width:index?375:1440,height:index?812:1000},fixture:{path:'/qa.html',page:'dashboard',visual:true},truncated:false,capture:dimensions,theme:'light',motionPreference:index?'no-preference':'reduce',privacyControls:[],collectionPaint:settledPaint,dashboardChartPaint:index?undefined:settledDashboardCharts,dashboardChartPixels:index?undefined:dashboardPixels,dashboardNaturalCharts:index?undefined:dashboardNaturalCharts,sha256:sha}))};
       const manifest=join(evidenceRoot,'dashboard','qa-probe.json'),fullPath=join(evidenceRoot,'manifest.json');
       const json=(path:string,data:unknown)=>writeFileSync(path,JSON.stringify(data));
       writeFileSync(join(root,file),bytes);
@@ -137,7 +139,20 @@ describe('routine visual evidence integrity',()=>{
         json(fullPath,{...full,screenshots:[{...full.screenshots[0],dashboardChartPaint:chartPaint},full.screenshots[1]]});
         expect(()=>verifyRoutineEvidence(input)).toThrow(/Dashboard chart paint proof/);
       }
+      for(const chartPixels of [undefined,{...dashboardPixels,summary:{...dashboardPixels.summary,matched:0}},{...dashboardPixels,category:{...dashboardPixels.category,painted:5}},{...dashboardPixels,flow:{...dashboardPixels.flow,matched:3}}]){
+        json(fullPath,{...full,screenshots:[{...full.screenshots[0],dashboardChartPixels:chartPixels},full.screenshots[1]]});
+        expect(()=>verifyRoutineEvidence(input)).toThrow(/Dashboard full-document raster proof/);
+      }
+      for(const natural of [undefined,{...dashboardNaturalCharts,motionPreference:'reduce'},{...dashboardNaturalCharts,pixels:{...dashboardPixels,summary:{...dashboardPixels.summary,matched:0}}}]){
+        json(fullPath,{...full,screenshots:[{...full.screenshots[0],dashboardNaturalCharts:natural},full.screenshots[1]]});
+        expect(()=>verifyRoutineEvidence(input)).toThrow(/Dashboard natural-motion raster proof/);
+      }
+      json(fullPath,{...full,screenshots:[{...full.screenshots[0],motionPreference:'no-preference'},full.screenshots[1]]});
+      expect(()=>verifyRoutineEvidence(input)).toThrow(/Dashboard full-document raster proof/);
       json(fullPath,full);
+      expect(routineCapture).toContain('Dashboard raster guard accepted blank PNG');
+      expect(routineCapture).toContain('await captureNaturalDashboardChartPixels(c,geometry)');
+      expect(finalCapture).toContain("await c.call(assertDashboardChartsInPng.toString(),[shot.data,'document'])");
       expect(store).toContain('path.isPointInFill');
       expect(routineCapture).toContain('Dashboard capture guard accepted an incomplete ring');
       expect(store).toContain('stable>=3');
@@ -149,7 +164,7 @@ describe('routine visual evidence integrity',()=>{
       writeFileSync(join(root,file),bytes);writeFileSync(join(evidenceRoot,'unlisted.png'),bytes);expect(()=>verifyRoutineEvidence(input)).toThrow(/unlisted/);
       rmSync(join(evidenceRoot,'unlisted.png'));rmSync(join(root,file));expect(()=>verifyRoutineEvidence(input)).toThrow(/missing PNG/);
       const views=[{id:'desktop',width:1440,height:1000},{id:'mobile',width:375,height:812},{id:'tablet',width:768,height:1024},{id:'small-mobile',width:320,height:740}],themes=['light','dark'];
-      const expanded=views.flatMap(({id,width,height})=>themes.map(theme=>({...full.screenshots[0],file:'visual-qa/dashboard/'+id+'-'+theme+'.png',viewport:{mode:id,width,height},observedViewport:{width,height},theme,dashboardChartPaint:width>680?settledDashboardCharts:undefined})));
+      const expanded=views.flatMap(({id,width,height})=>themes.map(theme=>({...full.screenshots[0],file:'visual-qa/dashboard/'+id+'-'+theme+'.png',viewport:{mode:id,width,height},observedViewport:{width,height},theme,motionPreference:width>680?'reduce':'no-preference',dashboardChartPaint:width>680?settledDashboardCharts:undefined,dashboardChartPixels:width>680?dashboardPixels:undefined,dashboardNaturalCharts:width>680?dashboardNaturalCharts:undefined})));
       for(const row of expanded)writeFileSync(join(evidenceRoot,row.file.slice('visual-qa/'.length)),bytes);
       const matrixInput={context:input.context,coverage:{routeIds:['dashboard'],routeMatrix:{requiredViewports:views,themes}},matrix:'route-theme'};
       json(fullPath,{...full,matrix:'route-theme',screenshots:expanded});expect(verifyFullPageEvidence(matrixInput)).toMatchObject({captures:8});

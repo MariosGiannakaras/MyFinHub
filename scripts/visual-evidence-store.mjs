@@ -181,6 +181,92 @@ export function validDashboardChartPaint(proof){
   return ring(proof?.summary)&&proof.summary.expected===2&&ring(proof?.category)&&Number.isInteger(proof.flowShapes)&&proof.flowShapes>0;
 }
 
+// Validate the raster itself against the actual filled SVG geometry. A
+// settled DOM is insufficient: Chromium's full-document capture can lose
+// animated SVG layers. Coordinates are explicit viewport or document pixels.
+export async function assertDashboardChartsInPng(encoded,space,group='all'){
+  if(!['document','viewport'].includes(space)||!['all','summary','category','flow'].includes(group))throw new Error('Unsupported Dashboard raster probe');
+  const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(encoded),char=>char.charCodeAt(0))],{type:'image/png'}));
+  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+  const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(bitmap,0,0);bitmap.close();
+  const bytes=context.getImageData(0,0,canvas.width,canvas.height).data;
+  const colorCanvas=document.createElement('canvas');colorCanvas.width=colorCanvas.height=1;
+  const colorContext=colorCanvas.getContext('2d',{willReadFrequently:true});
+  const visibleShape=node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}};
+  const color=node=>{
+    const fill=getComputedStyle(node).fill;
+    if(!fill.startsWith('rgb(')&&!fill.startsWith('rgba('))return null;
+    colorContext.clearRect(0,0,1,1);colorContext.fillStyle=fill;colorContext.fillRect(0,0,1,1);
+    return colorContext.getImageData(0,0,1,1).data;
+  };
+  const hit=(point,fg)=>{
+    if(!fg||fg[3]<250||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return false;
+    const x=Math.floor(point.x+(space==='document'?scrollX:0)),y=Math.floor(point.y+(space==='document'?scrollY:0));
+    // A one-pixel tolerance accommodates antialiasing at sector boundaries;
+    // never search the panel or legend for an unrelated matching color.
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=canvas.width||yy>=canvas.height)continue;
+      const i=(yy*canvas.width+xx)*4;
+      if(Math.hypot(bytes[i]-fg[0],bytes[i+1]-fg[1],bytes[i+2]-fg[2])<=48)return true;
+    }
+    return false;
+  };
+  const ring=(selector,radius)=>{
+    const svg=document.querySelector(selector);
+    const paths=[...svg?.querySelectorAll('path.recharts-sector')??[]].filter(visibleShape);
+    const samples=144,painted=new Set();let matched=0;
+    const matrix=svg?.getScreenCTM(),view=svg?.viewBox.baseVal;
+    const inverse=paths.map(path=>path.getScreenCTM()?.inverse()),fills=paths.map(color);
+    if(matrix&&view?.width>0&&view.height>0&&inverse.every(Boolean)){
+      for(let i=0;i<samples;i++){
+        const angle=(i+.5)*2*Math.PI/samples;
+        const point=new DOMPoint(view.x+view.width/2+radius*Math.cos(angle),view.y+view.height/2+radius*Math.sin(angle)).matrixTransform(matrix);
+        const j=paths.findIndex((path,k)=>path.isPointInFill(point.matrixTransform(inverse[k])));
+        if(j>=0&&hit(point,fills[j])){matched++;painted.add(j)}
+      }
+    }
+    return {samples,matched,expected:paths.length,painted:painted.size};
+  };
+  const flow=()=>{
+    const paths=[...document.querySelectorAll('.approved-bar-wrap .recharts-rectangle')].filter(visibleShape);
+    let matched=0;
+    for(const path of paths){
+      const box=path.getBBox(),matrix=path.getScreenCTM();
+      const point=matrix?new DOMPoint(box.x+box.width/2,box.y+box.height/2).matrixTransform(matrix):null;
+      if(hit(point,color(path)))matched++;
+    }
+    return {samples:paths.length,matched,expected:paths.length,painted:matched};
+  };
+  const result={};
+  if(group==='all'||group==='summary')result.summary=ring('.summary-donut .recharts-surface',26);
+  if(group==='all'||group==='category')result.category=ring('.approved-category-donut .recharts-surface',56);
+  if(group==='all'||group==='flow')result.flow=flow();
+  return result;
+}
+
+export function validDashboardChartPixels(proof,geometry){
+  if(!validDashboardChartPaint(geometry))return false;
+  const ring=(value,sectors)=>value?.samples===144&&Number.isInteger(value.matched)&&value.matched>=140&&value.matched<=144&&value.expected===sectors&&value.painted===sectors;
+  const bars=proof?.flow,count=geometry.flowShapes;
+  return ring(proof?.summary,geometry.summary.sectors)&&ring(proof?.category,geometry.category.sectors)&&bars?.samples===count&&bars.expected===count&&bars.painted===count&&bars.matched===count;
+}
+
+// Prove normal-motion pixels in the ordinary visible viewport before a
+// separate static full-document capture. Center each chart independently
+// so tablet stacking and sticky navigation cannot hide part of the proof.
+export async function captureNaturalDashboardChartPixels(c,geometry){
+  const preference=await c.call("function(){return matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference'}");
+  if(preference!=='no-preference')throw new Error('Dashboard natural chart proof requires actual normal-motion preference');
+  const pixels={};
+  for(const [group,selector] of [['summary','.summary-donut .recharts-surface'],['flow','.approved-bar-wrap .recharts-surface'],['category','.approved-category-donut .recharts-surface']]){
+    await c.call("async function(selector){const node=document.querySelector(selector);if(!node)throw new Error('Missing chart for viewport raster proof');node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return true}",[selector]);
+    const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+    Object.assign(pixels,await c.call(assertDashboardChartsInPng.toString(),[image.data,'viewport',group]));
+  }
+  if(!validDashboardChartPixels(pixels,geometry))throw new Error('Dashboard normal-motion viewport chart pixels missing: '+JSON.stringify(pixels));
+  return {motionPreference:preference,geometry,pixels};
+}
+
 export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=new Set()}){
   const root=resolve(context.evidenceRoot),source=evidenceSource(context);
   const full=readManifest(resolve(root,'manifest.json'));
@@ -205,6 +291,9 @@ export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=
       paint.workspacePainted===true&&paint.pendingImages===0,'missing or unsettled collection paint proof');
     if(row.page==='dashboard'&&width>680){
       requireEvidence(validDashboardChartPaint(row.dashboardChartPaint)&&row.dashboardChartPaint.stableSamples===3,'missing or incomplete Dashboard chart paint proof');
+      requireEvidence(row.motionPreference==='reduce'&&validDashboardChartPixels(row.dashboardChartPixels,row.dashboardChartPaint),'missing or incomplete Dashboard full-document raster proof');
+      const natural=row.dashboardNaturalCharts;
+      requireEvidence(natural?.motionPreference==='no-preference'&&natural.geometry?.stableSamples===3&&validDashboardChartPixels(natural.pixels,natural.geometry),'missing or incomplete Dashboard natural-motion raster proof');
     }
     if(requiresRoutineTablePixelProof(row.page,width)){
       const proof=row.rowPixelProof;

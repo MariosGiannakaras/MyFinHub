@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng, requiresRoutineTablePixelProof, dashboardChartPaint, validDashboardChartPaint, waitForStableDashboardCharts } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, verifyFullPageEvidence, assertRowsInPng, requiresRoutineTablePixelProof, dashboardChartPaint, validDashboardChartPaint, waitForStableDashboardCharts, assertDashboardChartsInPng, validDashboardChartPixels, captureNaturalDashboardChartPixels } from './visual-evidence-store.mjs';
 import { transactionPaintState, settleTransactionCapture, releaseTransactionCapture } from './transaction-paint-probe.mjs';
 
 const context=visualEvidenceContext();
@@ -163,7 +163,8 @@ try{
     if(!state.validLabels)throw new Error('Mobile credit history labels must match semantic headers and survive sibling reorder');
     if(state.overflow>1||state.details.some(item=>!item.amountVisible||!item.actionsVisible))throw new Error(`Mobile credit history is clipped or unreadable: ${JSON.stringify(state)}`);
   };
-  const fullPage=async(page,mode,width,height,theme)=>{
+  let checkedDashboardRasterGuard=false;
+  const fullPage=async(page,mode,width,height,theme,dashboardNaturalCharts)=>{
     let captureOverride=false,collectionOverride=false;
     await assertCollectionGuard(page);
     const painted=await waitForVisualPaint(page);
@@ -198,6 +199,19 @@ try{
       const captureWidth=Math.max(1,Math.ceil(size.width)),captureHeight=Math.max(1,Math.min(16000,Math.ceil(size.height)));
       const observed=await c.call("function(){const url=new URL(location.href);return {theme:document.documentElement.dataset.theme,motionPreference:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',observedViewport:{width:innerWidth,height:innerHeight},fixture:{path:url.pathname,page:url.searchParams.get('page'),visual:url.searchParams.get('visual')==='1'},privacyControls:[...document.querySelectorAll('.privacy-toggle[aria-pressed]')].map(node=>node.getAttribute('aria-pressed')==='true')}}");
       const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:captureWidth,height:captureHeight,scale:1}});
+      let dashboardChartPixels;
+      if(dashboardChartPaintProof){
+        if(observed.motionPreference!=='reduce')throw new Error('Dashboard static full-page evidence requires actual reduced-motion preference');
+        dashboardChartPixels=await c.call(assertDashboardChartsInPng.toString(),[shot.data,'document']);
+        if(!validDashboardChartPixels(dashboardChartPixels,dashboardChartPaintProof))throw new Error('Dashboard full-page PNG has missing chart pixels: '+JSON.stringify(dashboardChartPixels));
+        if(!checkedDashboardRasterGuard){
+          const blank=await c.call("function(width,height){const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,width,height);return canvas.toDataURL('image/png').split(',')[1]}",[captureWidth,captureHeight]);
+          if(validDashboardChartPixels(await c.call(assertDashboardChartsInPng.toString(),[blank,'document']),dashboardChartPaintProof))throw new Error('Dashboard raster guard accepted blank PNG');
+          checkedDashboardRasterGuard=true;
+          console.log('Dashboard raster guard rejected blank PNG with complete live geometry');
+        }
+        console.log('Dashboard raster proof '+mode+'/'+(theme??'observed')+': '+JSON.stringify(dashboardChartPixels));
+      }
       // Reuse the final-capture pixel probe after actual settled live paint.
       const needsPixelProof=requiresRoutineTablePixelProof(page,width);
       const rowPixelProof=needsPixelProof?await c.call(assertRowsInPng.toString(),[page,shot.data]):undefined;
@@ -206,7 +220,7 @@ try{
       const fileName=`${appVersion}__${timestamp}__full-page__${mode}-${width}x${height}${theme?'-'+theme:''}.png`;
       const bytes=Buffer.from(shot.data,'base64');
       const surfaceDir=resolve(evidenceRoot,page);writeFileSync(resolve(surfaceDir,fileName),bytes);
-      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,rowPixelProof,dashboardChartPaint:dashboardChartPaintProof,collectionPaint:{nodes:painted.nodes,pending:painted.pending,faded:painted.collectionFaded,workspacePainted:painted.workspacePainted,pendingImages:painted.pendingImages},truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
+      screenshots.push({file:`visual-qa/${page}/${fileName}`,page,state:'LATEST',viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},...observed,rowPixelProof,dashboardChartPaint:dashboardChartPaintProof,dashboardChartPixels,dashboardNaturalCharts,collectionPaint:{nodes:painted.nodes,pending:painted.pending,faded:painted.collectionFaded,workspacePainted:painted.workspacePainted,pendingImages:painted.pendingImages},truncated:Math.ceil(size.height)>16000,sha256:createHash('sha256').update(bytes).digest('hex')});
       if(theme&&observed.theme!==theme)throw new Error('Route capture theme mismatch: '+page+'/'+mode+'/'+theme);
     }finally{
       if(captureOverride)await c.call(releaseTransactionCapture.toString());
@@ -216,10 +230,27 @@ try{
   for(const item of viewports){
     await viewport(item.width,item.height);
     for(const theme of themes)for(const [page,heading] of Object.entries(pages)){
-      await navigate(page,heading,theme);
-      if(item.width<=680&&page==='credit')await assertMobileCreditHistory();
-      await fullPage(page,item.mode,item.width,item.height,theme);
-      console.log('Captured route cell '+page+'/'+item.mode+'/'+(theme??'observed'));
+      const staticDashboard=page==='dashboard'&&item.width>680;
+      if(staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+      try{
+        await navigate(page,heading,theme);
+        let natural;
+        if(staticDashboard){
+          const geometry=await waitForDashboardSteadyState();
+          natural=await captureNaturalDashboardChartPixels(c,geometry);
+          console.log('Dashboard normal-motion viewport raster proof '+item.mode+'/'+(theme??'observed')+': '+JSON.stringify(natural.pixels));
+          // Re-navigate the same synthetic fixture with the actual OS media
+          // override before chart mount. This is static evidence, not a
+          // retry of a failed natural-motion assertion or a product change.
+          await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+          await navigate(page,heading,theme);
+        }
+        if(item.width<=680&&page==='credit')await assertMobileCreditHistory();
+        await fullPage(page,item.mode,item.width,item.height,theme,natural);
+        console.log('Captured route cell '+page+'/'+item.mode+'/'+(theme??'observed'));
+      }finally{
+        if(staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[]});
+      }
     }
   }
   c.close();

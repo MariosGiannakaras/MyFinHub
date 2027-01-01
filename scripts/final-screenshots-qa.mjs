@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { assertSyntheticVisualQaUrl, visualEvidenceContext, assertRowsInPng, waitForStableDashboardCharts } from './visual-evidence-store.mjs';
+import { assertSyntheticVisualQaUrl, visualEvidenceContext, assertRowsInPng, waitForStableDashboardCharts, assertDashboardChartsInPng, validDashboardChartPixels } from './visual-evidence-store.mjs';
 
 if(process.argv.includes('--validate-only')){
   console.log('Final screenshot harness module validation passed.');
@@ -315,6 +315,12 @@ try{
     const dir=resolve(evidenceRoot,clean(surface));mkdirSync(dir,{recursive:true});
     const fileName=`${appVersion}__${timestamp}__${clean(state)}-${theme}__${mode}-${width}x${height}.png`;
     const path=resolve(dir,fileName);const bytes=Buffer.from(shot.data,'base64');writeFileSync(path,bytes);
+    let dashboardChartPixels;
+    if(dashboardChartPaint){
+      if(evidence.motionPreference!=='reduce')throw new Error('Final Dashboard static capture requires actual reduced-motion preference');
+      dashboardChartPixels=await c.call(assertDashboardChartsInPng.toString(),[shot.data,'document']);
+      if(!validDashboardChartPixels(dashboardChartPixels,dashboardChartPaint))throw new Error('Final Dashboard PNG has missing chart pixels: '+JSON.stringify(dashboardChartPixels));
+    }
     let rowPixelProof=null;
     if(requiresStaticTableCapture(surface,state,mode)){
       if(evidence.motionPreference!=='reduce')throw new Error('Static table capture requires the actual OS reduced-motion override');
@@ -322,7 +328,7 @@ try{
       if(!rowPixelProof||rowPixelProof.count<2||rowPixelProof.failures.length)throw new Error(`Final PNG has missing synthetic table row text: ${surface}/${theme}/${mode} ${JSON.stringify(rowPixelProof)}`);
     }
     console.log(`Captured ${surface}/${state} ${theme} ${mode} (${screenshots.length+1})`);
-    screenshots.push({file:relative(repositoryRoot,path).replaceAll('\\','/'),surface,state,theme,viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery},privacyControls:evidence.privacyControls,motionPreference:evidence.motionPreference,rowPixelProof,dashboardChartPaint,sha256:createHash('sha256').update(bytes).digest('hex')});
+    screenshots.push({file:relative(repositoryRoot,path).replaceAll('\\','/'),surface,state,theme,viewport:{mode,width,height},capture:{width:captureWidth,height:captureHeight},fixture:{path:evidence.fixturePath,query:evidence.fixtureQuery},privacyControls:evidence.privacyControls,motionPreference:evidence.motionPreference,dashboardChartPixels,rowPixelProof,dashboardChartPaint,sha256:createHash('sha256').update(bytes).digest('hex')});
   };
 
   for(const theme of themes){
@@ -334,10 +340,14 @@ try{
         // override from before navigation. Normal-motion rendered QA remains
         // mandatory and independently proves first/mid/settled viewport frames.
         const staticTable=requiresStaticTableCapture(page,'page',item.mode);
-        if(staticTable)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-        await navigatePage(page,heading);
-        await capture(page,'page',theme,item.mode,item.width,item.height);
-        if(staticTable)await c.send('Emulation.setEmulatedMedia',{features:[]});
+        const staticDashboard=page==='dashboard'&&item.width>680;
+        if(staticTable||staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+        try{
+          await navigatePage(page,heading);
+          await capture(page,'page',theme,item.mode,item.width,item.height);
+        }finally{
+          if(staticTable||staticDashboard)await c.send('Emulation.setEmulatedMedia',{features:[]});
+        }
         if(page==='settings'){
           for(const tab of settingsTabs){
             const clicked=await c.call('function(tab){const node=document.querySelector(\'[aria-controls="settings-panel-'+tab+'"]\');if(!node)return false;node.click();return true}',[tab]);
