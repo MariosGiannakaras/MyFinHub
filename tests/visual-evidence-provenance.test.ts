@@ -206,8 +206,10 @@ describe('routine visual evidence integrity',()=>{
       expect(store).toContain('path.isPointInFill');
       expect(routineCapture).toContain('Dashboard capture guard accepted an incomplete ring');
       expect(store).toContain('stable>=3');
-      expect(store).toContain('const scrolled=await captureStable(false)');
-      expect(store).toContain('const accepted=await captureStable(true)');
+      expect(store).toContain("const scrolled=diagnosticStrategy==='cdp'?null:await captureStable(false)");
+      expect(store).toContain('accepted=await captureStable(true)');
+      expect(store).toContain("proof?.strategy==='viewport-warm-full-document'&&!proof.diagnosticStrategy");
+      expect(routineCapture).toContain("kind:'diagnostic-only-no-acceptance'");
       json(manifest,{...focused,source:{...source,sha:'d'.repeat(40)}});expect(()=>verifyRoutineEvidence(input)).toThrow(/source identity/);
       json(manifest,{...focused,screenshots:[file,file]});expect(()=>verifyRoutineEvidence(input)).toThrow(/incomplete|duplicate/);
       json(manifest,focused);json(fullPath,{...full,screenshots:full.screenshots.slice(0,1)});expect(()=>verifyRoutineEvidence(input)).toThrow(/missing full-page/);

@@ -340,7 +340,10 @@ export async function captureSettledDashboardFullDocument(c,width,height,diagnos
       throw new Error('Dashboard '+stage+' capture rejected: '+String(error.message||error));
     }
   };
-  const scrolled=await captureStable(false);
+  // The earlier scrolled full-document capture is an experimental warm-up,
+  // not a prerequisite for comparing CDP's top capture. Keep all existing
+  // routine acceptance checks outside this diagnostic-only branch.
+  const scrolled=diagnosticStrategy==='cdp'?null:await captureStable(false);
   await top();
   let accepted;
   if(diagnosticStrategy){
@@ -359,7 +362,12 @@ export async function captureSettledDashboardFullDocument(c,width,height,diagnos
         await c.call("async function(){await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return true}");
       }
       const prepared=await readState(),preparedGeometry=await c.call(dashboardChartPaint.toString());
-      if(JSON.stringify(before)!==JSON.stringify(prepared)||JSON.stringify(beforeGeometry)!==JSON.stringify(preparedGeometry))throw new Error('Diagnostic compositor preparation changed responsive, shell or chart geometry');
+      if(JSON.stringify(before)!==JSON.stringify(prepared)||JSON.stringify(beforeGeometry)!==JSON.stringify(preparedGeometry)){
+        const context=visualEvidenceContext(),dir=resolve(context.evidenceRoot,'dashboard-compositor-geometry',width+'x'+height+'-'+before.theme);
+        mkdirSync(dir,{recursive:true});
+        writeFileSync(resolve(dir,'geometry.json'),JSON.stringify({kind:'diagnostic-only-no-acceptance',strategy:diagnosticStrategy,source:context.source,before,prepared,beforeGeometry,preparedGeometry},null,2)+'\n');
+        throw new Error('Diagnostic compositor preparation changed responsive, shell or chart geometry');
+      }
       accepted=await captureStable(true);
       console.log('Diagnostic compositor top raster PASS '+diagnosticStrategy+' '+width+' '+before.theme+' '+JSON.stringify(accepted.pixels));
     }finally{
@@ -370,7 +378,7 @@ export async function captureSettledDashboardFullDocument(c,width,height,diagnos
   }else{
     accepted=await captureStable(true);
   }
-  return {...accepted,preparation:{strategy:'viewport-warm-full-document',diagnosticStrategy,viewport:{width,height},initialCapture:initial.capture,scrolledCapture:scrolled.capture,capture:accepted.capture,staticViewportPixels:viewportProof.pixels,scrolledPixels:scrolled.pixels,layoutStable:true,scrollRestored:true}};
+  return {...accepted,preparation:{strategy:'viewport-warm-full-document',diagnosticStrategy,viewport:{width,height},initialCapture:initial.capture,scrolledCapture:scrolled?.capture,capture:accepted.capture,staticViewportPixels:viewportProof.pixels,scrolledPixels:scrolled?.pixels,layoutStable:true,scrollRestored:true}};
 }
 
 export function validDashboardCapturePreparation(proof,geometry,viewport,capture){
