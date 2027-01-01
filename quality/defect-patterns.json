@@ -2287,6 +2287,25 @@
         "https://github.com/MariosGiannakaras/MyFinHub/pull/790",
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-109",
+      "title": "Compact empty-budget layout must not squeeze explanatory copy and secondary actions on phones",
+      "category": "ui-shared",
+      "severity": "medium",
+      "rootCause": "Actual 320/375 Reports default masked route images showed no-budget description squeezed by the desktop two-column auto management track; Rules secondary action occupied the narrow first column, wrapping excessively.",
+      "prevention": "Keep desktop compact layout; at <=680 use a single minmax(0,1fr) grid track, stretch existing explanation/management/Rules controls, preserve semantics and shared button styling. Actual 320/375 light/dark normal/large text proof requires full available width, glyph Range and scroll containment, ordered controls, >=44px heights, no document overflow, actual management opening. All eight focused cases and four actual panel images passed; full current route review pending.",
+      "paths": [
+        "src/pages/ReportsPage.css",
+        "scripts/reports-visual-qa.mjs"
+      ],
+      "guards": [
+        "tests/reports-remediation-source.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/791",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
