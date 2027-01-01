@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
+import { startRemediationBrowser } from './remediation-browser-bootstrap.mjs';
 
 const repositoryRoot=process.cwd();
 const packageVersion=JSON.parse(readFileSync(resolve(repositoryRoot,'package.json'),'utf8')).version;
@@ -126,6 +127,263 @@ function addCapture(root,seen,path,checksum,dimensions){
 // Routine captures retain their independently verified live motion and geometry.
 export const requiresRoutineTablePixelProof=(page,width)=>width>680&&(page==='transactions'||page==='recurring');
 
+// Recharts uses JS-driven SVG geometry animation, not CSS collection
+// animations. A nonempty path can still be a partially drawn donut.
+// The revealed synthetic Dashboard fixture has two positive summary
+// sectors and positive category rows. Sample the configured annulus
+// mid-radii (21–31 and 45–67 CSS/SVG units) across the entire circle.
+export function dashboardChartPaint(){
+  const visibleShape=node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}};
+  const samples=144;
+  const ring=(selector,radius,expected)=>{
+    const svg=document.querySelector(selector);
+    const paths=[...svg?.querySelectorAll('path.recharts-sector')??[]].filter(visibleShape);
+    let covered=0;
+    if(svg&&paths.length){
+      const view=svg.viewBox.baseVal,transform=svg.getScreenCTM();
+      const inverses=paths.map(path=>path.getScreenCTM()?.inverse());
+      if(view.width>0&&view.height>0&&transform&&inverses.every(Boolean)){
+        for(let i=0;i<samples;i++){
+          const angle=(i+.5)*2*Math.PI/samples;
+          const screen=new DOMPoint(view.x+view.width/2+radius*Math.cos(angle),view.y+view.height/2+radius*Math.sin(angle)).matrixTransform(transform);
+          if(paths.some((path,j)=>path.isPointInFill(screen.matrixTransform(inverses[j]))))covered++;
+        }
+      }
+    }
+    return {expected,sectors:paths.length,samples,covered};
+  };
+  const summary=ring('.summary-donut .recharts-surface',26,2);
+  const category=ring('.approved-category-donut .recharts-surface',56,document.querySelectorAll('.approved-category-table .category-table-row').length);
+  const flow=[...document.querySelectorAll('.approved-bar-wrap .recharts-rectangle')].filter(visibleShape);
+  const signature=[...document.querySelectorAll('.summary-donut path.recharts-sector,.approved-category-donut path.recharts-sector,.approved-bar-wrap .recharts-rectangle')].filter(visibleShape).map(node=>{const box=node.getBBox();return [node.getAttribute('d'),box.x,box.y,box.width,box.height]});
+  return {summary,category,flowShapes:flow.length,signature};
+}
+
+export async function waitForStableDashboardCharts(c,label='painted desktop Dashboard charts'){
+  let previous='',stable=0,last=null;
+  for(let i=0;i<120;i++){
+    last=await c.call(dashboardChartPaint.toString());
+    if(validDashboardChartPaint(last)&&Array.isArray(last.signature)&&last.signature.length>0){
+      const signature=JSON.stringify(last.signature);
+      stable=signature===previous?stable+1:1;
+      previous=signature;
+      if(stable>=3)return {summary:last.summary,category:last.category,flowShapes:last.flowShapes,stableSamples:stable};
+    }else{previous='';stable=0}
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  throw new Error('Timed out waiting for '+label+': '+JSON.stringify(last&&{summary:last.summary,category:last.category,flowShapes:last.flowShapes,stable}));
+}
+
+// The standard revealed Dashboard fixture has two positive summary slices
+// and multiple positive category slices. The live browser samples complete
+// annuli, while the verifier rejects missing/partial receipt metadata.
+export function validDashboardChartPaint(proof){
+  const ring=value=>Number.isInteger(value?.expected)&&value.expected>=2&&value.sectors===value.expected&&value.samples===144&&value.covered===value.samples;
+  return ring(proof?.summary)&&proof.summary.expected===2&&ring(proof?.category)&&Number.isInteger(proof.flowShapes)&&proof.flowShapes>0;
+}
+
+// Validate the raster itself against the actual filled SVG geometry. A
+// settled DOM is insufficient: Chromium's full-document capture can lose
+// animated SVG layers. Coordinates are explicit viewport or document pixels.
+export async function assertDashboardChartsInPng(encoded,space,group='all'){
+  if(!['document','viewport'].includes(space)||!['all','summary','category','flow'].includes(group))throw new Error('Unsupported Dashboard raster probe');
+  const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(encoded),char=>char.charCodeAt(0))],{type:'image/png'}));
+  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+  const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(bitmap,0,0);bitmap.close();
+  const bytes=context.getImageData(0,0,canvas.width,canvas.height).data;
+  const colorCanvas=document.createElement('canvas');colorCanvas.width=colorCanvas.height=1;
+  const colorContext=colorCanvas.getContext('2d',{willReadFrequently:true});
+  const visibleShape=node=>{try{const box=node.getBBox();return box.width>2&&box.height>2}catch{return false}};
+  const color=node=>{
+    const fill=getComputedStyle(node).fill;
+    if(!fill.startsWith('rgb(')&&!fill.startsWith('rgba('))return null;
+    colorContext.clearRect(0,0,1,1);colorContext.fillStyle=fill;colorContext.fillRect(0,0,1,1);
+    return colorContext.getImageData(0,0,1,1).data;
+  };
+  const hit=(point,fg)=>{
+    if(!fg||fg[3]<250||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return false;
+    const x=Math.floor(point.x+(space==='document'?scrollX:0)),y=Math.floor(point.y+(space==='document'?scrollY:0));
+    // A one-pixel tolerance accommodates antialiasing at sector boundaries;
+    // never search the panel or legend for an unrelated matching color.
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=canvas.width||yy>=canvas.height)continue;
+      const i=(yy*canvas.width+xx)*4;
+      if(Math.hypot(bytes[i]-fg[0],bytes[i+1]-fg[1],bytes[i+2]-fg[2])<=48)return true;
+    }
+    return false;
+  };
+  const ring=(selector,radius)=>{
+    const svg=document.querySelector(selector);
+    const paths=[...svg?.querySelectorAll('path.recharts-sector')??[]].filter(visibleShape);
+    const samples=144,painted=new Set();let matched=0;
+    const matrix=svg?.getScreenCTM(),view=svg?.viewBox.baseVal;
+    const inverse=paths.map(path=>path.getScreenCTM()?.inverse()),fills=paths.map(color);
+    if(matrix&&view?.width>0&&view.height>0&&inverse.every(Boolean)){
+      for(let i=0;i<samples;i++){
+        const angle=(i+.5)*2*Math.PI/samples;
+        const point=new DOMPoint(view.x+view.width/2+radius*Math.cos(angle),view.y+view.height/2+radius*Math.sin(angle)).matrixTransform(matrix);
+        const j=paths.findIndex((path,k)=>path.isPointInFill(point.matrixTransform(inverse[k])));
+        if(j>=0&&hit(point,fills[j])){matched++;painted.add(j)}
+      }
+    }
+    return {samples,matched,expected:paths.length,painted:painted.size};
+  };
+  const flow=()=>{
+    const paths=[...document.querySelectorAll('.approved-bar-wrap .recharts-rectangle')].filter(visibleShape);
+    let matched=0;
+    for(const path of paths){
+      const box=path.getBBox(),matrix=path.getScreenCTM();
+      const point=matrix?new DOMPoint(box.x+box.width/2,box.y+box.height/2).matrixTransform(matrix):null;
+      if(hit(point,color(path)))matched++;
+    }
+    return {samples:paths.length,matched,expected:paths.length,painted:matched};
+  };
+  const result={};
+  if(group==='all'||group==='summary')result.summary=ring('.summary-donut .recharts-surface',26);
+  if(group==='all'||group==='category')result.category=ring('.approved-category-donut .recharts-surface',56);
+  if(group==='all'||group==='flow')result.flow=flow();
+  return result;
+}
+
+export function validDashboardChartPixels(proof,geometry){
+  if(!validDashboardChartPaint(geometry))return false;
+  const ring=(value,sectors)=>value?.samples===144&&Number.isInteger(value.matched)&&value.matched>=140&&value.matched<=144&&value.expected===sectors&&value.painted===sectors;
+  const bars=proof?.flow,count=geometry.flowShapes;
+  return ring(proof?.summary,geometry.summary.sectors)&&ring(proof?.category,geometry.category.sectors)&&bars?.samples===count&&bars.expected===count&&bars.painted===count&&bars.matched===count;
+}
+
+// Prove normal-motion pixels in the ordinary visible viewport before a
+// separate static full-document capture. Center each chart independently
+// so tablet stacking and sticky navigation cannot hide part of the proof.
+async function captureDashboardViewportChartPixels(c,geometry,expectedPreference){
+  const preference=await c.call("function(){return matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference'}");
+  if(preference!==expectedPreference)throw new Error('Dashboard viewport chart proof has incorrect motion preference: '+preference);
+  const pixels={};
+  for(const [group,selector] of [['summary','.summary-donut .recharts-surface'],['flow','.approved-bar-wrap .recharts-surface'],['category','.approved-category-donut .recharts-surface']]){
+    await c.call("async function(selector){const node=document.querySelector(selector);if(!node)throw new Error('Missing chart for viewport raster proof');node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return true}",[selector]);
+    const image=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+    Object.assign(pixels,await c.call(assertDashboardChartsInPng.toString(),[image.data,'viewport',group]));
+  }
+  if(!validDashboardChartPixels(pixels,geometry))throw new Error('Dashboard viewport chart pixels missing ('+expectedPreference+'): '+JSON.stringify(pixels));
+  return {motionPreference:preference,geometry,pixels};
+}
+
+export async function captureNaturalDashboardChartPixels(c,geometry){
+  return captureDashboardViewportChartPixels(c,geometry,'no-preference');
+}
+
+function dashboardDocumentCaptureState(){
+  const selectors=['.summary-donut .recharts-surface','.approved-bar-wrap .recharts-surface','.approved-category-donut .recharts-surface'];
+  return {viewport:{width:innerWidth,height:innerHeight},document:{width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,clientWidth:document.documentElement.clientWidth},scroll:{x:scrollX,y:scrollY},theme:document.documentElement.dataset.theme,motion:matchMedia('(prefers-reduced-motion: reduce)').matches?'reduce':'no-preference',shellRects:[...document.querySelectorAll('.app-shell aside,.app-shell header,.app-shell nav')].filter(node=>node.getBoundingClientRect().width>0).map(node=>{const r=node.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height]}),chartRects:selectors.map(selector=>{
+    const rect=document.querySelector(selector)?.getBoundingClientRect();
+    if(!rect)throw new Error('Missing Dashboard capture chart '+selector);
+    return [rect.x+scrollX,rect.y+scrollY,rect.width,rect.height];
+  })};
+}
+
+// Dedicated capture-only process: prevent Chromium from resizing the document
+// by the scrollbar gutter during full-page capture. The actual natural-motion
+// viewport proof remains on the ordinary browser. No product CSS or viewport
+// height override, and no global change to other route screenshots.
+export async function startDashboardStaticCaptureBrowser(binary){
+  const session=await startRemediationBrowser('dashboard-static-capture',{binary,hideScrollbars:true});
+  const stop=async()=>{
+    if(session.child.exitCode!==null||session.child.signalCode!==null)return;
+    await new Promise(resolve=>{
+      const timer=setTimeout(()=>{session.child.kill('SIGKILL');resolve()},2500);
+      session.child.once('exit',()=>{clearTimeout(timer);resolve()});
+      session.child.kill('SIGTERM');
+    });
+  };
+  try{await session.waitHttp('http://127.0.0.1:'+session.port+'/json/version');return {...session,stop}}
+  catch(error){await stop();throw error}
+}
+
+export async function openDashboardStaticCaptureTarget(session,Cdp,baseUrl,width,height){
+  assertSyntheticVisualQaUrl(baseUrl);
+  const root='http://127.0.0.1:'+session.port;
+  const response=await fetch(root+'/json/new?about:blank',{method:'PUT'});
+  if(!response.ok)throw new Error('Failed to create static Dashboard capture target');
+  const target=await response.json();
+  if(!target.id||!target.webSocketDebuggerUrl)throw new Error('Missing static Dashboard CDP target');
+  const client=new Cdp(target.webSocketDebuggerUrl);
+  const close=async()=>{client.close();const closed=await fetch(root+'/json/close/'+target.id);if(!closed.ok)throw new Error('Failed to close static Dashboard capture target')};
+  try{
+    await client.open();await client.send('Page.enable');
+    await client.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    return {client,close};
+  }catch(error){await close();throw error}
+}
+
+// Exact #655 scrollbar-free CDP method: same responsive viewport, complete
+// document surface, genuine natural/static chart pixels, top scroll, unchanged
+// shell and chart geometry. One unaccepted preparation capture is made before
+// the static viewport checks; one final capture, never retry a failed assertion.
+export async function captureSettledDashboardFullDocument(c,width,height){
+  const readState=()=>c.call(dashboardDocumentCaptureState.toString());
+  const top=()=>c.call("async function(){window.scrollTo({top:0,left:0,behavior:'instant'});await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return true}");
+  const options=async()=>{
+    const metrics=await c.send('Page.getLayoutMetrics'),size=metrics.cssContentSize||metrics.contentSize;
+    const capture={width:Math.ceil(size.width),height:Math.ceil(size.height)};
+    if(capture.width!==width||capture.height<height||capture.height>16000)throw new Error('Invalid scrollbar-free Dashboard full-document capture dimensions '+JSON.stringify(capture));
+    return {capture,params:{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,...capture,scale:1}}};
+  };
+  const requireContext=state=>{
+    if(state.viewport.width!==width||state.viewport.height!==height||state.motion!=='reduce'||state.document.width!==width||state.document.clientWidth!==width||state.scroll.x!==0||state.scroll.y!==0)throw new Error('Dashboard static capture changed responsive viewport, scrollbar-free document or OS motion preference');
+  };
+  await top();
+  await waitForStableDashboardCharts(c,'initial static Dashboard geometry');
+  const original=await readState();requireContext(original);
+  const originalGeometry=await c.call(dashboardChartPaint.toString()),initial=await options();
+  const preliminaryShot=await c.send('Page.captureScreenshot',initial.params);
+  const viewportGeometry=await waitForStableDashboardCharts(c,'prepared static Dashboard geometry');
+  const viewportProof=await captureDashboardViewportChartPixels(c,viewportGeometry,'reduce');
+  await top();
+  const geometry=await waitForStableDashboardCharts(c,'settled full-document Dashboard geometry');
+  const before=await readState(),beforeGeometry=await c.call(dashboardChartPaint.toString());requireContext(before);
+  const request=await options();
+  if(JSON.stringify(original)!==JSON.stringify(before)||JSON.stringify(originalGeometry)!==JSON.stringify(beforeGeometry)||JSON.stringify(initial.capture)!==JSON.stringify(request.capture))throw new Error('Dashboard preparation changed settled layout or chart geometry');
+  const stage='top';
+  let shot,dimensions,after,afterGeometry,pixels;
+  try{
+    await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false,viewport:{x:0,y:0,width:request.capture.width,height:request.capture.height,scale:1}});
+    await c.call("async function(){await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return true}");
+    const prepared=await readState(),preparedGeometry=await c.call(dashboardChartPaint.toString());
+    if(JSON.stringify(before)!==JSON.stringify(prepared)||JSON.stringify(beforeGeometry)!==JSON.stringify(preparedGeometry))throw new Error('Dashboard capture viewport override changed settled layout or chart geometry');
+    shot=await c.send('Page.captureScreenshot',request.params);
+    dimensions=pngDimensions(Buffer.from(shot.data,'base64'));
+    if(dimensions.width!==request.capture.width||dimensions.height!==request.capture.height)throw new Error('Dashboard full-document PNG dimensions changed');
+    after=await readState();
+    pixels=await c.call(assertDashboardChartsInPng.toString(),[shot.data,'document']);
+    afterGeometry=await c.call(dashboardChartPaint.toString());
+    if(JSON.stringify(before)!==JSON.stringify(after)||JSON.stringify(beforeGeometry)!==JSON.stringify(afterGeometry))throw new Error('Dashboard full-document capture changed settled layout or chart geometry');
+    if(!validDashboardChartPixels(pixels,geometry))throw new Error('Dashboard full-document PNG has missing chart pixels: '+JSON.stringify(pixels));
+  }catch(error){
+    const context=visualEvidenceContext(),dir=resolve(context.evidenceRoot,'dashboard-capture-failure',width+'x'+height+'-'+before.theme);
+    mkdirSync(dir,{recursive:true});
+    const preliminary=Buffer.from(preliminaryShot.data,'base64');
+    writeFileSync(resolve(dir,'preparation.png'),preliminary);
+    const failed=shot?Buffer.from(shot.data,'base64'):null;
+    if(failed)writeFileSync(resolve(dir,stage+'-failed.png'),failed);
+    writeFileSync(resolve(dir,stage+'-failure.json'),JSON.stringify({kind:'failed-diagnostic-not-acceptance',source:context.source,stage,initial:initial.capture,original,before,after,beforeGeometry,afterGeometry,dimensions,geometry,pixels,staticViewportPixels:viewportProof.pixels,sha256:{preparation:createHash('sha256').update(preliminary).digest('hex'),failed:failed?createHash('sha256').update(failed).digest('hex'):null},message:String(error.message||error)},null,2)+'\n');
+    throw new Error('Dashboard '+stage+' capture rejected: '+String(error.message||error));
+  }finally{
+    await c.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    await top();
+  }
+  const restored=await readState(),restoredGeometry=await c.call(dashboardChartPaint.toString());
+  if(JSON.stringify(before)!==JSON.stringify(restored)||JSON.stringify(beforeGeometry)!==JSON.stringify(restoredGeometry))throw new Error('Dashboard capture viewport restoration changed settled layout or chart geometry');
+  return {shot,geometry,pixels,capture:request.capture,preparation:{strategy:'scrollbar-free-static-cdp',viewport:{width,height},initialCapture:initial.capture,capture:request.capture,clientWidth:original.document.clientWidth,staticViewportPixels:viewportProof.pixels,layoutStable:true,scrollRestored:true}};
+}
+
+export function validDashboardCapturePreparation(proof,geometry,viewport,capture){
+  const matches=size=>size?.width===capture?.width&&size?.height===capture?.height;
+  return proof?.strategy==='scrollbar-free-static-cdp'&&proof.viewport?.width===viewport.width&&proof.viewport?.height===viewport.height&&
+    proof.clientWidth===viewport.width&&capture?.width===viewport.width&&Number.isInteger(capture.height)&&capture.height>=viewport.height&&capture.height<=16000&&
+    matches(proof.initialCapture)&&matches(proof.capture)&&proof.layoutStable===true&&proof.scrollRestored===true&&
+    validDashboardChartPixels(proof.staticViewportPixels,geometry);
+}
+
 export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=new Set()}){
   const root=resolve(context.evidenceRoot),source=evidenceSource(context);
   const full=readManifest(resolve(root,'manifest.json'));
@@ -148,6 +406,13 @@ export function verifyFullPageEvidence({context,coverage,matrix='baseline',seen=
     const paint=row.collectionPaint;
     requireEvidence(Number.isInteger(paint?.nodes)&&paint.nodes>=0&&paint.pending===0&&paint.faded===0&&
       paint.workspacePainted===true&&paint.pendingImages===0,'missing or unsettled collection paint proof');
+    if(row.page==='dashboard'&&width>680){
+      requireEvidence(validDashboardChartPaint(row.dashboardChartPaint)&&row.dashboardChartPaint.stableSamples===3,'missing or incomplete Dashboard chart paint proof');
+      requireEvidence(row.motionPreference==='reduce'&&validDashboardChartPixels(row.dashboardChartPixels,row.dashboardChartPaint),'missing or incomplete Dashboard full-document raster proof');
+      requireEvidence(validDashboardCapturePreparation(row.dashboardCapturePreparation,row.dashboardChartPaint,row.viewport,row.capture),'missing or incomplete Dashboard capture preparation proof');
+      const natural=row.dashboardNaturalCharts;
+      requireEvidence(natural?.motionPreference==='no-preference'&&natural.geometry?.stableSamples===3&&validDashboardChartPixels(natural.pixels,natural.geometry),'missing or incomplete Dashboard natural-motion raster proof');
+    }
     if(requiresRoutineTablePixelProof(row.page,width)){
       const proof=row.rowPixelProof;
       requireEvidence(Number.isInteger(proof?.count)&&proof.count>=2&&Array.isArray(proof.failures)&&

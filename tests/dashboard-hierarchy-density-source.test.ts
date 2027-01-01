@@ -56,11 +56,27 @@ describe('Dashboard hierarchy and painted-chart contracts',()=>{
   it('requires actual painted Dashboard chart shapes before focused visual evidence is accepted',()=>{
     const visual=read('scripts/ui-ux-visual-evidence-qa.mjs');
     const focused=read('scripts/shell-dashboard-hierarchy-qa.mjs');
-    for(const source of [visual,focused]){
-      expect(source).toContain("visibleShape('.approved-bar-wrap .recharts-rectangle')");
-      expect(source).toContain("visibleShape('.summary-donut .recharts-sector')");
-      expect(source).toContain("visibleShape('.approved-category-donut .recharts-sector')");
-    }
+    const store=read('scripts/visual-evidence-store.mjs');
+    const final=read('scripts/final-screenshots-qa.mjs');
+    // Focused hierarchy cases explicitly use reduced motion and retain
+    // their existing visible-shape checks, including historical periods.
+    expect(focused).toContain("visibleShape('.approved-bar-wrap .recharts-rectangle')");
+    expect(focused).toContain("visibleShape('.summary-donut .recharts-sector')");
+    expect(focused).toContain("visibleShape('.approved-category-donut .recharts-sector')");
+    // Normal-motion routine and final full-page evidence require complete
+    // annuli, every expected sector, nonempty flow and stable geometry.
+    expect(store).toContain("ring('.summary-donut .recharts-surface',26,2)");
+    expect(store).toContain("ring('.approved-category-donut .recharts-surface',56");
+    expect(store).toContain("document.querySelectorAll('.approved-bar-wrap .recharts-rectangle')].filter(visibleShape)");
+    expect(store).toContain('path.isPointInFill');
+    expect(store).toContain('value.sectors===value.expected');
+    expect(store).toContain('value.covered===value.samples');
+    expect(store).toContain('stable>=3');
+    expect(visual).toContain("return waitForStableDashboardCharts(c,'fully painted desktop Dashboard charts')");
+    expect(final).toContain('await captureSettledDashboardFullDocument(c,width,height)');
+    expect(store).toContain('Dashboard full-document capture changed settled layout or chart geometry');
+    expect(visual).toContain('dashboardChartPaint:dashboardChartPaintProof');
+    expect(final).toContain('rowPixelProof,dashboardChartPaint,sha256:');
     expect(focused).toContain('dark Dashboard paints the flow bars and both donut visualizations before evidence capture');
   });
 });

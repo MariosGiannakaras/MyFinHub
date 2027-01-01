@@ -11,8 +11,12 @@ describe('visual evidence QA: privacy and contextual report geometry (#646)',()=
     expect(script).not.toContain("const summary=[...document.querySelectorAll('.summary-income b,.summary-expense b,.summary-net b')]");
 
     expect(script).toContain("toggle.click();return true");
-    expect(script).toContain("if(page==='dashboard'){await revealDashboardForVisualEvidence();await waitForDashboardSteadyState()}");
-    expect(script).toContain("const selectors=['.summary-donut .recharts-surface'");
+    expect(script).toContain("if(page==='dashboard'){await revealDashboardForVisualEvidence();const proof=await waitForDashboardSteadyState();if(proof)await assertDashboardChartGuard()}");
+    expect(script).toContain("return waitForStableDashboardCharts(c,'fully painted desktop Dashboard charts')");
+    expect(script).toContain("const summarySvgSelector='.summary-donut .recharts-surface'");
+    const store=readFileSync(new URL('../scripts/visual-evidence-store.mjs',import.meta.url),'utf8');
+    expect(store).toContain("ring('.summary-donut .recharts-surface',26,2)");
+    expect(store).toContain('path.isPointInFill');
   });
   it('checks the actual nested credit portfolio geometry in each report viewport',()=>{
     expect(script).toContain('const assertReportCreditLayout=async()=>');

@@ -168,7 +168,7 @@
         "tests/649-finance-write-receipt-no-replay.test.ts"
       ],
       "disposition": "REVIEWED",
-      "evidence": "Complete exact source manually read at integrated develop c9e0bd468c3deea0602f75095fa6651940a73a08; tests/649-finance-write-receipt-no-replay.test.ts@5a4e6c73209414f50f36ca79b38e0ed2405b4ac1; protected #780 source18298526355 and actual job163736307228 tests. Eleven unit/source guards distinguish proven stale revision from seven uncertain outcomes, verify warning/no-replay and dispatch boundaries. Actual browser synthetic receipt counts independently guarded; no data or endpoint mutation. All11 pass."
+      "evidence": "Exact accepted source tests/649-finance-write-receipt-no-replay.test.ts@b769b8d2ff593ef458bf8ab84af3c7a11317cffa. Integrated #790 463f2d86f70b51db9d0766e7547909b2c7baddf8, protected CI53133163609 all8 required and direct CodeQL53133163591 SUCCESS, exact checkout e5fd663740710522bf916323986a4de6eaab46d9/tree4d4a0b1b74f68c6c9b2fc477b235d5fd057f6d5f. Source artifact18398714769 CRC, exact inventory/current digest; visual18399831695 CRC, all51 manifests and1439 PNG SHA/dimensions/source matched. Actual registered Budget/Rules lossy desktop/mobile cases both rejected before dispatch (0 attempts/writes) and valid correction proceeded to exactly one known rejected attempt, 0 writes; separate existing acknowledged receipt proof retained. Directly inspected both original rejection PNGs e97bf56f8531ebe2a357c2cc55e4860f5fe2413a5948586eec3b920b85aa928f and 5cd99bb98290eb3e24a2ed2120ed64dfe07d9cbcbf2980e188e7e2d5c7d6e5d1. Desktop alert visible/focused; mobile input invalid, alert lower in scrollable form in captured frame; same error string across resize means this is not independent proof of mobile alert focus, separate fresh-draft review pending. Existing shared focus hook scrolls alert before focusing; no persistent focus defect established. 49/49 money-input tests, 11/11 receipt tests; prior local12012 BigInt-oracle boundary cases passed. 11/11 actual tests; complete source inspected: known precommit revision conflict versus uncertain ack classification, source contracts and actual coordinator registration of generic regression. Actual new runtime rejection proof verified; not all uncertain-write outcomes or database proof. Scoped file review, criterion verdict pending."
     },
     {
       "surface": "tests",
@@ -1041,6 +1041,118 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact source manually read at integrated develop fa7d96f9f3f46768b5467dd81b46197b3932e3e6, src/lib/linkedPaymentPurpose.ts@1c6879e055b21f8a98a7fa87b8e84bcafdee86ef; independently matched nontruncated Git tree a3681810272d18a68600a2e7dc5b8b9804ff07c6; exact postmerge CI53039690253 attempt2 validate164298544489 all3044 tests PASS and all8 gates SUCCESS. Small pure purpose projection, explicit recurring category/optional child and neutral installment fallback with trimming. No independent posting, no revival of retired installment category; owner-category-taxonomy-compat7 passed. Callers must validate applicable taxonomy and preserve canonical finance allocation. Scoped file disposition only; whole-surface criterion verdicts remain pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/financialPosition.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; src/lib/financialPosition.ts@0d148073f036f80ae0008605ec45fb9e5b479176; exact unchanged tracked OID verified on #788 candidate tree23c2738dbf8abb14dda03b2e0550e3ff66e0f48f. Prior protected CI53072019699 all8 SUCCESS and exact named tests. Review checkpoint #655 comment8271145800. Canonical date-scoped balances, receivables and loan evidence; exact cent partition of card legs and residual legacy debt, positive-card uncertainty, self-loan exclusion and truthful unknown principal/net-worth result. Financial-position four tests passed. Aggregate numeric extremes and delegated ownership/RLS separate. Scoped file disposition only; whole-surface criterion verdicts pending."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/components/FinancialPositionSummary.tsx"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; src/components/FinancialPositionSummary.tsx@108c3ba1c06358fbfaf5b7778589940705ec0f17; exact unchanged tracked OID verified on #788 candidate tree23c2738dbf8abb14dda03b2e0550e3ff66e0f48f. Prior protected CI53072019699 all8 SUCCESS and exact named tests. Review checkpoint #655 comment8271145800. One canonical selector and shared Surface; definition-list labels, masked displayed amounts, incomplete known subtotal plus explicit caveat. Prior native-width protected desktop and mobile summary captures reviewed; focus, AT and all states separate. Scoped file disposition only; whole-surface criterion verdicts pending."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/components/FinancialPositionSummary.css"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; src/components/FinancialPositionSummary.css@1f3741bd38d6c94ba29ea1e51c437c85ceb100bc; exact unchanged tracked OID verified on #788 candidate tree23c2738dbf8abb14dda03b2e0550e3ff66e0f48f. Prior protected CI53072019699 all8 SUCCESS and exact named tests. Review checkpoint #655 comment8271145800. Complete three rules, adaptive intrinsic grid and value/detail weights, no fixed pixel width or parallel design system. Prior protected desktop and mobile captures show bounded structure; no global text-size/contrast certification. Scoped file disposition only; whole-surface criterion verdicts pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/financial-position.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/financial-position.test.ts@a75181ff0c8bbaaa730a9bcef28112124518e82e; exact unchanged tracked OID verified on #788 candidate tree23c2738dbf8abb14dda03b2e0550e3ff66e0f48f. Prior protected CI53072019699 all8 SUCCESS and exact named tests. Review checkpoint #655 comment8271145800. 4/4 PASS exact protected job164341486158; date cutoff, receivable/internal neutrality, interest/fee only expense, missing/prior principal uncertainty, positive card isolation, immutability and cache replacement. Scoped fixtures, not all finance invariants. Scoped file disposition only; whole-surface criterion verdicts pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/selectors.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/selectors.test.ts@d9cf961cb8e783ffa018575f0fcf1c130d25cedb; exact unchanged tracked OID verified on #788 candidate tree23c2738dbf8abb14dda03b2e0550e3ff66e0f48f. Prior protected CI53072019699 all8 SUCCESS and exact named tests. Review checkpoint #655 comment8271145800. 3/3 PASS exact protected job164341486158; canonical result equality, future date exclusion and key/identity reuse. No proof of in-place mutation safety or unbounded historical key cardinality. Scoped file disposition only; whole-surface criterion verdicts pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/iban.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; src/lib/iban.ts@27d738195b7f510d0d654f02f0fc4c8fd5b63116; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). Pure whitespace/case normalization, generic ISO-shaped modulus-97 validation, optional empty metadata, four-character outer mask and grouped formatting; account-metadata 9 actual tests. No issuer-country length promise or separate metadata authorization certification. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/limits.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; src/lib/limits.ts@e0d2ad94c32fe7e89e60f4dcc855e28693dbfbaa; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). Single shared 4 MiB constant; exact direct Vercel data/import, Express JSON, UTF-8 validation and Settings file-size consumers inspected; existing validation/historical-defect/settings source guards. UI file limit alone does not guarantee request envelope fits; server remains authoritative. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/money-edit-dialog-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/money-edit-dialog-source.test.ts@59c31bed9b4682419d19d0c9c991aa3bc554aee6; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). 3/3 PASS; shared DialogShell/MoneyInput, focus and error association, busy/reduced-motion ownership, mobile bounds/touch source checks; not runtime accessibility certification. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/shared-money-draft-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/shared-money-draft-source.test.ts@d17dee9a843bd06061ec5cd56b96382377570151; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). 2/2 PASS; reviewed raw loan amount parsing and durable legacy correction/restoration lock source ownership, not independent exhaustive numeric or persistence proof. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/temporal-money-boundaries.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/temporal-money-boundaries.test.ts@18ee6f83d35e1bd47630b5dac20e4248a7f6d127; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). 11/11 PASS; calendar bounds/leap offsets, canonical factory and input range constraints, legacy fractional-read vs new-write separation. Independent lexical cent-roundtrip gap discovered in moneyInput; do not claim complete money criterion. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/dashboard-reporting-period-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/dashboard-reporting-period-source.test.ts@87f8d94241d1675e14b7030cf07c8abb02c4e8d2; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). 4/4 PASS; selected as-of owner and history/delta/flow scoping, period controls, actual existing cross-route historical navigation guard. Source contract, not all financial-date cases. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/account-metadata.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact source manually read at integrated develop9899261cbcecab2dd5caf3b464c1648a09423de3; tests/account-metadata.test.ts@c2f45c925b5319891ea9dfe0ffa9a82543ad9473; exact unchanged tracked OID verified in current candidate. Exact named tests passed in CI53079147022 validate164364478991 (3047 total; unrelated routine full-page raster failed). 9/9 PASS; checksum/mask, stable ID and optimistic revision, migration/RLS source guards, contextual copy feedback and durable removal test linkage. Actual database enforcement and broader metadata lifecycle separately governed. Scoped file review only; criterion verdict pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/moneyInput.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact accepted source src/lib/moneyInput.ts@d585f5e10848e54066273c3ec9b9401d3146c598. Integrated #790 463f2d86f70b51db9d0766e7547909b2c7baddf8, protected CI53133163609 all8 required and direct CodeQL53133163591 SUCCESS, exact checkout e5fd663740710522bf916323986a4de6eaab46d9/tree4d4a0b1b74f68c6c9b2fc477b235d5fd057f6d5f. Source artifact18398714769 CRC, exact inventory/current digest; visual18399831695 CRC, all51 manifests and1439 PNG SHA/dimensions/source matched. Actual registered Budget/Rules lossy desktop/mobile cases both rejected before dispatch (0 attempts/writes) and valid correction proceeded to exactly one known rejected attempt, 0 writes; separate existing acknowledged receipt proof retained. Directly inspected both original rejection PNGs e97bf56f8531ebe2a357c2cc55e4860f5fe2413a5948586eec3b920b85aa928f and 5cd99bb98290eb3e24a2ed2120ed64dfe07d9cbcbf2980e188e7e2d5c7d6e5d1. Desktop alert visible/focused; mobile input invalid, alert lower in scrollable form in captured frame; same error string across resize means this is not independent proof of mobile alert focus, separate fresh-draft review pending. Existing shared focus hook scrolls alert before focusing; no persistent focus defect established. 49/49 money-input tests, 11/11 receipt tests; prior local12012 BigInt-oracle boundary cases passed. Complete corrected parser and direct moneyToCents/isSafeMoneyValue dependency inspected; lexical signed decimal intent, roundtrip, positive subtotal, untouched legacy and percentage boundary. No historical arithmetic or all API-number entrypoint claim. Scoped file review, criterion verdict pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/money-input.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact accepted source tests/money-input.test.ts@04de37b631fb91122c5ba5e6c46e8bd92edb87c7. Integrated #790 463f2d86f70b51db9d0766e7547909b2c7baddf8, protected CI53133163609 all8 required and direct CodeQL53133163591 SUCCESS, exact checkout e5fd663740710522bf916323986a4de6eaab46d9/tree4d4a0b1b74f68c6c9b2fc477b235d5fd057f6d5f. Source artifact18398714769 CRC, exact inventory/current digest; visual18399831695 CRC, all51 manifests and1439 PNG SHA/dimensions/source matched. Actual registered Budget/Rules lossy desktop/mobile cases both rejected before dispatch (0 attempts/writes) and valid correction proceeded to exactly one known rejected attempt, 0 writes; separate existing acknowledged receipt proof retained. Directly inspected both original rejection PNGs e97bf56f8531ebe2a357c2cc55e4860f5fe2413a5948586eec3b920b85aa928f and 5cd99bb98290eb3e24a2ed2120ed64dfe07d9cbcbf2980e188e7e2d5c7d6e5d1. Desktop alert visible/focused; mobile input invalid, alert lower in scrollable form in captured frame; same error string across resize means this is not independent proof of mobile alert focus, separate fresh-draft review pending. Existing shared focus hook scrolls alert before focusing; no persistent focus defect established. 49/49 money-input tests, 11/11 receipt tests; prior local12012 BigInt-oracle boundary cases passed. 49/49 actual tests; complete source inspected: ordinary commas, syntax rejects, exact signed/negative-zero, high alias negative/positive controls, subtotal representability, legacy and percentages. Scoped file review, criterion verdict pending."
     }
   ],
   "criteria": [],
