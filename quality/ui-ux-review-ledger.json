@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "444645549b335dbb34c8764571baa93be49ad880ec18d49f7b271c62248a28fb",
+  "reviewedSourceDigest": "6cda7e9dff3d023e245de213ceef2ce30465903e4509cefd399dc3e2efabebaa",
   "reviews": [
     {
       "ids": [
@@ -230,12 +230,11 @@
     },
     {
       "ids": [
-        "file:src/components/MoneyInput.tsx",
-        "file:src/lib/moneyInput.ts"
+        "file:src/components/MoneyInput.tsx"
       ],
       "verdict": "REVIEWED",
-      "evidence": "Exact unchanged tracked blobs src/components/MoneyInput.tsx@1c9d764a1dd279393f61bf7e739b2033d527e820; src/lib/moneyInput.ts@86be9ae41e143c09ae9f3143615f38d722e71176. Source artifact18252182546 compared against protected #774 artifact18247568924; full source actually reviewed. Protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237; scoped prior source/runtime evidence, not a blanket route/task verdict.",
-      "rationale": "Reviewed native decimal text input, decorative currency, invalid semantics, comma normalization, strict lexical cents and safe subtotal; unchanged imported money and separate percentage parsing. Existing amount regression and actual credit limit validation/readback; each financial consumer remains separate.",
+      "evidence": "Unchanged exact MoneyInput.tsx@1c9d764a1dd279393f61bf7e739b2033d527e820; source artifact18252182546 compared against protected #774 artifact18247568924; prior protected postmerge https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52774377237. Shared component unchanged; separate parsing owner reopened.",
+      "rationale": "Native decimal text input, decorative currency, invalid semantics and unchanged comma presentation. Parsing owner now has a separate pending review; do not infer its acceptance from unchanged presentation.",
       "findingIds": []
     },
     {
@@ -1705,6 +1704,15 @@
       "verdict": "REVIEWED",
       "evidence": "Exact full route-theme matrix artifact18333048058 checkout ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17, all96 PNG SHA/dimensions/settled collection/viewport/fixture verified. Direct actual 375x2301 full images inspected. Recurring owning markup unchanged, exact potentially shared mobile-finance-domain-layouts.css/attention-approved-target.css/savings-desktop-composition.css/savings-workflow-history.css OIDs compared identical at current develop; other subsequent delta confined to Attention/legacy confirmation/Savings checks and tracking. Current #785 actual recurring-remediation, recurring-service-brand and cadence rendered QA PASS. Exact PNG SHA256 641da8a8a19b7675a653527bf14f35b2ea39d5c82da31108c154c72c81b6d32b. Observed375x812 viewport.",
       "rationale": "Scoped baseline: full header, separate monthly estimate/next obligation and actual paid/pending/overdue meaning, two active cards with explicit due dates and account, visible payment/context actions, linked loan and actual-payment empty state, masked values. Sticky navigation overlays initial viewport and visible focus outline belongs to captured state; scroll/focus/contrast/all cadence and actual payment tasks separate.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/lib/moneyInput.ts"
+      ],
+      "verdict": "PENDING",
+      "evidence": "Exact candidate src/lib/moneyInput.ts@d585f5e10848e54066273c3ec9b9401d3146c598; local TypeScript and 12012 lexical boundary oracle checks passed (10050 accepted exact,1962 rejected); actual repository and rendered validation pending. #655.",
+      "rationale": "Reopen previously reviewed lexical input owner for discovered safe-cent aliasing. Require intended integer cents, canonical posted cents and decimal string identity to agree; subtotal must also round-trip. Preserve untouched imported precision, percentage and ordinary inputs. Do not mark accepted until exact candidate validation.",
       "findingIds": []
     }
   ],
