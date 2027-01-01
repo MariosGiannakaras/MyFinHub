@@ -74,6 +74,20 @@ describe('Desktop primary account card reconciliation (#597)',()=>{
     expect(ledger).toContain("(account==='all'||r.accountIds.includes(account))");
   });
 
+  it('preserves the complete masked identifier and copy target in the smallest mobile account cards',()=>{
+    const qa=read('../scripts/shell-dashboard-hierarchy-qa.mjs');
+    expect(desktop).toContain('@media(max-width:360px)');
+    expect(desktop).toContain('.approved-account-card .account-iban-dashboard:has(.account-iban-copy)');
+    expect(desktop).toContain('min-height:49px');
+    expect(desktop).toContain('justify-self:end');
+    expect(qa).toContain('await viewport(320,740,true)');
+    expect(qa).toContain("for(const theme of ['light','dark'])");
+    expect(qa).toContain("for(const variant of ['default','extreme'])");
+    expect(qa).toContain('value.scrollWidth<=value.clientWidth+1&&contains(text,glyphs)');
+    expect(qa).toContain('button.width>=48&&button.height>=48&&contains(outer,button)');
+    expect(qa).toContain('account.masked&&account.complete&&account.button&&account.contained&&account.separate');
+  });
+
   it('allocates the full card width to two equally sized actions and prevents absolute IBAN overlap',()=>{
     expect(desktop).toContain('grid-template-columns:repeat(2,minmax(0,1fr))');
     expect(desktop).toContain('grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)!important');
