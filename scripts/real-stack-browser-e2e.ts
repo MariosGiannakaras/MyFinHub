@@ -915,7 +915,8 @@ export async function runRealStackBrowserProof({origin,email,password,nextTotp}:
     assert(await c.call<boolean>("function(){return !document.querySelector('.settings-import-preview')&&!document.querySelector('.app-confirm-dialog[role=alertdialog]')}"),'Malformed preview exposed an actionable import confirmation.');
 
     await importFile('valid');
-    await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'valid import confirmation');
+    await waitFor("function(){const preview=document.querySelector('.app-confirm-dialog[role=alertdialog] .settings-import-preview');return Boolean(preview&&!preview.closest('[inert]'))}",'valid import confirmation');
+    assert(apiResponses.filter(item=>item.endsWith(' /api/import')).length===importResponsesAfter,'Valid preliminary preview contacted destructive import API before confirmation.');
     await clickText('.app-confirm-dialog button','Εισαγωγή');
     await waitFor("function(){return (document.querySelector('.logic-note[role=status]')?.textContent||'').includes('Η εισαγωγή ολοκληρώθηκε')}",'valid import success');
     await waitFor("async function(){const response=await fetch('/api/data',{cache:'no-store'});if(!response.ok)return false;const payload=await response.json();return payload.data?.state?.settings?.accountNames?.['qa-cash']==='Imported QA Cash'}",'persisted valid import');

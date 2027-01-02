@@ -1361,6 +1361,230 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact reviewed tests/finance-projection-chunk-source.test.ts@117995b1dd6131d5931e1a5e28d6b515ca035c7f. Exact integrated #795 protected CI53167601809 validate164642247565 SUCCESS3067/3067, all8 mandatory and direct CodeQL53167543110 SUCCESS. Source18412589134 CRC, exact checkoutfca133f522c7aecd24d4c21730dc3ac29d6ede04/tree94014f4289c646bd8ce4a8fbc8b3a7c0eadbc09a,1505 tracked, independently recomputed digestde159d91140e67a28ecefd2d782771b6e6b2b69257ca86c2d5c6e6ecd0dc33b5/current/no stale/354 pending, exact changed code/test/runner OIDs matched. Visual18413222666 CRC,51 manifests, all1457 PNG SHA and dimensions verified, exact source. Complete9/9 actual source tests; parser distinguishes eager/lazy/type-only module edges, preserves eager canonical mutation/validation and lazy finance projection, loan, lending, credit, expense-analysis ownership. Guarded actual initial bundle and card async lifecycle sources. Does not establish measured LCP or runtime task proof. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/accountRunningBalances.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged blob independently reviewed at #796 Draft (CI53262373738 validate164944104675, 3069/3069; source18451800454), reverified against integrated develop 79313b361a4d3b56d18fc51d1654283ecced3ee7 and protected CI53275252850 validate164985097183 SUCCESS3069/3069 (source18456627363, inventory1505, exact checkout d593f27b51dabfc730f53562c9894e5b70d72428). Detailed prior scoped review: https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8303265781. src/lib/accountRunningBalances.ts@5b2a7869c68ba90f0cc506b4781cfaed092bf6a9: deterministic reverse-date/id/source ordering, same-day grouped root/own-leg folding, day-close/previous-close reconciliation, omit unknown or unsafe values, selected-date scope includes all legs, no input mutation/posting. TransactionsPage visible-date memo caller inspected. Actual tests 648-transactions-balance-cash-signs6/6, functional-bugs-regression10/10, shared-purchases8/8; relevant exact assertions cover day ordering, date edit/delete, both transfer legs, mixed postings, unknown opening, shared groups and selected dates across months. Legacy malformed identifiers/extreme aggregate boundaries and full ledger criteria remain separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/expenseAnalysis.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged blob independently reviewed at #796 Draft (CI53262373738 validate164944104675, 3069/3069; source18451800454), reverified against integrated develop 79313b361a4d3b56d18fc51d1654283ecced3ee7 and protected CI53275252850 validate164985097183 SUCCESS3069/3069 (source18456627363, inventory1505, exact checkout d593f27b51dabfc730f53562c9894e5b70d72428). Detailed prior scoped review: https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8303265781. src/lib/expenseAnalysis.ts@293f81e303dcd646e74dc329052f942e3989f66c: canonical signed allocations, tuple locator/direction/fingerprint, ambiguity fail-closed, historical parent aliases, explicit refund attribution, positive income denominator and revision-checked preference-only updates. Actual finance-semantic-validation34/34 (five exact needs/wants scenarios reviewed: neutral flows/future months, component/alias/refund, mixed legacy, negative income, old-client omission and stale edits), expense-analysis-source1/1. Aggregate limits and complete API/authorization/keyboard/UI proof separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/savings.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged blob independently reviewed at #796 Draft (CI53262373738 validate164944104675, 3069/3069; source18451800454), reverified against integrated develop 79313b361a4d3b56d18fc51d1654283ecced3ee7 and protected CI53275252850 validate164985097183 SUCCESS3069/3069 (source18456627363, inventory1505, exact checkout d593f27b51dabfc730f53562c9894e5b70d72428). Detailed prior scoped review: https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8303265781. src/lib/savings.ts@aeaea6fa941a499665ef8951f1bd4eed30f42572: legacy effective semantics and explicit source precedence, note fallback only after canonical saving kind, deterministic history, period cutoff matches monthlyFlow current-month-only contract, mechanism-only copy, no posting. Actual savings10/10 including kept semantics, long whitespace, source distinction, dated transfers and note precedence. SavingsPage and operationalReportSnapshot calls checked. Future selected-period policy and aggregate precision are broader contract concerns, not a new verdict. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/savingsGoals.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged blob independently reviewed at #796 Draft (CI53262373738 validate164944104675, 3069/3069; source18451800454), reverified against integrated develop 79313b361a4d3b56d18fc51d1654283ecced3ee7 and protected CI53275252850 validate164985097183 SUCCESS3069/3069 (source18456627363, inventory1505, exact checkout d593f27b51dabfc730f53562c9894e5b70d72428). Detailed prior scoped review: https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8303265781. src/lib/savingsGoals.ts@3b33a5ab85b7953b441bdde8b026f1cb6ba900e6: valid civil deadline, expired unchanged allowed, shared positive savings-account balances at as-of, bounded goal progress, no write. Actual savings-goals5/5: bank subtype and negative funds, malformed/expired dates, future transfer cutoff and unchanged input. SavingsPage periodEndDate caller inspected. Imported malformed values and full scenario/UI contract separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/goalProjections.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged blob independently reviewed at #796 Draft (CI53262373738 validate164944104675, 3069/3069; source18451800454), reverified against integrated develop 79313b361a4d3b56d18fc51d1654283ecced3ee7 and protected CI53275252850 validate164985097183 SUCCESS3069/3069 (source18456627363, inventory1505, exact checkout d593f27b51dabfc730f53562c9894e5b70d72428). Detailed prior scoped review: https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8303265781. src/lib/goalProjections.ts@c7036f36b28213f59348125bf06b722b6cd97377: advisory shared pool, finite civil date checks, integer-cent validation, no-date/overdue/reached status, bounded 90-day known obligations, scenario overflow rejection, no posted amounts. Actual goal-projections5/5: exact scenario amounts, small cent, undated/overdue, overflow and malformed inputs, input/ledger unchanged. Extreme aggregate forecast and complete economic assumptions/UI remain separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/forecastPresentation.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged blob independently reviewed at #796 Draft (CI53262373738 validate164944104675, 3069/3069; source18451800454), reverified against integrated develop 79313b361a4d3b56d18fc51d1654283ecced3ee7 and protected CI53275252850 validate164985097183 SUCCESS3069/3069 (source18456627363, inventory1505, exact checkout d593f27b51dabfc730f53562c9894e5b70d72428). Detailed prior scoped review: https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8303265781. src/lib/forecastPresentation.ts@e80abeb7b8f6ecdb7e76fcaff8a0bfd629995631: nominal versus shortened horizon, all four source labels, actual linked scheduled event date/absence, distinct recurring/loan/scheduled/dated grouping; no finance mutation. Actual time-aware-finance18/18, forecast-scenarios10/10, forecast-calendar-boundary-source2/2; exact relevant assertions for 9999 boundary, missing link, actual future date and group separation checked. No full runtime contrast/accessibility or all consumer verdict. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/savings.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged blob independently reviewed at #796 Draft (CI53262373738 validate164944104675, 3069/3069; source18451800454), reverified against integrated develop 79313b361a4d3b56d18fc51d1654283ecced3ee7 and protected CI53275252850 validate164985097183 SUCCESS3069/3069 (source18456627363, inventory1505, exact checkout d593f27b51dabfc730f53562c9894e5b70d72428). Detailed prior scoped review: https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8303265781. tests/savings.test.ts@9b33e0f0fa2914dfc0d0abed81e8559d01c00a61 — 10/10, synthetic finance fixtures, actual savings/expense classification and kept branch, long whitespace fallback, distinct mechanisms, current cutoff, user note vs mechanism, immutable source concerns covered only by asserted behavior. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/savings-goals.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged blob independently reviewed at #796 Draft (CI53262373738 validate164944104675, 3069/3069; source18451800454), reverified against integrated develop 79313b361a4d3b56d18fc51d1654283ecced3ee7 and protected CI53275252850 validate164985097183 SUCCESS3069/3069 (source18456627363, inventory1505, exact checkout d593f27b51dabfc730f53562c9894e5b70d72428). Detailed prior scoped review: https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8303265781. tests/savings-goals.test.ts@98eb8d345b18811667b714e1ca07f17abca33036 — 5/5, synthetic account categories and snapshot, malformed/expired/deadline clearing, positive pool and future transfer, input preservation/bounded progress. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/goal-projections.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged blob independently reviewed at #796 Draft (CI53262373738 validate164944104675, 3069/3069; source18451800454), reverified against integrated develop 79313b361a4d3b56d18fc51d1654283ecced3ee7 and protected CI53275252850 validate164985097183 SUCCESS3069/3069 (source18456627363, inventory1505, exact checkout d593f27b51dabfc730f53562c9894e5b70d72428). Detailed prior scoped review: https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8303265781. tests/goal-projections.test.ts@095fe22e67b4bd04f51e5dc554d37a271bb14d8d — 5/5, synthetic scheduled obligation, exact scenario, no posting, one-cent, all date statuses, unsafe accumulated/custom input and invalid date cases. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/expense-analysis-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged blob independently reviewed at #796 Draft (CI53262373738 validate164944104675, 3069/3069; source18451800454), reverified against integrated develop 79313b361a4d3b56d18fc51d1654283ecced3ee7 and protected CI53275252850 validate164985097183 SUCCESS3069/3069 (source18456627363, inventory1505, exact checkout d593f27b51dabfc730f53562c9894e5b70d72428). Detailed prior scoped review: https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8303265781. tests/expense-analysis-source.test.ts@038309836d6362e74712927767ff0cbf91020aa5 — 1/1, source guard pins Reports ownership, durable writer, privacy, uncertain write blocking and regression registration; not independent runtime proof. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/forecast-calendar-boundary-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Exact unchanged blob independently reviewed at #796 Draft (CI53262373738 validate164944104675, 3069/3069; source18451800454), reverified against integrated develop 79313b361a4d3b56d18fc51d1654283ecced3ee7 and protected CI53275252850 validate164985097183 SUCCESS3069/3069 (source18456627363, inventory1505, exact checkout d593f27b51dabfc730f53562c9894e5b70d72428). Detailed prior scoped review: https://github.com/MariosGiannakaras/MyFinHub/issues/655#issuecomment-8303265781. tests/forecast-calendar-boundary-source.test.ts@8c7a281d0bac1c3687ea1b7cd3d9aaf453e99449 — 2/2, source guard pins bounded calendar owner and partial display, unavailable scenario/snooze actions, rendered registry; not independent runtime proof. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/persistenceQueue.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/persistenceQueue.ts@ee6a528628a82117e9cf278262e0c3a65b834457. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Reload generation/epoch gating and maintenance/read-only supersession; FIFO writes and exact individual receipts; first rejection drops dependent queue entries, explicit later enqueue only; useFinance constructs SequentialQueue with auth-bound callback. Actual persistence-queue19/19 tests cover ordering, no-op/idle, conflicts, failed and dropped receipts, stale GET and backup/import boundaries. LatestValueQueue reserves undefined as sentinel; no arbitrary generic input contract claimed. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/persistencePayload.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/persistencePayload.ts@09d62273f5d6f008c614abeff74d385ee38cd419. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Single mutable payload owner exposes state and updatedAt only, no immutable seed. Actual api-payload1/1 checks exact structure and serialized seed exclusion; API validation/authorization independent. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/databaseSaveActivity.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/databaseSaveActivity.ts@4282506bab9120c4d59a870752da57e9b5725852. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Receipt-driven pending count, failure state, completion on queue drain, reset and retired-scope assertions around dispatch/result; actual save-progress-model4/4 and bulk-auth-artwork18/18 cover overlapping success/failure, uncertain aggregate readback, recovery and stale completion while new scope has live work. Caller/observer failures outside these cases not asserted. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/historyView.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/historyView.ts@402047c7dee6e1fbcca4359c94dcce09e60a0b99. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Read-only snapshot classification, unique child traversal, cycle bounds, server-supplied undo/redo depth and exact target paths; HistoryDialog displays bounded list and useFinance rechecks current revision and history before actual navigation. Actual history-view6/6 covers bounded ancestors/redo, duplicates, forks, missing active point and feedback. Malformed classification labels outside tested graph shapes and all API barriers separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/localCvvFormat.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/localCvvFormat.ts@96271a0bd983573bd5fb2cf7d2128f1133192ab8. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Narrow legacy compatibility normalizer trims and accepts 3/4 decimal digits, rejects other lengths/characters. Actual local-cvv-vault3/3 tests legacy read format and no new local-write or network path in compatibility vault. Does not change strict server-side new CVV contract or certify full vault security. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/receivableCashDirection.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/receivableCashDirection.ts@3778e93420bb557e0a09270b8d6236e021209ff6. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Pure signed cash-direction mapping, outgoing lending/loan payment, incoming repayment, neutral writeoff and other kinds; does not determine spending. Actual 648-transactions-balance-cash-signs6/6 includes direction/flow distinction and Dashboard/Transactions source assertions. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/recurringFinanceAssetOutcome.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/recurringFinanceAssetOutcome.ts@db037e94d56c205ae7e5a5c1420c288f537b5f30. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Single shared strict finance rejection predicate alias avoids diverging cleanup policy. Actual 649-recurring-finance-asset-partial-commit10/10 and finance-write-receipt-no-replay11/11 distinguish server-proven revision rejection from unknown/5xx/network, prevent speculative deletion or replay. Storage authorization/complete lifecycle separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/artworkMutationLock.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/artworkMutationLock.ts@21351de33a81246046cf88cfa4efa57fe9a45db2. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Feature-detected secure-context Web Locks lazy boundary with auth-scope check in unsupported-browser path; provider and recurring clients own target guards. Actual 649-bulk-auth-artwork-recovery18/18 includes simulated lock conflicts and deferred acquisition with auth retirement. Native cross-tab and durable intent recovery remain separate evidence. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/artworkWebLock.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/artworkWebLock.ts@cdac95f93cca6d96daaf38ede02ea1d0553f62a5. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Nonblocking target exclusion, check scope after acquisition; uncertain result rejects editor promptly while lock remains until auth reset and subscription unsubscribes; no browser storage. Actual bulk-auth-artwork18/18 includes provider/recurring upload/release lock separation and retire/retry; full native/browser security proof separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/providerAssetUrl.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/providerAssetUrl.ts@9c776b0301a5f460a2073133fa693f7a6092486b. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Parsed URL scheme boundary: HTTPS or explicit loopback HTTP; malformed/non-HTTP rejected. Shared provider and recurring consumers; actual financial-providers11/11 verifies HTTPS, localhost, IPv4/IPv6 loopback, remote HTTP and javascript/malformed. Storage path provenance and authorization independent. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/persistence-queue.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/persistence-queue.test.ts@2b388b2881cdeb08f50a1e9df9c938278568cc12. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Actual19/19; deferred synthetic operations verify coalescing versus FIFO, exact per-mutation receipts, failure/drop and explicit fresh write, remote revision, epoch/request gating, no-op and exclusive maintenance; no production persistence. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/api-payload.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/api-payload.test.ts@4c836a47948f68595cf65a0c7dfc9e07a5ca6b2c. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Actual1/1; synthetic document tests exact mutable payload and serialized immutable-seed exclusion, not API authorization. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/history-view.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/history-view.test.ts@b794588319e600dfe13f98222a3125a002280474. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Actual6/6; synthetic cursor/branch fixtures verify positions, feedback, bounded multi-step routes, detached/forked/duplicate/missing/truncated input; actual server navigation and import/vault barriers separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/local-cvv-vault.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/local-cvv-vault.test.ts@5b3b1ceafc867615202e5a96e5d3c78ec5e7a046. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Actual3/3; synthetic legacy read values and exact source guards for authenticated local compatibility, AES-GCM decrypt and no new encryption/save or network/localStorage path; source assertion not runtime vault security certification. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/649-bulk-auth-artwork-recovery.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/649-bulk-auth-artwork-recovery.test.ts@324a0e8f74125e1023fc70093918da1463572491. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Actual18/18; isolated module globals restored, deferred bodies/readback and scope retirement, current authorization events, simulated cross-tab lock exclusion/uncertain result/retire, source guards of initiating scopes and native QA registration. Simulated lock is not physical browser evidence. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/649-recurring-finance-asset-partial-commit.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/649-recurring-finance-asset-partial-commit.test.ts@f64c460e755ff2ebab635ca25e0e68721701e9e7. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Actual10/10; typed synthetic precommit versus uncertain error cases, source guards for readiness before upload, no replay, durable receipt, targeted rendered suite registration and current geometry assertions; source review not separate runtime acceptance. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/importPreview.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Draft #797 25411208ba59136368d3cea242de9511c46dfc7f, actual CI53282722325 validate165008916510 SUCCESS3072/3072 (379/379), import-preview8/8, direct CodeQL53282722331 SUCCESS. Source18458204951 CRC; exact checkout60c49bfe7506fc895a63bf72a57444b9dfe2e191/tree15d1039036ebad497eda236bf1639b5cb872d624, inventory1505 and all818 source/254 config/27 platform/412 UI OIDs independently verified. Complete exact source@418437b0f1280c0f5ff3d031b5fb254965d32ddb reviewed: bounded JSON envelope/schema/timestamp; effective seed-only overrides and tombstones; custom preservation, raw duplicate warnings including hidden seeds, distinct legacy/event identity, account merge precedence, stable-ID comparison, snapshot comparison, preliminary read-only indicators; no authoritative validation or import execution. Actual guard compares canonical owners, custom/orphan overlays, duplicate warnings and input immutability. Full malformed relationship/resource bounds, all warning semantics, and actual Settings interaction evidence separate. Scoped file review, whole criterion pending."
     }
   ],
   "criteria": [],

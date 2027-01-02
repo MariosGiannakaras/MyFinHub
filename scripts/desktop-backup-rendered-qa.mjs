@@ -170,7 +170,7 @@ try{
         const opened=await c.call("function(){const row=[...document.querySelectorAll('.desktop-backup-entry')].find(el=>el.textContent.includes('Επαληθευμένο (SHA-256)'));const button=row?.querySelector('button');if(!button||button.disabled)return false;button.click();return true}");
         assert(opened,'valid restore action enabled');
         try{
-          await wait("function(){return Boolean(document.querySelector('[role=alertdialog]')&&document.querySelector('.settings-import-preview'))}",'destructive restore confirmation with validated JSON preview');
+          await wait("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog] .settings-import-preview'))}",'destructive restore confirmation with validated JSON preview');
         }catch(error){
           const diagnostic=await c.call("function(){return {preview:document.querySelector('.settings-import-preview')?.textContent||'',feedback:[...document.querySelectorAll('.operation-feedback')].map(node=>node.textContent||''),dialog:Boolean(document.querySelector('[role=alertdialog]'))}}");
           const failed=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});

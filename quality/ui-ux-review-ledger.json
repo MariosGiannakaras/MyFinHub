@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "5e5fcb520893b920f51b172e7e24c10bfd0c9a205e1561501cfd676eff313dfe",
+  "reviewedSourceDigest": "5bd09500c11e1d4fb18d34c0682fe4c8409d55c816bfa6c9581861ad1e8b8c35",
   "reviews": [
     {
       "ids": [
@@ -219,7 +219,6 @@
     },
     {
       "ids": [
-        "file:src/components/ConfirmDialog.tsx",
         "file:src/components/DialogShell.tsx",
         "file:src/components/MoneyEditDialog.tsx"
       ],
@@ -543,7 +542,6 @@
     },
     {
       "ids": [
-        "file:src/styles/confirm-dialog.css",
         "file:src/styles/money-edit-dialog.css"
       ],
       "verdict": "REVIEWED",
@@ -575,12 +573,11 @@
     },
     {
       "ids": [
-        "file:src/lib/historyView.ts",
-        "file:src/lib/importPreview.ts"
+        "file:src/lib/historyView.ts"
       ],
       "verdict": "REVIEWED",
-      "evidence": "Full source read on 87e62161f3183aa2b3bbec94bdeccaff6677d318; exact unchanged OIDs verified against focused inventory18258679469: src/lib/historyView.ts@402047c7dee6e1fbcca4359c94dcce09e60a0b99; src/lib/importPreview.ts@405a5321c3e2df75e85d8e642413a02a5cf3c05e. Protected #775 validate163377507923/52783305703 and focused52794300640.",
-      "rationale": "Server-authoritative history classifications and bounded reachable maps, ambiguous/duplicate rejection, explicit pending/conflict status; preview-only envelope/schema/date and account override identity, duplicate and linked-reference comparisons, no import authority. History-view6/import-preview5; API validation and actual replacement tasks separate. Scoped file review, not universal task acceptance.",
+      "evidence": "Full exact source src/lib/historyView.ts@402047c7dee6e1fbcca4359c94dcce09e60a0b99 reviewed and unchanged against source18458400766, initial #797 CI53278904091 validate164996813858 SUCCESS3069/3069 (history-view6/6); prior protected #775 validate163377507923/52783305703 and focused52794300640. Import preview file reopened for changed source and separate proof.",
+      "rationale": "Server-authoritative history classifications and bounded reachable maps, ambiguous/duplicate navigation rejection, explicit pending/conflict status; actual history-view6/6. API barriers, malformed classification outside tested shapes and actual replacement tasks separate. Scoped file review, not universal task acceptance.",
       "findingIds": []
     },
     {
@@ -1992,6 +1989,19 @@
       "evidence": "Complete exact source src/components/CategoryIconAssignmentWorkspace.tsx@1f7081da069ed3e34020cbd47f43a5d761ac7ab9. Exact integrated #795 protected CI53167601809 validate164642247565 SUCCESS3067/3067, all8 mandatory and direct CodeQL53167543110 SUCCESS. Source18412589134 CRC, exact checkoutfca133f522c7aecd24d4c21730dc3ac29d6ede04/tree94014f4289c646bd8ce4a8fbc8b3a7c0eadbc09a,1505 tracked, independently recomputed digestde159d91140e67a28ecefd2d782771b6e6b2b69257ca86c2d5c6e6ecd0dc33b5/current/no stale/354 pending, exact changed code/test/runner OIDs matched. Visual18413222666 CRC,51 manifests, all1457 PNG SHA and dimensions verified, exact source.",
       "rationale": "Complete corrected source reviewed. Shared contextual picker, separate pack choices, per-target color helpers, category/subcategory display and exact transient tuple identity. Actual unified-workspace-source7/7, taxonomy and icon-packs browser QA pass; new three direct screenshots first child273x66 SHA8075fd792396c049c687b4e044ded95ee4cb788d6e95058ce9f6b0f1fee6b165, second child273x65 SHAe8309499d966e9e268dd783d460a8a7eb2531aa655460ef9816fa0308b5b75fa, parent552x63 SHAeac85eb478a4c60609a6adb5924af6716bb7d76028c66e2aad81ba0a970caa39. Actual exact expanded row and single panel assertions; automatic icon retained, no persisted preference writes. Scoped transient editor and source review only; persisted ambiguous preference keys, mixed-client lifecycle, all task/keyboard/contrast states explicitly unresolved.",
       "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/ConfirmDialog.tsx",
+        "file:src/styles/confirm-dialog.css",
+        "file:src/pages/SettingsPage.tsx"
+      ],
+      "verdict": "PENDING",
+      "evidence": "FP-116 corrected product/guard candidate, actual protected rendered acceptance pending. See latest STATUS and #797.",
+      "rationale": "Reopen changed shared primitive and style dispositions; SettingsPage whole-file review remains pending. Do not equate proposed fix or source presence with accessible rendered acceptance.",
+      "findingIds": [
+        "FP-116"
+      ]
     }
   ],
   "findings": [
@@ -2113,6 +2123,13 @@
       "verdict": "FIXED",
       "evidence": "Original https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52965357344/artifacts/18330865230 direct 320 light/dark Savings type label clipped. First candidate https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52970003731 actual Savings/matrix PASS but direct images18332176223 and revealed320 focused18331781840 showed date glyphs touching copy; source failed temporary workflow blank EOF. Final exact ac03ccaf45dbb6d3a5d3b44141ba9d79cd727c5d/tree8da4c883156950f57e93fafce94a41f9e1b27e17 https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912 all3 jobs SUCCESS: source30/30 across4,103 prior patterns/109 guards, build/hard budgets PASS, CSS568157 bytes reduction5245 >=5120. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333296685 CRC exact checkout/tree,38 PNGs decoded, eight actual viewport/theme receipts with16 masked/revealed rows, full labels, single-line date/amount Range containment, >=4px separation and stable identity. Direct320 light revealed/dark masked inspected. https://github.com/MariosGiannakaras/MyFinHub/actions/runs/52973612912/artifacts/18333048058 CRC exact checkout/tree, all96 SHA/dimensions/observed viewport/settled paint/coverage verified; all four complete 320/375 light/dark Savings captures directly inspected in native-resolution sections.",
       "resolution": "Remove forced label ellipsis, wrap copy, use intrinsic date and amount tracks and remove redundant fixed responsive tracks. Preserve finance/privacy/history semantics and original task guards; actual source and full rendered proof passed. Protected integration remains pending."
+    },
+    {
+      "id": "FP-116",
+      "severity": "high",
+      "verdict": "OPEN",
+      "evidence": "Protected #797 CI53284184084 actual Settings passes but original artifact18460896750 custom-scope screenshots desktop1440x1000 SHA29e64f8fcfbf6f151392c1bac48d99719addc82961c3d42769ac25230961136b/mobile375x812 SHA4ae305f71a8b5a7ecf4dd0be6ad9bccea6648c8f17eb022958998de17f4004ac directly show detailed replacement comparison obscured behind destructive modal. Source SettingsPage f09c01d469e3ff595bb325d20dceecc7cef9c402 mounted preview in inert background while confirmation opened; cancel cleared preview. DOM text assertion did not prove visible content.",
+      "resolution": "Candidate moves unchanged detailed comparison inside optional keyboard-focusable ConfirmDialog region, makes warning and details scroll-accessible and actions sticky only in this variant; actual protected geometry, keyboard, native restore and direct screenshot review pending. Preserve cancel, revision, server validation and explicit replacement safety."
     }
   ]
 }
