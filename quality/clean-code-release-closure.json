@@ -1577,6 +1577,22 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact reviewed tests/649-recurring-finance-asset-partial-commit.test.ts@f64c460e755ff2ebab635ca25e0e68721701e9e7. Draft #797 2c7250772560284d354d75a6e9250296ce31abd6, source CI53278904091 validate164996813858 SUCCESS3069/3069 (379/379), source18458400766 CRC, exact checkout2103ca3f5256eab719bdca1f88946429c585f4f6/tree2a49ff216b1a56a45a864cc5e13a263d5544d002, inventory1505 and exact source/config/platform/UI OIDs independently verified. Actual10/10; typed synthetic precommit versus uncertain error cases, source guards for readiness before upload, no replay, durable receipt, targeted rendered suite registration and current geometry assertions; source review not separate runtime acceptance. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/importPreview.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Draft #797 25411208ba59136368d3cea242de9511c46dfc7f, actual CI53282722325 validate165008916510 SUCCESS3072/3072 (379/379), import-preview8/8, direct CodeQL53282722331 SUCCESS. Source18458204951 CRC; exact checkout60c49bfe7506fc895a63bf72a57444b9dfe2e191/tree15d1039036ebad497eda236bf1639b5cb872d624, inventory1505 and all818 source/254 config/27 platform/412 UI OIDs independently verified. Complete exact source@418437b0f1280c0f5ff3d031b5fb254965d32ddb reviewed: bounded JSON envelope/schema/timestamp; effective seed-only overrides and tombstones; custom preservation, raw duplicate warnings including hidden seeds, distinct legacy/event identity, account merge precedence, stable-ID comparison, snapshot comparison, preliminary read-only indicators; no authoritative validation or import execution. Actual guard compares canonical owners, custom/orphan overlays, duplicate warnings and input immutability. Full malformed relationship/resource bounds, all warning semantics, and actual Settings interaction evidence separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/649-import-preview.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Draft #797 25411208ba59136368d3cea242de9511c46dfc7f, actual CI53282722325 validate165008916510 SUCCESS3072/3072 (379/379), import-preview8/8, direct CodeQL53282722331 SUCCESS. Source18458204951 CRC; exact checkout60c49bfe7506fc895a63bf72a57444b9dfe2e191/tree15d1039036ebad497eda236bf1639b5cb872d624, inventory1505 and all818 source/254 config/27 platform/412 UI OIDs independently verified. Complete exact source@30ae86199c562bf57106358aff9be157e5ca9940 reviewed: synthetic fixture, original preview and stable-ID comparison immutability, account field merge, both deletion representations and seed/custom override scope, hidden seed duplicate warning, malformed envelope/version/timestamp, Settings and browser source guards. Actual 8/8. Source guard is not runtime proof; actual desktop/mobile preview/cancel remains pending. Scoped file review, whole criterion pending."
     }
   ],
   "criteria": [],

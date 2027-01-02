@@ -2407,6 +2407,26 @@
         "https://github.com/MariosGiannakaras/MyFinHub/pull/795",
         "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
       ]
+    },
+    {
+      "id": "FP-115",
+      "title": "Import preview must preserve custom rows outside seeded overlay scope",
+      "category": "domain-data",
+      "severity": "medium",
+      "rootCause": "The preliminary replacement comparison combined seeded and custom legacy/recurring records before applying seeded overrides and tombstones. Orphan overlays could hide custom rows or misstate active recurring counts, and hidden seeded duplicates still require warnings.",
+      "prevention": "Apply replacement overrides and tombstones only to seed rows, then append custom rows; detect raw duplicate IDs independently of visibility. Keep preliminary comparison read-only and preserve authoritative server validation. Regression compares effective legacy and active recurring owners for array/record tombstones, seed versus custom overrides, hidden duplicate warnings, unchanged input and actual Settings file-input preview/cancel. Unit guard passed; protected rendered proof remains a separate acceptance gate.",
+      "paths": [
+        "src/lib/importPreview.ts",
+        "src/pages/SettingsPage.tsx",
+        "scripts/settings-tabs-qa.mjs"
+      ],
+      "guards": [
+        "tests/649-import-preview.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/797",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
     }
   ]
 }
