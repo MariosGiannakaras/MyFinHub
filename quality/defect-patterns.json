@@ -2414,7 +2414,7 @@
       "category": "domain-data",
       "severity": "medium",
       "rootCause": "The preliminary replacement comparison combined seeded and custom legacy/recurring records before applying seeded overrides and tombstones. Orphan overlays could hide custom rows or misstate active recurring counts, and hidden seeded duplicates still require warnings.",
-      "prevention": "Apply replacement overrides and tombstones only to seed rows, then append custom rows; detect raw duplicate IDs independently of visibility. Keep preliminary comparison read-only and preserve authoritative server validation. Regression compares effective legacy and active recurring owners for array/record tombstones, seed versus custom overrides, hidden duplicate warnings, unchanged input and actual Settings file-input preview/cancel. Unit guard passed; protected rendered proof remains a separate acceptance gate.",
+      "prevention": "Apply replacement overrides and tombstones only to seed rows, then append custom rows; detect raw duplicate IDs independently of visibility. Keep preliminary comparison read-only and preserve authoritative server validation. Regression compares effective legacy and active recurring owners for array/record tombstones, seed versus custom overrides, hidden duplicate warnings, unchanged input and actual Settings file-input preview/cancel. Unit guard and protected actual desktop/mobile rendered preview/cancel passed in #797 CI53291832102; preserve explicit confirmation and server authority.",
       "paths": [
         "src/lib/importPreview.ts",
         "src/pages/SettingsPage.tsx",
@@ -2422,6 +2422,32 @@
       ],
       "guards": [
         "tests/649-import-preview.test.ts"
+      ],
+      "evidence": [
+        "https://github.com/MariosGiannakaras/MyFinHub/pull/797",
+        "https://github.com/MariosGiannakaras/MyFinHub/issues/655"
+      ]
+    },
+    {
+      "id": "FP-116",
+      "title": "Destructive confirmation must expose material comparison inside its active dialog",
+      "category": "ui-shared",
+      "severity": "high",
+      "rootCause": "Settings mounted detailed import comparison in the workspace while immediately opening an alertdialog. Shared modal focus isolation made the background inert and backdrop blur obscured material replacement counts. Prior browser checks verified DOM presence rather than painted readable active-dialog content.",
+      "prevention": "Render the complete comparison inside the existing shared confirmation, before its actions, with a named keyboard-focusable review region. Preserve warning visibility, safe initial Cancel, reachable actions at short viewports, revision/single-flight and server validation. Actual guard requires non-inert active-dialog scope, exact custom counts, Shift+Tab review access and Tab back to Cancel, Range geometry/hit-testing for every warning/row after scrolling, bounded controls at desktop/mobile/320x500 dark, and cancel clears file without submission. Native restore and isolated Real Stack retain explicit confirmation and no import API before it. Source and protected actual evidence passed in #797; do not treat DOM presence as visibility.",
+      "paths": [
+        "src/components/ConfirmDialog.tsx",
+        "src/styles/confirm-dialog.css",
+        "src/pages/SettingsPage.tsx",
+        "scripts/settings-tabs-qa.mjs",
+        "scripts/desktop-backup-rendered-qa.mjs",
+        "scripts/final-screenshots-qa.mjs",
+        "scripts/real-stack-browser-e2e.ts"
+      ],
+      "guards": [
+        "tests/649-import-preview.test.ts",
+        "tests/confirm-dialog-source.test.ts",
+        "tests/dialog-shell-source.test.ts"
       ],
       "evidence": [
         "https://github.com/MariosGiannakaras/MyFinHub/pull/797",

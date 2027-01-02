@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "5bd09500c11e1d4fb18d34c0682fe4c8409d55c816bfa6c9581861ad1e8b8c35",
+  "reviewedSourceDigest": "fdbd1134b1ae07ccd504700bd9e539cbc04fcf8092a5a4128c3cb81edf6fb80e",
   "reviews": [
     {
       "ids": [
@@ -1992,16 +1992,35 @@
     },
     {
       "ids": [
-        "file:src/components/ConfirmDialog.tsx",
-        "file:src/styles/confirm-dialog.css",
         "file:src/pages/SettingsPage.tsx"
       ],
       "verdict": "PENDING",
-      "evidence": "FP-116 corrected product/guard candidate, actual protected rendered acceptance pending. See latest STATUS and #797.",
-      "rationale": "Reopen changed shared primitive and style dispositions; SettingsPage whole-file review remains pending. Do not equate proposed fix or source presence with accessible rendered acceptance.",
+      "evidence": "FP-116 scoped replacement preview fix accepted on exact SettingsPage@5dc27f436f41cfaf4e17e30f1fe627f3d3dd86d7. Accepted exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023, Desktop Backup53291831953 and isolated Real Stack53291831980 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, all818 source/254 config/27 platform/412 UI OIDs matched. Visual18463114132 CRC,50 focused manifests1436 PNG plus24 baseline PNG, all SHA/dimensions/source matched. Direct actual desktop1440x1000 SHA38c6cd4b3dd4e4a20edfe9c7e26c19b7784a1a2cd52418c0e12c99252b0147e8, mobile375x812 SHA0e4d32972b98be1469caef5020182be566de386534eff8bfbce75422c0195e52, short320x500 dark SHA981b63071d6404664e64b733eb89abc2e8712fcf7109956d2081ad68fa4de752 inspected. Actual keyboard, exact counts, every warning/row range/hit testing, modal containment/actions and cancel cleanup passed. Short capture deliberately scrolled; all rows/warning reachable by actual guard. Integrated developc0eb26ae38f3176a8bd181c211536ee01f46ffac all15 changed blobs match protected inventory.",
+      "rationale": "Complete SettingsPage whole-file disposition remains pending; this receipt accepts only the confirmed import visibility defect.",
       "findingIds": [
         "FP-116"
       ]
+    },
+    {
+      "ids": [
+        "file:src/components/ConfirmDialog.tsx",
+        "file:src/styles/confirm-dialog.css"
+      ],
+      "verdict": "FIXED",
+      "evidence": "Complete exact reviewed src/components/ConfirmDialog.tsx@967ebc2f993bbab611765b9efd6ce3e68f5ecc12 and src/styles/confirm-dialog.css@aabbe745499220211e10615a46f81fc42269d451. Accepted exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023, Desktop Backup53291831953 and isolated Real Stack53291831980 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, all818 source/254 config/27 platform/412 UI OIDs matched. Visual18463114132 CRC,50 focused manifests1436 PNG plus24 baseline PNG, all SHA/dimensions/source matched. Direct actual desktop1440x1000 SHA38c6cd4b3dd4e4a20edfe9c7e26c19b7784a1a2cd52418c0e12c99252b0147e8, mobile375x812 SHA0e4d32972b98be1469caef5020182be566de386534eff8bfbce75422c0195e52, short320x500 dark SHA981b63071d6404664e64b733eb89abc2e8712fcf7109956d2081ad68fa4de752 inspected. Actual keyboard, exact counts, every warning/row range/hit testing, modal containment/actions and cancel cleanup passed. Short capture deliberately scrolled; all rows/warning reachable by actual guard. Integrated developc0eb26ae38f3176a8bd181c211536ee01f46ffac all15 changed blobs match protected inventory.",
+      "rationale": "Shared alertdialog composition, useId/error, safe cancel, motion/busy and explicit tone preserved. Optional named focusable details region and scoped sticky footer/scroll/header warning; old confirmation callers unchanged. Actual desktop/mobile/short viewport review, native restore and keyboard evidence. All other caller states, forced colors, zoom and AT remain separate; no whole-task verdict.",
+      "findingIds": [
+        "FP-116"
+      ]
+    },
+    {
+      "ids": [
+        "file:src/lib/importPreview.ts"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/importPreview.ts@418437b0f1280c0f5ff3d031b5fb254965d32ddb. Actual import-preview9/9. Accepted exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023, Desktop Backup53291831953 and isolated Real Stack53291831980 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, all818 source/254 config/27 platform/412 UI OIDs matched. Visual18463114132 CRC,50 focused manifests1436 PNG plus24 baseline PNG, all SHA/dimensions/source matched. Direct actual desktop1440x1000 SHA38c6cd4b3dd4e4a20edfe9c7e26c19b7784a1a2cd52418c0e12c99252b0147e8, mobile375x812 SHA0e4d32972b98be1469caef5020182be566de386534eff8bfbce75422c0195e52, short320x500 dark SHA981b63071d6404664e64b733eb89abc2e8712fcf7109956d2081ad68fa4de752 inspected. Actual keyboard, exact counts, every warning/row range/hit testing, modal containment/actions and cancel cleanup passed. Short capture deliberately scrolled; all rows/warning reachable by actual guard. Integrated developc0eb26ae38f3176a8bd181c211536ee01f46ffac all15 changed blobs match protected inventory.",
+      "rationale": "Bounded preliminary envelope validation, read-only canonical seed overlays, retained custom entries and raw duplicate warnings, stable-ID comparison, snapshot comparison. Actual file input and correct +1 transaction/+1 active recurring result and cancel. No full server-validation claim, no actual replacement in rendered Settings fixture, no whole-task verdict.",
+      "findingIds": []
     }
   ],
   "findings": [
@@ -2127,9 +2146,9 @@
     {
       "id": "FP-116",
       "severity": "high",
-      "verdict": "OPEN",
-      "evidence": "Protected #797 CI53284184084 actual Settings passes but original artifact18460896750 custom-scope screenshots desktop1440x1000 SHA29e64f8fcfbf6f151392c1bac48d99719addc82961c3d42769ac25230961136b/mobile375x812 SHA4ae305f71a8b5a7ecf4dd0be6ad9bccea6648c8f17eb022958998de17f4004ac directly show detailed replacement comparison obscured behind destructive modal. Source SettingsPage f09c01d469e3ff595bb325d20dceecc7cef9c402 mounted preview in inert background while confirmation opened; cancel cleared preview. DOM text assertion did not prove visible content.",
-      "resolution": "Candidate moves unchanged detailed comparison inside optional keyboard-focusable ConfirmDialog region, makes warning and details scroll-accessible and actions sticky only in this variant; actual protected geometry, keyboard, native restore and direct screenshot review pending. Preserve cancel, revision, server validation and explicit replacement safety."
+      "verdict": "FIXED",
+      "evidence": "Protected #797 CI53284184084 actual Settings passes but original artifact18460896750 custom-scope screenshots desktop1440x1000 SHA29e64f8fcfbf6f151392c1bac48d99719addc82961c3d42769ac25230961136b/mobile375x812 SHA4ae305f71a8b5a7ecf4dd0be6ad9bccea6648c8f17eb022958998de17f4004ac directly show detailed replacement comparison obscured behind destructive modal. Source SettingsPage f09c01d469e3ff595bb325d20dceecc7cef9c402 mounted preview in inert background while confirmation opened; cancel cleared preview. DOM text assertion did not prove visible content. Accepted exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023, Desktop Backup53291831953 and isolated Real Stack53291831980 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, all818 source/254 config/27 platform/412 UI OIDs matched. Visual18463114132 CRC,50 focused manifests1436 PNG plus24 baseline PNG, all SHA/dimensions/source matched. Direct actual desktop1440x1000 SHA38c6cd4b3dd4e4a20edfe9c7e26c19b7784a1a2cd52418c0e12c99252b0147e8, mobile375x812 SHA0e4d32972b98be1469caef5020182be566de386534eff8bfbce75422c0195e52, short320x500 dark SHA981b63071d6404664e64b733eb89abc2e8712fcf7109956d2081ad68fa4de752 inspected. Actual keyboard, exact counts, every warning/row range/hit testing, modal containment/actions and cancel cleanup passed. Short capture deliberately scrolled; all rows/warning reachable by actual guard. Integrated developc0eb26ae38f3176a8bd181c211536ee01f46ffac all15 changed blobs match protected inventory.",
+      "resolution": "Complete material comparison now inside existing shared alertdialog before footer, optional named focusable region, variant-specific scroll and sticky actions, safe initial Cancel and preserved original warning, revision, server validation and explicit replacement safety. Actual scoped protected and isolated native/real-stack proof accepted; integrated. No broad task/WCAG verdict."
     }
   ]
 }
