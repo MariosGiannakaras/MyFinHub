@@ -196,13 +196,13 @@ function transactionCandidates(data:FinanceData,asOf:string):TransactionCandidat
   return [...legacy,...events];
 }
 
-function uncategorizedTransactionAttention(data:FinanceData,asOf:string):AttentionItem[]{
-  return transactionCandidates(data,asOf).filter(item=>uncategorized(item.category)).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,MAX_TRANSACTION_ATTENTION).map(item=>make({id:`uncategorized:${item.source}:${item.id}`,kind:'transaction',severity:'info',title:descriptionTitle(item.note),reason:'Η συναλλαγή δεν έχει σαφή κατηγορία και χρειάζεται δική σου κατηγοριοποίηση.',dueDate:item.date,amount:item.amount,accountId:item.accountId,transactionId:item.id,transactionSource:item.source,action:'categorize_transaction'}));
+function uncategorizedTransactionAttention(candidates:readonly TransactionCandidate[]):AttentionItem[]{
+  return candidates.filter(item=>uncategorized(item.category)).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,MAX_TRANSACTION_ATTENTION).map(item=>make({id:`uncategorized:${item.source}:${item.id}`,kind:'transaction',severity:'info',title:descriptionTitle(item.note),reason:'Η συναλλαγή δεν έχει σαφή κατηγορία και χρειάζεται δική σου κατηγοριοποίηση.',dueDate:item.date,amount:item.amount,accountId:item.accountId,transactionId:item.id,transactionSource:item.source,action:'categorize_transaction'}));
 }
 
-function duplicateTransactionAttention(data:FinanceData,asOf:string):AttentionItem[]{
+function duplicateTransactionAttention(candidates:readonly TransactionCandidate[]):AttentionItem[]{
   const groups=new Map<string,TransactionCandidate[]>();
-  for(const item of transactionCandidates(data,asOf)){
+  for(const item of candidates){
     const note=normalizedDescription(item.note);if(!item.accountId||note.length<3||!Number.isFinite(item.amount))continue;
     const key=[item.date,item.accountId,item.amount.toFixed(2),note].join('|');const rows=groups.get(key)??[];rows.push(item);groups.set(key,rows);
   }
@@ -214,7 +214,9 @@ function duplicateTransactionAttention(data:FinanceData,asOf:string):AttentionIt
 
 function priority(item:AttentionItem){return item.severity==='danger'?0:item.severity==='warning'?1:2}
 function collectAttentionItems(data:FinanceData,asOf:string,forecast:CashFlowForecast):AttentionItem[]{
-  const items=[...currentBalanceAttention(data,asOf),...scheduledAttention(data,asOf),...recurringAttention(data,asOf),...recurringExpiryAttention(data,asOf),...loanAttention(data,asOf),...creditAttention(data,asOf),...lendingAttention(data,asOf),...forecastAttention(data,asOf,forecast),...budgetAttention(data,asOf),...uncategorizedTransactionAttention(data,asOf),...duplicateTransactionAttention(data,asOf)];
+  // Both transaction advisories use the same date-scoped read-only candidate rows.
+  const candidates=transactionCandidates(data,asOf);
+  const items=[...currentBalanceAttention(data,asOf),...scheduledAttention(data,asOf),...recurringAttention(data,asOf),...recurringExpiryAttention(data,asOf),...loanAttention(data,asOf),...creditAttention(data,asOf),...lendingAttention(data,asOf),...forecastAttention(data,asOf,forecast),...budgetAttention(data,asOf),...uncategorizedTransactionAttention(candidates),...duplicateTransactionAttention(candidates)];
   const currentLowAccounts=new Map(items.filter(item=>item.kind==='account_balance'&&item.accountId).map(item=>[item.accountId!,item]));
   const dedup=new Map<string,AttentionItem>();
   for(const item of items){

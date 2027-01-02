@@ -1,6 +1,6 @@
 import { accountBalances, availableMoney, netWorth } from './domain.js';
 import { financialPosition } from './financialPosition.js';
-import { categoryTotals, dailyExpenseSeries, frequentDescriptions } from './financeProjections.js';
+import { categoryTotals, dailyExpenseSeries } from './financeProjections.js';
 import { operationalMonthlyFlow } from './savings.js';
 import type { FinanceData } from '../types.js';
 
@@ -12,7 +12,6 @@ type CacheBucket = {
   monthlyFlow: Map<string, ReturnType<typeof operationalMonthlyFlow>>;
   categories: Map<string, ReturnType<typeof categoryTotals>>;
   dailyExpense: Map<string, ReturnType<typeof dailyExpenseSeries>>;
-  frequent: Map<string, ReturnType<typeof frequentDescriptions>>;
 };
 
 const cache = new WeakMap<FinanceData, CacheBucket>();
@@ -28,7 +27,6 @@ function bucket(data: FinanceData) {
       monthlyFlow: new Map(),
       categories: new Map(),
       dailyExpense: new Map(),
-      frequent: new Map(),
     };
     cache.set(data, value);
   }
