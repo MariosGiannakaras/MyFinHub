@@ -7,3 +7,10 @@
 .app-confirm-dialog .destructive-action:hover{box-shadow:0 10px 22px color-mix(in srgb,var(--red) 30%,transparent),inset 0 1px 0 color-mix(in srgb,var(--white) 30%,transparent)}
 .app-confirm-dialog button:disabled{opacity:.58;transform:none!important;box-shadow:none}
 @media(max-width:680px){.app-confirm-dialog>footer{display:grid;grid-template-columns:1fr 1fr}.app-confirm-dialog>footer button{min-height:44px;width:100%;justify-content:center}}
+/* Long review details remain inside the active, scrollable confirmation. */
+.quick-modal.app-confirm-dialog[data-has-details="true"]{max-height:min(94dvh,calc(100dvh - 36px));overscroll-behavior:contain}
+.quick-modal.app-confirm-dialog[data-has-details="true"]>header{position:static}
+.quick-modal.app-confirm-dialog[data-has-details="true"]>header p{display:block}
+.app-confirm-details{margin:0 20px;min-width:0}
+.quick-modal.app-confirm-dialog[data-has-details="true"]>footer{position:sticky;bottom:0;z-index:4;background:var(--surface)}
+@media(max-width:680px){.app-confirm-details{margin:0 12px}}

@@ -82,6 +82,26 @@ try{
   const screenshotCurrentViewport=async(name)=>{await sleep(120);const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`${evidenceDir}/${name}.png`,Buffer.from(shot.data,'base64'))};
   const fullScreenshot=async(name)=>{await prepareScreenshot();const metrics=await c.send('Page.getLayoutMetrics');const width=Math.ceil(metrics.cssContentSize?.width||metrics.contentSize?.width||1440);const height=Math.ceil(metrics.cssContentSize?.height||metrics.contentSize?.height||1000);const shot=await c.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width,height,scale:1}});writeFileSync(`${evidenceDir}/${name}.png`,Buffer.from(shot.data,'base64'))};
   const applyTheme=preference=>c.call("async function(pref){localStorage.setItem('myfinhub.theme',pref);const mod=await import('/src/lib/theme.ts');mod.applyThemePreference(pref);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return document.documentElement.dataset.theme}",[preference]);
+  // A mounted comparison outside the active modal is not readable evidence.
+  const checkImportPreviewPaint=async label=>{
+    const report=await c.call(`async function(){
+      const modal=document.querySelector('.app-confirm-dialog[role=alertdialog]'),preview=modal?.querySelector('.settings-import-preview'),footer=modal?.querySelector('footer');
+      if(!modal||!preview||!footer||preview.closest('[inert]'))return null;
+      const all=[modal.querySelector('header p'),...preview.children].filter(Boolean),failures=[];
+      for(const row of all){
+        row.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const range=document.createRange();range.selectNodeContents(row);
+        const rects=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0);
+        const bounds=modal.getBoundingClientRect(),actions=footer.getBoundingClientRect();
+        if(!rects.length||rects.some(r=>r.left<bounds.left-1||r.right>bounds.right+1||r.top<Math.max(0,bounds.top)-1||r.bottom>Math.min(innerHeight,bounds.bottom,actions.top)+1||!row.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))))failures.push((row.textContent||'').slice(0,80));
+      }
+      const bounds=modal.getBoundingClientRect(),actions=footer.getBoundingClientRect();
+      const controls=[...footer.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=0&&r.bottom<=innerHeight+1&&b.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))});
+      return {rows:all.length,failures,contained:bounds.left>=-1&&bounds.right<=innerWidth+1&&bounds.top>=-1&&bounds.bottom<=innerHeight+1&&actions.bottom<=innerHeight+1,overflow:modal.scrollWidth-modal.clientWidth,controls,warning:getComputedStyle(all[0]).display!=='none'};
+    }`);
+    assert(report&&report.rows>=8&&report.failures.length===0&&report.contained&&report.overflow<=1&&report.warning&&report.controls.length===2&&report.controls.every(Boolean),label+' import comparison is inside the active dialog and every warning/row is fully readable when scrolled: '+JSON.stringify(report));
+  };
   const visibleTouchTargets=async label=>{const offenders=await c.call("function(){return [...document.querySelectorAll('#main-workspace button,#main-workspace summary,#main-workspace [role=combobox]')].filter(el=>{const r=el.getBoundingClientRect(),style=getComputedStyle(el);if(!r.width||!r.height||style.visibility==='hidden'||style.display==='none'||el.disabled)return false;return r.width<40||r.height<40}).map(el=>({name:el.getAttribute('aria-label')||(el.textContent||'').trim().slice(0,50),w:Math.round(el.getBoundingClientRect().width),h:Math.round(el.getBoundingClientRect().height)}))}");assert(offenders.length===0,`${label} touch targets below 40px: ${JSON.stringify(offenders.slice(0,8))}`)};
 
   await waitFor("function(){return Boolean(document.querySelector('.settings-tablist'))}",'Settings tabs');
@@ -232,7 +252,7 @@ try{
         const importRequested=await c.call("function(){const input=document.querySelector('.settings-data-import-card input[type=file]');if(!(input instanceof HTMLInputElement))return false;const file=new File([JSON.stringify({app:'RheomIQ',schemaVersion:3,updatedAt:'2026-10-29T00:00:00.000Z',seed:{accounts:[],transactions:[]},state:{events:[]}})],'qa-dialog-proof.json',{type:'application/json'});const transfer=new DataTransfer();transfer.items.add(file);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true}");assert(importRequested,'valid JSON import fixture enters through real file input');
         await waitFor("function(){return !document.querySelector('.settings-data-tab .operation-feedback')}",'new valid import request clears prior oversized-file failure before confirmation');
         await waitFor("function(){const dialog=document.querySelector('[role=alertdialog]');return Boolean(dialog&&(dialog.textContent||'').includes('Εισαγωγή δεδομένων από JSON;'))}",'JSON import confirmation');
-        const preview=await c.call("function(){const node=document.querySelector('.settings-import-preview'),dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]');return {visible:Boolean(node),text:node?.textContent||'',description:dialog?.textContent||''}}");
+        const preview=await c.call("function(){const node=document.querySelector('.settings-import-preview'),dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]');return {visible:Boolean(node&&dialog?.contains(node)&&!node.closest('[inert]')),text:node?.textContent||'',description:dialog?.textContent||''}}");
         assert(preview.visible&&preview.text.includes('Προεπισκόπηση επιλεγμένου JSON')&&preview.text.includes('Προκαταρκτικός έλεγχος')&&preview.description.includes('Προεπισκόπηση JSON: 0 λογαριασμοί'),'valid JSON reveals only metadata and explicit server-validation disclaimer: '+JSON.stringify(preview));
         const typography=await c.call("function(){const modal=document.querySelector('.app-confirm-dialog[role=alertdialog]'),p=modal?.querySelector('header p'),small=modal?.querySelector('header small');return {description:p?parseFloat(getComputedStyle(p).fontSize):0,eyebrow:small?parseFloat(getComputedStyle(small).fontSize):0}}");
         assert(typography.description>=12&&typography.eyebrow>=11,'destructive confirmation prose stays readable on desktop: '+JSON.stringify(typography));
@@ -244,7 +264,7 @@ try{
         const requested=await c.call("function(){const input=document.querySelector('.settings-data-import-card input[type=file]');if(!(input instanceof HTMLInputElement))return false;const transfer=new DataTransfer();transfer.items.add(new File([JSON.stringify({app:'RheomIQ',schemaVersion:3,updatedAt:'2026-10-29T00:00:00.000Z',seed:{accounts:[],transactions:[]},state:{events:[]}})],'qa-mobile-confirm.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true}");
         assert(requested,'mobile import creates a pending confirmation without a finance write');
         await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'mobile destructive import confirmation');
-        assert(await c.call("function(){return Boolean(document.querySelector('.settings-import-preview'))&&(document.querySelector('.app-confirm-dialog[role=alertdialog]')?.textContent||'').includes('Προεπισκόπηση JSON:')}"),'mobile import shows the same bounded preview before confirmation');
+        assert(await c.call("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog] .settings-import-preview'))&&(document.querySelector('.app-confirm-dialog[role=alertdialog]')?.textContent||'').includes('Προεπισκόπηση JSON:')}"),'mobile import shows the same bounded preview before confirmation');
         const geometry=await c.call("function(){const modal=document.querySelector('.app-confirm-dialog[role=alertdialog]'),p=modal?.querySelector('header p'),small=modal?.querySelector('header small');if(!modal||!p||!small)return null;const r=modal.getBoundingClientRect(),desc=p.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight,descriptionSize:parseFloat(getComputedStyle(p).fontSize),eyebrowSize:parseFloat(getComputedStyle(small).fontSize),descriptionLeft:desc.left,descriptionRight:desc.right}}");
         assert(geometry&&geometry.descriptionSize>=12&&geometry.eyebrowSize>=11&&geometry.left>=-1&&geometry.right<=geometry.width+1&&geometry.top>=-1&&geometry.bottom<=geometry.height+1&&geometry.descriptionLeft>=geometry.left-1&&geometry.descriptionRight<=geometry.right+1,'destructive confirmation prose stays readable and contained on mobile: '+JSON.stringify(geometry));
         await screenshot('settings-json-import-confirm-mobile');
@@ -256,12 +276,30 @@ try{
         // Real file input, preliminary preview only; never confirm replacement.
         const requested=await c.call("function(){const input=document.querySelector('.settings-data-import-card input[type=file]');if(!(input instanceof HTMLInputElement))return false;const seeded={id:'qa-preview-hidden-seed',date:'2026-08-02',type:'expense',amount:2.5,note:'QA',category:'Άλλο',accountId:'piraeus-payroll'},custom={...seeded,id:'qa-preview-custom',amount:3},recurring={id:'qa-preview-custom-recurring',name:'QA',amount:8,day:20,accountId:'piraeus-payroll',category:'Σταθερά έξοδα',active:true,status:'active'};const data={app:'RheomIQ',schemaVersion:3,updatedAt:'2026-10-29T00:00:00.000Z',seed:{accounts:[{id:'piraeus-payroll',name:'QA',kind:'bank'}],transactions:[seeded],recurring:[]},state:{events:[],customTransactions:[custom],overrides:{[custom.id]:{...custom,amount:99}},deleted:[seeded.id,custom.id],recurringCustom:[recurring],recurringOverrides:{[recurring.id]:{...recurring,active:false,status:'stopped'}}}};const transfer=new DataTransfer();transfer.items.add(new File([JSON.stringify(data)],'qa-custom-scope.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true}");
         assert(requested,'custom scope import preview enters via real input');
-        await waitFor("function(){return Boolean(document.querySelector('.settings-import-preview')&&document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'custom scope import preview and confirmation');
+        await waitFor("function(){return Boolean(document.querySelector('.app-confirm-dialog[role=alertdialog] .settings-import-preview'))}",'custom scope import preview and confirmation');
         const comparison=await c.call("function(){const node=document.querySelector('.settings-import-preview'),rows=[...node?.querySelectorAll('span')||[]].map(row=>row.textContent||'');return {transactions:rows.find(row=>row.startsWith('Αντικατάσταση συναλλαγών βάσει ID:')),recurring:rows.find(row=>row.startsWith('Πάγια:'))}}");
         assert(comparison.transactions?.includes('+1 νέες ·')&&comparison.recurring?.startsWith('Πάγια: +1 ·')&&comparison.recurring?.endsWith('→ 1.'),'import preview preserves custom transaction and active recurring scope: '+JSON.stringify(comparison));
-        await screenshot('settings-json-import-custom-scope-'+mode.name);
+        await waitFor("function(){const modal=document.querySelector('.app-confirm-dialog[role=alertdialog]');return Boolean(modal&&modal.contains(document.activeElement)&&(document.activeElement?.textContent||'').trim()==='Ακύρωση')}",'safe cancel receives initial focus');
+        await sleep(220);
+        const tabKey={key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9};
+        await c.send('Input.dispatchKeyEvent',{type:'keyDown',...tabKey,modifiers:8});
+        await c.send('Input.dispatchKeyEvent',{type:'keyUp',...tabKey,modifiers:8});
+        assert(await c.call("function(){return document.activeElement?.matches('.app-confirm-details[role=region]')}"),'Shift+Tab reaches named review details before destructive submission');
+        await c.send('Input.dispatchKeyEvent',{type:'keyDown',...tabKey});
+        await c.send('Input.dispatchKeyEvent',{type:'keyUp',...tabKey});
+        assert(await c.call("function(){return (document.activeElement?.textContent||'').trim()==='Ακύρωση'}"),'Tab returns to safe cancel');
+        await checkImportPreviewPaint(mode.name);
+        await c.call("function(){const modal=document.querySelector('.app-confirm-dialog[role=alertdialog]');modal.scrollTop=0;return true}");
+        await screenshotCurrentViewport('settings-json-import-custom-scope-'+mode.name);
+        if(mode.name==='mobile'){
+          await viewport(320,500);await applyTheme('dark');await sleep(180);
+          await checkImportPreviewPaint('short 320px dark');
+          await c.call("function(){document.querySelector('.app-confirm-dialog .settings-import-preview span:nth-of-type(3)')?.scrollIntoView({block:'center',behavior:'instant'});return true}");
+          await screenshotCurrentViewport('settings-json-import-custom-scope-short-dark');
+          await viewport(mode.width,mode.height);await applyTheme('light');await sleep(180);
+        }
         assert(await c.call("function(){const dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]');const cancel=[...dialog?.querySelectorAll('button')||[]].find(b=>(b.textContent||'').trim()==='Ακύρωση');cancel?.click();return Boolean(cancel)}"),'custom scope import preview exposes safe cancel');
-        await waitFor("function(){return !document.querySelector('.app-confirm-dialog[role=alertdialog]')&&!document.querySelector('.settings-import-preview')}",'custom scope import cancelled without submitting');
+        await waitFor("function(){return !document.querySelector('.app-confirm-dialog[role=alertdialog]')&&!document.querySelector('.settings-import-preview')&&document.querySelector('.settings-data-import-card input[type=file]')?.files?.length===0}",'custom scope import cancelled without submitting');
       }
       if(mode.name==='mobile')await visibleTouchTargets(`${mode.name} ${tab.label}`);
       await screenshot(`settings-${tab.id}-${mode.name}`);

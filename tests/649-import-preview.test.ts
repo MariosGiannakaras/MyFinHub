@@ -7,6 +7,8 @@ import {readFileSync} from 'node:fs';
 
 const settings=readFileSync(new URL('../src/pages/SettingsPage.tsx',import.meta.url),'utf8');
 const browser=readFileSync(new URL('../scripts/settings-tabs-qa.mjs',import.meta.url),'utf8');
+const confirm=readFileSync(new URL('../src/components/ConfirmDialog.tsx',import.meta.url),'utf8');
+const confirmCss=readFileSync(new URL('../src/styles/confirm-dialog.css',import.meta.url),'utf8');
 
 describe('#649 I18.04 non-destructive import preview',()=>{
   it('previews a genuine finance document without mutating it or posting',()=>{
@@ -97,6 +99,21 @@ describe('#649 I18.04 non-destructive import preview',()=>{
     expect(()=>previewFinanceImport({...data,updatedAt:'not-a-timestamp'})).toThrow('ημερομηνία');
     expect(()=>previewFinanceImport({...data,state:{...data.state,events:{}}})).toThrow('βασική δομή');
     expect(previewFinanceImport({...data,state:{...data.state,events:undefined}}).eventCount).toBe(0);
+  });
+  it('keeps detailed import comparison in the active shared confirmation, not the inert workspace',()=>{
+    const card=settings.slice(settings.indexOf('className="panel settings-data-action-card settings-data-import-card"'),settings.indexOf('<DesktopBackupPanel'));
+    const importDialog=settings.slice(settings.indexOf('title="Εισαγωγή δεδομένων από JSON;"'));
+    expect(card).not.toContain('settings-import-preview');
+    expect(importDialog).toContain('details={pendingImportFile&&importPreview?');
+    expect(importDialog).toContain('className="settings-import-preview" role="status"');
+    expect(confirm).toContain('className="app-confirm-details" role="region"');
+    expect(confirm).toContain('tabIndex={0}>{details}');
+    expect(confirm.indexOf('{details}</div>')).toBeLessThan(confirm.indexOf('<footer>'));
+    expect(confirm).toContain('preferredFocus=\'[data-autofocus="true"]\'');
+    expect(confirmCss).toContain('[data-has-details="true"]>header p{display:block}');
+    expect(browser).toContain('every warning/row is fully readable when scrolled');
+    expect(browser).toContain('Shift+Tab reaches named review details before destructive submission');
+    expect(browser).toContain("checkImportPreviewPaint('short 320px dark')");
   });
   it('checks file text before opening destructive confirmation and retains server authority',()=>{
     expect(settings.indexOf('previewFinanceImport(JSON.parse(await file.text()),data)')).toBeLessThan(settings.indexOf('setPendingImportFile(file)'));
