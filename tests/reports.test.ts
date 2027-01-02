@@ -72,6 +72,19 @@ describe('operational reports',()=>{
    expect(JSON.stringify(data)).toBe(before);
  });
 
+ it('compares periods by the same normalized category path as the monthly totals, preserving historical spelling',()=>{
+  const data=fixture();
+  data.seed.transactions.push(
+    {id:'jul-fuel-legacy-case',date:'2026-07-02',type:'expense',accountId:'piraeus-payroll',amount:20,note:'Fuel',category:'ΟΧΗΜΑ',subcategory:'ΒΕΝΖΙΝΗ'},
+    {id:'jul-other-parent',date:'2026-07-03',type:'expense',accountId:'piraeus-payroll',amount:100,note:'Other',category:'Άλλο',subcategory:'Βενζίνη'}
+  );
+  const before=JSON.stringify(data);
+  expect(subcategoryTotals(data,'2026-07')).toContainEqual({name:'ΟΧΗΜΑ › ΒΕΝΖΙΝΗ',value:20});
+  expect(categoryMomentum(data,'2026-08')).toEqual([{name:'Όχημα › Βενζίνη',value:40,previous:20,change:1}]);
+  expect(reportInsightModel(data,'2026-08').topCategory).toMatchObject({name:'Όχημα › Βενζίνη',value:40,change:1});
+  expect(JSON.stringify(data)).toBe(before);
+ });
+
  it('does not create a negative expense category slice from refund-heavy or zero-value data (#649 I14.04)',()=>{
    const data=fixture();
    const refund=createEvent({kind:'refund',date:'2026-08-07',amount:50,note:'Refund fuel',category:'Όχημα',accountId:'piraeus-payroll'});

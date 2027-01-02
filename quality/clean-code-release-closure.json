@@ -1745,6 +1745,22 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Complete exact reviewed src/styles/confirm-dialog.css@aabbe745499220211e10615a46f81fc42269d451. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete exact CSS source; bounded shared width and tone, readable header, touch floor; detail variant only bounds viewport, shows header warning and sticky actions, preserves default confirmations. Actual protected desktop/mobile/320x500 dark rendered range/hit-testing and directly inspected exact screenshots. Scoped file disposition; all cascade/contrast/AT/zoom states separate."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/selectors.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/selectors.ts@26454fb7e303eed225d262ed6223e97c3a7c8608, unchanged #797 integrated source18465025159. Postmerge CI53294861561 validate165047252383 SUCCESS3073/3073 (379/379), actual selectors3/3, financial-position4/4; exact source and Dashboard/Transactions callers inspected. WeakMap per immutable FinanceData reference, date/month-specific buckets, correct separation of full/current month, domain-owner delegation and reuse of balances for position; actual parity, object reuse and date cutoff guards pass. Mutable caller misuse, unbounded historical key growth and individual aggregate limits separate; no claim new cache or performance gain. Scoped file disposition only."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/financeProjections.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/financeProjections.ts@4e079c044b6793bc743c951f3de9d77561e7acf8, unchanged #797 integrated source18465025159. Postmerge CI53294861561 validate165047252383 SUCCESS3073/3073 (379/379), actual reports15/15, domain13/13, enhanced-budgets18/18, entry-intents5/5, owner-category-taxonomy-compat7/7, selectors3/3. Signed cent allocations from canonical impacts, legacy split/refund partition, source IDs, actual cutoff, invocation-local exact raw-label/normalized-key memo, unique identity/child alias historical parent preservation, clamped chart slices, advisory-only split/review suggestions and eligible ordinary booked presets with deterministic same-date ordering. Actual relevant assertion bodies and LegacyConfirmationPanel/QuickAdd/Dashboard callers inspected. Arbitrary OCR/note heuristics, aggregate limits, all date/profile/UI/criterion cases separate; no new performance gain asserted. Reports cross-period key mismatch is separate consumer defect, corrected in current candidate, not an allocation-owner change."
     }
   ],
   "criteria": [],

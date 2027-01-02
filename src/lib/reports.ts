@@ -38,8 +38,8 @@ function average(values:number[]){return values.length?values.reduce((sum,value)
 export function categoryMomentum(data:FinanceData,month:string,limit=10,asOf?:string){
   const current=subcategoryTotals(data,month,asOf);
   const previousMonth=availableReportingMonth(month,-1);
-  const previous=previousMonth?new Map(subcategoryTotals(data,previousMonth).map(row=>[row.name,row.value])):null;
-  return current.slice(0,limit).map(row=>{const previousValue=previous?(previous.get(row.name)??0):null;return {...row,previous:previousValue,change:relativeChange(row.value,previousValue)}});
+  const previous=previousMonth?new Map(subcategoryTotals(data,previousMonth).map(row=>[categoryKey(row.name),row.value])):null;
+  return current.slice(0,limit).map(row=>{const previousValue=previous?(previous.get(categoryKey(row.name))??0):null;return {...row,previous:previousValue,change:relativeChange(row.value,previousValue)}});
 }
 
 type ReportExpenseCounterparty={key:string;title:string;category:string;amount:number;share:number|null;count:number;lastDate:string};
@@ -101,11 +101,11 @@ export function reportInsightModel(data:FinanceData,month:string,asOf?:string){
   const recent=previousMonth?reportFlowSeries(data,previousMonth,3):[];
   const trailingExpenseAverage=average(recent.map(row=>row.expense));
   const categories=subcategoryTotals(data,month,asOf);
-  const previousCategories=new Map((previousMonth?subcategoryTotals(data,previousMonth):[]).map(row=>[row.name,row.value]));
+  const previousCategories=new Map((previousMonth?subcategoryTotals(data,previousMonth):[]).map(row=>[categoryKey(row.name),row.value]));
   const topCategory=categories[0];
   const recurring=recurringMonthlyTotal(data);
   const credit=creditPortfolioSnapshot(data,asOf?reportingPeriodEndDate(month,asOf):monthEnd(month));
-  const topPrevious=previousMonth?(topCategory?previousCategories.get(topCategory.name)??0:0):null;
+  const topPrevious=previousMonth?(topCategory?previousCategories.get(categoryKey(topCategory.name))??0:0):null;
   return {
     month,
     incomeChange:relativeChange(flow.income,previous?.income??null),
