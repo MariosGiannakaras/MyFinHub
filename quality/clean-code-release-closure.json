@@ -1585,6 +1585,166 @@
       ],
       "disposition": "REVIEWED",
       "evidence": "Draft #797 25411208ba59136368d3cea242de9511c46dfc7f, actual CI53282722325 validate165008916510 SUCCESS3072/3072 (379/379), import-preview8/8, direct CodeQL53282722331 SUCCESS. Source18458204951 CRC; exact checkout60c49bfe7506fc895a63bf72a57444b9dfe2e191/tree15d1039036ebad497eda236bf1639b5cb872d624, inventory1505 and all818 source/254 config/27 platform/412 UI OIDs independently verified. Complete exact source@418437b0f1280c0f5ff3d031b5fb254965d32ddb reviewed: bounded JSON envelope/schema/timestamp; effective seed-only overrides and tombstones; custom preservation, raw duplicate warnings including hidden seeds, distinct legacy/event identity, account merge precedence, stable-ID comparison, snapshot comparison, preliminary read-only indicators; no authoritative validation or import execution. Actual guard compares canonical owners, custom/orphan overlays, duplicate warnings and input immutability. Full malformed relationship/resource bounds, all warning semantics, and actual Settings interaction evidence separate. Scoped file review, whole criterion pending."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/money.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/money.ts@24167d5c0ba3f34f2f6334b7011823b236cd3815. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Separates safe rounded legacy cents from new positive cent-exact writes; finite/safe integer guards and conversions. Actual temporal-money-boundaries11/11. Aggregate limits/extreme representability/caller signs separate."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/manualReconciliation.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/manualReconciliation.ts@d50223176fe8f81bbc59c02742d63d24217089f9. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Civil date/noncredit account; exclude complete old adjustment edit regardless date/account, canonical as-of balance in cents, seven-day candidate evidence match prioritization before cap8, duplicate/zero/unconfirmed guards, no auto posting. Actual manual-reconciliation5/5. Missing-balance/extreme dates/full UI separate."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/linkedFees.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/linkedFees.ts@7394be4a979009145e2336c27e84ddffb39b29d5. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Fee owner kinds, nonnegative cent-exact, retired prior category, stable ID/date/source/subpath, stale revision, immutable principal+fee replacement, no duplicate/mismatched owner/date/account, loan liability guards. Actual linked-fees7/7. Server/durable/history/UI separate."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/recurringVariable.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/recurringVariable.ts@b4598614d3b5f93eae0463a640a8d81724706515. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Estimates separate actual, valid paired range, sorted bounded dated history/latest consistency, no invented pre-observation price, explicit effective-date correction, preserved legacy undated preset, linked actual payments. Actual recurring-variable8/8. Fixed legacy validation ownership/aggregate bounds separate."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/recurringCycleEdit.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/recurringCycleEdit.ts@4cc425733a5e266ca3932874b975c07314540fe2. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Civil date, explicit historic target preservation, supported month cadence relative anchor, warning only other linked settled cycle or matching linked date/amount, no mutation/inference. Actual recurring-forecast-cadence18/18 with relevant annual correction and late settled payment assertions; whole test file not yet reviewed."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/legacyLendingSnapshot.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/legacyLendingSnapshot.ts@d267f089214f191e9cb28da29e1559147fd7aa1f. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Malformed record checks, preserved imported summary on incomplete/invalid/non-cent/unsafe/inconsistent reconstruction, ordered valid dated nonnegative receivable history matches documented final balance, as-of only complete evidence. Actual lending-history9/9. Legacy coercion aggregate/event consistency separate."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/manual-reconciliation.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/manual-reconciliation.test.ts@547800f3ce5e8a9510f08ed70691f204020a8216. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete synthetic as-of, explicit reconciliation, old adjustment editing and candidate/no automatic posting tests; actual5/5."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/linked-fees.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/linked-fees.test.ts@e7209070f8a27d29916eca69369253d7123f2aa9. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete linked principal/fee, edit/revision and owner/validation guard tests; actual7/7."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/recurring-variable.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/recurring-variable.test.ts@0e4dcbe4b79915e17eb7dae06fa8d6125e3135e6. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete variable recurring estimate, history and actual payment tests; actual8/8."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/lending-history.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/lending-history.test.ts@6cb45873c71037a31271e14879453bba95b40fa8. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete historical lending reconstruction and fallback cases; actual9/9."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/transactionRuleEditor.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/transactionRuleEditor.ts@6d473e8e82c36abf820deca9a6c3720935a6ab5e. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. All seven valid scope subsets, duplicate ID/10k cap, valid priority fast path and deterministic bounded integer compaction, no-op/reorder identity. Actual budgets-rules21/21 includes scope and ordering tests, Settings source10/10 and actual durable updater caller inspected. Assumes validated rule records."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/reviewedMerchantSignals.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/reviewedMerchantSignals.ts@db0d8a25310b030318739f8433f02ee9f53fdf78. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Exact normalized local merchant-note advisory, purchase/card purchase only, deduplicated IDs, minimum two and 60% consensus, current category membership; no inferred stable identity, network or mutation. Actual reviewed-merchant-signals4/4. Full OCR identity separate."
+    },
+    {
+      "surface": "domain-and-state",
+      "paths": [
+        "src/lib/counterparties.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/lib/counterparties.ts@fd6a66e3c679e8d52710036a4c05c9725cd2d37e. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Explicit stable owner-chosen ID, exact unique kind suggestion, name/alias/ID/collection limits, immutable createdAt/kind, reviewed snapshot stale checks, event-kind link validation, unused-only removal, explicit same-kind merge with atomic alias cap, stable target and preserved other event fields. Settings durably updates with expected snapshots. Actual counterparty-identity7/7; complete server authorization/history/real UI task verdict separate."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/counterparty-identity.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/counterparty-identity.test.ts@e9f962d9b85b02f54f4c63d74e598fa7c5450732. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete 7/7 synthetic tests, source untouched, canonical reference/validation negatives, exact reviewed merge and overflow; broad auth/durable receipt separate."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/reviewed-merchant-signals.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/reviewed-merchant-signals.test.ts@6d96020c5797d917058a861e2f180771f896e1e8. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete 4/4 synthetic tests of deterministic local advice, Greek/English normalization, exact names and purchase type, duplicate/retired/short/split and tied evidence refusal, immutable input."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/649-import-preview.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/649-import-preview.test.ts@f2cb49d88f6c4bb3f1bfba2aeec749475f9bacee. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete actual9/9 on corrected blob: canonical seed-only preview parity and duplicate warning, immutable input, invalid envelope/version/timestamp, active modal source contract with named keyboard review region, safety/cancel/stale guard and server-authoritative flow. Actual protected Settings browser additionally proves real file-input comparison/cancel, short viewport range/hit testing; Real Stack synthetic only."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/confirm-dialog-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/confirm-dialog-source.test.ts@a749118c26854644f3544ea13abb74537f92a38b. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete actual3/3 after alignment; shared alertdialog relationships/useId, error, safe focus, busy and destructive style/action metadata, optional details flag only when supplied, narrow touch minimum. Source assertions not runtime proof."
+    },
+    {
+      "surface": "tests",
+      "paths": [
+        "tests/dialog-shell-source.test.ts"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed tests/dialog-shell-source.test.ts@2f4dbaaa398892a5d9fe8385864b491612badb56. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete actual9/9 after alignment; shared motion, aria/dismissal, nested focus/scroll, inert isolation, unavailable control filtering, data metadata, caller boundaries. Source assertions complement actual keyboard/browser suites, not broad accessibility verdict."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/components/ConfirmDialog.tsx"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/components/ConfirmDialog.tsx@967ebc2f993bbab611765b9efd6ce3e68f5ecc12. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete source; optional ReactNode details before actions inside shared alertdialog, named focusable region, conditionally set data-has-details, preserved dynamic tone, instance relationships, busy/disabled/cancel and safe initial focus. Actual confirm-dialog-source3/3 and dialog-shell-source9/9, protected Settings, keyboard and backup suites PASS. Caller revision/finance semantics remain separate."
+    },
+    {
+      "surface": "frontend",
+      "paths": [
+        "src/styles/confirm-dialog.css"
+      ],
+      "disposition": "REVIEWED",
+      "evidence": "Complete exact reviewed src/styles/confirm-dialog.css@aabbe745499220211e10615a46f81fc42269d451. Exact #797 Ready836e852ca7d1fe309e3dcac5a54f98dc11aeccc9 CI53291832102 validate165037798952 SUCCESS3073/3073 (379/379), all8 mandatory, direct CodeQL53291832023 SUCCESS. Source18462997962 CRC exact checkouta62dd26ab6cc40a2551f667885e2fbad22a49df5/tree167f986d73be484b39e93953f1a99ce063124a2c; 1505 tracked, independently matched818 source/254 config/27 platform/412 UI OIDs and exact reviewed blobs, all15 changed paths preserved in integrated develop c0eb26ae38f3176a8bd181c211536ee01f46ffac. Scoped file review, whole criterion pending. Complete exact CSS source; bounded shared width and tone, readable header, touch floor; detail variant only bounds viewport, shows header warning and sticky actions, preserves default confirmations. Actual protected desktop/mobile/320x500 dark rendered range/hit-testing and directly inspected exact screenshots. Scoped file disposition; all cascade/contrast/AT/zoom states separate."
     }
   ],
   "criteria": [],
