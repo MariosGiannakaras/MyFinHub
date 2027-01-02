@@ -22,7 +22,7 @@ describe('ConfirmDialog source contract',()=>{
 
   it('keeps destructive tone explicit and prevents duplicate busy actions',()=>{
     expect(source).toContain("tone==='destructive'");
-    expect(source).toContain("dataAttributes={{'data-tone':tone}}");
+    expect(source).toContain("dataAttributes={{'data-tone':tone,'data-has-details':details?true:undefined}}");
     expect(source).toContain('data-action-tone={tone}');
     expect(source).toContain('busy={busy}');
     expect(shell).toContain('aria-busy={busy||undefined}');

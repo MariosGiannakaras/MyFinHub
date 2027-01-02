@@ -98,7 +98,7 @@ describe('DialogShell source contract',()=>{
     expect(confirm).toContain('ariaLabelledBy={titleId}');
     expect(confirm).toContain('ariaDescribedBy={error?');
     expect(confirm).toContain('${descriptionId} ${errorId}');
-    expect(confirm).toContain("dataAttributes={{'data-tone':tone}}");
+    expect(confirm).toContain("dataAttributes={{'data-tone':tone,'data-has-details':details?true:undefined}}");
     expect(confirm).toContain('error?:string');
     expect(confirm).toContain('<FormError id={errorId}>{error}</FormError>');
     expect(confirm).toContain('ariaDescribedBy={error?');
