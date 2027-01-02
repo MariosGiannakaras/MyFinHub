@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "fb71c10933be8585d5b6ad54ecde71497f7c7eb280fb8a0fe8278b699b4fea69",
+  "reviewedSourceDigest": "ef612c5a400c3a6620df9bd46f27df05dcc14cc93ea6b2b2b16fd2899f75956b",
   "reviews": [
     {
       "ids": [
@@ -575,12 +575,11 @@
     },
     {
       "ids": [
-        "file:src/lib/historyView.ts",
-        "file:src/lib/importPreview.ts"
+        "file:src/lib/historyView.ts"
       ],
       "verdict": "REVIEWED",
-      "evidence": "Full source read on 87e62161f3183aa2b3bbec94bdeccaff6677d318; exact unchanged OIDs verified against focused inventory18258679469: src/lib/historyView.ts@402047c7dee6e1fbcca4359c94dcce09e60a0b99; src/lib/importPreview.ts@405a5321c3e2df75e85d8e642413a02a5cf3c05e. Protected #775 validate163377507923/52783305703 and focused52794300640.",
-      "rationale": "Server-authoritative history classifications and bounded reachable maps, ambiguous/duplicate rejection, explicit pending/conflict status; preview-only envelope/schema/date and account override identity, duplicate and linked-reference comparisons, no import authority. History-view6/import-preview5; API validation and actual replacement tasks separate. Scoped file review, not universal task acceptance.",
+      "evidence": "Full exact source src/lib/historyView.ts@402047c7dee6e1fbcca4359c94dcce09e60a0b99 reviewed and unchanged against source18458400766, initial #797 CI53278904091 validate164996813858 SUCCESS3069/3069 (history-view6/6); prior protected #775 validate163377507923/52783305703 and focused52794300640. Import preview file reopened for changed source and separate proof.",
+      "rationale": "Server-authoritative history classifications and bounded reachable maps, ambiguous/duplicate navigation rejection, explicit pending/conflict status; actual history-view6/6. API barriers, malformed classification outside tested shapes and actual replacement tasks separate. Scoped file review, not universal task acceptance.",
       "findingIds": []
     },
     {

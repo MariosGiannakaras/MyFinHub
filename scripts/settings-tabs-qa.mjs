@@ -252,6 +252,17 @@ try{
         assert(cancelled,'mobile destructive import has explicit cancel');
         await waitFor("function(){return !document.querySelector('.app-confirm-dialog[role=alertdialog]')}",'mobile import cancellation without finance mutation');
       }
+      if(tab.id==='data'){
+        // Real file input, preliminary preview only; never confirm replacement.
+        const requested=await c.call("function(){const input=document.querySelector('.settings-data-import-card input[type=file]');if(!(input instanceof HTMLInputElement))return false;const seeded={id:'qa-preview-hidden-seed',date:'2026-08-02',type:'expense',amount:2.5,note:'QA',category:'Άλλο',accountId:'piraeus-payroll'},custom={...seeded,id:'qa-preview-custom',amount:3},recurring={id:'qa-preview-custom-recurring',name:'QA',amount:8,day:20,accountId:'piraeus-payroll',category:'Σταθερά έξοδα',active:true,status:'active'};const data={app:'RheomIQ',schemaVersion:3,updatedAt:'2026-10-29T00:00:00.000Z',seed:{accounts:[{id:'piraeus-payroll',name:'QA',kind:'bank'}],transactions:[seeded],recurring:[]},state:{events:[],customTransactions:[custom],overrides:{[custom.id]:{...custom,amount:99}},deleted:[seeded.id,custom.id],recurringCustom:[recurring],recurringOverrides:{[recurring.id]:{...recurring,active:false,status:'stopped'}}}};const transfer=new DataTransfer();transfer.items.add(new File([JSON.stringify(data)],'qa-custom-scope.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true}");
+        assert(requested,'custom scope import preview enters via real input');
+        await waitFor("function(){return Boolean(document.querySelector('.settings-import-preview')&&document.querySelector('.app-confirm-dialog[role=alertdialog]'))}",'custom scope import preview and confirmation');
+        const comparison=await c.call("function(){const node=document.querySelector('.settings-import-preview'),rows=[...node?.querySelectorAll('span')||[]].map(row=>row.textContent||'');return {transactions:rows.find(row=>row.startsWith('Αντικατάσταση συναλλαγών βάσει ID:')),recurring:rows.find(row=>row.startsWith('Πάγια:'))}}");
+        assert(comparison.transactions?.includes('+1 νέες ·')&&comparison.recurring?.startsWith('Πάγια: +1 ·')&&comparison.recurring?.endsWith('→ 1.'),'import preview preserves custom transaction and active recurring scope: '+JSON.stringify(comparison));
+        await screenshot('settings-json-import-custom-scope-'+mode.name);
+        assert(await c.call("function(){const dialog=document.querySelector('.app-confirm-dialog[role=alertdialog]');const cancel=[...dialog?.querySelectorAll('button')||[]].find(b=>(b.textContent||'').trim()==='Ακύρωση');cancel?.click();return Boolean(cancel)}"),'custom scope import preview exposes safe cancel');
+        await waitFor("function(){return !document.querySelector('.app-confirm-dialog[role=alertdialog]')&&!document.querySelector('.settings-import-preview')}",'custom scope import cancelled without submitting');
+      }
       if(mode.name==='mobile')await visibleTouchTargets(`${mode.name} ${tab.label}`);
       await screenshot(`settings-${tab.id}-${mode.name}`);
       if(mode.name==='desktop'&&tab.id==='profile')await fullScreenshot('settings-profile-desktop-full');

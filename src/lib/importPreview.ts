@@ -40,16 +40,23 @@ function comparison(incoming:Record<string,unknown>,current:FinanceData):NonNull
   const summarize=(document:Record<string,unknown>)=>{
     const seed=object(document.seed),state=object(document.state),settings=object(state.settings);
     let duplicateIds=0;
-    const combine=(initial:unknown,overrides:unknown,custom:unknown)=>{
+    // Overrides and tombstones belong to seeded rows only, as in the
+    // canonical legacy/recurring readers. Keep duplicate warnings independent
+    // of visibility: a hidden seed can still collide with a custom identity.
+    const combine=(initial:unknown,overrides:unknown,custom:unknown,deleted?:ReadonlySet<unknown>)=>{
       const result=new Map<string,Record<string,unknown>>();
-      for(const row of [...records(initial),...records(custom)]){
-        if(typeof row.id!=='string'||!row.id)continue;
-        if(result.has(row.id))duplicateIds++;
-        result.set(row.id,row);
-      }
-      for(const [id,row] of Object.entries(object(overrides))){
-        if(record(row)&&result.has(id))result.set(id,row);
-      }
+      const seen=new Set<string>();
+      const overrideRows=object(overrides);
+      const add=(row:Record<string,unknown>,seeded:boolean)=>{
+        if(typeof row.id!=='string'||!row.id)return;
+        if(seen.has(row.id))duplicateIds++;
+        seen.add(row.id);
+        if(seeded&&deleted?.has(row.id))return;
+        const override=seeded&&Object.hasOwn(overrideRows,row.id)?overrideRows[row.id]:undefined;
+        result.set(row.id,record(override)?override:row);
+      };
+      for(const row of records(initial))add(row,true);
+      for(const row of records(custom))add(row,false);
       return result;
     };
     // The engine merges account overrides into seeded account records;
@@ -68,10 +75,10 @@ function comparison(incoming:Record<string,unknown>,current:FinanceData):NonNull
       accounts.set(row.id,row);
     }
     const recurring=combine(seed.recurring,state.recurringOverrides,state.recurringCustom);
-    const legacy=combine(seed.transactions,state.overrides,state.customTransactions);
     const deleted=new Set(Array.isArray(state.deleted)?state.deleted:Object.entries(object(state.deleted)).filter(([,flag])=>flag===true).map(([id])=>id));
+    const legacy=combine(seed.transactions,state.overrides,state.customTransactions,deleted);
     const transactions=new Map<string,Record<string,unknown>>();
-    for(const [id,row] of legacy)if(!deleted.has(id))transactions.set('legacy:'+id,row);
+    for(const [id,row] of legacy)transactions.set('legacy:'+id,row);
     const events=combine(state.events,undefined,undefined);
     for(const [id,row] of events)transactions.set('event:'+id,row);
     const known=new Set([...accounts.keys(),'credit-card']);
