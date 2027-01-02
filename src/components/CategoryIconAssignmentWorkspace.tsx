@@ -59,8 +59,9 @@ export function CategoryIconAssignmentWorkspace({settings,onChange}:{settings:Fi
     for(const row of rows)counts.set(row.name,(counts.get(row.name)??0)+1);
     return new Set([...counts].filter(([,count])=>count>1).map(([name])=>name));
   },[rows]);
-  const rowKey=(kind:CategoryKind,name:string)=>`${kind}:${name}`;
-  const targetKey=(target:EditorTarget)=>target?`${target.kind}:${target.category}${target.subcategory?`:${target.subcategory}`:''}`:'';
+  // These keys identify transient editor targets, not persisted icon preferences.
+  const rowKey=(kind:CategoryKind,name:string,subcategory?:string)=>JSON.stringify([kind,name,subcategory??null]);
+  const targetKey=(target:EditorTarget)=>target?rowKey(target.kind,target.category,target.subcategory):'';
   const editorValue=editor
     ?editor.subcategory
       ?explicitSubcategoryIconForPack(settings,editor.kind,editor.category,editor.subcategory,iconPack)
@@ -142,7 +143,7 @@ export function CategoryIconAssignmentWorkspace({settings,onChange}:{settings:Fi
 
           {row.subcategories.length?<div className="category-icon-unified-sublist" role="list" aria-label={`Υποκατηγορίες ${row.name}`}>
             {row.subcategories.map(subcategory=>{
-              const subKey=`${key}:${subcategory}`;
+              const subKey=rowKey(row.kind,row.name,subcategory);
               const override=explicitSubcategoryIconForPack(settings,row.kind,row.name,subcategory,iconPack);
               const subResolved=resolvedCategoryIcon(settings,row.kind,row.name,subcategory)||resolved;
               const subColor=resolvedCategoryIconColor(settings,row.kind,row.name,subcategory);

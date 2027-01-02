@@ -93,6 +93,35 @@ try{
  await scrollTo('[data-category-id='+JSON.stringify(retiredPath.parentId)+']');
  await captureQaElement(c,evidenceDir+'/taxonomy-separator-restored-child-target-desktop.png','[data-category-id='+JSON.stringify(retiredPath.parentId)+']');
 
+
+ console.log('Taxonomy QA: icon assignment editor distinguishes separator paths and parent targets');
+ await createPath('QA Icon A:B','C');
+ await createPath('QA Icon A','B:C');
+ await setInput('.taxonomy-add-row input','QA Icon A:B:C');
+ await clickText('.taxonomy-add-row .save-button','Προσθήκη');
+ await waitFor("function(){return [...document.querySelectorAll('.category-taxonomy-title b')].some(node=>node.textContent.trim()==='QA Icon A:B:C')}",'colliding parent editor target');
+ await clickText('.settings-tablist button','Εικονίδια');
+ await waitFor("function(){return Boolean(document.querySelector('.settings-icons-only .category-icon-unified-category'))}",'separator icon assignment workspace');
+ // Use complete DOM path identity, not text substring or the old joined key.
+ const openIconTarget=async(parent,child)=>{
+   const clicked=await c.call("function(parent,child){const card=[...document.querySelectorAll('.settings-icons-only .category-icon-unified-category')].find(item=>item.querySelector(':scope > .category-icon-unified-main .category-icon-unified-copy b')?.textContent.trim()===parent);if(!card)return false;const button=child===null?card.querySelector(':scope > .category-icon-unified-main'):[...card.querySelectorAll('.category-icon-unified-submain')].find(item=>item.querySelector('.category-icon-unified-copy b')?.textContent.trim()===child);if(!button)return false;button.scrollIntoView({block:'center',behavior:'instant'});button.click();return true}",[parent,child]);
+   assert(clicked,'exact icon editor target exists '+JSON.stringify([parent,child]));
+   await waitFor("function(){return Boolean(document.querySelector('.settings-icons-only [data-icon-selection-panel]'))}",'icon editor opened');
+   const actual=await c.call("function(){const open=[...document.querySelectorAll('.settings-icons-only .category-icon-unified-main[aria-expanded=true]')];return {expanded:open.map(button=>{const card=button.closest('.category-icon-unified-category');return [card?.querySelector(':scope > .category-icon-unified-main .category-icon-unified-copy b')?.textContent.trim(),button.matches('.category-icon-unified-submain')?button.querySelector('.category-icon-unified-copy b')?.textContent.trim():null]}),heading:document.querySelector('.category-icon-selection-head small')?.textContent||'',panels:document.querySelectorAll('.settings-icons-only [data-icon-selection-panel]').length}}");
+   assert(actual.panels===1&&JSON.stringify(actual.expanded)===JSON.stringify([[parent,child]])&&actual.heading.startsWith(child===null?parent+' ·':parent+' › '+child+' ·'),'exactly one matching target expanded: '+JSON.stringify(actual));
+ };
+ // These three distinct paths have identical old delimiter-joined UI keys.
+ await openIconTarget('QA Icon A:B','C');
+ await captureQaElement(c,evidenceDir+'/taxonomy-icon-separator-first-target-desktop.png','.settings-icons-only .category-icon-unified-main[aria-expanded=true]');
+ await openIconTarget('QA Icon A','B:C');
+ await captureQaElement(c,evidenceDir+'/taxonomy-icon-separator-second-target-desktop.png','.settings-icons-only .category-icon-unified-main[aria-expanded=true]');
+ await openIconTarget('QA Icon A:B:C',null);
+ await captureQaElement(c,evidenceDir+'/taxonomy-icon-separator-parent-target-desktop.png','.settings-icons-only .category-icon-unified-main[aria-expanded=true]');
+ const closeIcon=await c.call("function(){const button=document.querySelector('.settings-icons-only .category-icon-selection-close');button?.click();return Boolean(button)}");
+ assert(closeIcon,'separator editor closes');
+ await waitFor("function(){return !document.querySelector('.settings-icons-only [data-icon-selection-panel]')&&!document.querySelector('.settings-icons-only .category-icon-unified-main[aria-expanded=true]')}",'all icon targets closed');
+ // This exercises transient editor selection only; do not write ambiguous persisted preferences.
+
  console.log('Taxonomy QA: mobile layout, blockers and touch targets');await c.send('Page.navigate',{url:url.href});await viewport(375,812);await waitFor("function(){return Boolean(document.querySelector('.settings-tablist'))}",'mobile settings tabs');await clickText('.settings-tablist button','Κατηγορίες');await waitFor("function(){return Boolean(document.querySelector('.category-icons-workspace'))}",'mobile taxonomy workspace');await noOverflow('taxonomy mobile');await touchTargets('taxonomy mobile');await scrollTo('.category-icons-workspace');await clickAria('Απόσυρση κατηγορίας Όχημα');await waitFor("function(){return Boolean(document.querySelector('[data-taxonomy-retirement-blockers]'))}",'mobile retirement blockers');await noOverflow('taxonomy retirement mobile');await touchTargets('taxonomy retirement mobile');await scrollTo('[data-taxonomy-retirement-blockers]');await screenshot('taxonomy-retirement-blocked-mobile');await clickText('[data-taxonomy-retirement-blockers] button','Κλείσιμο');await scrollTo('.category-icons-workspace');await screenshot('taxonomy-management-mobile');
  const mobileId=await cardByTitle('Όχημα');assert(mobileId,'mobile vehicle category available');
  const collapsed=await c.call("function(id){const details=document.querySelector(`.category-taxonomy-card[data-category-id=\\\"\${CSS.escape(id)}\\\"] .taxonomy-subcategory-disclosure`);return Boolean(details&&!details.open&&details.querySelector('summary')?.getBoundingClientRect().height>=44)}",[mobileId]);
