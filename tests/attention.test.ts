@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { qaFinanceData } from '../src/qaFixture.js';
 import { allAttentionItems, attentionDismissDecision, attentionSnoozeDate, attentionSnoozeDecision, restoreAttentionDecision, suppressedAttentionItems, withAttentionDecision, visibleAttentionItems } from '../src/lib/attention.js';
@@ -186,6 +187,36 @@ describe('Needs Attention deterministic engine',()=>{
     expect(items.some(item=>item.kind==='duplicate'&&item.action==='review_duplicate'&&item.title.includes('QA Duplicate Merchant'))).toBe(true);
     expect(items).toContainEqual(expect.objectContaining({id:'recurring-expiry:rec-2',kind:'recurring_expiry',severity:'warning',action:'open_recurring',dueDate:'2026-08-22'}));
     expect(items.some(item=>item.title.toLocaleLowerCase('el-GR').includes('συγχρονισ'))).toBe(false);
+  });
+
+  it('shares transaction candidates without changing advisory identity, date cutoff, or input order',()=>{
+    const data=clone();
+    data.seed.transactions=[];
+    data.state.customTransactions=[
+      {id:'qa-a',date:'2026-08-17',type:'expense',accountId:'alpha-main',amount:12.34,note:'QA Shared Merchant',category:'Άλλο'},
+      {id:'qa-future',date:'2026-08-18',type:'expense',accountId:'alpha-main',amount:12.34,note:'QA Shared Merchant',category:'Άλλο'},
+    ];
+    data.state.events=[{...createEvent({kind:'expense',date:'2026-08-17',amount:12.34,note:'qa shared merchant',accountId:'alpha-main',category:'Άλλο'}),id:'qa-b'}];
+    const before=JSON.stringify(data);
+    const date='2026-08-17';
+    const relevant=allAttentionItems(data,date).filter(row=>row.kind==='transaction'||row.kind==='duplicate');
+    expect(relevant.filter(row=>row.kind==='transaction').map(row=>row.id).sort()).toEqual(['uncategorized:event:qa-b','uncategorized:legacy:qa-a']);
+    const duplicate=relevant.filter(row=>row.kind==='duplicate');
+    expect(duplicate).toHaveLength(1);
+    expect(duplicate[0]).toMatchObject({id:'duplicate:2026-08-17|alpha-main|12.34|qa shared merchant',transactionId:'qa-a',transactionSource:'legacy',action:'review_duplicate',amount:12.34});
+    expect(duplicate[0].reason).toContain('2 κινήσεις');
+    const decision=attentionDismissDecision(duplicate[0]);
+    const suppressed={...data,state:{...data.state,attentionDecisions:{[duplicate[0].id]:decision}}};
+    expect(visibleAttentionItems(suppressed,date).some(row=>row.id===duplicate[0].id)).toBe(false);
+    expect(visibleAttentionItems(suppressed,'2026-08-18').some(row=>row.kind==='transaction'&&row.transactionId==='qa-future')).toBe(true);
+    expect(JSON.stringify(data)).toBe(before);
+  });
+
+  it('builds the shared transaction candidate projection once per attention calculation',()=>{
+    const source=readFileSync(new URL('../src/lib/attention.ts',import.meta.url),'utf8');
+    expect(source.match(/transactionCandidates\(data,asOf\)/g)).toHaveLength(1);
+    expect(source).toContain('const candidates=transactionCandidates(data,asOf)');
+    expect(source).toContain('...uncategorizedTransactionAttention(candidates),...duplicateTransactionAttention(candidates)');
   });
 
   it('shows recurring expiry only inside the 30-day advisory window and keeps it non-destructive',()=>{

@@ -124,13 +124,13 @@ describe('#588 enhanced budgets: subcategory, rollover, nonposting commitments',
  it('reuses exact allocation label pairs without losing ambiguity, history, cents or fresh identity edits',()=>{
   const d=fixture();
   const identities={
-    old:{id:'old',kind:'expense' as const,label:'Current parent',aliases:['Former parent']},
+    old:{id:'old',kind:'expense' as const,label:'Current parent',aliases:['Former parent','FORMER PARENT','Παλιός γονέας']},
     next:{id:'next',kind:'expense' as const,label:'New parent',aliases:[]},
-    child:{id:'child',kind:'expense' as const,label:'Current child',aliases:['Former child'],parentId:'next',parentAliases:['old']},
+    child:{id:'child',kind:'expense' as const,label:'Current child',aliases:['Former child','FORMER CHILD','Παλιό παιδί'],parentId:'next',parentAliases:['old']},
     collision1:{id:'collision1',kind:'expense' as const,label:'Collision one',aliases:['Ambiguous parent']},
-    collision2:{id:'collision2',kind:'expense' as const,label:'Collision two',aliases:['Ambiguous parent']},
+    collision2:{id:'collision2',kind:'expense' as const,label:'Collision two',aliases:['AMBIGUOUS PARENT']},
     sibling1:{id:'sibling1',kind:'expense' as const,label:'One child',aliases:['Ambiguous child'],parentId:'old'},
-    sibling2:{id:'sibling2',kind:'expense' as const,label:'Two child',aliases:['Ambiguous child'],parentId:'old'}
+    sibling2:{id:'sibling2',kind:'expense' as const,label:'Two child',aliases:['AMBIGUOUS CHILD'],parentId:'old'}
   };
   d.state.settings.categoryIdentities=identities;
   const entry=(kind:'expense'|'refund',amount:number,category:string,subcategory?:string)=>
@@ -144,7 +144,9 @@ describe('#588 enhanced budgets: subcategory, rollover, nonposting commitments',
     entry('expense',6,'Unknown'),
     entry('expense',7,'unknown'),
     entry('expense',8,'Unknown','Unresolved child'),
-    entry('expense',9,'Unknown')
+    entry('expense',9,'Unknown'),
+    entry('expense',10.23,'ΠΑΛΙΟΣ ΓΟΝΕΑΣ','παλιο παιδι'),
+    entry('refund',1.23,'Παλιός γονέας','ΠΑΛΙΟ ΠΑΙΔΙ')
   ];
   const before=JSON.stringify(d);
   const rows=()=>expenseAllocations(d,'2026-08','2026-08-17');
@@ -157,13 +159,18 @@ describe('#588 enhanced budgets: subcategory, rollover, nonposting commitments',
     ['Unknown',undefined,600],
     ['unknown',undefined,700],
     ['Unknown','Unresolved child',800],
-    ['Unknown',undefined,900]
+    ['Unknown',undefined,900],
+    ['Current parent','Current child',1023],
+    ['Current parent','Current child',-123]
   ]);
   expect(rows().map(row=>row.sourceId)).toEqual(d.state.events.map(event=>'event:'+event.id));
   expect(JSON.stringify(d)).toBe(before);
   identities.old={...identities.old,label:'Renamed parent'};
   expect(rows()[0]).toMatchObject({category:'Renamed parent',subcategory:'Current child',cents:1251});
   expect(rows()[1]).toMatchObject({category:'Renamed parent',subcategory:'Current child',cents:-201});
+  identities.child={...identities.child,label:'Renamed child',aliases:['Former child','Παλιό παιδί']};
+  expect(rows()[9]).toMatchObject({category:'Renamed parent',subcategory:'Renamed child',cents:1023});
+  expect(rows()[10]).toMatchObject({category:'Renamed parent',subcategory:'Renamed child',cents:-123});
  });
  it('projects known due scheduled expense once without booking it or counting future cash as actual',()=>{
   const d=fixture();

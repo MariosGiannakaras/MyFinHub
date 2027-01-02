@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedSourceDigest": "de159d91140e67a28ecefd2d782771b6e6b2b69257ca86c2d5c6e6ecd0dc33b5",
+  "reviewedSourceDigest": "5e5fcb520893b920f51b172e7e24c10bfd0c9a205e1561501cfd676eff313dfe",
   "reviews": [
     {
       "ids": [
@@ -1982,6 +1982,15 @@
       "verdict": "REVIEWED",
       "evidence": "Complete exact source src/components/CategoryIconAssignmentWorkspace.css@65a529677ceff772f7fff40b3e921b810726b7aa. Exact integrated #794 protected CI53158309116 validate164612925443 SUCCESS3066/3066, all8 mandatory and direct CodeQL53158185993 SUCCESS; actual icon-packs and taxonomy rendered QA pass. Source artifact18409276472 CRC, exact checkout8fd82999690f8d977469033881bdd0a28c7add97/tree8805daea34d784f1996aef21e79effbdce6f8f52,1505 tracked, independently matched unchanged CSS OID. Visual18409383512 CRC; original screenshots directly inspected approved-taxonomy-icons-desktop1440x1000 SHA f4d79924f246fbf282bc4213c82b2f94558c66445027b2684ea66f4a43f35992, approved-taxonomy-icon-picker-dark-mobile-320320x700 SHA fe0cfdd809262ad2919d2d4f988f162da510aaf7889d8973f85be307416118a4, icon-family-color-mobile375x812 SHA3d3c7ae9f4650780a3f032794b3474c11bf2746728f74c86959cdbb66240a28e.",
       "rationale": "Scoped layout source and displayed slices: one/two columns, minmax(0,1fr) grid and wrapping, 44px mobile row/option and swatch layout, horizontal overflow bounds, focused search, actual native icon artwork. Desktop list and narrow dark search slice/375 pack list directly reviewed. Sticky nav overlay/scroll reachability, keyboard order, long target title clamping, individual contrast and all control sizes remain separate; no whole-task or WCAG verdict.",
+      "findingIds": []
+    },
+    {
+      "ids": [
+        "file:src/components/CategoryIconAssignmentWorkspace.tsx"
+      ],
+      "verdict": "REVIEWED",
+      "evidence": "Complete exact source src/components/CategoryIconAssignmentWorkspace.tsx@1f7081da069ed3e34020cbd47f43a5d761ac7ab9. Exact integrated #795 protected CI53167601809 validate164642247565 SUCCESS3067/3067, all8 mandatory and direct CodeQL53167543110 SUCCESS. Source18412589134 CRC, exact checkoutfca133f522c7aecd24d4c21730dc3ac29d6ede04/tree94014f4289c646bd8ce4a8fbc8b3a7c0eadbc09a,1505 tracked, independently recomputed digestde159d91140e67a28ecefd2d782771b6e6b2b69257ca86c2d5c6e6ecd0dc33b5/current/no stale/354 pending, exact changed code/test/runner OIDs matched. Visual18413222666 CRC,51 manifests, all1457 PNG SHA and dimensions verified, exact source.",
+      "rationale": "Complete corrected source reviewed. Shared contextual picker, separate pack choices, per-target color helpers, category/subcategory display and exact transient tuple identity. Actual unified-workspace-source7/7, taxonomy and icon-packs browser QA pass; new three direct screenshots first child273x66 SHA8075fd792396c049c687b4e044ded95ee4cb788d6e95058ce9f6b0f1fee6b165, second child273x65 SHAe8309499d966e9e268dd783d460a8a7eb2531aa655460ef9816fa0308b5b75fa, parent552x63 SHAeac85eb478a4c60609a6adb5924af6716bb7d76028c66e2aad81ba0a970caa39. Actual exact expanded row and single panel assertions; automatic icon retained, no persisted preference writes. Scoped transient editor and source review only; persisted ambiguous preference keys, mixed-client lifecycle, all task/keyboard/contrast states explicitly unresolved.",
       "findingIds": []
     }
   ],

@@ -25,7 +25,17 @@ export function expenseAllocations(data: FinanceData, month: string, asOf?: stri
   // Resolve only durable, unambiguous aliases. Keep a moved child's
   // historical parent; changing a taxonomy must not rewrite actual postings.
   const identities=Object.values(data.state.settings.categoryIdentities??{}).filter(record=>record.kind==='expense');
-  const matches=(record:typeof identities[number],label:string)=>[record.label,...record.aliases].some(value=>categoryKey(value)===categoryKey(label));
+  // Unicode normalization is identical for repeated labels within this call.
+  // Never retain it across calls or use it as the display-label cache key.
+  const normalizedLabels=new Map<string,string>();
+  const normalizedLabel=(label:string)=>{
+    const cached=normalizedLabels.get(label);
+    if(cached!==undefined)return cached;
+    const key=categoryKey(label);
+    normalizedLabels.set(label,key);
+    return key;
+  };
+  const matches=(record:typeof identities[number],key:string)=>[record.label,...record.aliases].some(value=>normalizedLabel(value)===key);
   // Only reuse exact trimmed label pairs within this invocation. Unknown or
   // ambiguous labels must retain their original spelling; a later projection
   // must see the latest identity records even if the data object is reused.
@@ -36,11 +46,13 @@ export function expenseAllocations(data: FinanceData, month: string, asOf?: stri
     const cached=labels.get(rawSubcategory);
     if(cached)return cached;
     let cat=rawCategory,sub=rawSubcategory;
-    const parents=identities.filter(record=>!record.parentId&&matches(record,cat));
+    const categoryLookup=normalizedLabel(cat);
+    const parents=identities.filter(record=>!record.parentId&&matches(record,categoryLookup));
     if(parents.length===1){
       cat=parents[0].label;
       if(sub){
-        const children=identities.filter(record=>(record.parentId===parents[0].id||(record.parentAliases??[]).includes(parents[0].id))&&matches(record,sub!));
+        const childLookup=normalizedLabel(sub);
+        const children=identities.filter(record=>(record.parentId===parents[0].id||(record.parentAliases??[]).includes(parents[0].id))&&matches(record,childLookup));
         if(children.length===1)sub=children[0].label;
       }
     }
